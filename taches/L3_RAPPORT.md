@@ -73,7 +73,9 @@ levée (section dédiée).
   signalement réservé à la PC, anomalie reprise au rapport de levée.
 - Mis à jour : `backend/tests/test_evacuations.py` (10 passés). Les anciennes propositions de la PC y sont créées
   directement en base pour vérifier qu'elles restent lisibles et décidables.
-- Suite complète : voir le résultat dans la description de la pull request.
+- Suite complète (`python -m pytest -q`, sans le test de dictée `test_turbo…` qui demande le moteur) : 562 passés,
+  4 ignorés, 5 échecs. Les 5 échecs (`test_dictee_metrics.py` : 4, `test_traduction.py::test_model_folder_is_detected` : 1)
+  échouent de la même façon sur `main` : ils demandent les modèles de dictée et de traduction, absents de l'environnement.
 - Interface : `npx tsc -b --noEmit` sans erreur ; `npm run lint` sans erreur (seulement des avertissements déjà présents
   sur `main`, aucun dans les fichiers du lot).
 
@@ -101,5 +103,4 @@ levée (section dédiée).
 2. Plan national : la zone d'évacuation n'est pas demandée au déclenchement, car la tâche ne cite que le wali et le P/APC.
 3. Motifs prédéfinis (alerte, levée, anomalie, traitement) à relire par le métier.
 4. Alerte de wilaya : faut-il aussi prévenir les P/APC des communes ? (non fait, la tâche ne le demande pas).
-5. Les tests de dictée `test_dictee_metrics` échouent déjà sur `main` quand le moteur de dictée n'est pas installé ; sans lien
-   avec ce lot.
+5. Les tests de dictée et de traduction cités plus haut échouent déjà sur `main` sans les modèles ; sans lien avec ce lot.
