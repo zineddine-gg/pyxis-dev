@@ -76,6 +76,10 @@ import SituationPage from "./presentation/pro/pages/SituationPage";
 import TableauSituationPage from "./presentation/pro/pages/TableauSituationPage";
 import ZonesRisquePage from "./presentation/pro/pages/ZonesRisquePage";
 import ZonesSurveilleesPage from "./presentation/pro/pages/ZonesSurveilleesPage";
+import ExercicesPage from "./presentation/pro/pages/ExercicesPage";
+import VeillePage from "./presentation/pro/pages/VeillePage";
+// L6, partie soumise à un ordre de changement (module 7) : une ligne ici et une dans PRO_PAGES à retirer si refusé.
+import HebergementPage from "./presentation/pro/pages/HebergementPage";
 import ZonesInterditesPage from "./presentation/pro/pages/ZonesInterditesPage";
 import InondationPage from "./presentation/pro/pages/InondationPage";
 import ProLayout from "./presentation/pro/ProLayout";
@@ -113,6 +117,9 @@ const PRO_PAGES: Record<string, ReactNode> = {
   "zones-risque": <ZonesRisquePage />,
   // OC-12 C3 (D29) : état de surveillance des zones ; OC-12 C5 (D31) : coordination de l'intervention (Protection civile et modules engagés).
   "zones-surveillees": <ZonesSurveilleesPage />,
+  exercices: <ExercicesPage />,
+  veille: <VeillePage />,
+  hebergement: <HebergementPage />,
   // OC-12 C4 (D30) : zones interdites confiées au module 2 (prise en charge, mesures, agents).
   "zones-interdites": <ZonesInterditesPage />,
   "coordination-securite": <CoordinationSecuritePage />,

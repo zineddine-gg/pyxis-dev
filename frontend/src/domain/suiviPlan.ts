@@ -75,7 +75,16 @@ export type BesoinModule = {
 export type MoyenRecense = { id: number; designation: string; type: string; etat: string; quantite: number; commune: string };
 export type MissionProposee = { code: string; texte: string; origine: "dpc" | "equipe"; reference: string };
 export type ModuleBesoinOption = { numero: number; nom: string; nom_arabe: string; mobilise: boolean; missions: MissionProposee[] };
-export type OptionsPoint = { type_code: string; moyens: MoyenRecense[]; modules: ModuleBesoinOption[] };
+/** L6 (partie OC hébergement) : totaux des sites d'hébergement provisoire ouverts pour le plan, saisis par le module 7. */
+export type OccupationHebergement = { sites_ouverts: number; capacite: number; occupation: number; maj_le: string | null };
+
+export type OptionsPoint = {
+  type_code: string;
+  moyens: MoyenRecense[];
+  modules: ModuleBesoinOption[];
+  /** PCO du module 7 : occupation des sites ouverts de son territoire (à reprendre dans « hébergés »). */
+  hebergement?: OccupationHebergement | null;
+};
 
 /** Un besoin sans mission choisie doit être précisé. */
 export function besoinComplet(b: BesoinModuleIn): boolean {
@@ -117,6 +126,8 @@ export type Bilan = {
   derniers_points: PointSituation[];
   /** Minutes au-delà de l'intervalle sans point de la Protection civile ; null hors phase d'urgence ou plan levé. */
   retard_minutes: number | null;
+  /** L6 : occupation des sites d'hébergement provisoire ouverts pour le plan (null : aucun site ouvert). */
+  hebergement?: OccupationHebergement | null;
 };
 
 /** Chiffre saisi : entier de 0 à CHIFFRE_MAX (champ vide = 0, comme le serveur). */

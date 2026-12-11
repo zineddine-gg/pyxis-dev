@@ -334,6 +334,40 @@ export const PRO_MENU: ProMenuItem[] = [
     perms: ["historique:lire"],
     roles: ["secretaire_general", "president_apc", "wali"],
   },
+  // L6 (décret 19-59, art. 21) : bulletins de la cellule de veille de la wilaya. La cellule les émet ; autorités,
+  // SG et Protection civile (module 1, choix de l'application) les lisent. Le serveur vérifie rôle et territoire.
+  {
+    path: "veille",
+    label: "Bulletins de veille",
+    court: "Veille",
+    description: "Bulletins de la cellule de veille de la wilaya",
+    icon: "bell",
+    perms: ["veille:lire", "veille:emettre"],
+    module: 1,
+  },
+  // L6 (art. 47) : programme annuel des exercices (l'autorité programme, arrête et lance, le SG lit). Correction du
+  // 11/12 : le PCF de la Protection civile (module 1) donne son avis (« en concertation avec la protection civile »).
+  {
+    path: "exercices",
+    label: "Exercices",
+    description: "Programme annuel des exercices : programmer, lancer, annuler",
+    icon: "target",
+    perms: ["exercice:lire", "exercice:avis"],
+    module: 1,
+    variants: {
+      directeur_module: { label: "Exercices", description: "Avis de la Protection civile sur les exercices programmés" },
+    },
+  },
+  // L6, partie soumise à un ordre de changement : sites d'hébergement provisoire du module 7 (art. 16).
+  {
+    path: "hebergement",
+    label: "Hébergement provisoire",
+    court: "Hébergement",
+    description: "Sites d'hébergement du module 7 et leur occupation",
+    icon: "home",
+    perms: ["hebergement:lire"],
+    module: 7,
+  },
   // Tableau de bord des indicateurs clés (KPI)
   {
     path: "kpi",
@@ -467,11 +501,11 @@ export type ProGroupe = { cle: string; label: string; description: string; icon:
 /** Écrans de consultation et de préparation, rangés en trois groupes dépliables. */
 export const PRO_GROUPES: ProGroupe[] = [
   { cle: "suivi", label: "Suivi", description: "Carte de la situation, tableau, interventions, effectifs et moyens", icon: "map",
-    chemins: ["situation", "tableau-situation", "interventions", "coordination-securite", "evacuations", "points-superieurs", "agents", "moyens"] },
+    chemins: ["situation", "tableau-situation", "interventions", "coordination-securite", "evacuations", "points-superieurs", "agents", "moyens", "hebergement"] },
   { cle: "risques", label: "Risques", description: "Zones à risque et plan inondation de la Protection civile", icon: "shield",
-    chemins: ["zones-risque", "zones-surveillees", "zones-interdites", "inondation"] },
+    chemins: ["zones-risque", "zones-surveillees", "zones-interdites", "inondation", "veille"] },
   { cle: "plans-rapports", label: "Plans et rapports", description: "Plan ORSEC rédigé, fiche du module, comptes rendus, rapports",
-    icon: "journal", chemins: ["designations", "redaction", "commission", "consultation", "fiche", "comptes-rendus", "rapports", "semestres"] },
+    icon: "journal", chemins: ["designations", "redaction", "commission", "consultation", "fiche", "comptes-rendus", "rapports", "semestres", "exercices"] },
 ];
 
 /** Rôles qui ont un menu encore plus court : risques et indicateurs rangés dans « Suivi ». Le secrétaire général garde
@@ -489,6 +523,7 @@ export const ESSENTIEL: Partial<Record<RoleCode, string[]>> = {
   president_apc: ["demandes", "plans", "designations", "communication"],
   wali: ["demandes", "plans", "designations", "communication"],
   ministre: ["demandes", "plans"],
+  veille: ["veille"],
 };
 
 /** Écrans du travail courant de chaque rôle : toujours au premier niveau, en un clic. */
@@ -499,6 +534,7 @@ const PREMIER_NIVEAU: Partial<Record<RoleCode, string[]>> = {
   directeur_module: ["interventions", "equipe", "comptes-rendus"],
   president_apc: ["designations"],
   wali: ["designations"],
+  veille: ["veille"],
 };
 
 export type ProEntree = { type: "item"; item: ProMenuItem } | { type: "groupe"; groupe: ProGroupe; items: ProMenuItem[] };

@@ -16,7 +16,9 @@ export type RoleCode =
   | "admin"
   | "secretaire_general"
   // Sprint 6 (D9) : compte créé par l'administrateur, sans aucune permission jusqu'à sa désignation.
-  | "sans_role";
+  | "sans_role"
+  // L6 (décret 19-59, art. 21) : cellule de veille de la wilaya.
+  | "veille";
 
 export type Permission =
   | "signalement:creer"
@@ -59,7 +61,15 @@ export type Permission =
   | "designation:equipe"
   | "historique:lire"
   | "horloge:demo"
-  | "kpi:lire";
+  | "kpi:lire"
+  // L6 : programme des exercices (art. 47), bulletins de veille (art. 21), hébergement provisoire du module 7 (OC).
+  | "exercice:programmer"
+  | "exercice:lire"
+  | "exercice:avis"
+  | "veille:emettre"
+  | "veille:lire"
+  | "hebergement:gerer"
+  | "hebergement:lire";
 
 export type NiveauTerritoire = "commune" | "wilaya" | "national";
 
@@ -141,6 +151,7 @@ export const ROLE_GROUPS: { groupe: string; roles: [RoleCode, string][] }[] = [
       ["wali", "Wali"],
       ["ministre", "Ministre de l'Intérieur"],
       ["secretaire_general", "Secrétaire général"],
+      ["veille", "Cellule de veille"],
     ],
   },
   { groupe: "Administration", roles: [["admin", "Administrateur"]] },
@@ -165,6 +176,8 @@ export const REQUIRES_TERRITOIRE: Partial<Record<RoleCode, NiveauTerritoire[]>> 
   secretaire_general: ["commune", "wilaya"],
   // Pas de module avant la désignation : seulement la wilaya ou une de ses communes.
   sans_role: ["commune", "wilaya"],
+  // L6 : la cellule de veille est celle de la wilaya.
+  veille: ["wilaya"],
 };
 
 /** Rôles qu'un administrateur peut attribuer : ni administrateur, ni ministre (hors de sa wilaya). OC-10 : plus les
@@ -175,6 +188,7 @@ export const ROLES_ATTRIBUABLES: RoleCode[] = [
   "president_apc",
   "wali",
   "secretaire_general",
+  "veille",
 ];
 
 /** Droits du rôle, plus les droits de préparation d'un directeur désigné d'avance (son équipe et la fiche de son

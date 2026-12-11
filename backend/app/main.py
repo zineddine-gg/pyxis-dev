@@ -29,6 +29,8 @@ from app.modules.dictee import service as dictee_service
 from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
 from app.modules.evacuations.router import evacuations_router, plan_evacuations_router
+from app.modules.exercices.router import router as exercices_router
+from app.modules.hebergement.router import router as hebergement_router
 from app.modules.inondation.router import router as inondation_router
 from app.modules.releve.router import router as releve_router
 from app.modules.interventions.router import affectations_router
@@ -66,6 +68,7 @@ from app.modules.rag.models import BaseConnaissanceRag  # noqa: F401 - Sprint 4 
 from app.modules.traduction import service as traduction_service
 from app.modules.traduction.router import router as traduction_router
 from app.modules.kpi.router import router as kpi_router
+from app.modules.veille.router import router as veille_router
 from app.seed import seed
 from app.tasks import boucle_taches
 
@@ -188,6 +191,11 @@ def create_app() -> FastAPI:
         # L4 (tâche C) : registre des réquisitions de l'autorité du plan (décret 19-59, art. 42 ; loi 24-04, art. 70).
         plan_requisitions_router,
         requisitions_router,
+        # L6 (EQ02-455) : programme annuel des exercices (art. 47), cellule de veille (art. 21) et sites d'hébergement
+        # provisoire du module 7 (art. 16 ; partie à faire passer par un OC : une ligne à retirer ici).
+        exercices_router,
+        veille_router,
+        hebergement_router,
     ):
         app.include_router(router)
 

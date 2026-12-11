@@ -242,6 +242,8 @@ export type ContenuRapport = {
   reference?: string;
   destinataire?: string;
   exercice: boolean;
+  /** L6 (art. 47 et 48) : exercice du programme annuel dont ce plan est la simulation. */
+  exercice_programme?: { id: number; date_prevue: string; avis_pc: string | null; avis_precision: string | null; arrete_le: string | null } | null;
   plan: {
     reference: string;
     libelle: string;

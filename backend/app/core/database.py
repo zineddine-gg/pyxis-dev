@@ -242,6 +242,17 @@ _ADDED_COLUMNS = {
                "controle_par_id": "INTEGER", "controle_rappel_le": "TIMESTAMP WITH TIME ZONE"},
     # Agents d'un import sans compte (demande de création à l'administrateur)
     "imports_csv": {"a_creer": "JSON"},
+    # L6 (correction du 11/12) : zones mises sous surveillance par un bulletin de veille.
+    "bulletins_veille": {"zones_surveillance": "JSON"},
+    # L6 (correction du 11/12, art. 47) : avis de la Protection civile et arrêt de l'exercice par l'autorité.
+    "exercices_programmes": {
+        "avis_pc": "VARCHAR(12)",
+        "avis_precision": "VARCHAR(300) NOT NULL DEFAULT ''",
+        "avis_par_id": "INTEGER",
+        "avis_le": "TIMESTAMP",
+        "arrete_le": "TIMESTAMP",
+        "arrete_par_id": "INTEGER",
+    },
     # Sprint 4 : rappel de révision (art. 46) et rapports rattachés au plan en vigueur (art. 48)
     # Sprint 6 (OC-10) : semestre ORSEC (S1, S2) du plan rédigé et du plan déclenché. Pas d'index sur ces colonnes
     # ajoutées : une base reprise et une base neuve restent identiques.

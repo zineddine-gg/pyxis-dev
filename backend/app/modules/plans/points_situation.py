@@ -31,6 +31,12 @@ en urgence, 30 min en urgence normale, 120 min en relèvement (qui prime). En re
 libérée (aucun type ne la garde pour cette phase) : chaque module mobilisé rend alors compte lui-même, au délai du
 relèvement ; son PCO (territoire du plan) reçoit le rappel et son PCF le retard, une fois par période et par module
 (colonnes de la mobilisation). Choix de l'application : sans cela, le délai du relèvement ne servirait à rien.
+
+L6 (correction du 11/12, partie hébergement soumise à un OC) : l'occupation des sites d'hébergement provisoire ouverts
+pour le plan, tenue par le PCO du module 7 (hebergement/), est reprise : dans le formulaire du PCO du module 7 (à côté
+du chiffre « hébergés », qu'il peut reprendre), dans le message et le journal de son point, et dans le bilan du plan.
+Le chiffre « hébergés » du point reste saisi par le PCO (des sinistrés peuvent être hébergés hors des sites recensés,
+par exemple chez des proches) : l'application ne le remplace pas d'office (choix de l'application).
 """
 
 from __future__ import annotations
@@ -56,6 +62,9 @@ from app.modules.plans.models import Plan, PointSituation, PointSituationBesoin,
 from app.modules.plans.repository import PlanRepository
 from app.modules.renforts.referentiel import Suggestion, suggestions
 from app.modules.signalements.routage import MODULE_SECOURS
+
+# Module « hébergement provisoire » de l'application (fiche 06) ; même valeur que hebergement/models.py.
+NUMERO_MODULE_HEBERGEMENT = 7
 from app.modules.territoires.models import Territoire
 from app.modules.territoires.repository import TerritoireRepository
 from app.modules.territoires.scope import territoires_concernes
@@ -191,6 +200,21 @@ class PointSituationService:
     def _modules_visables(self, pco: User) -> list[Module]:
         return [m for m in self.modules.list() if m.id != pco.module_id]
 
+    def occupation_hebergement(self, plan: Plan, territoire_ids: set[int] | None = None) -> dict | None:
+        """L6 (partie OC) : totaux des sites d'hébergement ouverts pour le plan. Sans la partie hébergement (OC
+        refusé et retiré), rien."""
+        try:
+            from app.modules.hebergement.occupation import occupation_du_plan
+        except ImportError:  # pragma: no cover - partie OC retirée
+            return None
+        return occupation_du_plan(self.db, plan.id, territoire_ids)
+
+    def _occupation_du_pco(self, plan: Plan, pco: User) -> dict | None:
+        """Occupation des sites du territoire du PCO (et de ses communes), pour le seul PCO du module 7."""
+        if pco.module is None or pco.module.numero != NUMERO_MODULE_HEBERGEMENT:
+            return None
+        return self.occupation_hebergement(plan, set(self.territoires.descendant_ids(pco.territoire)))
+
     @staticmethod
     def missions_de(module: Module, plan: Plan) -> list[Suggestion]:
         """Missions prédéfinies d'un module pour le type de catastrophe du plan (phrases des renforts, OC-11)."""
@@ -202,6 +226,7 @@ class PointSituationService:
         actifs = {mm.module_id for mm in plan.modules if mm.libere_le is None}
         return {
             "type_code": plan.type_code,
+            "hebergement": self._occupation_du_pco(plan, pco),
             "moyens": self.moyens_recenses(pco),
             "modules": [
                 {"module": m, "mobilise": m.id in actifs, "missions": self.missions_de(m, plan)}
@@ -276,6 +301,7 @@ class PointSituationService:
         moyens = self._moyens(pco, donnees.get("moyens") or [])
         besoins = self._besoins(plan, pco, donnees.get("besoins_modules") or [])
         precision = (donnees.get("precision_moyens") or "").strip()[:500]
+        hebergement = self._occupation_du_pco(plan, pco)
         with atomic(self.db):
             point = PointSituation(
                 plan_id=plan.id, module_id=pco.module_id, territoire_id=pco.territoire_id, auteur_id=pco.id,
@@ -291,13 +317,19 @@ class PointSituationService:
                 f"{chiffres['disparus']} disparus, {chiffres['sinistres']} sinistrés, {chiffres['heberges']} hébergés."
                 + (f" Moyens engagés : {resume_moyens(point)}." if point.moyens_lignes else "")
                 + (f" Besoins : {resume_besoins(point)}." if point.besoins_lignes else "")
+                + (
+                    f" Sites d'hébergement ouverts : {hebergement['sites_ouverts']}, occupation "
+                    f"{hebergement['occupation']} / {hebergement['capacite']} place(s)."
+                    if hebergement else ""
+                )
             )
             notifier(self.db, self.pcf_de(plan, pco.module_id, pco.territoire), Evenement.POINT_SITUATION, message,
                      "plan", plan.id, exercice=plan.exercice)
             journaliser(self.db, pco, "POINT_SITUATION", "plan", plan.id, point=point.id, module=module.numero,
                         territoire=pco.territoire.nom, **chiffres,
                         moyens=[{"moyen": m.moyen_id, "quantite": m.quantite} for m in point.moyens_lignes],
-                        besoins=[b.module.numero for b in point.besoins_lignes])
+                        besoins=[b.module.numero for b in point.besoins_lignes],
+                        **({"hebergement": {k: v for k, v in hebergement.items() if k != "maj_le"}} if hebergement else {}))
         self.db.refresh(point)
         return point
 
@@ -370,6 +402,8 @@ class PointSituationService:
             "protection_civile": secours,
             "derniers_points": points,
             "retard_minutes": self.retard_minutes(plan, secours, intervalle, now or _now()),
+            # L6 (partie OC) : occupation des sites d'hébergement ouverts pour le plan (tous ses territoires).
+            "hebergement": self.occupation_hebergement(plan),
         }
 
     # ------------------------------------------------------------------ rappel et retard (tâche périodique)

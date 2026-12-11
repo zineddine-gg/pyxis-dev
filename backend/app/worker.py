@@ -16,6 +16,7 @@ from app.tasks import (
     envoyer_points_superieurs,
     rappeler_comptes_rendus_et_appels,
     rappeler_controles_moyens,
+    rappeler_exercices,
     rappeler_interdictions,
     rappeler_points_situation,
     rappeler_renforts,
@@ -54,6 +55,8 @@ celery_app.conf.update(
         },
         # L4 (tâche C) : rappel du contrôle des moyens (délai en mois : une fois par heure suffit).
         "rappeler-controles-moyens": {"task": "cadm.rappeler_controles_moyens", "schedule": 3600},
+        # L6 (art. 47) : rappel des exercices programmés (une fois par exercice ; une vérification par heure suffit).
+        "rappeler-exercices": {"task": "cadm.rappeler_exercices", "schedule": 3600},
     },
 )
 
@@ -101,3 +104,6 @@ def points_superieurs() -> int:
 @celery_app.task(name="cadm.rappeler_controles_moyens")
 def controles_moyens() -> int:
     return rappeler_controles_moyens()
+@celery_app.task(name="cadm.rappeler_exercices")
+def exercices() -> int:
+    return rappeler_exercices()

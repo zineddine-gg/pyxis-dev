@@ -189,6 +189,17 @@ class Evenement(StrEnum):
     MESSAGE_PCF = "MESSAGE_PCF"
     # L4 (tâche C) : moyens de l'inventaire à contrôler (décret 19-59, art. 46 al. 3), rappel au directeur du module.
     RAPPEL_CONTROLE_MOYENS = "RAPPEL_CONTROLE_MOYENS"
+    # L6 (EQ02-455) : programme annuel des exercices (décret 19-59, art. 47) : exercice programmé, rappel avant la date,
+    # exercice annulé. Cellule de veille (art. 21) : bulletin émis, bulletin levé.
+    EXERCICE_PROGRAMME = "EXERCICE_PROGRAMME"
+    EXERCICE_RAPPEL = "EXERCICE_RAPPEL"
+    EXERCICE_ANNULE = "EXERCICE_ANNULE"
+    BULLETIN_VEILLE = "BULLETIN_VEILLE"
+    BULLETIN_VEILLE_LEVE = "BULLETIN_VEILLE_LEVE"
+    # Correction L6 (11/12, art. 47) : avis de la Protection civile demandé, donné, puis exercice arrêté.
+    EXERCICE_AVIS_DEMANDE = "EXERCICE_AVIS_DEMANDE"
+    EXERCICE_AVIS_DONNE = "EXERCICE_AVIS_DONNE"
+    EXERCICE_ARRETE = "EXERCICE_ARRETE"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -248,6 +259,11 @@ EVENEMENTS_AUTORITES |= {
     # L4 : l'autorité du plan apprend où sont la tente du PCO et le poste fixe.
     Evenement.TENTE_PCO_INSTALLEE, Evenement.TENTE_PCO_DEPLACEE, Evenement.TENTE_PCO_FERMEE,
     Evenement.POSTE_FIXE_POSITION,
+    # L6 : l'autorité programme ses exercices (et en reçoit le rappel) ; elle est prévenue des bulletins de veille de son
+    # territoire.
+    Evenement.EXERCICE_PROGRAMME, Evenement.EXERCICE_RAPPEL, Evenement.EXERCICE_ANNULE,
+    Evenement.BULLETIN_VEILLE, Evenement.BULLETIN_VEILLE_LEVE,
+    Evenement.EXERCICE_AVIS_DONNE,
 }
 
 PREFIXE_EXERCICE = "[EXERCICE] "
