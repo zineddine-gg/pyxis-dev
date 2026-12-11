@@ -1,0 +1,16 @@
+
+services:
+  frontend:
+    build: .
+    ports:
+      - "5185:5185"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      # Le backend de docker-compose.yml est publié sur le port 8000 de l'hôte.
+      API_PROXY_TARGET: http://host.docker.internal:8000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+

@@ -1,0 +1,158 @@
+.situation-banner {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+}
+
+.situation-banner.is-plan {
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.situation-banner.is-alerte {
+  border-color: color-mix(in srgb, var(--color-warning) 40%, transparent);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.situation-banner__dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: situation-pulse 1.8s infinite;
+}
+
+.situation-banner__text {
+  display: grid;
+  gap: 4px;
+}
+
+.situation-banner__text strong {
+  font-size: 1rem;
+}
+
+.situation-banner__text em {
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.situation-banner__text p {
+  margin: 4px 0 0;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+@keyframes situation-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .situation-banner__dot {
+    animation: none;
+  }
+}
+
+/* ---------- Alertes de ma commune (accueil du citoyen) ---------- */
+
+.commune-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+
+.commune-strip.is-on {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--color-success) 40%, var(--color-border));
+}
+
+.commune-strip__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+.commune-strip.is-on .commune-strip__icon {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.commune-strip__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.commune-strip__text {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 2px;
+}
+
+.commune-strip__text span {
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+
+.commune-strip__text .commune-strip__msg {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.commune-strip__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.commune-strip__form select {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.commune-strip__btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.commune-strip__btn.is-primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.commune-strip__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

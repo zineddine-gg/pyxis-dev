@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+uploads/*
+!uploads/.gitkeep
+*.db
+modeles/
+coverage.xml
+.coverage

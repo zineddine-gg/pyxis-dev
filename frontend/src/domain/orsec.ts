@@ -1,0 +1,702 @@
+// Chaîne du plan ORSEC (OC-04) : référentiel, interventions, demandes, plans, alertes, appels, notifications.
+// Miroir des modules de l'API (backend/app/modules).
+
+import type { NiveauTerritoire } from "./auth";
+import type { Gravite } from "./signalement";
+
+/* ---------- Référentiel ---------- */
+
+export type Territoire = {
+  id: number;
+  code: string | null;
+  nom: string;
+  type: NiveauTerritoire;
+  parent_id: number | null;
+  parent_nom: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  demo: boolean;
+};
+
+export type TerritoireRef = { id: number; nom: string; niveau: NiveauTerritoire };
+
+export type Voisinage = { id: number; niveau: NiveauTerritoire; territoire_a: TerritoireRef; territoire_b: TerritoireRef };
+
+export type Module = {
+  id: number;
+  numero: number;
+  nom: string;
+  nom_arabe: string;
+  organismes: string[];
+  /** Autorité qui dirige le module (le PCF), selon le niveau du territoire (document du cours). */
+  autorite_wilaya?: string;
+  autorite_commune?: string;
+};
+
+export type Organisme = {
+  id: number;
+  nom: string;
+  sigle: string;
+  module: string;
+  module_id: number | null;
+  module_numero: number | null;
+  territoire_id: number | null;
+  territoire_nom: string | null;
+  actif: boolean;
+};
+
+export type TypeCatastrophe = {
+  code: string;
+  libelle: string;
+  consignes: string;
+  evenements: { code: string; libelle: string }[];
+};
+
+/** indicatifs_fixe (sprint 6, D9) : indicatifs acceptés pour le fixe des comptes créés sans rôle (034 pour Béjaïa). */
+export type Referentiel = { modules: Module[]; types: TypeCatastrophe[]; modules_par_type?: ModuleParType[]; indicatifs_fixe?: string[] };
+
+/** Fiche 02 du plan : un module engagé pour une catégorie de catastrophe et une phase. */
+export type ModuleParType = { type_code: string; etape: Phase; module_numero: number };
+
+export type Parametres = {
+  delai_relance_minutes: number;
+  // OC-13 C1 (D37), C3 (D39), OC-12 C4 (D30), OC-13 C7 (D43) : délais réglables par l'administrateur.
+  point_situation_minutes: number;
+  relance_renfort_immediat_minutes: number;
+  relance_renfort_minutes: number;
+  relance_interdiction_minutes: number;
+  rappel_compte_rendu_minutes: number;
+  appel_sans_reponse_minutes: number;
+  // OC-13 C5 (D41) : intervalle des points de situation envoyés au wali ou au ministre.
+  point_superieur_minutes: number;
+  // L1 (11/12) : délais selon la gravité du plan et sa phase (les deux réglages ci-dessus = urgence « normale »).
+  point_situation_critique_minutes?: number;
+  point_situation_releve_minutes?: number;
+  point_superieur_critique_minutes?: number;
+  point_superieur_releve_minutes?: number;
+};
+
+/* ---------- Historique des signalements (administrateur) ---------- */
+
+export type AuteurSignalement = {
+  id: number;
+  nom_complet: string;
+  email: string;
+  role_code: string;
+  actif: boolean;
+  signalements: number;
+  rejetes: number;
+};
+
+export type LigneHistorique = {
+  id: number;
+  reference: string;
+  cree_le: string;
+  categorie_libelle: string;
+  description: string;
+  commune: string;
+  statut: string;
+  gravite: number | null;
+  motif_decision: string | null;
+  auteur: AuteurSignalement;
+};
+
+/* ---------- Moyens matériels ---------- */
+
+export type TypeMoyen = "vehicule" | "engin" | "materiel" | "equipe" | "medical";
+export type EtatMoyen = "disponible" | "engage" | "indisponible";
+
+export const TYPES_MOYEN: Record<TypeMoyen, string> = {
+  vehicule: "Véhicule",
+  engin: "Engin",
+  materiel: "Matériel",
+  equipe: "Équipe",
+  medical: "Moyen médical",
+};
+export const ETATS_MOYEN: Record<EtatMoyen, string> = {
+  disponible: "Disponible",
+  engage: "Engagé",
+  indisponible: "Indisponible",
+};
+
+export type Moyen = {
+  id: number;
+  designation: string;
+  type: TypeMoyen;
+  organisme_id: number;
+  organisme_nom: string;
+  module_numero: number | null;
+  commune: string;
+  territoire_id: number | null;
+  etat: EtatMoyen;
+  /** Nombre d'unités identiques (ex. 50 tentes). */
+  quantite: number;
+  modifie_le: string;
+};
+
+/* ---------- Interventions ---------- */
+
+export type EtatIntervention = "en_cours" | "maitrisee" | "hors_controle" | "terminee";
+export const ETATS_INTERVENTION: Record<EtatIntervention, string> = {
+  en_cours: "En cours",
+  maitrisee: "Maîtrisée",
+  hors_controle: "Hors de contrôle",
+  terminee: "Terminée",
+};
+
+export type EtatAffectation = "affecte" | "en_route" | "sur_place" | "termine";
+export const ETATS_AFFECTATION: Record<EtatAffectation, string> = {
+  affecte: "Affecté",
+  en_route: "En route",
+  sur_place: "Sur place",
+  termine: "Terminé",
+};
+export const ORDRE_AFFECTATION: EtatAffectation[] = ["affecte", "en_route", "sur_place", "termine"];
+
+/** Ce que l'agent de terrain annonce à son PCO (le message radio). */
+export type NiveauAlerte = "hors_controle" | "tres_grave";
+export const NIVEAUX_ALERTE: Record<NiveauAlerte, string> = { hors_controle: "Hors de contrôle", tres_grave: "Très grave" };
+export type AlerteTerrain = { niveau: NiveauAlerte; message: string; le: string };
+
+export type ModuleRef = { id: number; numero: number; nom: string };
+export type AgentRef = { id: number; nom_complet: string; telephone: string | null };
+
+export type SignalementResume = {
+  id: number;
+  reference: string;
+  categorie_libelle: string;
+  type_code: string | null;
+  description: string;
+  commune_id: number | null;
+  commune: string;
+  adresse: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  nombre_personnes: number;
+  gravite: Gravite | null;
+  gravite_libelle: string | null;
+  statut: string;
+};
+
+export type Affectation = {
+  id: number;
+  agent: AgentRef;
+  etat: EtatAffectation;
+  compte_rendu: string | null;
+  alerte: AlerteTerrain | null;
+  affecte_le: string;
+  /** Heure réelle du dernier changement d'état (celle du téléphone si l'agent était hors ligne). */
+  etat_le?: string | null;
+  maj_le: string;
+};
+
+export type Intervention = {
+  id: number;
+  reference: string;
+  etat: EtatIntervention;
+  debut: string;
+  fin: string | null;
+  motif_hors_controle: string | null;
+  /** Le PCO a déclaré « hors de contrôle » et le PCF a été prévenu à cette date. */
+  pcf_saisi_le: string | null;
+  /** Dernière demande de déclenchement envoyée au président de l'APC pour cette intervention. */
+  demande: { id: number; reference: string; etat: Demande["etat"]; territoire: string; auteur: string | null } | null;
+  module: ModuleRef;
+  responsable: AgentRef;
+  signalement: SignalementResume;
+  affectations: Affectation[];
+  /** Renforts demandés par la Protection civile depuis cette intervention (OC-11). */
+  appuis: Renfort[];
+  /** Demandes de renfort auxquelles cette intervention répond. */
+  renforts_recus: Renfort[];
+  retour_commentaire: string | null;
+};
+
+/* ---------- Renforts de la Protection civile (OC-11) ---------- */
+
+export type UrgenceRenfort = "immediat" | "des_que_possible";
+export const URGENCES: Record<UrgenceRenfort, string> = { immediat: "Immédiat", des_que_possible: "Dès que possible" };
+
+// L1 (décret 19-59, art. 32 et 39) : la demande du PCO passe d'abord par son PCF (« a_valider »), qui la transmet au
+// module demandé (« envoyee ») ou la refuse avec un motif prédéfini (« rejetee »).
+export type EtatRenfort = "a_valider" | "envoyee" | "acceptee" | "refusee" | "rejetee" | "annulee";
+export const ETATS_RENFORT: Record<EtatRenfort, string> = {
+  a_valider: "Validation du PCF attendue",
+  rejetee: "Refusé par le PCF",
+  envoyee: "Réponse attendue",
+  acceptee: "En renfort",
+  refusee: "Impossible",
+  annulee: "Annulé",
+};
+
+/** L1 : motifs prédéfinis du refus d'un renfort par le PCF (même liste que le serveur) ; « autre » exige une précision. */
+export const MOTIFS_REJET_RENFORT = ["moyens_suffisants", "module_non_adapte", "deja_sur_place", "situation_maitrisee", "autre"] as const;
+export type MotifRejetRenfort = (typeof MOTIFS_REJET_RENFORT)[number];
+
+export type EtatMission = "a_faire" | "en_cours" | "faite";
+export const ETATS_MISSION: Record<EtatMission, string> = { a_faire: "À faire", en_cours: "En cours", faite: "Faite" };
+
+/** « dpc » : rattachée à une mission officielle de la DPC ; « equipe » : proposition de l'équipe ; « libre » : écrite à la main. */
+export type OrigineMission = "dpc" | "equipe" | "libre";
+
+export type MissionRenfort = {
+  id: number;
+  texte: string;
+  origine: OrigineMission;
+  reference: string | null;
+  modifiee: boolean;
+  etat: EtatMission;
+  etat_le: string | null;
+  agent: string | null;
+  utile: boolean | null;
+};
+
+export type Renfort = {
+  id: number;
+  intervention_id: number;
+  module: ModuleRef;
+  etat: EtatRenfort;
+  cree_le: string;
+  urgence: UrgenceRenfort;
+  message: string | null;
+  perimetre_rayon_m: number | null;
+  rdv_lat: number | null;
+  rdv_lng: number | null;
+  rdv_texte: string | null;
+  motif_refus: string | null;
+  repondu_le: string | null;
+  repondu_par: AgentRef | null;
+  demandeur: AgentRef;
+  missions: MissionRenfort[];
+  /** L1 : « pcf » (validée par le PCF), « implicite » (demandée par le PCF lui-même), « sans_pcf » (aucun PCF joignable),
+   * « sans_reponse » (transmise d'office : le PCF n'a pas répondu à ses relances). */
+  validation?: "pcf" | "implicite" | "sans_pcf" | "sans_reponse" | null;
+  valide_par?: AgentRef | null;
+  valide_le?: string | null;
+  rejet_code?: MotifRejetRenfort | null;
+  motif_rejet?: string | null;
+  transmise_le?: string | null;
+  relances_pcf?: number;
+};
+
+export type RenfortRecu = Renfort & {
+  signalement: SignalementResume;
+  demande_reference: string;
+  intervention_renfort_id: number | null;
+};
+
+export type SuggestionMission = { code: string; texte: string; origine: OrigineMission; reference: string };
+export type OptionRenfort = { module: ModuleRef; joignable: boolean; derniere: Renfort | null; suggestions: SuggestionMission[] };
+export type OptionsRenfort = { type_code: string | null; type_libelle: string | null; modules: OptionRenfort[] };
+
+/** Sans `code` : mission écrite à la main ; avec un code, le texte a pu être modifié. */
+export type MissionDemandee = { code: string | null; texte: string };
+export type DemandeRenforts = {
+  renforts: { module_id: number; missions: MissionDemandee[]; message: string | null }[];
+  urgence: UrgenceRenfort;
+  perimetre_rayon_m: number | null;
+  rdv_lat: number | null;
+  rdv_lng: number | null;
+  rdv_texte: string | null;
+};
+export type Cloture = { avis: { mission_id: number; utile: boolean }[]; commentaire: string | null };
+
+export type Tache = {
+  id: number;
+  etat: EtatAffectation;
+  compte_rendu: string | null;
+  alerte: AlerteTerrain | null;
+  affecte_le: string;
+  etat_le?: string | null;
+  intervention_id: number;
+  intervention_reference: string;
+  intervention_etat: EtatIntervention;
+  module: ModuleRef;
+  responsable: AgentRef;
+  signalement: SignalementResume;
+  /** Missions demandées par la Protection civile (absent des données gardées hors ligne avant l'OC-11). */
+  renforts?: Renfort[];
+};
+
+export type AgentModule = {
+  id: number;
+  nom_complet: string;
+  telephone: string | null;
+  commune: string | null;
+  disponible: boolean;
+  taches_en_cours: number;
+};
+
+/* ---------- Demandes et plans ---------- */
+
+/** Deux phases : urgence (code « urgence ») puis relèvement (reconstruction) ; la levée clôt le relèvement. */
+export type Phase = "urgence" | "rehabilitation";
+export const PHASES: Record<Phase, string> = { urgence: "Urgence", rehabilitation: "Relèvement" };
+export const PHASE_NOM: Record<Phase, string> = { urgence: "phase d'urgence", rehabilitation: "phase de relèvement" };
+
+export const NIVEAUX: Record<NiveauTerritoire, string> = { commune: "communal", wilaya: "de wilaya", national: "national" };
+
+export type TypeRef = { code: string; libelle: string };
+
+/** L1 (11/12) : gravité d'un plan, fixée au déclenchement (choix de l'autorité, ou signalement « critique »), modifiable
+ * par l'autorité ou son représentant. Elle règle le rythme des points de situation ; la phase de relèvement prime. */
+export type GravitePlan = "normale" | "critique";
+export type RegimePlan = "critique" | "normale" | "releve";
+export const GRAVITES_PLAN: GravitePlan[] = ["normale", "critique"];
+/** Motifs prédéfinis d'un changement de gravité (« autre » exige une précision) : mêmes codes que le serveur. */
+export const MOTIFS_GRAVITE = ["aggravation", "victimes", "extension", "stabilisation", "autre"] as const;
+export type MotifGravite = (typeof MOTIFS_GRAVITE)[number];
+
+export type PlanRef = {
+  id: number;
+  reference: string;
+  libelle: string;
+  niveau: NiveauTerritoire;
+  territoire: TerritoireRef;
+  actif: boolean;
+  exercice: boolean;
+};
+
+export type Plan = {
+  id: number;
+  reference: string;
+  libelle: string;
+  niveau: NiveauTerritoire;
+  territoire: TerritoireRef;
+  latitude: number | null;
+  longitude: number | null;
+  type: TypeRef;
+  consignes: string;
+  phase: Phase;
+  etat: "declenche" | "leve";
+  exercice: boolean;
+  motif: string;
+  declenche_par: string;
+  declenche_le: string;
+  leve_le: string | null;
+  leve_par: string | null;
+  motif_levee: string | null;
+  plan_englobant: PlanRef | null;
+  plans_englobes: PlanRef[];
+  /** L1 : gravité, son dernier changement, rythme qui en découle et délais attendus (minutes). */
+  gravite?: GravitePlan;
+  gravite_le?: string | null;
+  regime?: RegimePlan;
+  delai_point_minutes?: number | null;
+  delai_superieur_minutes?: number | null;
+  /** `autorite` : titre de l'autorité qui dirige le module (le PCF) au niveau du plan. */
+  // OC-13 C6 (D42, retiré par L1) : `supplementaire` et `motif` d'un ancien module ajouté par l'autorité, encore lus.
+  // L1 : `etat` (en attente ou engagé sur le terrain), dernier changement et son motif ; `pilotable` : le compte qui lit
+  // est le PCF du module et peut l'engager ou le remettre en attente.
+  modules: {
+    numero: number;
+    nom: string;
+    mobilise_le: string;
+    libere_le: string | null;
+    autorite?: string;
+    supplementaire?: boolean;
+    motif?: string | null;
+    /** Code du motif prédéfini (D42) ; vide pour un ancien motif en texte. */
+    motif_code?: string | null;
+    etat?: "attente" | "engage";
+    engage_le?: string | null;
+    etat_le?: string | null;
+    etat_motif_code?: string | null;
+    etat_motif?: string | null;
+    pilotable?: boolean;
+  }[];
+  demande_origine_id: number | null;
+  peut_gerer: boolean;
+  /** Contrôle de la levée : comptes rendus attendus des deux phases, avec leur état. */
+  comptes_rendus: CompteRenduAttendu[];
+  /** Vrai une fois remis tous les comptes rendus (plan en relèvement) ; sinon `levee_raison` dit ce qui manque. */
+  levee_possible: boolean;
+  levee_raison: string | null;
+};
+
+/** a_venir : demandé au passage en relèvement ; non_demande : rattrapé à la levée ; a_rediger ; remis. */
+export type EtatCompteRenduAttendu = "a_venir" | "a_rediger" | "non_demande" | "remis";
+
+export type CompteRenduAttendu = {
+  phase: Phase;
+  phase_libelle: string;
+  module_numero: number;
+  module_nom: string;
+  etat: EtatCompteRenduAttendu;
+  compte_rendu_id: number | null;
+  redacteur: string | null;
+  remis_le: string | null;
+  /** Faux : aucun compte de PCF du module sur le territoire du plan, personne ne peut rédiger. */
+  pcf: boolean;
+  /** Titre du PCF qui rédige (« Directeur de la Santé et de la Population »), au niveau du plan. */
+  autorite?: string;
+};
+
+export type OrigineDemande = "hors_controle" | "demande_apc" | "demande_wali" | "proposition_auto";
+
+export type Demande = {
+  id: number;
+  reference: string;
+  niveau: NiveauTerritoire;
+  territoire: TerritoireRef;
+  origine: OrigineDemande;
+  origine_libelle: string;
+  auteur: string | null;
+  type: TypeRef | null;
+  motif: string;
+  exercice: boolean;
+  etat: "en_attente" | "acceptee" | "refusee";
+  motif_refus: string | null;
+  cree_le: string;
+  traitee_le: string | null;
+  traitee_par: string | null;
+  relances: number;
+  intervention_id: number | null;
+  signalement_id: number | null;
+  peut_traiter: boolean;
+};
+
+export const ETATS_DEMANDE: Record<Demande["etat"], string> = {
+  en_attente: "En attente",
+  acceptee: "Acceptée",
+  refusee: "Refusée",
+};
+
+export type AlerteTerritoire = {
+  territoire: TerritoireRef;
+  latitude: number | null;
+  longitude: number | null;
+  raisons: { raison: "limitrophe" | "niveau_superieur"; debut: string; plan_source: PlanRef }[];
+};
+
+/**
+ * Affichage des alertes : la cascade met en alerte les communes limitrophes et le niveau supérieur (la wilaya). Une
+ * alerte de wilaya (ou plus haut) s'affiche en bandeau, sans colorier la wilaya ni ses communes : sinon toutes les
+ * communes de la wilaya paraîtraient en alerte. Seules les communes réellement en alerte sont dessinées.
+ */
+export function partagerAlertes<T extends { territoire: TerritoireRef }>(alertes: T[]): { bandeaux: T[]; communes: T[] } {
+  return {
+    bandeaux: alertes.filter((a) => a.territoire.niveau !== "commune"),
+    communes: alertes.filter((a) => a.territoire.niveau === "commune"),
+  };
+}
+
+export type Effectifs = {
+  plan: PlanRef;
+  total_appeles: number;
+  total_confirmes: number;
+  modules: {
+    numero: number;
+    nom: string;
+    /** Titre de l'autorité qui dirige le module (le PCF) au niveau du plan. */
+    autorite?: string;
+    mobilise: boolean;
+    /** L1 : mobilisation en cours en attente ou engagée sur le terrain (vide si libéré). */
+    etat?: "attente" | "engage" | null;
+    appeles: number;
+    confirmes: number;
+    indisponibles: number;
+    liberes: number;
+    agents: {
+      participation_id: number;
+      agent: string;
+      telephone: string | null;
+      commune: string | null;
+      etat: EtatParticipation;
+      appele_le: string;
+      confirme_le: string | null;
+    }[];
+  }[];
+};
+
+export type EtatParticipation = "appele" | "confirme" | "indisponible" | "libere";
+export const ETATS_PARTICIPATION: Record<EtatParticipation, string> = {
+  appele: "Appelé",
+  confirme: "Confirmé",
+  indisponible: "Indisponible",
+  libere: "Libéré",
+};
+
+export type Appel = {
+  id: number;
+  etat: EtatParticipation;
+  appele_le: string;
+  confirme_le: string | null;
+  libere_le: string | null;
+  module: string;
+  plan: PlanRef;
+  type: string;
+  phase: Phase;
+};
+
+/** Bandeau du citoyen. */
+export type Situation = {
+  commune: TerritoireRef | null;
+  plan: PlanRef | null;
+  type: string | null;
+  consignes: string | null;
+  en_alerte: boolean;
+  alerte_source: PlanRef | null;
+  /** L1 : tous les plans actifs qui couvrent la commune (plusieurs types de catastrophe en même temps). */
+  plans?: { plan: PlanRef; type: string; consignes: string }[];
+};
+
+/** Information publique : plans déclenchés et territoires en alerte. */
+export type SituationPublique = {
+  plans: {
+    plan: PlanRef;
+    type: string;
+    consignes: string;
+    phase: Phase;
+    autorite: string;
+    declenche_le: string;
+    latitude: number | null;
+    longitude: number | null;
+  }[];
+  alertes: AlerteTerritoire[];
+};
+
+/** Tableau de situation du PCF (D38) : un plan, l'état de chaque module mobilisé et son dernier bilan. */
+export type SituationAgent = {
+  id: number;
+  nom: string;
+  telephone: string | null;
+  commune: string | null;
+  etat: EtatParticipation;
+};
+
+export type SituationIntervention = {
+  id: number;
+  reference: string;
+  etat: EtatIntervention;
+  debut: string;
+  commune: string;
+  categorie: string;
+  gravite: number | null;
+};
+
+export type SituationCompteRendu = {
+  id: number;
+  phase: Phase;
+  etat: "a_rediger" | "remis";
+  remis_le: string | null;
+  actions: string;
+  ressources_humaines: string;
+  moyens_materiels: string;
+  bilan: string;
+  difficultes: string;
+};
+
+export type SituationModule = {
+  numero: number;
+  nom: string;
+  autorite: string;
+  mobilise: boolean;
+  mobilise_le: string | null;
+  libere_le: string | null;
+  appeles: number;
+  confirmes: number;
+  agents: SituationAgent[];
+  interventions: SituationIntervention[];
+  /** Renforts demandés ou reçus : `cree_le` donne l'ancienneté. */
+  renforts: Renfort[];
+  comptes_rendus: SituationCompteRendu[];
+  dernier_bilan: string | null;
+  dernier_bilan_le: string | null;
+  /** L1 : mobilisation en cours en attente ou engagée sur le terrain (vide si libéré) ; heure du premier engagement. */
+  etat?: "attente" | "engage" | null;
+  engage_le?: string | null;
+};
+
+export type TableauSituation = {
+  plan: PlanRef;
+  libelle: string;
+  phase: Phase;
+  etat: "declenche" | "leve";
+  exercice: boolean;
+  declenche_le: string;
+  modules: SituationModule[];
+  genere_le: string;
+};
+
+/* ---------- Notifications et journal ---------- */
+
+export type Notification = {
+  id: number;
+  evenement: string;
+  message: string;
+  objet_type: string | null;
+  objet_id: number | null;
+  cree_le: string;
+  lu_le: string | null;
+};
+
+export type EntreeJournal = {
+  id: number;
+  date: string;
+  acteur: string | null;
+  action: string;
+  objet_type: string;
+  objet_id: number | null;
+  details: Record<string, unknown>;
+};
+
+/* ---------- Alertes sonores ---------- */
+
+/** Événements qui déclenchent la sirène et la fenêtre d'alerte : un plan touche la personne directement. */
+export const EVENEMENTS_SIRENE = [
+  "CONSIGNES", // citoyen : plan déclenché sur sa commune
+  "APPEL", // agent : appelé sur un plan
+  "PLAN_DECLENCHE", // rôles des modules mobilisés, autorités
+  "DEMANDE_DECLENCHEMENT", // autorité saisie
+  "RELANCE_DEMANDE",
+  "PROPOSITION_ESCALADE",
+  "MISE_EN_ALERTE",
+  "ALERTE_TERRAIN", // PCO : un agent sur place signale une situation hors de contrôle ou très grave
+  "HORS_CONTROLE", // PCF : un PCO déclare la situation hors de contrôle
+  "RENFORT_IMMEDIAT", // PCO : la Protection civile demande un renfort immédiat
+  "RELANCE_RENFORT", // PCO : un renfort demandé est toujours sans réponse (OC-13 C3, D39)
+  "RENFORT_A_VALIDER", // PCF : son PCO demande un renfort, à valider ou refuser (L1)
+  "RELANCE_VALIDATION_RENFORT", // PCF : un renfort de son PCO attend toujours sa validation (L1)
+  "INTERDICTION_A_FAIRE_RESPECTER", // PCO du module 2 : zone interdite à faire respecter (OC-12 C4, D30)
+  "RELANCE_INTERDICTION", // PCO du module 2 : zone interdite toujours sans prise en charge (OC-12 C4, D30)
+  "RAPPEL_APPEL", // agent : appel du plan resté sans réponse (OC-13 C7, D43)
+  "RELANCE_APPEL", // agent : son PCO le relance (OC-13 C7, D43)
+  "EVACUATION_PROPOSEE", // autorité : la Protection civile propose une évacuation, à décider (OC-12 C2, D28)
+  "EVACUATION_DECIDEE", // PCO et PCF des modules prévenus : évacuation décidée (OC-12 C2, D28)
+];
+
+/** Événements signalés par un bip court (sans fenêtre d'alerte). */
+export const EVENEMENTS_BIP = [
+  "NOUVEAU_SIGNALEMENT",
+  "ALERTE_CONFIRMEE",
+  "DEMANDE_APPUI",
+  "RENFORT_REPONSE",
+  "AFFECTATION",
+  "DEMANDE_TRANSMISE",
+  "CHANGEMENT_PHASE",
+  "RENFORT_SANS_REPONSE", // PCF : renfort resté sans réponse malgré les relances (OC-13 C3, D39)
+  "RENFORT_REFUSE", // PCF : le module demandé refuse le renfort (OC-13 C3, D39)
+  "MISSION_ZONE", // agent : envoyé surveiller une zone (OC-12 C3, D29)
+  "MISSION_ZONE_COMPTE_RENDU", // PCO : compte rendu d'un agent envoyé sur une zone (OC-12 C3, D29)
+  "INTERDICTION_SANS_REPONSE", // PCF du module 2, Protection civile : zone interdite sans prise en charge (D30)
+  "INTERDICTION_PRISE_EN_CHARGE", // Protection civile : le module 2 fait respecter l'interdiction (D30)
+  "INTERDICTION_LEVEE", // PCO du module 2 : la zone n'est plus interdite (D30)
+  "RAPPEL_COMPTE_RENDU", // PCF : compte rendu de son module toujours pas remis (OC-13 C7, D43)
+  "COMPTES_RENDUS_EN_RETARD", // autorité : récapitulatif des comptes rendus en retard (OC-13 C7, D43)
+  "APPELS_SANS_REPONSE", // PCO : agents de son module sans réponse à l'appel (OC-13 C7, D43)
+  "EVACUATION_REFUSEE", // Protection civile : l'autorité refuse l'évacuation proposée (OC-12 C2, D28)
+  "EVACUATION_LEVEE", // modules prévenus : fin de l'évacuation (OC-12 C2, D28)
+  "EVACUATION_RETIREE", // autorité : la Protection civile retire sa proposition (OC-12 C2, D28)
+  "POINT_SUPERIEUR", // wali, ministre : point de situation d'un plan du niveau inférieur (OC-13 C5, D41)
+  "POINT_SUPERIEUR_A_TRANSMETTRE", // autorité du plan : point à transmettre, aucun compte du destinataire (D41)
+  "DELEGATION_DONNEE", // représentant, SG : le wali ou le président de l'APC désigne son représentant (L2)
+  "DELEGATION_REVOQUEE", // représentant, SG : fin de la délégation (L2)
+  "ACTE_REPRESENTANT", // wali, président de l'APC : action faite en son nom par son représentant (L2)
+  "RENFORT_REJETE", // PCO de la Protection civile : son PCF refuse de transmettre le renfort (L1)
+  "RENFORT_TRANSMIS", // PCO qui demande, PCF du module demandé : renfort validé et transmis (L1)
+  "MODULE_ENGAGE", // autorité, PCO du module, Protection civile : module engagé sur le terrain (L1)
+  "MODULE_EN_ATTENTE", // autorité, PCO du module, Protection civile : module remis en attente (L1)
+  "GRAVITE_PLAN", // PCO et PCF des modules mobilisés, autorité : gravité du plan changée, nouveau rythme (L1)
+];
+

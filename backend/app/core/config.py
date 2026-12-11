@@ -1,0 +1,116 @@
+"""Configuration de l'application, lue depuis les variables d'environnement ou backend/.env."""
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+def fils_dictee_par_defaut() -> int:
+    """Fils du processeur pour la dictée : la moitié des cœurs logiques (à peu près les cœurs physiques d'un
+    processeur à deux fils par cœur), au moins 1. Sous Linux (Docker), seulement les cœurs attribués à l'API."""
+    try:
+        logiques = len(os.sched_getaffinity(0))
+    except AttributeError:  # Windows, macOS
+        logiques = os.cpu_count() or 2
+    return max(1, logiques // 2)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "CADM API"
+
+    # PostgreSQL (pgAdmin) : postgresql+psycopg://utilisateur:mot_de_passe@hote:port/base
+    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/cadm"
+    # Crée la base si elle n'existe pas encore (PostgreSQL uniquement).
+    database_auto_create: bool = True
+
+    jwt_secret: str = "change-moi-en-production-avec-une-valeur-longue"
+    jwt_algorithm: str = "HS256"
+    access_token_minutes: int = 8 * 60
+    # Coût du hachage bcrypt (les tests le baissent pour aller plus vite).
+    bcrypt_rounds: int = 12
+
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+    upload_dir: Path = BACKEND_DIR / "uploads"
+    max_photo_mb: int = 5
+
+    # Comptes créés au premier démarrage.
+    seed_admin_email: str = "admin@cadm.dz"
+    seed_admin_password: str = ""  # SEED_ADMIN_PASSWORD (.env) : sans valeur, aucun admin n'est créé
+    seed_demo_data: bool = True
+    # Mot de passe des comptes de démonstration (voir .env.example) : sans lui, ils ne sont pas créés.
+    demo_password: str = ""
+
+    # Numéro fixe des comptes créés sans rôle (D9) : 9 chiffres commençant par un de ces indicatifs (034 : Béjaïa).
+    # Pour en ajouter un sans toucher au code : TELEPHONE_FIXE_INDICATIFS='["034", "044"]' dans .env.
+    telephone_fixe_indicatifs: list[str] = ["034"]
+
+    # Tâche périodique de relance des demandes de déclenchement (RG-O08), en secondes.
+    taches_periodiques: bool = True
+    intervalle_taches_secondes: int = 60
+    # Planificateur : « asyncio » (boucle intégrée à l'API, par défaut) ou « celery » (worker + Redis, Docker).
+    planificateur: str = "asyncio"
+    redis_url: str = "redis://localhost:6379/0"
+
+    # Sprint 6 (OC-10) : horloge de démonstration. Vrai seulement sur un serveur de démonstration (jamais en
+    # production) : l'administrateur peut alors « avancer au prochain semestre » ; le serveur applique la vraie règle
+    # de bascule. Faux par défaut : la date simulée éventuellement enregistrée est ignorée.
+    demo_horloge: bool = False
+
+    # Dictée vocale locale : modèles faster-whisper déjà téléchargés dans ces dossiers (aucun accès Internet). Un
+    # modèle ne sert que s'il est installé en entier (model.bin présent) et lisible ; sinon le suivant prend le relais.
+    # Modèle commun « base » (sprint 3) : dernier repli, si ni turbo ni small ne sont installés.
+    dictee_modele_dir: str = "modeles/whisper-base"
+    # Modèle « small » : reconnaissance automatique de la langue (« Auto »), aussi exacte qu'avec turbo, 3 à 5 fois plus
+    # rapide ; repli de la transcription si turbo manque. L'ancien nom DICTEE_MODELE_AR_DIR (sprint 4 : il désignait ce
+    # modèle pour tout) est encore lu ; DICTEE_MODELE_PRECIS_DIR l'emporte si les deux sont donnés.
+    dictee_modele_precis_dir: str = Field(
+        default="modeles/whisper-small",
+        validation_alias=AliasChoices("dictee_modele_precis_dir", "dictee_modele_ar_dir"),
+    )
+    # Modèle « large-v3-turbo » : transcription du français, de l'arabe et de l'anglais (2 à 3 fois moins d'erreurs
+    # que small sur des voix réelles, mais plus lent sur processeur : voir docs/dictee_vocale.md).
+    dictee_modele_turbo_dir: str = "modeles/whisper-large-v3-turbo"
+    # Durée et taille au plus d'un envoi (la dictée en direct envoie des morceaux de quelques secondes).
+    dictee_duree_max_secondes: int = 60
+    dictee_taille_max_mo: int = 5
+    # Vitesse de la dictée (sprint 6, EQ02-325). Recherche du texte : 1 = le mot le plus probable à chaque pas
+    # (recherche simple, la plus rapide) ; 5 = cinq pistes comparées (réglage des sprints 4 et 5, plus lent).
+    dictee_beam_size: int = Field(default=1, ge=1, le=10)
+    # Fils du processeur pour un calcul de dictée (Whisper et kabyle) ; par défaut la moitié des cœurs logiques ;
+    # 0 = choix de la bibliothèque (4 fils pour Whisper).
+    dictee_threads: int = Field(default_factory=fils_dictee_par_defaut, ge=0, le=256)
+    # Matériel de la dictée Whisper : « auto » = carte graphique NVIDIA si elle marche (bibliothèques CUDA 12 de
+    # requirements-dictee-gpu.txt et essai réussi dans un processus à part, voir dictee/gpu.py), sinon processeur ;
+    # « cpu » = processeur seulement. Le kabyle reste sur le processeur.
+    dictee_materiel: Literal["auto", "cpu"] = "auto"
+    # Durée au plus de l'essai de la carte graphique : au-delà, il est arrêté et la dictée reste sur le processeur.
+    dictee_essai_gpu_secondes: float = Field(default=60.0, ge=5, le=600)
+    # Dictée en kabyle : modèle NVIDIA stt_kab_conformer_transducer_large (CC-BY-4.0) converti en ONNX,
+    # encoder.onnx + decoder_joint.onnx + tokens.txt dans ce dossier.
+    dictee_modele_kab_dir: str = "modeles/kabyle-nvidia"
+
+    # Traduction locale français / arabe / kabyle : modèle NLLB-200 (CTranslate2, int8) déjà téléchargé ici.
+    traduction_modele_dir: str = "modeles/nllb-200-600m"
+    # Charge le modèle de traduction au démarrage (en arrière-plan) : la première traduction n'attend pas.
+    traduction_prechauffage: bool = True
+
+    # Service IA local (RAG + Ollama)
+    ai_service_url: str = "http://ai-service:8000"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

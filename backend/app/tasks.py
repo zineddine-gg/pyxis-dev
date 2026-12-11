@@ -1,0 +1,156 @@
+"""Tâches périodiques : relance des demandes de déclenchement restées sans réponse (RG-O08), rappel de révision du
+plan (art. 46) et, depuis le sprint 6 (OC-10), bascule semestrielle des désignations, rappels et retards.
+
+Le serveur les lance en arrière-plan (TACHES_PERIODIQUES=true). Pour un lancement manuel ou par cron :
+    python -m app.tasks
+"""
+
+import asyncio
+import logging
+
+from app.core import database
+from app.core.config import get_settings
+from app.modules.plans.demandes import DemandeService
+from app.modules.redaction.revision import RevisionService
+
+log = logging.getLogger("cadm.taches")
+
+
+def relancer_demandes() -> int:
+    with database.new_session() as db:
+        relancees = DemandeService(db).relancer()
+    if relancees:
+        log.info("%d demande(s) de déclenchement relancée(s).", len(relancees))
+    return len(relancees)
+
+
+def rappeler_revisions() -> int:
+    """Rappel de révision du plan ORSEC au secrétaire général (art. 46 du décret 19-59)."""
+    with database.new_session() as db:
+        plans = RevisionService(db).rappeler()
+    if plans:
+        log.info("%d rappel(s) de révision de plan envoyé(s).", len(plans))
+    return len(plans)
+
+
+def rappeler_points_situation() -> int:
+    """OC-13 C1 (D37) : rappel au PCO de la Protection civile sans point de situation, retard signalé à son PCF."""
+    from app.modules.plans.points_situation import PointSituationService
+
+    with database.new_session() as db:
+        envoyes = PointSituationService(db).rappeler()
+    if envoyes:
+        log.info("%d rappel(s) ou retard(s) de point de situation envoyé(s).", len(envoyes))
+    return len(envoyes)
+
+
+def rappeler_renforts() -> int:
+    """OC-13 C3 (D39) : renfort sans réponse relancé au PCO demandé, puis signalé au PCF du module et à celui de la
+    Protection civile."""
+    from app.modules.renforts.relance import RelanceRenfortService
+
+    with database.new_session() as db:
+        envoyes = RelanceRenfortService(db).rappeler()
+    if envoyes:
+        log.info("%d relance(s) ou remontée(s) de renfort sans réponse envoyée(s).", len(envoyes))
+    return len(envoyes)
+
+
+def rappeler_interdictions() -> int:
+    """OC-12 C4 (D30) : zone interdite que le module 2 n'a pas prise en charge, relancée à ses PCO puis signalée à son
+    PCF, au PCO du module 2 de la wilaya et à la Protection civile."""
+    from app.modules.risques.interdiction import InterdictionService
+
+    with database.new_session() as db:
+        envoyes = InterdictionService(db).rappeler()
+    if envoyes:
+        log.info("%d relance(s) ou retard(s) de zone interdite envoyé(s).", len(envoyes))
+    return len(envoyes)
+
+
+def rappeler_comptes_rendus_et_appels() -> int:
+    """OC-13 C7 (D43) : compte rendu de module non remis rappelé au PCF (récapitulatif à l'autorité au double du
+    délai) ; appel d'un agent resté sans réponse rappelé à l'agent et signalé au PCO de son module."""
+    from app.modules.plans.rappels import RappelService
+
+    with database.new_session() as db:
+        envoyes = RappelService(db).rappeler()
+    if envoyes:
+        log.info("%d rappel(s) de compte rendu ou d'appel sans réponse envoyé(s).", len(envoyes))
+    return len(envoyes)
+
+
+def envoyer_points_superieurs() -> int:
+    """OC-13 C5 (D41) : point de situation automatique au wali (plan communal) ou au ministre (plan de wilaya), à
+    intervalle fixe (6 h par défaut) depuis le dernier envoi ; un seul par période."""
+    from app.modules.plans.points_superieurs import PointSuperieurService
+
+    with database.new_session() as db:
+        envoyes = PointSuperieurService(db).envoyer_periodiques()
+    if envoyes:
+        log.info("%d point(s) de situation envoyé(s) au niveau supérieur.", len(envoyes))
+    return len(envoyes)
+
+
+def appliquer_periode() -> dict:
+    """OC-10 : bascule des désignations à l'échéance du semestre, rappel au SG, plans non remis (idempotent)."""
+    from app.modules.designations.bascule import CycleService
+
+    with database.new_session() as db:
+        rapport = CycleService(db).appliquer()
+    if rapport.get("change"):
+        log.info("Semestre %s appliqué : %d entrée(s) en vigueur, %d reconduite(s).", rapport["periode"],
+                 len(rapport["entrees_en_vigueur"]), rapport["reconduites"])
+    return rapport
+
+
+async def boucle_taches() -> None:
+    intervalle = max(10, get_settings().intervalle_taches_secondes)
+    while True:
+        await asyncio.sleep(intervalle)
+        try:
+            await asyncio.to_thread(relancer_demandes)
+        except Exception:  # la boucle ne doit pas s'arrêter sur une erreur ponctuelle
+            log.exception("Échec de la relance des demandes.")
+        try:
+            await asyncio.to_thread(rappeler_revisions)
+        except Exception:
+            log.exception("Échec du rappel de révision des plans.")
+        try:
+            await asyncio.to_thread(appliquer_periode)
+        except Exception:
+            log.exception("Échec de la bascule semestrielle des désignations.")
+        try:
+            await asyncio.to_thread(rappeler_points_situation)
+        except Exception:
+            log.exception("Échec du rappel des points de situation.")
+        try:
+            await asyncio.to_thread(rappeler_renforts)
+        except Exception:
+            log.exception("Échec de la relance des renforts sans réponse.")
+        try:
+            await asyncio.to_thread(rappeler_interdictions)
+        except Exception:
+            log.exception("Échec de la relance des zones interdites non prises en charge.")
+        try:
+            await asyncio.to_thread(rappeler_comptes_rendus_et_appels)
+        except Exception:
+            log.exception("Échec des rappels des comptes rendus et des appels sans réponse.")
+        try:
+            await asyncio.to_thread(envoyer_points_superieurs)
+        except Exception:
+            log.exception("Échec de l'envoi des points de situation au niveau supérieur.")
+
+
+if __name__ == "__main__":
+    import app.main  # noqa: F401  (enregistre tous les modèles)
+
+    logging.basicConfig(level=logging.INFO)
+    print(f"{relancer_demandes()} demande(s) relancée(s).")
+    print(f"{rappeler_revisions()} rappel(s) de révision envoyé(s).")
+    print(f"Semestre appliqué : {appliquer_periode()['periode']}.")
+    print(f"{rappeler_points_situation()} rappel(s) ou retard(s) de point de situation envoyé(s).")
+    print(f"{rappeler_renforts()} relance(s) ou remontée(s) de renfort envoyée(s).")
+    print(f"{rappeler_interdictions()} relance(s) ou retard(s) de zone interdite envoyé(s).")
+    print(f"{rappeler_comptes_rendus_et_appels()} rappel(s) de compte rendu ou d'appel sans réponse envoyé(s).")
+    print(f"{envoyer_points_superieurs()} point(s) de situation envoyé(s) au niveau supérieur.")

@@ -1,0 +1,327 @@
+// Rapports de levée (EQ02-140, 141) : le destinataire (wali, ministre) et l'autorité qui a levé le plan
+// consultent le rapport détaillé dans une fenêtre, et le téléchargent en PDF.
+
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+import { useI18n } from "../../../application/i18n";
+import { useRapport, useRapports } from "../../../application/sprint3";
+import { errorMessage } from "../../../application/useAsync";
+import { rapportsApi, type SyntheseIaRapport } from "../../../data/sprint3Api";
+import { CHAMPS_COMPTE_RENDU, dureeLisible, type CompteRendu, type ContenuRapport, type RapportResume } from "../../../domain/redaction";
+import TexteTraduisible from "../../components/TexteTraduisible";
+import { formatDateTime } from "../../format";
+import { nomEtTitre } from "../autorite";
+import { btn, useSpace } from "../space";
+import { useToast } from "../useToast";
+import { Badge, Drawer, Dl, Empty, PageHead, Panel } from "../ui";
+
+export default function RapportsPage() {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const [params] = useSearchParams();
+  const rapports = useRapports();
+  const [ouvert, setOuvert] = useState<number | null>(Number(params.get("id")) || null);
+  const rows = rapports.data ?? [];
+
+  return (
+    <div className="rc-page">
+      <PageHead title={t("s3.rap.title")} lead={t("s3.rap.leadShort")} />
+      <details className="pro-plus">
+        <summary>{t("ux3.moreDetails")}</summary>
+        <p className="pro-sub">{t("s3.rap.lead")}</p>
+      </details>
+      {rapports.error && <p className="pro-banner tone-danger is-compact">{rapports.error}</p>}
+      {rapports.data && rows.length === 0 && <Empty>{t("s3.rap.empty")}</Empty>}
+      {rows.length > 0 && (
+        <Panel flush>
+          <div className={`${space}-table-wrap`}>
+            <table className={`${space}-table`}>
+              <thead>
+                <tr>
+                  <th>{t("s3.rap.plan")}</th>
+                  <th>{t("s3.rap.author")} → {t("s3.rap.to")}</th>
+                  <th>{t("s3.rap.date")}</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <Ligne key={r.id} rapport={r} lang={lang} onOpen={() => setOuvert(r.id)} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+      {ouvert && <RapportPopup id={ouvert} onClose={() => setOuvert(null)} />}
+    </div>
+  );
+}
+
+function Ligne({ rapport: r, lang, onOpen }: { rapport: RapportResume; lang: string; onOpen: () => void }) {
+  const { t } = useI18n();
+  const space = useSpace();
+  return (
+    <tr>
+      <td>
+        <strong>{r.reference}</strong> · {r.plan} {r.exercice && <Badge tone="info">{t("s3.exercise")}</Badge>}
+      </td>
+      <td>{r.auteur} → {r.destinataire}</td>
+      <td>{formatDateTime(r.cree_le, lang)}</td>
+      <td>
+        <button type="button" className={btn(space, "soft", true)} onClick={onOpen}>
+          {t("s3.rap.open")}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function RapportPopup({ id, onClose }: { id: number; onClose: () => void }) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const { fail } = useToast();
+  const rapport = useRapport(id);
+  const r = rapport.data;
+  const [synthese, setSynthese] = useState<SyntheseIaRapport | null>(null);
+  const [aiPending, setAiPending] = useState(false);
+
+  async function genererSynthese() {
+    if (!r || aiPending) return;
+    setAiPending(true);
+    try {
+      const res = await rapportsApi.syntheseIa(r.id, lang === "ar" ? "ar" : "fr");
+      setSynthese(res);
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setAiPending(false);
+    }
+  }
+
+  return (
+    <Drawer
+      title={r ? `${t("s3.cr.general")} ${r.reference} — ${r.plan}` : t("s3.loading")}
+      onClose={onClose}
+      footer={
+        r && (
+          <div className={`${space}-actions`}>
+            <button type="button" className={btn(space)} onClick={onClose}>
+              {t("s3.close")}
+            </button>
+            <button
+              type="button"
+              className={btn(space, "soft")}
+              disabled={aiPending}
+              onClick={() => void genererSynthese()}
+            >
+              {aiPending ? t("s3.rap.aiGenerating") : t("s3.rap.aiBtn")}
+            </button>
+            <button
+              type="button"
+              className={btn(space, "primary")}
+              onClick={() => rapportsApi.pdf(r.id, r.reference).catch((err) => fail(errorMessage(err)))}
+            >
+              {t("s3.rap.pdf")}
+            </button>
+          </div>
+        )
+      }
+    >
+      {rapport.error && <p className="pro-banner tone-danger is-compact">{rapport.error}</p>}
+      {synthese && (
+        <Panel title={t("s3.rap.aiTitle")}>
+          <p className="pro-banner tone-info is-compact">{t("s3.rap.aiNotice")}</p>
+          <p className="s3-prose" dir="auto">{synthese.synthese}</p>
+          {synthese.points_cles.length > 0 && (
+            <>
+              <strong>{t("s3.rap.aiPoints")}</strong>
+              <ul className="s3-prose">
+                {synthese.points_cles.map((p, idx) => <li key={idx} dir="auto">{p}</li>)}
+              </ul>
+            </>
+          )}
+          {synthese.recommandations.length > 0 && (
+            <>
+              <strong>{t("s3.rap.aiReco")}</strong>
+              <ul className="s3-prose">
+                {synthese.recommandations.map((rec, idx) => <li key={idx} dir="auto">{rec}</li>)}
+              </ul>
+            </>
+          )}
+        </Panel>
+      )}
+      {r && <ContenuRapportVue contenu={r.contenu} destinataire={r.destinataire} />}
+      {r && r.comptes_rendus.length > 0 && <ComptesRendusVue comptes={r.comptes_rendus} />}
+    </Drawer>
+  );
+}
+
+/** Rapport général : comptes rendus des PCF des modules engagés, phase par phase (urgence, relèvement). */
+function ComptesRendusVue({ comptes }: { comptes: CompteRendu[] }) {
+  const { t } = useI18n();
+  const remis = comptes.filter((c) => c.etat === "remis").length;
+  // Le serveur les trie déjà : urgence d'abord, puis relèvement.
+  const phases = [...new Set(comptes.map((c) => c.phase))];
+  return (
+    <div className="s3-rapport">
+      <h3>{t("s3.cr.section", { done: remis, total: comptes.length })}</h3>
+      {phases.map((ph) => {
+        const crs = comptes.filter((c) => c.phase === ph);
+        const cle = `s3.cr.phase.${ph}`;
+        const libelle = t(cle) === cle ? crs[0].phase_libelle : t(cle);
+        return (
+          <section key={ph}>
+            <h4>
+              {t("s3.cr.phase")} : {libelle} ({crs.filter((c) => c.etat === "remis").length}/{crs.length})
+            </h4>
+            {crs.map((c) => (
+              <CompteRenduDetail key={c.id} c={c} />
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function CompteRenduDetail({ c }: { c: CompteRendu }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  return (
+        // Fermés par défaut : le badge « remis » et le rédacteur restent visibles dans le résumé.
+        <details className="s3-cr">
+          <summary>
+            <strong>M{c.module_numero} · {c.module_nom}</strong>{" "}
+            <Badge tone={c.etat === "remis" ? "success" : "warning"}>
+              {c.etat === "remis" ? t("s3.cr.state.remis") : t("s3.cr.pending")}
+            </Badge>{" "}
+            {/* Le PCF qui a rédigé, avec son vrai titre (« Directeur de la Santé et de la Population »). */}
+            <span className="pro-sub">{c.redacteur ? nomEtTitre(i18n, c.redacteur, c.autorite) : t("s3.cr.noPcf")}</span>
+          </summary>
+          {CHAMPS_COMPTE_RENDU.filter((champ) => c[champ]).map((champ) => (
+            <TexteTraduisible key={champ} className="s3-prose" avant={<strong>{t(`s3.cr.f.${champ}`)} : </strong>} texte={c[champ]} />
+          ))}
+        </details>
+  );
+}
+
+function d(value: string | null | undefined, lang: string): string {
+  return value ? formatDateTime(value, lang) : "—";
+}
+
+function ContenuRapportVue({ contenu: c, destinataire }: { contenu: ContenuRapport; destinataire: string }) {
+  const { t, lang } = useI18n();
+  const p = c.plan;
+  return (
+    <div className="s3-rapport">
+      {c.exercice && <p className="pro-banner tone-info is-compact">[EXERCICE]</p>}
+      <h3>{t("s3.rap.plan")}</h3>
+      <Dl
+        items={[
+          [t("s3.rap.to"), destinataire],
+          [t("s3.rap.type"), `${p.type_code} — ${p.type_nom}`],
+          [t("s3.rap.origin"), p.origine ?? "—"],
+          [t("s3.rap.reason"), <TexteTraduisible key="motif" as="div" texte={p.motif} />],
+          [t("s3.rap.triggered"), `${p.declenche_par} · ${d(p.declenche_le, lang)}`],
+          [t("s3.rap.lifted"), `${p.leve_par ?? "—"} · ${d(p.leve_le, lang)}`],
+          [t("s3.rap.liftReason"), p.motif_levee ? <TexteTraduisible key="levee" as="div" texte={p.motif_levee} /> : "—"],
+          [t("s3.rap.total"), dureeLisible(p.duree_minutes, lang)],
+          ...(c.plan_englobant ? ([[t("s3.rap.includedBy"), c.plan_englobant]] as [string, string][]) : []),
+        ]}
+      />
+
+      <h3>{t("s3.rap.interventions")}</h3>
+      <p>{t("s3.rap.interventionsCount", { n: c.interventions.total, h: c.interventions.hors_controle })}</p>
+      {c.interventions.appuis.length > 0 && (
+        <p className="pro-sub">
+          {t("s3.rap.supports")} : {c.interventions.appuis.map((a) => `${a.module} (${a.etat})`).join(", ")}
+        </p>
+      )}
+
+      {/* Le reste du rapport : un bloc fermé par rubrique. */}
+      <details className="pro-plus">
+        <summary>{t("s3.rap.phases")}</summary>
+        <div className="rc-table-wrap">
+          <table className="rc-table">
+            <thead>
+              <tr><th>{t("s3.rap.phase")}</th><th>{t("s3.rap.start")}</th><th>{t("s3.rap.end")}</th><th>{t("s3.rap.duration")}</th></tr>
+            </thead>
+            <tbody>
+              {c.phases.map((ph) => (
+                <tr key={`${ph.phase}-${ph.debut}`}>
+                  <td>{ph.libelle}</td><td>{d(ph.debut, lang)}</td><td>{d(ph.fin, lang)}</td><td>{dureeLisible(ph.duree_minutes, lang)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details className="pro-plus">
+        <summary>{t("s3.rap.modules")}</summary>
+        <p className="pro-sub">
+          {t("s3.rap.called")} : {c.effectifs.appeles} · {t("s3.rap.present")} : {c.effectifs.confirmes} · {t("s3.rap.unavailable")} : {c.effectifs.indisponibles}
+        </p>
+        <div className="rc-table-wrap">
+          <table className="rc-table">
+            <thead>
+              <tr>
+                <th>{t("s3.rap.module")}</th>
+                <th>{t("s3.rap.mobilised")}</th><th>{t("s3.rap.engaged")}</th><th>{t("s3.rap.released")}</th><th>{t("s3.rap.duration")}</th>
+                <th>{t("s3.rap.called")}</th><th>{t("s3.rap.present")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.modules.map((m) => (
+                <tr key={m.numero}>
+                  <td>M{m.numero} · {m.nom}</td><td>{d(m.mobilise_le, lang)}</td>
+                  <td>{m.etat === "attente" ? t("s3.rap.stayedWaiting") : d(m.engage_le ?? m.mobilise_le, lang)}</td>
+                  <td>{d(m.libere_le, lang)}</td>
+                  <td>{dureeLisible(m.duree_minutes, lang)}</td><td>{m.appeles}</td><td>{m.confirmes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details className="pro-plus">
+        <summary>{t("s3.rap.alerts")} ({c.alertes.length})</summary>
+        {c.alertes.length === 0 ? (
+          <p className="pro-sub">{t("s3.none")}</p>
+        ) : (
+          <ul className="pro-list">
+            {c.alertes.map((a) => (
+              <li key={`${a.territoire}-${a.debut}`}>
+                <strong>{a.territoire}</strong> · {a.raison} · {d(a.debut, lang)} → {d(a.levee, lang)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
+      {c.plans_englobes.length > 0 && (
+        <details className="pro-plus">
+          <summary>{t("s3.rap.included")} ({c.plans_englobes.length})</summary>
+          <ul className="pro-list">
+            {c.plans_englobes.map((pe) => (
+              <li key={pe.reference}>{pe.reference} · {pe.libelle} ({pe.etat})</li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <details className="pro-plus">
+        <summary>{t("s3.rap.timeline")}</summary>
+        <ol className="s3-timeline">
+          {c.chronologie.map((e, i) => (
+            <li key={i}>
+              <time>{d(e.date, lang)}</time>
+              <span><strong>{e.action}</strong> — {e.acteur}</span>
+            </li>
+          ))}
+        </ol>
+      </details>
+    </div>
+  );
+}

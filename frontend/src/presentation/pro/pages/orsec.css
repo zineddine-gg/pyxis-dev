@@ -1,0 +1,375 @@
+/* Écrans de la chaîne ORSEC (OC-04) : agent, responsable et directeur de module, autorités.
+   Reprend les tokens et composants de pro.css / operations.css. */
+
+/* ---------- Interrupteur de disponibilité de l'agent ---------- */
+
+.agent-switch {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.agent-switch:hover {
+  box-shadow: 0 14px 30px -20px rgb(23 42 37 / 40%);
+}
+
+.agent-switch.is-on {
+  border-color: color-mix(in srgb, var(--color-success) 45%, var(--color-border));
+  background: color-mix(in srgb, var(--color-success) 7%, var(--color-surface));
+}
+
+.agent-switch__track {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+  transition: background 200ms ease;
+}
+
+.agent-switch.is-on .agent-switch__track {
+  background: var(--color-success);
+  box-shadow: none;
+}
+
+.agent-switch__thumb {
+  position: absolute;
+  top: 4px;
+  inset-inline-start: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+  transition: transform 200ms ease;
+}
+
+.agent-switch.is-on .agent-switch__thumb {
+  transform: translateX(26px);
+}
+
+[dir="rtl"] .agent-switch.is-on .agent-switch__thumb {
+  transform: translateX(-26px);
+}
+
+.agent-switch__text {
+  display: grid;
+  gap: 2px;
+}
+
+.agent-switch__text strong {
+  font-size: 1.05rem;
+}
+
+.agent-switch__text span {
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+
+/* ---------- Bouton « Hors de contrôle » ---------- */
+
+.btn-hors-controle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #c81e1e;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 16px 30px -16px rgb(200 30 30 / 70%);
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.btn-hors-controle:hover:not(:disabled) {
+  background: #a51717;
+  transform: translateY(-1px);
+}
+
+.btn-hors-controle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- Choix des agents ---------- */
+
+.agent-picker {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-picker label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.agent-picker label.is-off {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.agent-picker label:has(input:checked) {
+  border-color: var(--role, var(--color-primary));
+  background: color-mix(in srgb, var(--role, var(--color-primary)) 7%, var(--color-surface));
+}
+
+.agent-picker__who {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.agent-picker__who span {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+}
+
+/* ---------- Cartes (tâches, appels, demandes) ---------- */
+
+.orsec-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orsec-card {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.orsec-card.is-urgent {
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+  box-shadow: 0 16px 32px -24px rgb(217 45 32 / 60%);
+}
+
+.orsec-card.is-done {
+  opacity: 0.72;
+}
+
+.orsec-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.orsec-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.orsec-card__meta {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.orsec-card__desc {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.orsec-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Alerte de l'agent à son PCO, séparée des boutons d'avancement de la tâche. */
+.orsec-card__radio {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-border);
+}
+
+/* Les boutons d'état de l'agent restent larges sur téléphone. */
+@media (max-width: 640px) {
+  .orsec-card__actions .pro-btn,
+  .orsec-card__actions .btn-hors-controle {
+    flex: 1 1 100%;
+    min-height: 46px;
+  }
+}
+
+.orsec-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orsec-steps li {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+}
+
+.orsec-steps li.is-done {
+  background: var(--role, var(--color-success));
+}
+
+/* ---------- Console de l'autorité ---------- */
+
+.plan-console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--color-primary) 9%, transparent) 0%, transparent 60%),
+    var(--color-surface);
+}
+
+.plan-console.is-exercice {
+  border-style: dashed;
+}
+
+.plan-console__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plan-console__head h2 {
+  margin: 4px 0 0;
+  font-size: 1.35rem;
+}
+
+.plan-console__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.plan-console__live i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: plan-pulse 1.8s infinite;
+}
+
+.module-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module-chips li {
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.module-chips li.is-free {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+
+.trigger-form {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: var(--color-surface);
+}
+
+/* ---------- Bandeau du citoyen et légende de la carte ---------- */
+
+.map-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------- Tableau « type → modules » ---------- */
+
+.mpt-table td button {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px dashed var(--color-border);
+  border-radius: 10px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mpt-table td button:hover {
+  border-color: var(--role, var(--color-primary));
+}
+
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@keyframes plan-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(217 45 32 / 55%); }
+  70% { box-shadow: 0 0 0 9px rgb(217 45 32 / 0%); }
+  100% { box-shadow: 0 0 0 0 rgb(217 45 32 / 0%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-console__live i {
+    animation: none;
+  }
+}

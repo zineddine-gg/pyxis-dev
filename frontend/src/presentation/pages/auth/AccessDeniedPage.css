@@ -1,0 +1,122 @@
+.denied {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 32px 20px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(217, 45, 32, 0.08), transparent 55%),
+    var(--color-background);
+  color: var(--color-text);
+}
+
+.denied__mark {
+  width: 96px;
+  height: 96px;
+  display: grid;
+  place-items: center;
+  border-radius: 50% 50% 46% 54% / 55% 48% 52% 45%;
+  background: #fde8e6;
+  color: #b42318;
+}
+
+.denied__mark svg {
+  width: 52px;
+  height: 52px;
+}
+
+.denied h1 {
+  margin: 6px 0 0;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+}
+
+.denied p {
+  max-width: 440px;
+  margin: 0;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.denied__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.denied__btn {
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.denied__btn.is-primary {
+  border-color: #b42318;
+  background: #b42318;
+  color: #fff;
+}
+
+.session-loading {
+  min-height: 60vh;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+}
+
+[data-theme="dark"] .denied {
+  background: radial-gradient(circle at 50% 30%, rgba(240, 68, 56, 0.12), transparent 55%), #121417;
+  color: #e7e9ec;
+}
+
+[data-theme="dark"] .denied__mark {
+  background: #3a1714;
+  color: #f97066;
+}
+
+/* Sprint 6 (D9) : compte créé sans rôle, en attente de désignation (même page, ton d'attente et non de refus). */
+.denied--attente {
+  background: radial-gradient(circle at 50% 30%, rgba(21, 94, 239, 0.08), transparent 55%), var(--color-background);
+}
+
+.denied--attente .denied__mark {
+  background: #e8efff;
+  color: #1849a9;
+}
+
+.denied--attente .denied__btn.is-primary {
+  border-color: #1849a9;
+  background: #1849a9;
+}
+
+.denied--attente .denied__btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+[data-theme="dark"] .denied--attente {
+  background: radial-gradient(circle at 50% 30%, rgba(83, 138, 255, 0.14), transparent 55%), #121417;
+}
+
+[data-theme="dark"] .denied--attente .denied__mark {
+  background: #13244a;
+  color: #84adff;
+}
+
+/* Compte en attente : derniers messages (OC-10, bascule de semestre). */
+.denied__messages {
+  max-width: 34rem;
+  text-align: start;
+}
+.denied__messages h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}

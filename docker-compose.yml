@@ -1,0 +1,204 @@
+﻿# Orchestration du serveur local CADM
+services:
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile.db
+    env_file: .env
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # $$ : la variable est évaluée par le shell du conteneur, pas par Compose.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # Broker : persistance AOF + volume, éviction désactivée (cf. architecture §13)
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory-policy
+      - noeviction
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    env_file: .env
+    environment:
+      # Le backend lit DATABASE_URL, pas les variables POSTGRES_* du conteneur db.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB}
+      JWT_SECRET: ${SECRET_KEY:?définir SECRET_KEY dans .env}
+      # Liste au format JSON attendu par pydantic-settings (pas une liste séparée par des virgules).
+      CORS_ORIGINS: '["http://localhost","http://127.0.0.1","http://localhost:5185","http://127.0.0.1:5185","http://localhost:${FRONTEND_PORT:-8080}","http://127.0.0.1:${FRONTEND_PORT:-8080}"]'
+      REDIS_BROKER_URL: redis://redis:6379/0
+      REDIS_CACHE_URL: redis://redis:6379/1
+      UPLOAD_DIR: /app/uploads
+      MAX_PHOTO_MB: ${MAX_PHOTO_MB:-10}
+      AI_SERVICE_URL: http://ai-service:8000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8001:8000"
+      # - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/migrations:/app/migrations
+      - uploads_data:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    environment:
+      # Dans le réseau Compose, le backend est joignable par son nom de service.
+      API_PROXY_TARGET: http://backend:8000
+    volumes:
+      # Développement : le code du PC est monté dans le conteneur, Vite recharge à chaud.
+      # Le volume nommé garde les node_modules installés dans l'image (non écrasés par le montage).
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    ports:
+      # 80 est souvent occupé par un nginx système : 8080 par défaut, surchargeable via FRONTEND_PORT.
+      - "${FRONTEND_PORT:-8080}:5185"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5185').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ai-db:
+    # Base vectorielle dédiée au service IA (pgvector), séparée de PostGIS.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${AI_DB_NAME:-cadm_ai}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ai_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  ai-service:
+    build: ./ai-service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ai-db:5432/${AI_DB_NAME:-cadm_ai}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+      EMBED_DIM: ${EMBED_DIM:-1024}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      CORPUS_DIR: /app/corpus
+    depends_on:
+      ai-db:
+        condition: service_healthy
+    ports:
+      # 8002 est déjà pris par un autre projet local : 8004 par défaut, surchargeable via AI_SERVICE_PORT.
+      - "${AI_SERVICE_PORT:-8004}:8000"
+    volumes:
+      - ./ai-service/app:/app/app
+      - ./doc-plan-ia:/app/corpus:ro
+      - ai_uploads_data:/app/uploads
+
+    restart: unless-stopped
+
+  # One-shot ingestion, run on demand: docker compose run --rm ingest
+  ingest:
+    build: ./ai-service
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ai-db:5432/${AI_DB_NAME:-cadm_ai}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+      EMBED_DIM: ${EMBED_DIM:-1024}
+      CORPUS_DIR: /app/corpus
+    command: ["python", "-m", "scripts.ingest"]
+    depends_on:
+      ai-db:
+        condition: service_healthy
+    volumes:
+      - ./ai-service/app:/app/app
+      - ./doc-plan-ia:/app/corpus:ro
+
+    healthcheck:
+      disable: true
+    profiles: ["tools"]
+
+  # Pull the models inside the bundled Ollama container:
+  #   docker compose run --rm ollama-pull
+  ollama-pull:
+    image: ollama/ollama
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+    entrypoint: ["/bin/sh", "-c", "ollama pull \"$$EMBED_MODEL\" && ollama pull \"$$LLM_MODEL\""]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    profiles: ["tools"]
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?définir PGADMIN_EMAIL dans .env}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?définir PGADMIN_PASSWORD dans .env}
+    ports:
+      # 5051 est utilisé par une autre instance locale de pgAdmin.
+      - "127.0.0.1:${PGADMIN_PORT:-5054}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  ai_db_data:
+  redis_data:
+  uploads_data:
+  ai_uploads_data:
+  frontend_node_modules:
+  ollama_data:

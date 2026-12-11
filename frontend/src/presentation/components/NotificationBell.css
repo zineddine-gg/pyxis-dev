@@ -1,0 +1,371 @@
+/* Cloche des notifications (en-tête de l'espace pro et de l'espace citoyen). */
+
+.notif {
+  position: relative;
+}
+
+.notif__btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.notif__btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.notif__btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.notif__btn.has-unread svg {
+  animation: notif-ring 2.4s ease-in-out infinite;
+  transform-origin: 50% 10%;
+}
+
+.notif__count {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.notif__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 1200;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(520px, 70vh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
+}
+
+.notif__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.notif__all {
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notif__empty {
+  margin: 0;
+  padding: 24px 14px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.notif__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.notif__item {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.notif__item:hover {
+  background: var(--color-surface-muted);
+}
+
+.notif__item.is-unread {
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-surface));
+}
+
+.notif__item.is-unread .notif__msg {
+  font-weight: 600;
+}
+
+.notif__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+}
+
+/* Événements de plan en rouge, alertes en orange, le reste en vert. */
+.notif__dot.ev-demande_declenchement,
+.notif__dot.ev-relance_demande,
+.notif__dot.ev-plan_declenche,
+.notif__dot.ev-hors_controle,
+.notif__dot.ev-renfort_immediat,
+.notif__dot.ev-appel {
+  background: var(--color-primary);
+}
+
+.notif__dot.ev-mise_en_alerte,
+.notif__dot.ev-proposition_escalade,
+.notif__dot.ev-nouveau_signalement,
+.notif__dot.ev-demande_appui,
+.notif__dot.ev-alerte_confirmee,
+.notif__dot.ev-consignes {
+  background: #d97706;
+}
+
+.notif__dot.ev-plan_leve,
+.notif__dot.ev-alerte_levee,
+.notif__dot.ev-liberation,
+.notif__dot.ev-mission_faite,
+.notif__dot.ev-affectation {
+  background: var(--color-success);
+}
+
+.notif__text {
+  display: grid;
+  gap: 3px;
+}
+
+.notif__msg {
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.notif__when {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+}
+
+@keyframes notif-ring {
+  0%, 86%, 100% { transform: rotate(0); }
+  89% { transform: rotate(14deg); }
+  93% { transform: rotate(-12deg); }
+  96% { transform: rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notif__btn.has-unread svg {
+    animation: none;
+  }
+}
+
+/* Téléphone : la liste s'ouvre au centre de l'écran, sous la barre du haut,
+   au lieu de déborder à gauche depuis la cloche. */
+@media (max-width: 640px) {
+  .notif {
+    position: static;
+  }
+
+  .notif__panel {
+    inset-inline: auto;
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+    width: calc(100vw - 24px);
+    max-width: 380px;
+    max-height: min(520px, calc(100dvh - var(--app-header-h) - 16px));
+  }
+}
+
+/* ---------- Réglages : son et notifications de l'appareil ---------- */
+
+.notif__settings {
+  display: grid;
+  gap: 6px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+.notif__setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.notif__setting strong {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.notif__setting.is-on strong {
+  color: var(--color-success);
+}
+
+.notif__setting:disabled {
+  cursor: default;
+}
+
+.notif__test {
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Fenêtre d'alerte (plan ORSEC) ---------- */
+
+.urgent-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(20 6 6 / 62%);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.urgent-alert__card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(460px, 100%);
+  padding: 28px 24px 22px;
+  border: 2px solid #ef4444;
+  border-radius: 22px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: center;
+  box-shadow: 0 30px 80px -20px rgb(220 38 38 / 55%);
+  animation: urgent-in 220ms ease-out;
+}
+
+.urgent-alert__card.is-exercice {
+  border-style: dashed;
+}
+
+.urgent-alert__icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #dc2626;
+  color: #fff;
+  animation: urgent-pulse 1.4s infinite;
+}
+
+.urgent-alert__icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.urgent-alert__card h2 {
+  margin: 0;
+  color: #dc2626;
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+.urgent-alert__card p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.urgent-alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.urgent-alert__primary,
+.urgent-alert__secondary {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.urgent-alert__primary {
+  border: 0;
+  background: #dc2626;
+  color: #fff;
+}
+
+.urgent-alert__primary:hover {
+  background: #b91c1c;
+}
+
+.urgent-alert__secondary {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+@keyframes urgent-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes urgent-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(220 38 38 / 60%); }
+  70% { box-shadow: 0 0 0 18px rgb(220 38 38 / 0%); }
+  100% { box-shadow: 0 0 0 0 rgb(220 38 38 / 0%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .urgent-alert__card,
+  .urgent-alert__icon {
+    animation: none;
+  }
+}

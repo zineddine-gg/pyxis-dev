@@ -1,0 +1,169 @@
+"""Contrôles de cohérence d'un plan ORSEC rédigé (CC-01 à CC-11).
+
+CC-01 à CC-10 sont bloquants pour la soumission ; CC-11 (moyens matériels recensés) est un avertissement.
+Les contrôles propres à une fiche (CC-02 à CC-05, CC-07 à CC-11) sont aussi passés à la remise par le PCF et à
+la validation par le secrétaire général : une fiche incomplète ne peut être ni remise ni validée.
+"""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, object_session
+
+from app.core.access.permissions import ROLES, RoleCode
+from app.modules.auth.models import User
+from app.modules.auth.repository import UserRepository
+from app.modules.redaction.models import FichePlan, PlanOrsec
+from app.modules.redaction.referentiel import SUPPLEANTS, numero
+from app.modules.territoires.repository import TerritoireRepository
+
+NB_MODULES = 13
+# Comptes qui peuvent figurer dans la fiche d'un module : ses agents, son PCO, son PCF.
+ROLES_FICHE = {RoleCode.AGENT_MODULE, RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE}
+
+LIBELLES = {
+    "CC-01": "Les 13 modules ont une fiche validée par le secrétaire général",
+    "CC-02": "Chaque module a un responsable",
+    "CC-03": "Chaque module a deux suppléants",
+    "CC-04": "Chaque personne a deux numéros de téléphone",
+    "CC-05": "Les deux numéros d'une même personne sont différents",
+    "CC-06": "Un numéro n'appartient qu'à une seule personne",
+    "CC-07": "Chaque module a au moins une mission",
+    "CC-08": "Chaque module a au moins un agent recensé",
+    "CC-09": "Chaque personne est un compte actif du module, avec son e-mail",
+    "CC-10": "Une personne ne figure qu'une fois dans la fiche de son module",
+    "CC-11": "Chaque module recense ses moyens matériels",
+}
+NON_BLOQUANTS = {"CC-11"}
+CODES_FICHE = ("CC-02", "CC-03", "CC-04", "CC-05", "CC-07", "CC-08", "CC-09", "CC-10")
+
+
+class CompteDesigne:
+    """Compte vu avec le rôle de sa désignation pour le semestre d'un plan préparé d'avance (OC-10) : le rôle, le
+    module et la fonction par défaut sont ceux de la désignation ; identité, e-mail et numéros viennent du compte."""
+
+    def __init__(self, compte: User, designation):
+        self._compte = compte
+        self.role_code = designation.role_code
+        self.module_id = designation.module_id
+        self.role = SimpleNamespace(libelle=ROLES[RoleCode(designation.role_code)][0], code=designation.role_code)
+        self.fonction_par_defaut = designation.libelle
+
+    def __getattr__(self, nom: str):
+        return getattr(self._compte, nom)
+
+
+def comptes_designes(db: Session, territoire_id: int, periode_id: int, module_ids: set[int] | None = None) -> dict:
+    """Comptes actifs désignés dans les unités du territoire pour ce semestre (prévus, en vigueur ou reconduits)."""
+    from app.modules.designations.models import ETATS_OCCUPANTS, Designation
+
+    stmt = select(Designation).where(Designation.territoire_id == territoire_id, Designation.periode_id == periode_id,
+                                     Designation.etat.in_(ETATS_OCCUPANTS))
+    if module_ids is not None:
+        stmt = stmt.where(Designation.module_id.in_(module_ids))
+    return {d.compte_id: CompteDesigne(d.compte, d) for d in db.scalars(stmt) if d.compte.actif}
+
+
+def comptes_du_plan(db: Session, plan: PlanOrsec) -> dict[int, User]:
+    """Comptes actifs des modules sur le territoire du plan (et ses communes pour un plan de wilaya). Plan du prochain
+    semestre : les comptes désignés pour ce semestre, avec le module de leur désignation (contrôle CC-09)."""
+    from app.modules.designations import horloge
+
+    if horloge.est_futur(db, plan.periode_id):
+        return comptes_designes(db, plan.territoire_id, plan.periode_id)
+    territoires = TerritoireRepository(db).descendant_ids(plan.territoire)
+    return {u.id: u for u in UserRepository(db).active(ROLES_FICHE, None, territoires)}
+
+
+def personnes(fiche: FichePlan) -> list[tuple[str, dict]]:
+    gens = []
+    if fiche.responsable:
+        gens.append(("responsable", fiche.responsable))
+    gens += [(f"suppléant {i}", p) for i, p in enumerate(fiche.suppleants or [], start=1) if p]
+    gens += [("agent", p) for p in fiche.membres or [] if p]
+    return gens
+
+
+def nom_de(p: dict) -> str:
+    return f"{p.get('prenom', '')} {p.get('nom', '')}".strip() or "sans nom"
+
+
+def _qui(fiche: FichePlan, role: str, p: dict) -> str:
+    return f"M{fiche.module.numero} — {role} {nom_de(p)}"
+
+
+def identite(p: dict) -> str:
+    return f"compte:{p['compte_id']}" if isinstance(p.get("compte_id"), int) else nom_de(p).lower()
+
+
+def problemes_fiche(fiche: FichePlan, comptes: dict[int, User]) -> dict[str, list[str]]:
+    """Contrôles propres à une fiche (tout sauf CC-01 et CC-06)."""
+    res: dict[str, list[str]] = {code: [] for code in (*CODES_FICHE, "CC-11")}
+    m = f"M{fiche.module.numero}"
+    r = fiche.responsable or {}
+    if not r.get("nom"):
+        res["CC-02"].append(f"{m} : responsable non renseigné")
+    nb_supp = len([p for p in fiche.suppleants or [] if p])
+    if nb_supp < SUPPLEANTS:
+        res["CC-03"].append(f"{m} : {nb_supp} suppléant(s) sur {SUPPLEANTS}")
+    if not [x for x in fiche.missions or [] if str(x).strip()]:
+        res["CC-07"].append(f"{m} : aucune mission")
+    if not [p for p in fiche.membres or [] if p]:
+        res["CC-08"].append(f"{m} : aucun agent")
+    if not fiche.moyens:
+        res["CC-11"].append(f"{m} : aucun moyen matériel")
+    vus: set[str] = set()
+    for role, p in personnes(fiche):
+        t1, t2 = numero(p.get("telephone")), numero(p.get("telephone2"))
+        if not t1 or not t2:
+            res["CC-04"].append(_qui(fiche, role, p) + (" : un seul numéro" if (t1 or t2) else " : aucun numéro"))
+        if t1 and t1 == t2:
+            res["CC-05"].append(_qui(fiche, role, p))
+        compte = comptes.get(p.get("compte_id")) if isinstance(p.get("compte_id"), int) else None
+        if compte is None:
+            res["CC-09"].append(_qui(fiche, role, p) + " : pas un compte actif de la plateforme")
+        elif compte.module_id != fiche.module_id:
+            res["CC-09"].append(_qui(fiche, role, p) + " : compte d'un autre module")
+        elif not (p.get("email") or compte.email):
+            res["CC-09"].append(_qui(fiche, role, p) + " : e-mail manquant")
+        cle = identite(p)
+        if cle in vus:
+            res["CC-10"].append(_qui(fiche, role, p))
+        vus.add(cle)
+    return res
+
+
+def controler(plan: PlanOrsec, comptes: dict[int, User] | None = None) -> list[dict]:
+    if comptes is None:
+        comptes = comptes_du_plan(object_session(plan), plan)
+    fiches = list(plan.fiches)
+    resultats: dict[str, list[str]] = {code: [] for code in LIBELLES}
+
+    modules = {f.module.numero for f in fiches}
+    for n in range(1, NB_MODULES + 1):
+        if n not in modules:
+            resultats["CC-01"].append(f"Module {n} : aucune fiche")
+    proprietaires: dict[str, tuple[str, str]] = {}
+    for fiche in fiches:
+        if fiche.etat != "validee":
+            resultats["CC-01"].append(f"M{fiche.module.numero} : fiche non validée")
+        for code, details in problemes_fiche(fiche, comptes).items():
+            resultats[code] += details
+        for _, p in personnes(fiche):
+            for t in {numero(p.get("telephone")), numero(p.get("telephone2"))} - {""}:
+                deja = proprietaires.get(t)
+                if deja is not None and deja[0] != identite(p):
+                    resultats["CC-06"].append(f"{t} : {deja[1]} et {nom_de(p)}")
+                proprietaires.setdefault(t, (identite(p), nom_de(p)))
+
+    return [
+        {"code": code, "libelle": LIBELLES[code], "ok": not details, "bloquant": code not in NON_BLOQUANTS,
+         "details": details[:20], "nombre": len(details)}
+        for code, details in resultats.items()
+    ]
+
+
+def bloquants(resultats: list[dict]) -> list[str]:
+    return [r["code"] for r in resultats if r["bloquant"] and not r["ok"]]

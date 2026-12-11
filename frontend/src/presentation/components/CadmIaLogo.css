@@ -1,0 +1,55 @@
+/* Logo « CADM IA » de l'assistant */
+.cadm-ia-logo {
+  display: block;
+  flex: 0 0 auto;
+  font-family: inherit;
+}
+.cadm-ia-logo__bg {
+  fill: var(--color-brand);
+}
+.cadm-ia-logo__cadm {
+  fill: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.cadm-ia-logo__pill {
+  fill: #fff;
+}
+.cadm-ia-logo__ia {
+  fill: var(--color-brand);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.cadm-ia-logo__big {
+  fill: #fff;
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.cadm-ia-logo__spark {
+  fill: #fff;
+  opacity: 0.92;
+}
+
+/* Bouton de l'assistant actif (fond rouge) : le logo passe en blanc pour rester visible. */
+.app-assistant-link.is-active .cadm-ia-logo__bg {
+  fill: #fff;
+}
+.app-assistant-link.is-active .cadm-ia-logo__big,
+.app-assistant-link.is-active .cadm-ia-logo__spark {
+  fill: var(--color-brand);
+}
+
+/* Les emplacements de l'ancien symbole (bulles et avatars de l'assistant) prennent le logo entier. */
+.assistant-orb .cadm-ia-logo {
+  width: 100%;
+  height: 100%;
+  transform: rotate(4deg);
+}
+.assistant-mini-orb .cadm-ia-logo,
+.assistant-avatar .cadm-ia-logo {
+  width: 100%;
+  height: 100%;
+}

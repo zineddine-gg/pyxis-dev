@@ -1,0 +1,92 @@
+﻿[dir="rtl"] .app-main {
+  margin-left: 0;
+  margin-right: calc(var(--app-sidebar-w) + var(--app-topbar-x) * 2);
+}
+
+/* Panneau flottant : la bordure vient de la règle de base. */
+[dir="rtl"] .app-sidebar {
+  left: auto;
+  right: var(--app-topbar-x);
+}
+
+[dir="rtl"] .app-sidebar-toggle svg {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .dashboard-quick__arrow,
+[dir="rtl"] .res-itin span[aria-hidden="true"],
+[dir="rtl"] .consignes-hero-link span[aria-hidden="true"],
+[dir="rtl"] .consigne-card__meta span[aria-hidden="true"] {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .assistant-sidebar {
+  border-right: 0;
+  border-left: 1px solid var(--ai-line);
+}
+
+[dir="rtl"] .assistant-topbar-actions {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .map-modal__info {
+  border-right: 0;
+  border-left: 1px solid var(--color-border);
+}
+
+[dir="rtl"] .map-modal__calls,
+[dir="rtl"] .map-modal__note {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+[dir="rtl"] .submit-alert-form select {
+  padding-right: 14px;
+  padding-left: 40px;
+  background-position: left 14px center;
+}
+
+@media (min-width: 1025px) {
+  [dir="rtl"] .app-layout.is-collapsed .app-sidebar {
+    transform: translateX(calc(100% + var(--app-topbar-x) * 2));
+  }
+
+  [dir="rtl"] .app-layout.is-collapsed .app-main {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  [dir="rtl"] .app-sidebar {
+    transform: translateX(calc(100% + var(--app-topbar-x) * 2));
+  }
+
+  [dir="rtl"] .app-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  [dir="rtl"] .app-main {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+/* Responsable de crise: fleches des listes. */
+[dir="rtl"] .rc-item__arrow {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .rc-quick-card__arrow,
+[dir="rtl"] .rc-incident-picker__open span {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .rc-quick-card:hover .rc-quick-card__arrow {
+  transform: translateX(-3px) scaleX(-1);
+}
+
+[dir="rtl"] .rc-incident-picker__item:hover .rc-incident-picker__open span {
+  transform: translateX(-3px) scaleX(-1);
+}

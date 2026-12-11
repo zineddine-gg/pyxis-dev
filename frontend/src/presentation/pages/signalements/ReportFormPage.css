@@ -1,0 +1,96 @@
+/* Compléments du formulaire de signalement (le reste vient de SubmitAlertPage.css, front de l'équipe) :
+   erreurs, aide des champs, état du GPS, caméra. */
+
+.report-alert {
+  margin: 0 0 4px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+.report-hint {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.report-gps {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.report-gps.is-ok {
+  background: color-mix(in srgb, var(--color-green) 10%, transparent);
+  color: var(--color-green);
+}
+
+.report-gps.is-manual {
+  background: #fff4e5;
+  color: #8a4b08;
+}
+
+[data-theme="dark"] .report-gps.is-manual {
+  background: #3a2a12;
+  color: #f5c37a;
+}
+
+.report-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Photo : prendre une vraie photo ou choisir un fichier. */
+.report-photo-pick {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.6fr) 1fr;
+  gap: 12px;
+}
+
+.report-camera-btn {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-navy);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.report-camera-btn:hover {
+  filter: brightness(1.12);
+}
+
+.report-camera-btn:active {
+  transform: scale(0.98);
+}
+
+.report-camera-btn svg {
+  width: 34px;
+  height: 34px;
+}
+
+[data-theme="dark"] .report-camera-btn {
+  background: #2a4a3f;
+}
+
+@media (max-width: 560px) {
+  .report-photo-pick {
+    grid-template-columns: 1fr;
+  }
+}

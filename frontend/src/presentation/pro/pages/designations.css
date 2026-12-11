@@ -1,0 +1,226 @@
+/* OC-10 : désignations (secrétaire général, directeur), historique des semestres, horloge de démonstration. */
+
+.des-semestres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.des-semestre span {
+  display: grid;
+  gap: 2px;
+}
+
+.des-semestre small {
+  font-weight: 400;
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+}
+
+.des-modules {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.des-module {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.2fr) minmax(220px, 1.4fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.des-module__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.des-module__num {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--role-soft, var(--color-surface-muted));
+  color: var(--role, var(--color-text));
+  font-weight: 700;
+}
+
+.des-module__titre,
+.des-module__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.des-module__titre small {
+  color: var(--color-text-muted);
+}
+
+.des-module__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.des-personne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.des-slots > .des-personne {
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.des-personne.is-libre {
+  border-style: dashed;
+  background: var(--color-surface-muted);
+}
+
+.des-personne__text {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.des-personne__text span,
+.des-personne__text small {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.des-personne__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.des-slots {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.des-cands {
+  display: grid;
+  gap: 6px;
+  max-height: min(48vh, 420px);
+  overflow-y: auto;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.des-cand {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.des-cand.is-active {
+  border-color: var(--role, var(--color-primary));
+  background: var(--role-soft, var(--color-surface-muted));
+}
+
+.des-cand input {
+  margin-block-start: 3px;
+  accent-color: var(--role, var(--color-primary));
+}
+
+.des-cand__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.des-cand__text span,
+.des-cand__text small {
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.des-cand__warn {
+  color: var(--color-warning) !important;
+}
+
+.des-raisons {
+  margin: 4px 0 8px;
+  padding-inline-start: 18px;
+}
+
+.des-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 8px;
+}
+
+.des-h3 {
+  margin: 14px 0 6px;
+  font-size: 0.95rem;
+}
+
+.des-avis-liste {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.des-avis {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.des-avis__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.des-avis__head small {
+  color: var(--color-text-muted);
+}
+
+.des-rapport .pro-list {
+  margin-block-end: 6px;
+}
+
+@media (max-width: 720px) {
+  .des-module {
+    grid-template-columns: 1fr;
+  }
+
+  .des-module__actions {
+    justify-content: flex-start;
+  }
+}

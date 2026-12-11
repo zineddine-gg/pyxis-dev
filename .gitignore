@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.pyc
+.coverage
+.pytest_cache/
+.venv/
+venv/
+db.sqlite3
+# Node
+node_modules/
+dist/
+# Secrets et fichiers locaux
+.env
+# Tests et couverture
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+ai-service/vector_db/*
+!ai-service/vector_db/.gitkeep
+# Surcharge Compose propre à chaque machine (ex. Ollama sur l'hôte)
+docker-compose.override.yml
+# Éditeurs et système
+.vscode/
+.idea/
+.DS_Store
+
+# Copie de travail pyxis-dev : rien de sensible
+.env.*
+!.env.example
+**/.env.local
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+*.bak
+*.backup
+*.log
+logs/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+backend/uploads/
+backend/modeles/
+uploads/
+docs/
+doc-plan-ia/
+ai-service/
+*.docx
+*.pdf
+*.wav
+!Dockerfile.db
+*.mp4

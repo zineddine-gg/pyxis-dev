@@ -1,0 +1,131 @@
+import os
+import tempfile
+
+# Base SQLite en mémoire pour les tests : la configuration doit être posée avant d'importer l'application.
+os.environ.update(
+    DATABASE_URL="sqlite:///:memory:",
+    DATABASE_AUTO_CREATE="false",
+    SEED_DEMO_DATA="false",
+    SEED_ADMIN_EMAIL="admin@test.dz",
+    SEED_ADMIN_PASSWORD="Test-Admin-2026!",
+    DEMO_PASSWORD="Test-Demo-2026!",
+    TACHES_PERIODIQUES="false",
+    DICTEE_MATERIEL="cpu",  # pas d'essai de carte graphique pendant les tests
+    BCRYPT_ROUNDS="4",
+    JWT_SECRET="secret-de-test-suffisamment-long-pour-hs256",
+    UPLOAD_DIR=tempfile.mkdtemp(prefix="cadm-uploads-"),
+)
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.core import database  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.modules.designations.bascule import CycleService  # noqa: E402
+from app.seed import plan_orsec_exemple, seed_demo  # noqa: E402
+from tests.jeu_de_test import seed_communes_test  # noqa: E402
+
+DEMO = "Test-Demo-2026!"
+PNG = (
+    b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+    b"\x00\x00\x00\rIDATx\x9cc\xf8\x0f\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+
+@pytest.fixture
+def client():
+    engine = database.configure("sqlite:///:memory:")
+    with TestClient(create_app()) as c:
+        yield c
+    engine.dispose()
+
+
+@pytest.fixture
+def db(client):
+    with database.new_session() as session:
+        yield session
+
+
+def auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def register(client, email: str, role: str = "citoyen", password: str = "MotDePasse1", **extra) -> str:
+    res = client.post(
+        "/api/auth/register",
+        json={"nom_complet": f"Test {email}", "email": email, "mot_de_passe": password, "role": role, **extra},
+    )
+    assert res.status_code == 201, res.text
+    return res.json()["access_token"]
+
+
+def login(client, email: str, password: str = DEMO) -> str:
+    res = client.post("/api/auth/login", json={"email": email, "mot_de_passe": password})
+    assert res.status_code == 200, res.text
+    return res.json()["access_token"]
+
+
+@pytest.fixture
+def admin_token(client) -> str:
+    return login(client, "admin@test.dz", "Test-Admin-2026!")
+
+
+@pytest.fixture
+def demo(client):
+    """Jeu de démonstration (El Kseur, Béjaïa) et communes de test A à E des tests, un compte par rôle.
+
+    Renvoie une fonction qui donne le jeton d'un compte de démonstration (ex. demo("resp.m1.a")).
+    """
+    with database.new_session() as session:
+        seed_demo(session, DEMO)
+        seed_communes_test(session, DEMO)
+        # OC-10 : les comptes des communes de test (créés après seed_demo) reçoivent aussi leur désignation.
+        CycleService(session).reprendre(demarrage=True)
+        # Plan ORSEC d'El Kseur déjà rédigé (v1 en vigueur, v2 en cours) : jeu d'essai des tests seulement.
+        from app.modules.territoires.repository import TerritoireRepository
+
+        plan_orsec_exemple(session, TerritoireRepository(session).find("El Kseur", "commune"))
+    tokens: dict[str, str] = {}
+
+    def token(name: str) -> str:
+        email = name if "@" in name else f"{name}@cadm.dz"
+        if email not in tokens:
+            tokens[email] = login(client, email)
+        return tokens[email]
+
+    return token
+
+
+def territoire_id(client, token: str, nom: str, type_: str = "commune") -> int:
+    rows = client.get("/api/territoires", headers=auth(token), params={"type": type_}).json()
+    return next(t["id"] for t in rows if t["nom"] == nom)
+
+
+def create_signalement(client, token: str, **overrides):
+    data = {
+        "categorie": "inondation",
+        "description": "L'eau monte dans la rue principale.",
+    }
+    data.update(overrides)
+    if "commune_id" not in data and "latitude" not in data:
+        data["latitude"], data["longitude"] = "36.6833", "4.85"  # El Kseur
+    files = data.pop("files", None)
+    return client.post("/api/signalements", headers=auth(token), data=data, files=files)
+
+
+@pytest.fixture
+def jour(monkeypatch):
+    """OC-10 : date du jour fixée (29/11/2026 par défaut) ; renvoie une fonction pour la changer, ex. jour(date(2027, 1, 1)).
+    Les tests du cycle semestriel la fixent toujours : leur résultat ne dépend pas du jour où la suite est lancée."""
+    from datetime import date
+
+    from app.modules.designations import horloge
+
+    etat = {"date": date(2026, 11, 29)}
+    monkeypatch.setattr(horloge, "date_reelle", lambda: etat["date"])
+
+    def fixer(nouvelle: date) -> date:
+        etat["date"] = nouvelle
+        return nouvelle
+
+    return fixer

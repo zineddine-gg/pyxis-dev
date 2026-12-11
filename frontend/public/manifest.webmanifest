@@ -1,0 +1,16 @@
+{
+  "name": "CADM — Gestion de crise",
+  "short_name": "CADM",
+  "description": "Plateforme de gestion des catastrophes : tâches et appels des agents de module, consultables sans réseau.",
+  "lang": "fr",
+  "start_url": "/pro",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#b3261e",
+  "icons": [
+    { "src": "/icons/cadm-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/cadm-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

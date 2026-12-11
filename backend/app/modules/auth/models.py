@@ -1,0 +1,76 @@
+"""Modèle de données des comptes, des rôles, des permissions et des rattachements (module, territoire)."""
+
+from datetime import UTC, datetime
+
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String, Table, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base
+from app.modules.organismes.models import Module, Organisme
+from app.modules.territoires.models import Territoire
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+role_permissions = Table(
+    "role_permissions",
+    Base.metadata,
+    Column("role_code", ForeignKey("roles.code", ondelete="CASCADE"), primary_key=True),
+    Column("permission_code", ForeignKey("permissions.code", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Permission(Base):
+    __tablename__ = "permissions"
+
+    code: Mapped[str] = mapped_column(String(64), primary_key=True)
+    libelle: Mapped[str] = mapped_column(String(160))
+
+
+class Role(Base):
+    __tablename__ = "roles"
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    libelle: Mapped[str] = mapped_column(String(80))
+    groupe: Mapped[str] = mapped_column(String(60), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    permissions: Mapped[list[Permission]] = relationship(secondary=role_permissions, lazy="selectin")
+
+
+class User(Base):
+    __tablename__ = "utilisateurs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nom_complet: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    telephone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Second numéro, joignable en cas d'urgence (sprint 3) : exigé pour les rôles de la chaîne.
+    telephone2: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Sprint 6 (D9) : numéro fixe (9 chiffres, indicatif de la wilaya) des futurs directeurs et suppléants, et profil
+    # choisi par l'administrateur pour un compte créé sans rôle : « responsable » ou « agent ».
+    telephone_fixe: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    profil: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    mot_de_passe_hash: Mapped[str] = mapped_column(String(100))
+    role_code: Mapped[str] = mapped_column(ForeignKey("roles.code"), index=True)
+    organisme_id: Mapped[int | None] = mapped_column(ForeignKey("organismes.id"), nullable=True, index=True)
+    territoire_id: Mapped[int | None] = mapped_column(ForeignKey("territoires.id"), nullable=True)
+    # OC-04 : module d'intervention (agents, responsables, directeurs) et disponibilité des agents.
+    module_id: Mapped[int | None] = mapped_column(ForeignKey("modules.id"), nullable=True, index=True)
+    disponible: Mapped[bool] = mapped_column(Boolean, default=False)
+    actif: Mapped[bool] = mapped_column(Boolean, default=True)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
+
+    role: Mapped[Role] = relationship(lazy="joined")
+    organisme: Mapped[Organisme | None] = relationship(lazy="joined")
+    territoire: Mapped[Territoire | None] = relationship(lazy="joined")
+    module: Mapped[Module | None] = relationship(lazy="joined")
+
+    @property
+    def permissions(self) -> list[str]:
+        return sorted(p.code for p in self.role.permissions)
+
+    def has_permission(self, code: str) -> bool:
+        return any(p.code == code for p in self.role.permissions)

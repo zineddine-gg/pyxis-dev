@@ -1,0 +1,846 @@
+/* Compléments des espaces responsable et administrateur (le reste vient de resp-crise.css et admin.css,
+   front de l'équipe) : couleur d'accent des écrans OC-04 et tiroirs de détail. */
+
+/* Couleur d'accent des écrans de la chaîne ORSEC : le rouge du front de l'équipe. */
+.app-layout--resp,
+.app-layout--admin {
+  --role: var(--color-brand);
+}
+
+/* Tiroirs de détail (alerte, intervention, plan, demande) : un peu plus larges que ceux du front de
+   l'équipe, et leur contenu ne déborde jamais (les listes et tableaux passent à la ligne ou défilent). */
+/* Les détails (alerte reçue, intervention, plan, demande, compte…) s'ouvrent en popup centrée,
+   plus en panneau latéral. */
+.rc-drawer-layer {
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+
+.rc-drawer,
+:root[dir="rtl"] .rc-drawer {
+  position: relative;
+  inset: auto;
+  width: min(720px, 100%);
+  max-height: calc(100dvh - 48px);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px -30px rgb(17 25 22 / 55%);
+  animation: rc-popup-in 180ms ease;
+}
+
+@keyframes rc-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rc-drawer__body {
+  overflow-y: auto;
+}
+
+@media (max-width: 600px) {
+  .rc-drawer-layer {
+    padding: 8px;
+  }
+  .rc-drawer,
+  :root[dir="rtl"] .rc-drawer {
+    max-height: calc(100dvh - 16px);
+    border-radius: 16px;
+  }
+}
+
+.rc-drawer__body {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.rc-drawer__body .pro-table-wrap,
+.rc-drawer__body .rc-table-wrap {
+  overflow-x: auto;
+}
+
+.rc-drawer__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* Un plan ouvert dans un tiroir : pas de carte dans la carte. */
+.rc-drawer__body .plan-console {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Pastilles dans une liste : à la taille de leur texte, jamais étirées sur toute la ligne. */
+.pro-list li > .rc-badge,
+.pro-list li > .ad-badge {
+  justify-self: start;
+}
+
+/* ------------------------------------------------------------------ sprint 3 */
+
+/* Champ dictable : la zone de texte et, dessous, le bouton micro. */
+.dictable {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.dictable > textarea {
+  width: 100%;
+}
+.dictable__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dictable__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.dictable__btn:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+.dictable__btn.is-recording {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  animation: dictable-pulse 1.2s ease-in-out infinite;
+}
+@keyframes dictable-pulse {
+  50% {
+    box-shadow: 0 0 0 4px var(--color-danger-bg);
+  }
+}
+.dictable__langue {
+  min-width: 2.6em;
+  justify-content: center;
+  font-weight: 700;
+}
+.dictable__error {
+  color: var(--color-danger);
+  font-size: 0.8rem;
+}
+/* Dictée en direct : « En écoute… » pendant qu'on parle. */
+.dictable__etat {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+/* Rapport de levée et rapport général */
+.s3-rapport h3 {
+  margin: 18px 0 8px;
+  font-size: 1rem;
+}
+.s3-rapport h3:first-child {
+  margin-top: 0;
+}
+.s3-timeline {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-timeline li {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) 1fr;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.s3-timeline time {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+.s3-cr {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.s3-cr summary {
+  cursor: pointer;
+}
+.s3-prose {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Rédaction du plan ORSEC et fiche du module */
+.s3-inline,
+.s3-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.s3-actions {
+  margin-top: 12px;
+}
+.s3-progress {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.s3-checks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-checks li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+}
+.s3-checks .is-ok .s3-checks__mark {
+  color: var(--color-success);
+}
+.s3-checks .is-ko .s3-checks__mark {
+  color: var(--color-danger);
+}
+.s3-fiche {
+  display: grid;
+  gap: 14px;
+}
+.s3-fiche__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.s3-person-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+.s3-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+}
+.s3-tel {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.s3-people .pro-input {
+  min-width: 110px;
+}
+.pro-input.is-invalid {
+  border-color: var(--color-danger);
+}
+.s3-missions {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding-inline-start: 18px;
+}
+.s3-missions li > .dictable {
+  margin-bottom: 4px;
+}
+.s3-moyen {
+  display: grid;
+  grid-template-columns: 2fr 1fr 90px auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+@media (max-width: 600px) {
+  .s3-moyen {
+    grid-template-columns: 1fr 1fr;
+  }
+  .s3-timeline li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+.s3-comptes {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-comptes label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.s3-comptes small {
+  display: block;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.s3-select {
+  min-width: 180px;
+  padding-block: 6px;
+}
+
+/* Écran du secrétaire général : départ en étapes, versions repliées, contrôles repliables. */
+.s3-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding-inline-start: 20px;
+  color: var(--color-text);
+}
+.s3-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.s3-start .rc-field {
+  min-width: 200px;
+}
+.s3-versions,
+.s3-controls,
+.s3-csv {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.s3-versions summary,
+.s3-controls summary,
+.s3-csv summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.s3-versions ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.s3-controls .s3-checks {
+  margin-top: 10px;
+}
+.s3-csv .s3-inline {
+  margin-top: 8px;
+}
+.s3-modules td:first-child {
+  min-width: 220px;
+}
+.s3-role {
+  white-space: nowrap;
+  font-weight: 600;
+  text-align: start;
+}
+.s3-qty {
+  max-width: 90px;
+}
+.s3-mission-edit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 8px;
+}
+.s3-people td,
+.s3-people th {
+  vertical-align: middle;
+}
+
+/* Fiche du module : personnes choisies parmi les comptes, avertissements, moyens humains. */
+.s3-checks .is-warn .s3-checks__mark {
+  color: var(--color-warning, #b45309);
+}
+.s3-humains {
+  margin: 4px 0 8px;
+  font-weight: 600;
+}
+.s3-email {
+  display: block;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.s3-email a {
+  color: inherit;
+}
+.s3-tel.is-invalid,
+.s3-missing {
+  color: var(--color-danger);
+}
+.s3-row-actions {
+  white-space: nowrap;
+}
+.s3-row-actions > * + * {
+  margin-inline-start: 6px;
+}
+.s3-compte-choix {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.s3-compte-choix:hover:not(:disabled) {
+  border-color: var(--role);
+}
+.s3-comptes li.is-disabled {
+  opacity: 0.55;
+}
+.s3-comptes li.is-disabled label,
+.s3-compte-choix:disabled {
+  cursor: not-allowed;
+}
+
+/* Zones à risque : liste de cartes sous la carte, formulaire du secrétaire général. */
+.zr-note {
+  margin: 6px 0 12px;
+}
+.zr-list {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.zr-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  scroll-margin-top: 90px;
+}
+.zr-card p {
+  margin: 0;
+}
+.zr-card.is-open {
+  border-color: var(--role);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--role) 25%, transparent);
+}
+.zr-card.is-retired {
+  opacity: 0.65;
+}
+.zr-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.zr-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.zr-sources {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  overflow-wrap: anywhere;
+}
+.zr-retired-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.zr-sources-edit {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.zr-source-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .zr-source-row {
+    grid-template-columns: 1fr;
+  }
+}
+.pro-form > .is-wide {
+  grid-column: 1 / -1;
+}
+.zr-emprise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.zr-emprise legend {
+  margin-bottom: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.zr-emprise label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.s3-people .s3-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.s3-tels {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+/* Agents sans compte : demandes de création au PCF et à l'administrateur. */
+.dc-mine {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-mine li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+.dc-mine li small {
+  grid-column: 1 / 2;
+}
+.dc-sans-compte {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.dc-sans-compte h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.dc-table .pro-input {
+  min-width: 96px;
+}
+.dc-rows {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.dc-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+.dc-row__head {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+}
+.dc-row__head button {
+  margin-inline-start: auto;
+}
+.dc-field-wrap {
+  display: contents;
+}
+.dc-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.dc-field > span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+@media (max-width: 640px) {
+  .dc-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Plan inondation (DPC) : démarches des modules, fiches, sites d'hébergement, bilan ---------- */
+.pi-suivi > p {
+  margin: 0 0 10px;
+}
+.pi-modules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pi-module details {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  padding: 10px 14px;
+}
+.pi-module.is-mine details {
+  border-color: var(--color-primary, #0f766e);
+}
+.pi-module.is-off details {
+  opacity: 0.7;
+}
+.pi-module summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  cursor: pointer;
+}
+.pi-module summary .pro-meter {
+  grid-column: 1 / -1;
+}
+.pi-module__state {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.9rem;
+}
+.pi-phase {
+  margin-top: 10px;
+}
+.pi-phase h4 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+.pi-phase h4 small {
+  font-weight: 400;
+  color: var(--color-muted, #64748b);
+}
+.pi-actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.pi-actions li {
+  display: grid;
+  gap: 2px;
+}
+.pi-actions label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.pi-actions input {
+  margin-top: 4px;
+}
+.pi-actions .is-done > label > span,
+.pi-actions .is-done > span {
+  color: var(--color-muted, #64748b);
+}
+.pi-box {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  padding: 8px 14px;
+  margin-bottom: 8px;
+}
+.pi-box.is-mine {
+  border-color: var(--color-primary, #0f766e);
+}
+.pi-box summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.pi-box h4 {
+  margin: 10px 0 2px;
+  font-size: 0.92rem;
+}
+.pi-box ul,
+.pi-box ol {
+  margin: 6px 0;
+  padding-inline-start: 20px;
+}
+.pi-sites {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.pi-sites li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+.pi-sites li > span {
+  grid-column: 1 / -1;
+}
+.pi-source {
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .pi-module summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* « Plus de détails » : ce qui est secondaire reste là, mais replié.  */
+/* <details className="pro-plus"><summary>Plus de détails</summary>…   */
+/* ------------------------------------------------------------------ */
+.pro-plus {
+  margin: 8px 0 0;
+}
+.pro-plus > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  list-style: none;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 6px;
+}
+.pro-plus > summary::-webkit-details-marker {
+  display: none;
+}
+.pro-plus > summary::before {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+  flex: none;
+}
+[dir="rtl"] .pro-plus > summary::before {
+  transform: rotate(135deg);
+}
+.pro-plus[open] > summary::before,
+[dir="rtl"] .pro-plus[open] > summary::before {
+  transform: rotate(45deg);
+}
+.pro-plus > summary:hover {
+  color: var(--color-text);
+}
+.pro-plus > summary:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.pro-plus[open] > summary {
+  margin-bottom: 8px;
+}
+.pro-plus > :not(summary) + :not(summary) {
+  margin-top: 8px;
+}
+
+/* Groupe de boutons secondaires : « Plus d'actions ». */
+.pro-plus--actions[open] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pro-plus--actions[open] > summary {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+.pro-plus--actions > :not(summary) + :not(summary) {
+  margin-top: 0;
+}
+
+/* Dans le bandeau photo : mêmes couleurs que l'introduction. */
+.pro-plus--hero {
+  margin-top: 6px;
+}
+.pro-plus--hero > summary,
+.pro-plus--hero > summary:hover {
+  color: inherit;
+  opacity: 0.85;
+}
+.pro-plus--hero > summary:hover {
+  opacity: 1;
+}
+
+/* Texte coupé à deux lignes (le texte entier reste dans le tiroir). */
+.pro-clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Chevron des lignes dépliables d'un tableau. */
+.pro-row-chevron {
+  display: inline-block;
+  width: 1em;
+  color: var(--color-text-muted);
+  transition: transform 0.15s ease;
+}
+.pro-row-chevron.is-open {
+  transform: rotate(90deg);
+}
+[dir="rtl"] .pro-row-chevron:not(.is-open) {
+  transform: rotate(180deg);
+}

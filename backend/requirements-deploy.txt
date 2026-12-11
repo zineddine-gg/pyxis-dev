@@ -1,0 +1,2 @@
+# Déploiement Docker (en plus de requirements.txt) : worker Celery avec Redis.
+celery[redis]>=5.4

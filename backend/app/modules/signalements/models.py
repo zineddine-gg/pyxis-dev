@@ -1,0 +1,79 @@
+"""Modèle de données des signalements et de leur routage vers les modules (RG-O02)."""
+
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base
+from app.modules.auth.models import User
+from app.modules.organismes.models import Module, TypeCatastrophe
+from app.modules.signalements.referentiels import Statut
+from app.modules.territoires.models import Territoire
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class Signalement(Base):
+    __tablename__ = "signalements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    auteur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"), index=True)
+
+    # Type d'événement choisi par le citoyen et sa catégorie C1 à C10 (qui commande le routage).
+    categorie: Mapped[str] = mapped_column(String(32), index=True)
+    type_code: Mapped[str | None] = mapped_column(ForeignKey("types_catastrophe.code"), nullable=True)
+    description: Mapped[str] = mapped_column(Text)
+    # Commune de l'incident (choisie, ou déduite de la position) ; les libellés restent pour l'affichage.
+    commune_id: Mapped[int | None] = mapped_column(ForeignKey("territoires.id"), nullable=True, index=True)
+    wilaya: Mapped[str] = mapped_column(String(80))
+    commune: Mapped[str] = mapped_column(String(80))
+    adresse: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source_position: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    nombre_personnes: Mapped[int] = mapped_column(Integer, default=0)
+    degats: Mapped[list[str]] = mapped_column(JSON, default=list)
+    photo_fichier: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+    statut: Mapped[str] = mapped_column(String(16), default=Statut.NON_VERIFIE, index=True)
+    gravite: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Module qui a pris en charge le signalement (le premier qui confirme, RG-O04).
+    module_id: Mapped[int | None] = mapped_column(ForeignKey("modules.id"), nullable=True)
+    motif_decision: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decide_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    decide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+    auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
+    decide_par: Mapped[User | None] = relationship(foreign_keys=[decide_par_id], lazy="joined")
+    commune_ref: Mapped[Territoire | None] = relationship(lazy="joined")
+    type_ref: Mapped[TypeCatastrophe | None] = relationship(lazy="joined")
+    module: Mapped[Module | None] = relationship(lazy="joined")
+    routages: Mapped[list["Routage"]] = relationship(back_populates="signalement", lazy="selectin")
+
+    @property
+    def reference(self) -> str:
+        return f"SIG-{self.id:05d}"
+
+
+class Routage(Base):
+    """Une alerte de module : le signalement envoyé à un responsable (ou, en repli, à un directeur)."""
+
+    __tablename__ = "routages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    signalement_id: Mapped[int] = mapped_column(ForeignKey("signalements.id", ondelete="CASCADE"), index=True)
+    module_id: Mapped[int] = mapped_column(ForeignKey("modules.id"), index=True)
+    destinataire_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"), index=True)
+    # premier_envoi | appui
+    motif: Mapped[str] = mapped_column(String(16), default="premier_envoi")
+    envoye_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    lu_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    signalement: Mapped[Signalement] = relationship(back_populates="routages")
+    module: Mapped[Module] = relationship(lazy="joined")
+    destinataire: Mapped[User] = relationship(lazy="joined")

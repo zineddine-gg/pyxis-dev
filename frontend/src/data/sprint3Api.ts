@@ -1,0 +1,151 @@
+// Accès à l'API du sprint 3 : rapports de levée, rédaction du plan ORSEC, numéros d'urgence, dictée vocale.
+
+import type { User } from "../domain/auth";
+import type {
+  ChampCompteRendu,
+  CompteModule,
+  CompteRendu,
+  Controle,
+  DemandeComptes,
+  PersonneACreer,
+  VerificationComptes,
+  EtatDictee,
+  Fiche,
+  FicheResume,
+  ImportCsv,
+  MoyenFiche,
+  Personne,
+  PlanOrsec,
+  Rapport,
+  RapportResume, DocumentPlan } from "../domain/redaction";
+import type { InondationPublic, PlanInondationRef, ReferentielInondation, SuiviInondation } from "../domain/inondation";
+import type { TerritoireGere, ZoneRisque, ZoneRisqueIn } from "../domain/risques";
+import { download, request, upload } from "./http";
+
+const post = <T>(path: string, json: unknown = {}) => request<T>(path, { method: "POST", json });
+
+export type BrouillonIaCompteRendu = Record<ChampCompteRendu, string>;
+
+export type SyntheseIaRapport = {
+  synthese: string;
+  points_cles: string[];
+  recommandations: string[];
+};
+
+export const rapportsApi = {
+  list: () => request<RapportResume[]>("/api/rapports"),
+  get: (id: number) => request<Rapport>(`/api/rapports/${id}`),
+  pdf: (id: number, reference: string) => download(`/api/rapports/${id}/pdf`, `${reference}.pdf`),
+  syntheseIa: (id: number, langue: "fr" | "ar" = "fr") =>
+    post<SyntheseIaRapport>(`/api/rapports/${id}/synthese-ia`, { langue }),
+};
+
+export const comptesRendusApi = {
+  list: () => request<CompteRendu[]>("/api/comptes-rendus"),
+  save: (id: number, data: Partial<Record<ChampCompteRendu, string>>) =>
+    request<CompteRendu>(`/api/comptes-rendus/${id}`, { method: "PATCH", json: data }),
+  remettre: (id: number, data: Partial<Record<ChampCompteRendu, string>>) => post<CompteRendu>(`/api/comptes-rendus/${id}/remettre`, data),
+  brouillonIa: (id: number, langue: "fr" | "ar" = "fr") =>
+    post<BrouillonIaCompteRendu>(`/api/comptes-rendus/${id}/brouillon-ia`, { langue }),
+};
+
+export type FicheChanges = Partial<{
+  responsable: Personne;
+  suppleants: Personne[];
+  membres: Personne[];
+  missions: string[];
+  moyens: MoyenFiche[];
+}>;
+
+export const redactionApi = {
+  plans: () => request<PlanOrsec[]>("/api/plans-orsec"),
+  plan: (id: number) => request<PlanOrsec>(`/api/plans-orsec/${id}`),
+  /** OC-10 : `periode` « prochaine » pendant la préparation du prochain semestre (défaut : semestre en cours). */
+  ouvrir: (echeance: string | null, periode: "en_cours" | "prochaine" = "en_cours") =>
+    post<PlanOrsec>("/api/plans-orsec", { echeance, periode }),
+  relancer: (id: number, message: string, moduleIds?: number[]) =>
+    post<FicheResume[]>(`/api/plans-orsec/${id}/relancer`, { message, module_ids: moduleIds ?? null }),
+  controles: (id: number) => request<Controle[]>(`/api/plans-orsec/${id}/controles`),
+  soumettre: (id: number) => post<PlanOrsec>(`/api/plans-orsec/${id}/soumettre`),
+  decider: (id: number, approuver: boolean, arrete?: string, motif?: string) =>
+    post<PlanOrsec>(`/api/plans-orsec/${id}/decision`, { approuver, arrete_numero: arrete || null, motif: motif || null }),
+  // Le wali vise, il ne refuse pas (décret 19-59, art. 10 ; OC-15).
+  viser: (id: number) => post<PlanOrsec>(`/api/plans-orsec/${id}/visa`, { viser: true }),
+  exportPdf: (plan: PlanOrsec) => download(`/api/plans-orsec/${plan.id}/export.pdf`, `${plan.reference}.pdf`),
+  exportJson: (plan: PlanOrsec) => download(`/api/plans-orsec/${plan.id}/export.json`, `${plan.reference}.json`),
+  modeleCsv: () => download("/api/plans-orsec/modele.csv", "modele_agents_module.csv"),
+  fiche: (id: number) => request<Fiche>(`/api/fiches/${id}`),
+  /** D48 : plan complet dans l'ordre du canevas (fiches lisibles, directeurs désignés, commission, SG). */
+  document: (id: number) => request<DocumentPlan>(`/api/plans-orsec/${id}/document`, { timeoutMs: 20_000 }),
+  monModule: () => request<Fiche[]>("/api/fiches/mon-module", { timeoutMs: 15_000 }),
+  comptes: (id: number) => request<CompteModule[]>(`/api/fiches/${id}/comptes`),
+  moyensModule: (id: number) => request<MoyenFiche[]>(`/api/fiches/${id}/moyens`),
+  pcf: (id: number) => request<{ id: number; nom_complet: string; telephone: string | null; telephone2: string | null }[]>(`/api/fiches/${id}/pcf`),
+  affecter: (id: number, redacteurId: number) => post<Fiche>(`/api/fiches/${id}/affecter`, { redacteur_id: redacteurId }),
+  modifier: (id: number, changes: FicheChanges) => request<Fiche>(`/api/fiches/${id}`, { method: "PATCH", json: changes }),
+  remettre: (id: number) => post<Fiche>(`/api/fiches/${id}/remettre`),
+  revoir: (id: number, valider: boolean, commentaire?: string) =>
+    post<Fiche>(`/api/fiches/${id}/revue`, { valider, commentaire: commentaire || null }),
+  importer: (id: number, fichier: File) => {
+    const form = new FormData();
+    form.append("fichier", fichier);
+    return upload<ImportCsv>(`/api/fiches/${id}/import`, form);
+  },
+  appliquer: (importId: number, remplacer: boolean) => post<Fiche>(`/api/fiches/imports/${importId}/appliquer`, { remplacer }),
+  /** Agents sans compte : vérifier (envoyer = false) ou demander leur création à l'administrateur. */
+  comptesACreer: (id: number, personnes: PersonneACreer[], envoyer: boolean) =>
+    post<VerificationComptes>(`/api/fiches/${id}/comptes-a-creer`, { personnes, envoyer }),
+};
+
+export const demandesComptesApi = {
+  list: () => request<DemandeComptes[]>("/api/demandes-comptes"),
+  communes: () => request<{ id: number; nom: string }[]>("/api/demandes-comptes/communes"),
+  csv: (d: DemandeComptes) => download(`/api/demandes-comptes/${d.id}/csv`, `comptes_a_creer_${d.id}.csv`),
+  traiter: (id: number, creer: boolean, motif?: string) =>
+    post<DemandeComptes>(`/api/demandes-comptes/${id}/traiter`, { creer, motif: motif || null }),
+};
+
+export const zonesRisqueApi = {
+  list: (params: { type_code?: string; niveau?: string; retirees?: boolean } = {}) => {
+    const q = new URLSearchParams();
+    if (params.type_code) q.set("type_code", params.type_code);
+    if (params.niveau) q.set("niveau", params.niveau);
+    if (params.retirees) q.set("retirees", "true");
+    const qs = q.toString();
+    return request<ZoneRisque[]>(`/api/zones-risque${qs ? `?${qs}` : ""}`);
+  },
+  territoires: () => request<TerritoireGere[]>("/api/zones-risque/territoires"),
+  creer: (data: ZoneRisqueIn) => post<ZoneRisque>("/api/zones-risque", data),
+  modifier: (id: number, data: Partial<ZoneRisqueIn>) => request<ZoneRisque>(`/api/zones-risque/${id}`, { method: "PATCH", json: data }),
+  retirer: (id: number, motif: string) => post<ZoneRisque>(`/api/zones-risque/${id}/retirer`, { motif }),
+};
+
+// Plan d'intervention inondation de la DPC : référentiel, plans « Inondations » actifs, suivi des démarches.
+export const inondationApi = {
+  referentiel: () => request<ReferentielInondation>("/api/inondation/referentiel"),
+  public: () => request<InondationPublic>("/api/inondation/public"),
+  plans: () => request<PlanInondationRef[]>("/api/inondation/plans"),
+  suivi: (planId: number) => request<SuiviInondation>(`/api/inondation/plans/${planId}`),
+  cocher: (planId: number, module: number, code: string, fait: boolean) =>
+    post<SuiviInondation>(`/api/inondation/plans/${planId}/actions`, { module, code, fait }),
+};
+
+export const profilApi = {
+  motDePasse: (actuel: string, nouveau: string) =>
+    request<void>("/api/auth/me/mot-de-passe", { method: "PATCH", json: { actuel, nouveau } }),
+  telephones: (telephone: string | null, telephone2: string | null) =>
+    request<User>("/api/auth/me/telephones", { method: "PATCH", json: { telephone, telephone2 } }),
+};
+
+export const dicteeApi = {
+  etat: () => request<EtatDictee>("/api/dictee/etat"),
+  /** Un enregistrement ou un morceau de la dictée en direct ; « contexte » : fin du texte déjà dicté (continuité). */
+  transcrire: (audio: Blob, duree: number, langue: string, contexte?: string) => {
+    const form = new FormData();
+    form.append("audio", audio, "dictee.wav");
+    form.append("duree", String(duree));
+    form.append("langue", langue);
+    if (contexte) form.append("contexte", contexte);
+    return upload<{ texte: string; langue: string; duree: number }>("/api/dictee", form);
+  },
+};

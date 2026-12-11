@@ -1,0 +1,993 @@
+/* Consultation du plan ORSEC : reproduction du canevas officiel (arabe, RTL).
+   Les feuilles reprennent la mise en page des cartes 01 à 11 du document de la DGPC. */
+
+.consult-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.consult-picker {
+  display: grid;
+  gap: 6px;
+  min-width: min(420px, 100%);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.consult-picker .pro-input {
+  width: 100%;
+}
+
+/* ---------- Barre d'outils ---------- */
+
+.canv-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.canv-toolbar__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.canv-canevas-label {
+  padding: 4px 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+/* ---------- Mise en page ---------- */
+
+.canv-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.canv-nav {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 3px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card, 20px);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card, 0 1px 2px rgb(23 42 37 / 5%));
+}
+
+.canv-nav__title {
+  margin: 4px 8px 10px;
+  color: var(--color-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: start;
+  direction: inherit;
+}
+
+.canv-page[data-lang="ar"] .canv-nav__title {
+  font-family: "Noto Naskh Arabic", serif;
+}
+
+.canv-nav__item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.canv-nav__item:hover {
+  background: var(--color-surface-muted);
+}
+
+.canv-nav__item.is-active {
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+[dir="rtl"] .canv-nav__item.is-active {
+  box-shadow: inset -3px 0 0 var(--color-primary);
+}
+
+.canv-nav__num {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.canv-nav__item.is-active .canv-nav__num {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.canv-nav__text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  direction: inherit;
+  text-align: start;
+}
+
+.canv-nav__text strong {
+  font-size: 0.98rem;
+  line-height: 1.35;
+}
+
+.canv-page[data-lang="ar"] .canv-nav__text strong {
+  font-family: "Noto Naskh Arabic", serif;
+}
+
+.canv-nav__text small {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  line-height: 1.3;
+  text-align: start;
+}
+
+/* ---------- Lecteur ---------- */
+
+.canv-reader {
+  min-width: 0;
+}
+
+.canv-canevas-head {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.canv-canevas-head__state {
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.canv-canevas-head h2 {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.5vw, 1.35rem);
+  line-height: 1.4;
+  direction: inherit;
+  text-align: start;
+}
+
+.canv-page[data-lang="ar"] .canv-canevas-head h2,
+.canv-canevas-head[lang="ar"] h2 {
+  font-family: "Noto Naskh Arabic", serif;
+}
+
+.canv-canevas-head p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  direction: inherit;
+  text-align: start;
+}
+
+.canv-document {
+  display: grid;
+  gap: clamp(10px, 2vw, 18px);
+  min-width: 0;
+  padding: clamp(8px, 2vw, 18px);
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 4%, var(--color-surface-muted)), var(--color-surface-muted));
+  direction: inherit;
+  font-family: var(--font-body);
+}
+
+.canv-document[lang="ar"] {
+  font-family: "Noto Naskh Arabic", "Traditional Arabic", "Times New Roman", serif;
+}
+
+/* ---------- Feuille ---------- */
+
+.canv-sheet {
+  position: relative;
+  width: 100%;
+  max-width: 1320px;
+  min-height: clamp(480px, 72vh, 640px);
+  margin-inline: auto;
+  padding: clamp(20px, 3vw, 40px) clamp(14px, 2.4vw, 36px) clamp(36px, 4vw, 50px);
+  border: 1px solid #d8d3c8;
+  border-radius: 3px;
+  background: #fffefb;
+  box-shadow: 0 10px 28px rgb(23 42 37 / 10%), 0 2px 4px rgb(23 42 37 / 6%);
+  color: #1b1b1b;
+  font-size: clamp(0.94rem, 0.9rem + 0.15vw, 1rem);
+  line-height: 1.85;
+  overflow-wrap: break-word;
+}
+
+.canv-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgb(217 45 32 / 12%);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.canv-sheet__inner {
+  position: relative;
+  z-index: 1;
+}
+
+.canv-sheet__page {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  color: #6b6b6b;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.78rem;
+}
+
+/* ---------- Couverture ---------- */
+
+.canv-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: clamp(520px, 78vh, 720px);
+  padding: clamp(14px, 3vw, 26px) clamp(4px, 2vw, 18px);
+  text-align: center;
+}
+
+.canv-cover__head {
+  display: grid;
+  gap: 2px;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.canv-cover__head p {
+  margin: 0;
+}
+
+.canv-cover__title {
+  margin-top: auto;
+  margin-bottom: auto;
+  padding: 28px 0;
+}
+
+.canv-cover__title h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.5rem);
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+}
+
+.canv-cover__territory {
+  margin: 18px 0 6px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.canv-cover__ref {
+  margin: 0;
+  color: #555;
+  font-family: inherit;
+  font-size: 0.82rem;
+  direction: inherit;
+}
+
+.canv-cover__seal {
+  display: grid;
+  place-items: center;
+  width: 150px;
+  height: 150px;
+  margin: 10px 0 26px;
+  border: 1.5px solid #1b1b1b;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+
+.canv-cover__foot {
+  display: grid;
+  gap: 2px;
+  font-size: 1rem;
+}
+
+.canv-cover__foot p {
+  margin: 0;
+}
+
+.canv-cover__year {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.canv-cover__version {
+  margin-top: 8px !important;
+  color: #666;
+  font-family: inherit;
+  font-size: 0.8rem;
+}
+
+/* ---------- Table des matières ---------- */
+
+.canv-toc__title {
+  margin: 12px 0 30px;
+  font-size: clamp(1.5rem, 3.4vw, 2rem);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.canv-toc {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.canv-toc li.is-sub {
+  padding-inline-start: 34px;
+}
+
+.canv-toc__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.canv-toc__line:hover {
+  background: color-mix(in srgb, var(--color-primary) 7%, #fffefb);
+}
+
+.canv-toc__label {
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.canv-toc li.is-sub .canv-toc__label {
+  color: #3a3a3a;
+  font-size: 0.9rem;
+}
+
+.canv-toc__dots {
+  flex: 1;
+  min-width: 24px;
+  margin-bottom: 5px;
+  border-bottom: 1.5px dotted #9a9a9a;
+}
+
+.canv-toc__page {
+  color: #555;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.82rem;
+}
+
+/* ---------- Titres et texte ---------- */
+
+.canv-fiche-title {
+  margin: 0 0 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #1b1b1b;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.canv-mark {
+  display: grid;
+  gap: 2px;
+  place-items: center;
+  width: min(320px, 80%);
+  margin: 8px auto 22px;
+  padding: 22px 20px;
+  border: 2px solid #c40000;
+  border-radius: 34px;
+  text-align: center;
+}
+
+.canv-mark__word {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.canv-mark__num {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.canv-h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 22px 0 10px;
+  font-size: 1.12rem;
+  line-height: 1.6;
+}
+
+.canv-h2__letter {
+  color: var(--color-primary);
+  font-family: inherit;
+  font-weight: 700;
+}
+
+.canv-h3 {
+  margin: 20px 0 8px;
+  font-size: 1.02rem;
+  line-height: 1.6;
+}
+
+.canv-h4 {
+  margin: 16px 0 6px;
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.canv-para {
+  margin: 0 0 10px;
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.canv-note {
+  margin: 10px 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 5%, #fffefb);
+  color: #444;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.canv-list,
+.canv-laws {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 12px;
+  padding-inline-start: 26px;
+  line-height: 1.8;
+}
+
+.canv-list li::marker,
+.canv-laws li::marker {
+  color: var(--color-primary);
+}
+
+.canv-dots {
+  color: #9a9a9a;
+  letter-spacing: 0.1em;
+}
+
+.canv-box {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid #c9c2b4;
+  border-radius: 8px;
+  background: #fbf8f1;
+}
+
+.canv-box__title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+/* ---------- Tableaux ---------- */
+
+.canv-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.canv-table {
+  width: 100%;
+  margin: 6px 0 12px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.canv-table th,
+.canv-table td {
+  padding: 8px 10px;
+  border: 1px solid #bdb6a8;
+  text-align: start;
+  vertical-align: top;
+  /* Un numéro ou un mot ne se coupe pas au milieu : la colonne s'élargit. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.canv-table thead th {
+  background: #f6d9c8;
+  font-weight: 700;
+  text-align: center;
+}
+
+.canv-table tbody th[scope="row"] {
+  background: #fbf1e8;
+  font-weight: 700;
+}
+
+.canv-table--resp th,
+.canv-table--resp td {
+  font-size: 0.8rem;
+}
+
+.canv-table--org td {
+  font-size: 0.85rem;
+}
+
+.canv-inline-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.canv-inline-list li::marker {
+  color: var(--color-primary);
+}
+
+.canv-muted {
+  color: #666;
+  font-size: 0.82rem;
+}
+
+/* ---------- Matrice de la fiche 02 ---------- */
+
+.canv-matrix-block {
+  margin-top: 18px;
+}
+
+.canv-matrix-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.canv-matrix {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.canv-matrix th,
+.canv-matrix td {
+  padding: 6px 5px;
+  border: 1px solid #bdb6a8;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.canv-matrix thead th {
+  background: #f6d9c8;
+  font-weight: 700;
+}
+
+.canv-matrix__corner {
+  width: 170px;
+  background: #efe6d8 !important;
+}
+
+.canv-matrix tbody th[scope="row"] {
+  background: #fbf1e8;
+  font-size: 0.74rem;
+  text-align: start;
+}
+
+.canv-matrix td.is-on {
+  color: #c40000;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ---------- Organigramme ---------- */
+
+.canv-org {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  margin: 14px 0 20px;
+  padding: 18px;
+  border: 1px dashed #c9c2b4;
+  border-radius: 10px;
+  background: #fbf8f1;
+}
+
+.canv-org__side {
+  padding: 6px 12px;
+  border: 1px solid #c40000;
+  border-radius: 8px;
+  background: #fff;
+  color: #c40000;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.canv-org__line {
+  width: 2px;
+  height: 16px;
+  background: #999;
+}
+
+.canv-org__top {
+  display: grid;
+  gap: 1px;
+  min-width: 260px;
+  padding: 10px 18px;
+  border: 2px solid #c40000;
+  border-radius: 10px;
+  background: #fff;
+  text-align: center;
+}
+
+.canv-org__label {
+  color: #777;
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.canv-org__top strong {
+  font-size: 1rem;
+}
+
+.canv-org__top small {
+  color: #666;
+  font-size: 0.78rem;
+}
+
+.canv-org__arrow {
+  width: 0;
+  height: 0;
+  margin: 4px 0;
+  border-inline-start: 7px solid transparent;
+  border-inline-end: 7px solid transparent;
+  border-top: 10px solid #999;
+}
+
+.canv-org__mid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: min(100%, 460px);
+}
+
+.canv-org__box {
+  display: grid;
+  gap: 1px;
+  padding: 9px 14px;
+  border: 1px solid #8d8d8d;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+}
+
+.canv-org__box strong {
+  font-size: 0.9rem;
+}
+
+.canv-org__box small {
+  color: #666;
+  font-size: 0.75rem;
+}
+
+.canv-org__box--soft {
+  background: #f3f3f3;
+}
+
+.canv-org__box--strong {
+  width: min(100%, 360px);
+  border: 2px solid #c40000;
+  min-width: 0;
+}
+
+/* ---------- Fiche 07 : missions ---------- */
+
+.canv-missions {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.canv-mission-card {
+  padding: 12px 14px;
+  border: 1px solid #c9c2b4;
+  border-radius: 8px;
+  background: #fbf8f1;
+}
+
+.canv-mission-card h4 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.canv-missions-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 22px;
+  line-height: 1.7;
+}
+
+.canv-missions-list li::marker {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+/* ---------- Fiche 09 : ressources ---------- */
+
+.canv-resource {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px dashed #c9c2b4;
+}
+
+.canv-resource:first-of-type {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* ---------- Pagination ---------- */
+
+.canv-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.canv-pager__next {
+  margin-inline-start: auto;
+}
+
+/* ---------- Adaptation ---------- */
+
+@media (max-width: 1200px) {
+  .canv-layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 14px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .canv-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .canv-nav {
+    position: static;
+    display: flex;
+    gap: 6px;
+    max-height: none;
+    overflow-x: auto;
+    padding: 10px;
+    scroll-snap-type: x proximity;
+  }
+
+  .canv-nav__title {
+    display: none;
+  }
+
+  .canv-nav__item {
+    flex: 0 0 auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: auto;
+    min-width: 200px;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 720px) {
+  .canv-document {
+    padding: 6px;
+    border-radius: 10px;
+  }
+
+  .canv-sheet {
+    padding: 22px 16px 42px;
+    font-size: 0.94rem;
+    line-height: 1.8;
+  }
+
+  .canv-sheet::before {
+    inset: 6px;
+  }
+
+  .canv-mark {
+    width: 92%;
+    margin-bottom: 16px;
+    padding: 14px;
+  }
+
+  .canv-mark__word,
+  .canv-mark__num {
+    font-size: 1.35rem;
+  }
+
+  .canv-cover {
+    min-height: 0;
+    padding-block: 10px 24px;
+  }
+
+  .canv-cover__seal {
+    width: 110px;
+    height: 110px;
+    font-size: 0.95rem;
+  }
+
+  .canv-cover__title h1 {
+    font-size: clamp(1.35rem, 7vw, 1.9rem);
+  }
+
+  .canv-cover__territory {
+    font-size: 1.05rem;
+  }
+
+  .canv-org {
+    padding: 10px;
+  }
+
+  .canv-org__mid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .canv-org__top,
+  .canv-org__box--strong {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .canv-table {
+    min-width: 520px;
+  }
+
+  .canv-table--org {
+    min-width: 420px;
+  }
+
+  .canv-table--resp {
+    min-width: 720px;
+  }
+
+  .canv-matrix {
+    min-width: 640px;
+    font-size: 0.68rem;
+  }
+
+  .canv-matrix__corner {
+    width: 130px;
+  }
+
+  .canv-toolbar {
+    align-items: stretch;
+  }
+
+  .consult-picker {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .canv-toolbar__badges {
+    width: 100%;
+  }
+
+  .canv-pager .pro-btn,
+  .canv-pager .rc-btn {
+    flex: 1 1 auto;
+  }
+
+  .canv-pager__next {
+    margin-inline-start: 0;
+  }
+
+  .canv-canevas-head {
+    padding: 12px 14px;
+  }
+
+  .canv-toc__line {
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .canv-sheet {
+    padding: 18px 12px 38px;
+  }
+
+  .canv-fiche-title {
+    font-size: 1rem;
+  }
+
+  .canv-h2 {
+    font-size: 1rem;
+  }
+
+  .canv-h3 {
+    font-size: 0.95rem;
+  }
+
+  .canv-list,
+  .canv-laws {
+    padding-inline-start: 18px;
+  }
+
+  .canv-table {
+    font-size: 0.78rem;
+  }
+
+  .canv-nav__item {
+    min-width: 160px;
+  }
+}
+
+/* Filtre par module et recherche (consultation du plan) */
+.canv-filtres { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin: 0 0 1rem; }
+.canv-filtres__recherche { flex: 1 1 16rem; }
+.canv-filtres__aller { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; width: 100%; }
+.canv-map { margin: 0.75rem 0; }
+.canv-map .pro-map { border: 1px solid #c9d3e0; }
+
+/* Impression : seul le plan (couverture, sommaire, fiches 01 à 11), une feuille par page A4 */
+@media print {
+  /* Marge nulle : le navigateur n'ajoute ni date, ni titre, ni adresse, ni numéro de page ; la marge est dans la feuille. */
+  @page { size: A4; margin: 0; }
+  body * { visibility: hidden; }
+  .canv-document.is-printing, .canv-document.is-printing * { visibility: visible; }
+  .canv-document.is-printing { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; padding: 0; }
+  .canv-document.is-printing .canv-sheet { box-shadow: none; margin: 0; border: 0; border-radius: 0; max-width: none; min-height: 0; padding: 14mm 13mm; break-after: page; page-break-after: always; }
+  .canv-document.is-printing .canv-sheet:last-child { break-after: auto; page-break-after: auto; }
+  .canv-document.is-printing tr, .canv-document.is-printing .canv-mission-card { break-inside: avoid; page-break-inside: avoid; }
+  .canv-document.is-printing .ons-couches { display: none; }
+}

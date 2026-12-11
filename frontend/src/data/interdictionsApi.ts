@@ -1,0 +1,19 @@
+// Accès à l'API des zones interdites (OC-12 C4, D30) : carte publique (sans compte, sans donnée personnelle), zones
+// interdites confiées au module 2 (lecture, prise en charge avec ses mesures).
+
+import type { ChargeInterdiction, CommunePublique, MesureInterdiction, ZoneInterditePublique } from "../domain/interdiction";
+import { request } from "./http";
+
+const base = "/api/zones-risque/interdictions";
+
+export const interdictionsApi = {
+  /** Route publique : aucune donnée envoyée, pas même la position. */
+  publiques: () => request<ZoneInterditePublique[]>("/api/public/zones-interdites"),
+  /** Communes (route publique) : leur centre sert à repérer la commune du citoyen, dans son navigateur. */
+  communes: () =>
+    request<CommunePublique[]>("/api/territoires", { query: { type: "commune" } }),
+  charges: (ouvertes: boolean) => request<ChargeInterdiction[]>(base, { query: { ouvertes } }),
+  charge: (id: number) => request<ChargeInterdiction>(`${base}/${id}`),
+  prendre: (id: number, mesures: MesureInterdiction[], precision: string) =>
+    request<ChargeInterdiction>(`${base}/${id}/prise`, { method: "POST", json: { mesures, precision } }),
+};

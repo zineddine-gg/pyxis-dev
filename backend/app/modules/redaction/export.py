@@ -1,0 +1,155 @@
+"""Export d'un plan ORSEC rédigé : JSON (échange, archivage) et PDF (diffusion)."""
+
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import object_session
+
+from app.modules.moyens.service import TYPES
+from app.modules.organismes.autorites import autorite
+from app.modules.rapports.pdf import _Pdf, _section, _tableau, latin1
+from app.modules.redaction.models import ETATS_FICHE, ETATS_PLAN, PlanOrsec
+from app.modules.redaction.referentiel import CATEGORIES, ETATS_MOYEN
+
+_CHAMPS = ("compte_id", "nom", "prenom", "fonction", "categorie", "organisme", "commune", "telephone", "telephone2", "email")
+_CAT_COURTE = {"cadre": "Cadre", "maitrise": "Maîtrise", "execution": "Exécution"}
+
+
+def _personne(p: dict) -> dict:
+    return {k: p.get(k, "" if k != "compte_id" else None) for k in _CHAMPS}
+
+
+def moyens_humains(fiche) -> dict[str, int]:
+    gens = [p for p in [fiche.responsable or {}, *(fiche.suppleants or []), *(fiche.membres or [])] if p]
+    return {c: sum(1 for p in gens if p.get("categorie") == c) for c in CATEGORIES}
+
+
+def zones_du_plan(plan: PlanOrsec) -> list:
+    """Zones à risque du territoire du plan (canevas : cartes des risques, risques partagés), et celles qui
+    couvrent toute la wilaya pour un plan communal."""
+    from app.modules.risques.models import ZoneRisque
+    from app.modules.territoires.repository import TerritoireRepository
+
+    db = object_session(plan)
+    if db is None:
+        return []
+    territoires = TerritoireRepository(db).descendant_ids(plan.territoire)
+    if plan.territoire.parent_id is not None:
+        territoires.add(plan.territoire.parent_id)
+    zones = db.scalars(select(ZoneRisque).where(ZoneRisque.actif.is_(True), ZoneRisque.territoire_id.in_(territoires)))
+    return [z for z in zones if z.territoire_id != plan.territoire.parent_id or z.rayon_m is None]
+
+
+def plan_json(plan: PlanOrsec) -> dict:
+    return {
+        "reference": plan.reference,
+        "libelle": plan.libelle,
+        "territoire": plan.territoire.nom,
+        "niveau": plan.niveau,
+        "version": plan.version,
+        "etat": plan.etat,
+        "arrete": plan.arrete_numero,
+        "en_vigueur_le": plan.en_vigueur_le.isoformat() if plan.en_vigueur_le else None,
+        "zones_risque": [
+            {"libelle": z.libelle, "type": z.type_code, "niveau": z.niveau, "territoire": z.territoire.nom,
+             "latitude": z.latitude, "longitude": z.longitude, "rayon_m": z.rayon_m, "communes": list(z.communes or []),
+             "sources": list(z.sources or [])}
+            for z in zones_du_plan(plan)
+        ],
+        "modules": [
+            {
+                "numero": f.module.numero,
+                "nom": f.module.nom,
+                "nom_arabe": f.module.nom_arabe,
+                "autorite": autorite(f.module.numero, plan.niveau)["detail"],
+                "etat_fiche": f.etat,
+                "responsable": _personne(f.responsable or {}),
+                "suppleants": [_personne(p) for p in f.suppleants or []],
+                "agents": [_personne(p) for p in f.membres or []],
+                "moyens_humains": moyens_humains(f),
+                "missions": list(f.missions or []),
+                "moyens": list(f.moyens or []),
+            }
+            for f in plan.fiches
+        ],
+    }
+
+
+def _tel(p: dict) -> str:
+    return " / ".join(t for t in (p.get("telephone"), p.get("telephone2")) if t) or "-"
+
+
+def _nom(p: dict) -> str:
+    return f"{p.get('prenom', '')} {p.get('nom', '')}".strip() or "-"
+
+
+def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
+    pdf = _Pdf(format="A4")
+    pdf.set_compression(compression)
+    pdf.titre = plan.reference
+    pdf.alias_nb_pages()
+    pdf.set_auto_page_break(True, margin=16)
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.multi_cell(0, 9, latin1(plan.libelle), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 10)
+    etat = ETATS_PLAN.get(plan.etat, plan.etat)
+    if plan.arrete_numero:
+        etat += f" - arrêté n° {plan.arrete_numero}"
+    pdf.cell(0, 6, latin1(f"État : {etat}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, latin1("Décret exécutif n° 19-59 du 2 février 2019 - canevas ORSEC"), new_x="LMARGIN", new_y="NEXT")
+
+    zones = zones_du_plan(plan)
+    if zones:
+        from app.modules.risques.models import NIVEAUX_RISQUE
+
+        _section(pdf, "Zones à risque du territoire")
+        _tableau(
+            pdf, ["Zone", "Type", "Niveau", "Emprise"],
+            [[z.libelle, z.type_code, NIVEAUX_RISQUE.get(z.niveau, z.niveau),
+              f"{z.territoire.nom}, rayon {z.rayon_m / 1000:.1f} km" if z.rayon_m else f"Tout le territoire ({z.territoire.nom})"]
+             for z in zones],
+            [86, 14, 20, 60],
+        )
+
+    for f in plan.fiches:
+        _section(pdf, f"Module {f.module.numero} - {f.module.nom}")
+        pdf.set_font("Helvetica", "I", 9)
+        qui = autorite(f.module.numero, plan.niveau)["detail"]
+        if qui:
+            pdf.multi_cell(0, 5, latin1(f"Responsable du module (PCF) : {qui}"), new_x="LMARGIN", new_y="NEXT")
+        humains = moyens_humains(f)
+        pdf.cell(0, 5, latin1(
+            f"Fiche : {ETATS_FICHE.get(f.etat, f.etat)} - moyens humains : {humains['cadre']} cadre(s), "
+            f"{humains['maitrise']} agent(s) de maîtrise, {humains['execution']} agent(s) d'exécution"),
+            new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        direction = []
+        if f.responsable:
+            direction.append(["Responsable", _nom(f.responsable), f.responsable.get("fonction", ""), _tel(f.responsable), f.responsable.get("email", "")])
+        for i, p in enumerate(f.suppleants or [], start=1):
+            direction.append([f"Suppléant {i}", _nom(p), p.get("fonction", ""), _tel(p), p.get("email", "")])
+        _tableau(pdf, ["Rôle", "Nom", "Fonction dans le module", "Téléphones", "E-mail"], direction, [22, 42, 38, 38, 40])
+        pdf.ln(2)
+        _tableau(
+            pdf, ["Agent", "Fonction", "Catégorie", "Téléphones", "E-mail"],
+            [[_nom(p), p.get("fonction", ""), _CAT_COURTE.get(p.get("categorie", ""), "-"), _tel(p), p.get("email", "")]
+             for p in f.membres or []],
+            [44, 38, 18, 38, 42],
+        )
+        if f.missions:
+            pdf.ln(1)
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.cell(0, 6, "Missions", new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Helvetica", "", 10)
+            for m in f.missions:
+                pdf.multi_cell(0, 5, latin1(f"- {m}"), new_x="LMARGIN", new_y="NEXT")
+        if f.moyens:
+            pdf.ln(1)
+            _tableau(
+                pdf, ["Moyen", "Type", "Nombre", "État", "Localisation"],
+                [[m.get("designation"), TYPES.get(m.get("nature"), m.get("nature")), m.get("quantite"),
+                  ETATS_MOYEN.get(m.get("etat") or "disponible", "-"), m.get("localisation") or "-"] for m in f.moyens],
+                [70, 24, 18, 36, 32],
+            )
+    return bytes(pdf.output())

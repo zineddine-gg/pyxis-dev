@@ -1,0 +1,3 @@
+# Dictée vocale locale (facultatif) : transcription sur le serveur, sans Internet une fois le modèle téléchargé.
+# 1.1 au moins : c'est la version qui connaît le nom « large-v3-turbo » (scripts/telecharger_modele_dictee.py).
+faster-whisper>=1.1

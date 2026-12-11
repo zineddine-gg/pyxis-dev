@@ -1,0 +1,434 @@
+"""Accès à la base : moteur SQLAlchemy, sessions, transactions et classe de base des modèles."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import UTC, datetime
+
+from sqlalchemy import DateTime, Engine, create_engine, event, inspect, text
+from sqlalchemy.types import Text, TypeDecorator, UserDefinedType
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import DeclarativeBase, Session, attributes, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.core.config import get_settings
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class SafeGeometry(TypeDecorator):
+    """Supporte PostGIS Geometry sous PostgreSQL et bascule en TEXT sous SQLite pour les tests."""
+
+    impl = Text
+    cache_ok = True
+
+    def __init__(self, geometry_type: str = "GEOMETRY", srid: int = 4326):
+        super().__init__()
+        self.geometry_type = geometry_type
+        self.srid = srid
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == "postgresql":
+            try:
+                from geoalchemy2 import Geometry
+
+                return dialect.type_descriptor(Geometry(geometry_type=self.geometry_type, srid=self.srid))
+            except ImportError:
+                return dialect.type_descriptor(Text())
+        return dialect.type_descriptor(Text())
+
+
+class VectorType(UserDefinedType):
+    """Stocke des vecteurs embeddings comme TEXT pour la compatibilité multi-BDD.
+    pgvector n'est installé que dans le container ai-db, pas dans db.
+    Ce type bascule systématiquement en TEXT pour éviter les erreurs de type manquants.
+    """
+
+    cache_ok = True
+
+    def __init__(self, dim: int = 384):
+        self.dim = dim
+
+    def get_col_spec(self, **kw):
+        # Retourne toujours TEXT car pgvector n'est pas dans le container db
+        return "TEXT"
+
+    def bind_processor(self, dialect):
+        def process(value):
+            if value is None:
+                return None
+            if isinstance(value, (list, tuple)):
+                return f"[{','.join(str(x) for x in value)}]"
+            return str(value)
+
+        return process
+
+    def result_processor(self, dialect, coltype):
+        def process(value):
+            if value is None:
+                return None
+            if isinstance(value, str):
+                cleaned = value.strip("[]")
+                return [float(x) for x in cleaned.split(",")] if cleaned else []
+            return value
+
+        return process
+
+def _dates_en_utc(target: Base, *_: object) -> None:
+    """SQLite oublie le fuseau des dates : toutes sont enregistrées en UTC, on le leur rend à la lecture.
+
+    Sans cela, l'API renvoie « 08:06 » au lieu de « 08:06Z » et le navigateur l'affiche comme une heure locale
+    (une heure de décalage en Algérie). PostgreSQL rend déjà des dates avec fuseau : rien ne change.
+    """
+    for colonne in target.__table__.columns:
+        if isinstance(colonne.type, DateTime) and colonne.type.timezone:
+            valeur = target.__dict__.get(colonne.key)
+            if isinstance(valeur, datetime) and valeur.tzinfo is None:
+                attributes.set_committed_value(target, colonne.key, valeur.replace(tzinfo=UTC))
+
+
+event.listen(Base, "load", _dates_en_utc, propagate=True)
+event.listen(Base, "refresh", _dates_en_utc, propagate=True)
+
+
+_engine: Engine | None = None
+_session_factory: sessionmaker[Session] | None = None
+
+
+def configure(url: str) -> Engine:
+    """Crée le moteur. Les tests l'appellent avec une base SQLite en mémoire."""
+    global _engine, _session_factory
+    options: dict = {"pool_pre_ping": True}
+    if url.startswith("sqlite"):
+        options = {"connect_args": {"check_same_thread": False}}
+        if ":memory:" in url:
+            options["poolclass"] = StaticPool
+    _engine = create_engine(url, **options)
+    _session_factory = sessionmaker(bind=_engine, autoflush=False, expire_on_commit=False)
+    return _engine
+
+
+def get_engine() -> Engine:
+    if _engine is None:
+        configure(get_settings().database_url)
+    assert _engine is not None
+    return _engine
+
+
+def new_session() -> Session:
+    get_engine()
+    assert _session_factory is not None
+    return _session_factory()
+
+
+def get_db() -> Iterator[Session]:
+    session = new_session()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+@contextmanager
+def atomic(db: Session) -> Iterator[None]:
+    """Unité de travail : tout est validé à la fin du bloc le plus externe, ou tout est annulé.
+
+    Les services métier s'appellent entre eux (traiter une demande déclenche un plan, qui évalue
+    l'escalade…) : seuls les blocs externes valident, les blocs imbriqués s'y joignent.
+    """
+    depth = db.info.get("atomic_depth", 0)
+    db.info["atomic_depth"] = depth + 1
+    try:
+        yield
+        if depth == 0:
+            db.commit()
+    except BaseException:
+        if depth == 0:
+            db.rollback()
+        raise
+    finally:
+        db.info["atomic_depth"] = depth
+
+
+def ensure_database_exists(url: str) -> None:
+    """Sur PostgreSQL, crée la base cible si elle est absente (évite une étape dans pgAdmin)."""
+    parsed = make_url(url)
+    if not parsed.drivername.startswith("postgresql") or not parsed.database:
+        return
+    admin = create_engine(parsed.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            exists = conn.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": parsed.database}
+            ).scalar()
+            if not exists:
+                conn.execute(text(f'CREATE DATABASE "{parsed.database}"'))
+    finally:
+        admin.dispose()
+
+
+# Colonnes ajoutées après la première version : ajoutées aux tables existantes au démarrage,
+# pour qu'une base déjà créée continue de fonctionner sans perte de données (pas d'Alembic dans le MVP).
+_ADDED_COLUMNS = {
+    "roles": {"groupe": "VARCHAR(60) NOT NULL DEFAULT ''"},
+    "utilisateurs": {
+        "organisme_id": "INTEGER",
+        "territoire_id": "INTEGER",
+        # OC-04
+        "module_id": "INTEGER",
+        "disponible": "BOOLEAN NOT NULL DEFAULT FALSE",
+        # Sprint 3 : second numéro d'urgence
+        "telephone2": "VARCHAR(20)",
+        # Sprint 6 (D9) : numéro fixe et profil des comptes créés sans rôle
+        "telephone_fixe": "VARCHAR(20)",
+        "profil": "VARCHAR(16)",
+    },
+    # OC-04
+    "territoires": {
+        "code": "VARCHAR(10)",
+        "demo": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "actif": "BOOLEAN NOT NULL DEFAULT TRUE",
+    },
+    "organismes": {"module_id": "INTEGER"},
+    "signalements": {
+        "commune_id": "INTEGER",
+        "type_code": "VARCHAR(4)",
+        "gravite": "INTEGER",
+        "module_id": "INTEGER",
+    },
+    # Chaîne agent → PCO → PCF
+    "interventions": {"pcf_saisi_le": "TIMESTAMP WITH TIME ZONE", "retour_commentaire": "TEXT"},
+    # OC-11 : renforts de la Protection civile (missions, urgence, périmètre, rendez-vous, réponse du module)
+    "demandes_appui": {
+        "urgence": "VARCHAR(20) NOT NULL DEFAULT 'des_que_possible'",
+        "message": "TEXT",
+        "perimetre_rayon_m": "INTEGER",
+        "rdv_lat": "FLOAT",
+        "rdv_lng": "FLOAT",
+        "rdv_texte": "VARCHAR(200)",
+        "suggestions_proposees": "JSON",
+        "motif_refus": "TEXT",
+        "repondu_le": "TIMESTAMP WITH TIME ZONE",
+        "repondu_par_id": "INTEGER",
+        "intervention_renfort_id": "INTEGER",
+        # OC-13 C3 (D39) : relances du PCO demandé et renfort sans réponse signalé aux PCF
+        "relances": "INTEGER NOT NULL DEFAULT 0",
+        "derniere_relance_le": "TIMESTAMP WITH TIME ZONE",
+        "remontee_le": "TIMESTAMP WITH TIME ZONE",
+        # L1 : validation par le PCF du module demandeur (décret 19-59, art. 32 et 39) avant la transmission
+        "transmise_le": "TIMESTAMP WITH TIME ZONE",
+        "validation": "VARCHAR(12)",
+        "valide_par_id": "INTEGER",
+        "valide_le": "TIMESTAMP WITH TIME ZONE",
+        "rejet_code": "VARCHAR(30)",
+        "motif_rejet": "TEXT",
+        "relances_pcf": "INTEGER NOT NULL DEFAULT 0",
+        "derniere_relance_pcf_le": "TIMESTAMP WITH TIME ZONE",
+    },
+    "affectations": {
+        "alerte_niveau": "VARCHAR(16)",
+        "alerte_message": "TEXT",
+        "alerte_le": "TIMESTAMP WITH TIME ZONE",
+        # Sprint 4 (hors ligne) : heure réelle du dernier changement d'état
+        "etat_le": "TIMESTAMP WITH TIME ZONE",
+    },
+    # Moyens matériels rattachés à une commune
+    "moyens": {"territoire_id": "INTEGER", "quantite": "INTEGER NOT NULL DEFAULT 1"},
+    # Agents d'un import sans compte (demande de création à l'administrateur)
+    "imports_csv": {"a_creer": "JSON"},
+    # Sprint 4 : rappel de révision (art. 46) et rapports rattachés au plan en vigueur (art. 48)
+    # Sprint 6 (OC-10) : semestre ORSEC (S1, S2) du plan rédigé et du plan déclenché. Pas d'index sur ces colonnes
+    # ajoutées : une base reprise et une base neuve restent identiques.
+    # Décret 19-59, art. 10 (09/12) : visa du wali sur le plan communal approuvé par le P/APC.
+    "plans_orsec_redaction": {"rappel_revision_le": "TIMESTAMP WITH TIME ZONE", "periode_id": "INTEGER",
+                              "vise_par_id": "INTEGER", "vise_le": "TIMESTAMP WITH TIME ZONE"},
+    "rapports_levee": {"plan_orsec_id": "INTEGER"},
+    "plans": {
+        "periode_id": "INTEGER",
+        # OC-13 C1 (D37) : dernier rappel des points de situation de la Protection civile et début de la période
+        # sans point dont le retard a été signalé
+        "point_rappel_le": "TIMESTAMP WITH TIME ZONE",
+        "point_retard_le": "TIMESTAMP WITH TIME ZONE",
+        # OC-13 C7 (D43) : dernier récapitulatif des comptes rendus en retard envoyé à l'autorité
+        "cr_recap_le": "TIMESTAMP WITH TIME ZONE",
+        # OC-13 C5 (D41) : dernier point de situation envoyé au niveau supérieur (wali ou ministre)
+        "point_superieur_le": "TIMESTAMP WITH TIME ZONE",
+        # L1 (11/12) : gravité du plan (normale | critique), qui règle le rythme des points de situation
+        "gravite": "VARCHAR(10) NOT NULL DEFAULT 'normale'",
+        "gravite_le": "TIMESTAMP WITH TIME ZONE",
+    },
+    # OC-13 C1 (D37) : intervalle des points de situation en phase d'urgence
+    # OC-13 C3 (D39) : délais de relance d'un renfort sans réponse (« immédiat », puis les autres)
+    "parametres": {
+        "point_situation_minutes": "INTEGER NOT NULL DEFAULT 30",
+        "relance_renfort_immediat_minutes": "INTEGER NOT NULL DEFAULT 5",
+        "relance_renfort_minutes": "INTEGER NOT NULL DEFAULT 15",
+        # OC-12 C4 (D30) : relance d'une zone interdite que le module 2 n'a pas prise en charge
+        "relance_interdiction_minutes": "INTEGER NOT NULL DEFAULT 10",
+        # OC-13 C7 (D43) : rappel d'un compte rendu non remis, appel d'un agent resté sans réponse
+        "rappel_compte_rendu_minutes": "INTEGER NOT NULL DEFAULT 360",
+        "appel_sans_reponse_minutes": "INTEGER NOT NULL DEFAULT 15",
+        # OC-13 C5 (D41) : intervalle des points de situation envoyés au niveau supérieur (6 h par défaut)
+        "point_superieur_minutes": "INTEGER NOT NULL DEFAULT 360",
+        # L1 (11/12) : délais selon la gravité et la phase (les deux colonnes ci-dessus = urgence « normale »)
+        "point_situation_critique_minutes": "INTEGER NOT NULL DEFAULT 15",
+        "point_situation_releve_minutes": "INTEGER NOT NULL DEFAULT 120",
+        "point_superieur_critique_minutes": "INTEGER NOT NULL DEFAULT 120",
+        "point_superieur_releve_minutes": "INTEGER NOT NULL DEFAULT 1440",
+    },
+    # OC-13 C7 (D43) : appel sans réponse rappelé à l'agent, signalé au PCO, relancé par le PCO
+    "participations": {
+        "rappel_agent_le": "TIMESTAMP WITH TIME ZONE",
+        "pco_prevenu_le": "TIMESTAMP WITH TIME ZONE",
+        "relance_pco_le": "TIMESTAMP WITH TIME ZONE",
+        "relances_pco": "INTEGER NOT NULL DEFAULT 0",
+    },
+    # OC-13 C7 (D43) : rappels d'un compte rendu non remis au PCF
+    "comptes_rendus_phase": {
+        "rappel_le": "TIMESTAMP WITH TIME ZONE",
+        "rappels": "INTEGER NOT NULL DEFAULT 0",
+    },
+    # OC-13 C6 (D42) : module supplémentaire mobilisé par l'autorité, avec son motif
+    "modules_mobilises": {
+        "supplementaire": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "motif": "TEXT",
+        "mobilise_par_id": "INTEGER",
+        "motif_code": "VARCHAR(30)",
+        # L1 : module en attente puis engagé par son PCF ; anciennes lignes engagées
+        "etat": "VARCHAR(10) NOT NULL DEFAULT 'engage'",
+        "engage_le": "TIMESTAMP WITH TIME ZONE",
+        "engage_par_id": "INTEGER",
+        "etat_le": "TIMESTAMP WITH TIME ZONE",
+        "etat_motif_code": "VARCHAR(30)",
+        "etat_motif": "TEXT",
+        # L1 (11/12) : rappel et retard du point de situation de chaque module en relèvement
+        "point_rappel_le": "TIMESTAMP WITH TIME ZONE",
+        "point_retard_le": "TIMESTAMP WITH TIME ZONE",
+    },
+    # OC-12 C3 (D29) : état de surveillance d'une zone à risque par la Protection civile
+    "zones_risque": {
+        "etat_surveillance": "VARCHAR(12) NOT NULL DEFAULT 'normale'",
+        "etat_motif": "TEXT",
+        "etat_modifie_le": "TIMESTAMP WITH TIME ZONE",
+        "etat_modifie_par_id": "INTEGER",
+        # Motif prédéfini du dernier changement et sa précision dictée
+        "etat_motif_code": "VARCHAR(30)",
+        "etat_precision": "TEXT",
+    },
+    # L2 (11/12) : autorité au nom de laquelle une demande du niveau supérieur est faite (représentant du P/APC, du wali)
+    "demandes_declenchement": {"au_nom_de_id": "INTEGER"},
+    # D30 revu (test du 06/12) : demande d'interdiction par la Protection civile, levée demandée
+    "charges_interdiction": {
+        "motif_code": "VARCHAR(30)",
+        "motif": "TEXT",
+        "levee_demandee_le": "TIMESTAMP WITH TIME ZONE",
+        "levee_demandee_par_id": "INTEGER",
+        "levee_demandee_motif": "TEXT",
+    },
+    # OC-12 C3 (D29) : motif prédéfini et précision de chaque changement d'état
+    "changements_etat_zone": {
+        "motif_code": "VARCHAR(30)",
+        "precision": "TEXT",
+    },
+    # OC-12 C5 (D31) élargi : module de l'auteur, type prédéfini et modules visés d'un message de la coordination
+    "messages_securite": {
+        "module_id": "INTEGER",
+        "categorie": "VARCHAR(30)",
+        "destinataires": "JSON",
+    },
+    # OC-12 C1 (D27) refait : points prédéfinis et précision de l'ordre du jour, texte du PV rédigé par le SG
+    "reunions_commission": {
+        "points_odj": "JSON",
+        "precision_odj": "TEXT",
+        "texte_pv": "TEXT",
+    },
+}
+
+
+def _upgrade_schema(engine: Engine) -> None:
+    inspector = inspect(engine)
+    with engine.begin() as conn:
+        for table, columns in _ADDED_COLUMNS.items():
+            if not inspector.has_table(table):
+                continue
+            existing = {c["name"] for c in inspector.get_columns(table)}
+            for name, ddl in columns.items():
+                if name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
+# Le journal est en ajout seul (RG-O20) : la base refuse elle aussi toute modification ou suppression.
+_JOURNAL_TRIGGERS = {
+    "sqlite": [
+        "CREATE TRIGGER IF NOT EXISTS journal_sans_modification BEFORE UPDATE ON journal "
+        "BEGIN SELECT RAISE(ABORT, 'Le journal est en ajout seul.'); END",
+        "CREATE TRIGGER IF NOT EXISTS journal_sans_suppression BEFORE DELETE ON journal "
+        "BEGIN SELECT RAISE(ABORT, 'Le journal est en ajout seul.'); END",
+    ],
+    "postgresql": [
+        "CREATE OR REPLACE FUNCTION journal_ajout_seul() RETURNS trigger AS $$ "
+        "BEGIN RAISE EXCEPTION 'Le journal est en ajout seul.'; END; $$ LANGUAGE plpgsql",
+        "DROP TRIGGER IF EXISTS journal_ajout_seul ON journal",
+        "CREATE TRIGGER journal_ajout_seul BEFORE UPDATE OR DELETE ON journal "
+        "FOR EACH ROW EXECUTE FUNCTION journal_ajout_seul()",
+    ],
+}
+
+
+def _protect_journal(engine: Engine) -> None:
+    statements = _JOURNAL_TRIGGERS.get(engine.dialect.name, [])
+    if not statements or not inspect(engine).has_table("journal"):
+        return
+    with engine.begin() as conn:
+        for statement in statements:
+            conn.execute(text(statement))
+
+
+def _corriger_missions_decalees(engine: Engine) -> None:
+    """Fiches des modules 9, 10 et 11 ouvertes avec les missions types décalées (avant le 09/12) : seules celles
+    restées identiques au modèle sont remplacées ; une fiche adaptée par son PCF n'est jamais touchée."""
+    import json
+
+    from app.modules.redaction.referentiel import MISSIONS_DECALEES, MISSIONS_TYPE
+
+    inspector = inspect(engine)
+    if not (inspector.has_table("fiches_plan") and inspector.has_table("modules")):
+        return
+    with engine.begin() as conn:
+        lignes = conn.execute(text(
+            "SELECT f.id, f.missions, m.numero FROM fiches_plan f JOIN modules m ON m.id = f.module_id "
+            "WHERE m.numero IN (9, 10, 11)")).all()
+        for fid, missions, numero in lignes:
+            valeur = json.loads(missions) if isinstance(missions, str) else missions
+            if valeur == MISSIONS_DECALEES[numero]:
+                conn.execute(text("UPDATE fiches_plan SET missions = :m WHERE id = :id"),
+                             {"m": json.dumps(MISSIONS_TYPE[numero], ensure_ascii=False), "id": fid})
+
+
+def _plusieurs_plans_par_territoire(engine: Engine) -> None:
+    """L1 (11/12) : plusieurs plans actifs peuvent coexister sur un territoire (un par type de catastrophe). L'ancien
+    index unique « un seul plan actif par territoire » est retiré des bases existantes et remplacé par l'index « un seul
+    plan actif par territoire et par type » (create_all ne crée pas d'index sur une table qui existe déjà). Les données
+    ne changent pas : l'ancienne règle était plus stricte que la nouvelle."""
+    inspector = inspect(engine)
+    if not inspector.has_table("plans"):
+        return
+    index = {i["name"] for i in inspector.get_indexes("plans")}
+    with engine.begin() as conn:
+        if "uq_plan_actif" in index:
+            conn.execute(text("DROP INDEX uq_plan_actif"))
+        if "uq_plan_actif_type" not in index:
+            conn.execute(text(
+                "CREATE UNIQUE INDEX uq_plan_actif_type ON plans (territoire_id, type_code) WHERE etat = 'declenche'"
+            ))
+
+
+def init_db() -> None:
+    """Crée les tables manquantes. Les modèles doivent être importés avant l'appel."""
+    engine = get_engine()
+    _upgrade_schema(engine)
+    Base.metadata.create_all(engine)
+    _plusieurs_plans_par_territoire(engine)
+    _protect_journal(engine)
+    _corriger_missions_decalees(engine)

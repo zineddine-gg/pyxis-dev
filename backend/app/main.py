@@ -1,0 +1,186 @@
+﻿"""Point d'entrée de l'API CADM (FastAPI) — chaîne du plan ORSEC (ordre de changement n° 04)."""
+
+import asyncio
+import threading
+import contextlib
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.core import database
+from app.core.config import get_settings
+from app.core import metrics
+from app.core.exceptions import register_exception_handlers
+from app.modules.assistant_ia import assistant_router
+from app.modules.auth.router import agents_router, auth_router, roles_router, users_router
+from app.modules.designations import horloge as horloge_orsec
+from app.modules.coordination_securite.router import router as coordination_securite_router
+from app.modules.coordination_securite.router import router_general as coordination_router
+from app.modules.designations.bascule import CycleService
+from app.modules.designations.router import designations_router, horloge_router, periodes_router
+from app.modules.delegations.router import router as delegations_router
+from app.modules.dictee import service as dictee_service
+from app.modules.dictee.router import router as dictee_router
+from app.modules.echanges_information.router import router as echanges_information_router
+from app.modules.evacuations.router import evacuations_router, plan_evacuations_router
+from app.modules.inondation.router import router as inondation_router
+from app.modules.interventions.router import affectations_router
+from app.modules.interventions.router import router as interventions_router
+from app.modules.journal.router import router as journal_router
+from app.modules.moyens.router import router as moyens_router
+from app.modules.notifications.router import router as notifications_router
+from app.modules.organismes.router import admin_router as modules_admin_router
+from app.modules.organismes.router import referentiel_router
+from app.modules.organismes.router import router as organismes_router
+from app.modules.rapports.router import comptes_rendus_router
+from app.modules.rapports.router import router as rapports_router
+from app.modules.redaction.router import demandes_comptes_router, fiches_router
+from app.modules.redaction.router import router as redaction_router
+from app.modules.renforts.router import router as renforts_router
+from app.modules.risques.router import missions_router as missions_zone_router
+from app.modules.risques.router import public_router as zones_interdites_router
+from app.modules.risques.router import router as risques_router
+from app.modules.plans.router import (
+    alertes_router,
+    demandes_router,
+    parametres_router,
+    participations_router,
+    plans_router,
+    points_superieurs_router,
+    situation_router,
+)
+from app.modules.signalements.moderation import router as historique_router
+from app.modules.signalements.router import module_router
+from app.modules.signalements.router import router as signalements_router
+from app.modules.territoires.router import router as territoires_router
+from app.modules.territoires.router import voisinages_router
+from app.modules.rag.models import BaseConnaissanceRag  # noqa: F401 - Sprint 4 RAG
+from app.modules.traduction import service as traduction_service
+from app.modules.traduction.router import router as traduction_router
+from app.modules.kpi.router import router as kpi_router
+from app.seed import seed
+from app.tasks import boucle_taches
+
+log = logging.getLogger("cadm")
+# Messages de l'application (dictée, tâches…) dans la console du serveur, à côté de ceux d'uvicorn.
+if not log.handlers:
+    _console = logging.StreamHandler()
+    _console.setFormatter(logging.Formatter("%(levelname)s:     %(name)s — %(message)s"))
+    log.addHandler(_console)
+    log.setLevel(logging.INFO)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    if settings.database_auto_create:
+        database.ensure_database_exists(settings.database_url)
+    database.init_db()
+    with database.new_session() as db:
+        seed(db)
+        # OC-10 : semestre ORSEC appliqué dès le démarrage (même règle que la tâche de fond et le bouton démo).
+        CycleService(db).appliquer(demarrage=True)
+        if settings.demo_horloge:
+            log.warning("Mode démonstration de l'horloge actif : serveur de démonstration seulement.")
+        elif horloge_orsec.cycle(db).horloge_avancee:
+            log.warning("Base avancée par le mode démonstration : ne pas l'utiliser en production.")
+    log.info("Base prête.")
+    # Dictée : modèles chargés en arrière-plan, small (langue) puis turbo (transcription), sans bloquer le démarrage
+    # ni les tests.
+    if settings.taches_periodiques:
+        threading.Thread(target=dictee_service.prechauffer, name="dictee-prechauffage", daemon=True).start()
+    # Traduction locale : même principe (facultatif, TRADUCTION_PRECHAUFFAGE).
+    if settings.taches_periodiques and settings.traduction_prechauffage:
+        threading.Thread(target=traduction_service.prechauffer, name="traduction-prechauffage", daemon=True).start()
+    # Avec PLANIFICATEUR=celery (Docker), la relance tourne dans le worker Celery, pas dans l'API.
+    task = (
+        asyncio.create_task(boucle_taches())
+        if settings.taches_periodiques and settings.planificateur != "celery"
+        else None
+    )
+    yield
+    if task is not None:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title=settings.app_name, version="3.0.0", lifespan=lifespan)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    register_exception_handlers(app)
+    metrics.installer(app)
+
+    for router in (
+        auth_router,
+        users_router,
+        roles_router,
+        agents_router,
+        territoires_router,
+        voisinages_router,
+        organismes_router,
+        referentiel_router,
+        modules_admin_router,
+        signalements_router,
+        module_router,
+        # OC-12 C5 (D31) : avant les interventions, dont `/{intervention_id}` prendrait `/coordination` et `/securite`.
+        coordination_router,
+        coordination_securite_router,
+        interventions_router,
+        affectations_router,
+        renforts_router,
+        plans_router,
+        # OC-12 C2 (D28) : évacuations proposées, décidées et transmises aux modules.
+        plan_evacuations_router,
+        evacuations_router,
+        demandes_router,
+        alertes_router,
+        participations_router,
+        parametres_router,
+        # OC-13 C5 (D41) : points de situation au wali et au ministre.
+        points_superieurs_router,
+        situation_router,
+        notifications_router,
+        journal_router,
+        historique_router,
+        moyens_router,
+        rapports_router,
+        comptes_rendus_router,
+        redaction_router,
+        fiches_router,
+        demandes_comptes_router,
+        risques_router,
+        zones_interdites_router,
+        missions_zone_router,
+        echanges_information_router,
+        inondation_router,
+        dictee_router,
+        traduction_router,
+        assistant_router,
+        kpi_router,
+        periodes_router,
+        designations_router,
+        horloge_router,
+        # L2 (11/12) : représentant du wali ou du président de l'APC (décret 19-59, art. 29 et 36).
+        delegations_router,
+    ):
+        app.include_router(router)
+
+    @app.get("/api/health", tags=["Système"])
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app
+
+
+app = create_app()

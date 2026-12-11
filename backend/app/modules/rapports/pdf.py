@@ -1,0 +1,227 @@
+"""Mise en page PDF d'un rapport de levée (fpdf2, polices de base : texte ramené en latin-1)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from fpdf import FPDF
+
+_REMPLACEMENTS = {"—": "-", "–": "-", "’": "'", "‘": "'", "“": '"', "”": '"', "…": "...", "œ": "oe", "Œ": "OE", "→": "->", " ": " "}
+
+
+def latin1(texte: object) -> str:
+    s = "" if texte is None else str(texte)
+    for a, b in _REMPLACEMENTS.items():
+        s = s.replace(a, b)
+    return s.encode("latin-1", "replace").decode("latin-1")
+
+
+def _date(valeur: str | None) -> str:
+    if not valeur:
+        return "-"
+    try:
+        return datetime.fromisoformat(valeur).strftime("%d/%m/%Y %H:%M")
+    except ValueError:
+        return valeur
+
+
+def _duree(minutes: int | None) -> str:
+    if minutes is None:
+        return "-"
+    heures, reste = divmod(minutes, 60)
+    return f"{heures} h {reste:02d}" if heures else f"{reste} min"
+
+
+class _Pdf(FPDF):
+    titre = ""
+
+    def header(self) -> None:
+        self.set_font("Helvetica", "B", 9)
+        self.set_text_color(120, 120, 120)
+        self.cell(0, 6, latin1("CADM - Plan ORSEC - " + self.titre), new_x="LMARGIN", new_y="NEXT")
+        self.set_text_color(0, 0, 0)
+        self.ln(2)
+
+    def footer(self) -> None:
+        self.set_y(-12)
+        self.set_font("Helvetica", "", 8)
+        self.set_text_color(120, 120, 120)
+        self.cell(0, 6, f"Page {self.page_no()}/{{nb}}", align="C")
+
+
+def _section(pdf: FPDF, titre: str) -> None:
+    # Jamais un titre ou un en-tête de tableau seul en bas de page.
+    if pdf.get_y() > pdf.h - 50:
+        pdf.add_page()
+    pdf.ln(3)
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.set_fill_color(240, 236, 232)
+    pdf.cell(0, 8, latin1(titre), fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(1)
+    pdf.set_font("Helvetica", "", 10)
+
+
+def _ligne(pdf: FPDF, libelle: str, valeur: object) -> None:
+    pdf.set_font("Helvetica", "B", 10)
+    pdf.cell(55, 6, latin1(libelle))
+    pdf.set_font("Helvetica", "", 10)
+    pdf.multi_cell(0, 6, latin1(valeur if valeur not in (None, "") else "-"), new_x="LMARGIN", new_y="NEXT")
+
+
+def _tableau(pdf: FPDF, entetes: list[str], lignes: list[list[object]], largeurs: list[int]) -> None:
+    pdf.set_font("Helvetica", "B", 9)
+    for entete, largeur in zip(entetes, largeurs, strict=True):
+        pdf.cell(largeur, 7, latin1(entete), border=1)
+    pdf.ln()
+    pdf.set_font("Helvetica", "", 9)
+    for ligne in lignes:
+        for valeur, largeur in zip(ligne, largeurs, strict=True):
+            texte = latin1(valeur)
+            while pdf.get_string_width(texte) > largeur - 2 and len(texte) > 3:
+                texte = texte[:-4] + "..."
+            pdf.cell(largeur, 6, texte, border=1)
+        pdf.ln()
+    if not lignes:
+        pdf.cell(sum(largeurs), 6, "Aucun.", border=1, new_x="LMARGIN", new_y="NEXT")
+
+
+def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[dict] | None = None) -> bytes:
+    plan = contenu.get("plan", {})
+    exercice = "[EXERCICE] " if contenu.get("exercice") else ""
+    pdf = _Pdf(format="A4")
+    pdf.set_compression(compression)
+    pdf.titre = f"{contenu.get('reference', '')} {exercice}".strip()
+    pdf.alias_nb_pages()
+    pdf.set_auto_page_break(True, margin=16)
+    pdf.add_page()
+
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.multi_cell(0, 9, latin1(f"{exercice}Rapport de levée - {plan.get('libelle', '')}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Helvetica", "", 10)
+    pdf.cell(0, 6, latin1(f"Destinataire : {contenu.get('destinataire', '-')} (décret n° 19-59, art. 48)"), new_x="LMARGIN", new_y="NEXT")
+
+    _section(pdf, "1. Le plan")
+    _ligne(pdf, "Référence", plan.get("reference"))
+    _ligne(pdf, "Type de catastrophe", f"{plan.get('type_code', '')} - {plan.get('type_nom', '')}")
+    _ligne(pdf, "Origine", plan.get("origine"))
+    _ligne(pdf, "Motif du déclenchement", plan.get("motif"))
+    _ligne(pdf, "Déclenché par", f"{plan.get('declenche_par', '-')} le {_date(plan.get('declenche_le'))}")
+    _ligne(pdf, "Levé par", f"{plan.get('leve_par', '-')} le {_date(plan.get('leve_le'))}")
+    _ligne(pdf, "Motif de la levée", plan.get("motif_levee"))
+    _ligne(pdf, "Durée totale", _duree(plan.get("duree_minutes")))
+    if contenu.get("plan_englobant"):
+        _ligne(pdf, "Englobé par", contenu["plan_englobant"])
+
+    _section(pdf, "2. Phases")
+    _tableau(
+        pdf, ["Phase", "Début", "Fin", "Durée"],
+        [[p["libelle"], _date(p["debut"]), _date(p["fin"]), _duree(p["duree_minutes"])] for p in contenu.get("phases", [])],
+        [60, 42, 42, 36],
+    )
+
+    effectifs = contenu.get("effectifs", {})
+    _section(pdf, "3. Modules mobilisés et effectifs")
+    pdf.cell(
+        0, 6,
+        latin1(f"Agents appelés : {effectifs.get('appeles', 0)} - présents : {effectifs.get('confirmes', 0)} - "
+               f"indisponibles : {effectifs.get('indisponibles', 0)}"),
+        new_x="LMARGIN", new_y="NEXT",
+    )
+    pdf.ln(1)
+    _tableau(
+        pdf, ["Module", "Mobilisé", "Libéré", "Durée", "Appelés", "Présents"],
+        [
+            [f"M{m['numero']} {m['nom']}" + (" (resté en attente)" if m.get("etat") == "attente" else ""),
+             _date(m["mobilise_le"]), _date(m["libere_le"]), _duree(m["duree_minutes"]), m["appeles"], m["confirmes"]]
+            for m in contenu.get("modules", [])
+        ],
+        [62, 30, 30, 20, 19, 19],
+    )
+
+    interventions = contenu.get("interventions", {})
+    _section(pdf, "4. Interventions et appuis")
+    _ligne(pdf, "Interventions", interventions.get("total", 0))
+    _ligne(pdf, "Hors de contrôle", interventions.get("hors_controle", 0))
+    _ligne(pdf, "Appuis demandés", ", ".join(f"{a['module']} ({a['etat']})" for a in interventions.get("appuis", [])) or "Aucun")
+
+    _section(pdf, "5. Territoires mis en alerte et plans englobés")
+    _tableau(
+        pdf, ["Territoire", "Raison", "Début", "Levée"],
+        [[a["territoire"], a["raison"], _date(a["debut"]), _date(a["levee"])] for a in contenu.get("alertes", [])],
+        [50, 50, 40, 40],
+    )
+    englobes = contenu.get("plans_englobes", [])
+    if englobes:
+        pdf.ln(2)
+        for p in englobes:
+            pdf.cell(0, 6, latin1(f"- {p['reference']} {p['libelle']} ({p['etat']})"), new_x="LMARGIN", new_y="NEXT")
+
+    _section(pdf, "6. Chronologie")
+    _tableau(
+        pdf, ["Date", "Action", "Acteur"],
+        [[_date(e["date"]), e["action"], e["acteur"]] for e in contenu.get("chronologie", [])],
+        [36, 80, 64],
+    )
+
+    # OC-13 C1 (D37) : points de situation, en bref (la chronologie ne les reprend pas un à un). Absents des rapports
+    # levés avant : la section n'apparaît alors pas.
+    numero = 7
+    points = contenu.get("points_situation")
+    if points is not None:
+        _section(pdf, f"{numero}. Points de situation")
+        numero += 1
+        _ligne(pdf, "Points reçus", f"{points.get('total', 0)} (rappels à la Protection civile : {points.get('rappels', 0)}, "
+                                    f"retards signalés au PCF : {points.get('retards', 0)})")
+        if points.get("superieurs") is not None:
+            _ligne(pdf, "Au niveau supérieur", f"{points['superieurs']} point(s) envoyé(s) au wali ou au ministre")
+        pdf.ln(1)
+        derniers = points.get("derniers", [])
+        _tableau(
+            pdf, ["Dernier point", "Territoire", "Heure", "Décès", "Blessés", "Disparus", "Sinistrés", "Hébergés"],
+            [
+                [f"M{p['module_numero']} {p['module_nom']}", p["territoire"], _date(p["cree_le"]), p["deces"], p["blesses"],
+                 p["disparus"], p["sinistres"], p["heberges"]]
+                for p in derniers
+            ],
+            [48, 26, 28, 14, 15, 16, 16, 17],
+        )
+        for p in derniers:
+            qui = f"M{p['module_numero']} ({p['territoire']})"
+            moyens = ", ".join(f"{m['quantite']} × {m['libelle']}" for m in p.get("moyens") or [])
+            if p.get("moyens_engages"):
+                moyens = f"{moyens}. Précision : {p['moyens_engages']}" if moyens else p["moyens_engages"]
+            if moyens:
+                _ligne(pdf, f"Moyens {qui}", moyens)
+            for b in p.get("besoins_modules") or []:
+                texte = " ; ".join(b.get("missions") or [])
+                if b.get("precision"):
+                    texte = f"{texte}. Précision : {b['precision']}" if texte else b["precision"]
+                _ligne(pdf, f"Besoin {qui}", f"Module {b['module_numero']} ({b['module_nom']}) : {texte}")
+            if p.get("besoins"):
+                _ligne(pdf, f"Besoins {qui}", p["besoins"])
+
+    # Rapport général : comptes rendus des PCF des modules engagés, phase par phase (urgence, relèvement).
+    if comptes_rendus:
+        remis = sum(1 for c in comptes_rendus if c["etat"] == "remis")
+        _section(pdf, f"{numero}. Comptes rendus des modules ({remis}/{len(comptes_rendus)} remis)")
+        phase_courante = None
+        for c in comptes_rendus:
+            if c.get("phase_libelle") and c["phase_libelle"] != phase_courante:
+                phase_courante = c["phase_libelle"]
+                pdf.set_font("Helvetica", "B", 11)
+                pdf.multi_cell(0, 7, latin1(f"Phase : {phase_courante}"), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Helvetica", "B", 10)
+            etat = "remis" if c["etat"] == "remis" else "en attente"
+            # Le vrai titre du PCF accompagne son nom (sauf s'il le porte déjà, comme les comptes de démonstration).
+            qui, titre = c.get("redacteur") or "sans PCF", c.get("autorite") or ""
+            if titre and not qui.startswith(titre):
+                qui = f"{titre}, PCF : {qui}"
+            pdf.multi_cell(0, 6, latin1(f"Module {c['module_numero']} - {c['module_nom']} ({etat}, {qui})"),
+                           new_x="LMARGIN", new_y="NEXT")
+            pdf.set_font("Helvetica", "", 10)
+            for libelle, cle in (("Actions menées", "actions"), ("Ressources humaines", "ressources_humaines"),
+                                 ("Moyens matériels", "moyens_materiels"), ("Bilan", "bilan"), ("Difficultés", "difficultes")):
+                if c.get(cle):
+                    _ligne(pdf, libelle, c[cle])
+            pdf.ln(1)
+    return bytes(pdf.output())

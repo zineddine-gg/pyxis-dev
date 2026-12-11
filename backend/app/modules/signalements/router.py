@@ -1,0 +1,166 @@
+"""Routes HTTP des signalements et des alertes de module."""
+
+from fastapi import APIRouter, Depends, File, Form, UploadFile, status
+from fastapi.responses import FileResponse
+from pydantic import ValidationError
+from sqlalchemy.orm import Session
+
+from app.core.access.dependencies import get_current_user, require_permission
+from app.core.access.permissions import Perm
+from app.core.config import get_settings
+from app.core.database import get_db
+from app.core.exceptions import BusinessRuleError
+from app.core.pagination import Page
+from app.modules.auth.models import User
+from app.modules.signalements.referentiels import Statut
+from app.modules.signalements.schemas import ActionsIaIn, ActionsIaOut, AlerteModuleOut, ConfirmationIn, RejetIn, SignalementIn, SignalementOut, SuggestionIn, SuggestionOut
+from app.modules.signalements.service import SignalementService
+from app.modules.signalements.storage import PhotoStorage
+
+router = APIRouter(prefix="/api/signalements", tags=["Signalements"])
+module_router = APIRouter(prefix="/api/module", tags=["Modules"])
+
+
+def get_service(db: Session = Depends(get_db)) -> SignalementService:
+    settings = get_settings()
+    return SignalementService(db, PhotoStorage(settings.upload_dir, settings.max_photo_mb))
+
+
+def _blank_to_none(value: str | None) -> str | None:
+    return value if value not in (None, "") else None
+
+
+@router.post("/suggerer", response_model=SuggestionOut)
+def suggest(
+    data: SuggestionIn,
+    user: User = Depends(get_current_user),
+    service: SignalementService = Depends(get_service),
+) -> SuggestionOut:
+    """Suggère automatiquement la catégorie et la gravité d'un incident (D10)."""
+    return service.suggerer(data)
+
+
+@router.post("/suggest", response_model=SuggestionOut, include_in_schema=False)
+def suggest_alias(
+    data: SuggestionIn,
+    user: User = Depends(get_current_user),
+    service: SignalementService = Depends(get_service),
+) -> SuggestionOut:
+    return service.suggerer(data)
+
+
+@router.post("", response_model=SignalementOut, status_code=status.HTTP_201_CREATED)
+def create(
+    categorie: str = Form(...),
+    description: str = Form(...),
+    commune_id: str | None = Form(None),
+    adresse: str | None = Form(None),
+    latitude: str | None = Form(None),
+    longitude: str | None = Form(None),
+    source_position: str | None = Form(None),
+    nombre_personnes: int = Form(0),
+    degats: list[str] = Form(default_factory=list),
+    photo: UploadFile | None = File(None),
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.SIGNALEMENT_CREER)),
+) -> SignalementOut:
+    """Crée le signalement et l'envoie aux modules de premier envoi de la commune."""
+    # Formulaire multipart (à cause de la photo) : la validation passe par le même schéma que le JSON.
+    try:
+        data = SignalementIn(
+            categorie=categorie,
+            description=description,
+            commune_id=_blank_to_none(commune_id),
+            adresse=_blank_to_none(adresse),
+            latitude=_blank_to_none(latitude),
+            longitude=_blank_to_none(longitude),
+            source_position=_blank_to_none(source_position),
+            nombre_personnes=nombre_personnes,
+            degats=[d for d in degats if d],
+        )
+    except ValidationError as exc:
+        first = exc.errors()[0]
+        raise BusinessRuleError(str(first.get("msg", "Données invalides.")).removeprefix("Value error, ")) from None
+
+    has_photo = photo is not None and bool(photo.filename)
+    signalement = service.create(
+        user,
+        data,
+        photo.file if has_photo else None,
+        photo.content_type if has_photo else None,
+    )
+    return SignalementOut.of(signalement)
+
+
+@router.get("/mes", response_model=list[SignalementOut])
+def mine(
+    statut: Statut | None = None,
+    page: Page = Depends(),
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.SIGNALEMENT_LIRE_PROPRES)),
+) -> list[SignalementOut]:
+    return [SignalementOut.of(s) for s in service.mine(user, statut, page.limit, page.offset)]
+
+
+@router.get("/{signalement_id}", response_model=AlerteModuleOut | SignalementOut)
+def detail(
+    signalement_id: int,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(get_current_user),
+) -> AlerteModuleOut | SignalementOut:
+    signalement = service.get_for(signalement_id, user)
+    if signalement.auteur_id == user.id:
+        return SignalementOut.of(signalement)
+    service.marquer_lu(signalement, user)
+    return AlerteModuleOut.of(signalement)
+
+
+@router.post("/{signalement_id}/actions-ia", response_model=ActionsIaOut)
+def actions_ia(
+    signalement_id: int,
+    data: ActionsIaIn,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.MODULE_ALERTES_LIRE)),
+) -> ActionsIaOut:
+    """Propositions de mesures par l'IA (EQ02-385) ; consultatives, jamais appliquées."""
+    return service.actions_ia(signalement_id, user, data.categorie, data.gravite)
+
+
+@router.get("/{signalement_id}/photo", response_class=FileResponse)
+def photo(
+    signalement_id: int,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(get_current_user),
+) -> FileResponse:
+    return FileResponse(service.photo_path(signalement_id, user))
+
+
+@router.post("/{signalement_id}/confirmer", response_model=AlerteModuleOut)
+def confirm(
+    signalement_id: int,
+    data: ConfirmationIn,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
+) -> AlerteModuleOut:
+    return AlerteModuleOut.of(service.confirmer(signalement_id, user, data.gravite, data.motif, data.categorie))
+
+
+@router.post("/{signalement_id}/rejeter", response_model=AlerteModuleOut)
+def reject(
+    signalement_id: int,
+    data: RejetIn,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
+) -> AlerteModuleOut:
+    return AlerteModuleOut.of(service.rejeter(signalement_id, user, data.motif))
+
+
+@module_router.get("/alertes", response_model=list[AlerteModuleOut])
+def module_alerts(
+    statut: Statut | None = None,
+    page: Page = Depends(),
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.MODULE_ALERTES_LIRE)),
+) -> list[AlerteModuleOut]:
+    """Alertes de son module et de son territoire (responsable, directeur)."""
+    return [AlerteModuleOut.of(s) for s in service.alertes_module(user, statut, page.limit, page.offset)]

@@ -1,0 +1,115 @@
+/* =========================================================
+   Compléments des pages de connexion (le reste vient d'AuthLayout.css, front de l'équipe) :
+   erreur renvoyée par l'API, comptes de démonstration, liste des communes.
+   ========================================================= */
+
+.auth-alert {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid rgba(252, 165, 165, 0.45);
+  border-radius: var(--radius-input);
+  background: rgba(217, 45, 32, 0.18);
+  color: #ffd2cd;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+.auth-demo {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  padding-top: 10px;
+}
+
+.auth-demo summary {
+  color: #ffb4ab;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-demo > p {
+  margin: 6px 0 8px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.74rem;
+}
+
+/* La liste défile dans la carte : la page reste tenue dans la fenêtre. */
+.auth-demo[open] {
+  max-height: 42vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.auth-demo__group h3 {
+  margin: 10px 0 4px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.auth-demo__group ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-demo__group button {
+  display: grid;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.auth-demo__group button:hover {
+  border-color: rgba(255, 138, 128, 0.6);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.auth-demo__group button strong {
+  font-size: 0.8rem;
+}
+
+.auth-demo__group button span {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.72rem;
+}
+
+/* Liste déroulante (commune à l'inscription), au même style que les champs. */
+.auth-form select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(7px, 1.1vh, 10px) 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-input);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.auth-form select:focus {
+  outline: none;
+  border-color: #ff8a80;
+  box-shadow: 0 0 0 3px rgba(255, 138, 128, 0.24);
+}
+
+.auth-form select option {
+  color: #111916;
+}

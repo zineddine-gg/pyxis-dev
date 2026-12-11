@@ -1,0 +1,79 @@
+.statut-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px 4px 9px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.statut-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.statut-pill.is-non_verifie {
+  background: #fff1d6;
+  color: #92560a;
+}
+
+.statut-pill.is-non_verifie i {
+  animation: statut-pulse 1.8s ease-in-out infinite;
+}
+
+.statut-pill.is-confirme {
+  background: #dcf3e6;
+  color: #11603d;
+}
+
+.statut-pill.is-rejete {
+  background: #ececec;
+  color: #555a60;
+}
+
+/* Chaîne ORSEC (OC-04) */
+.statut-pill.is-en_intervention {
+  background: #dbe8ff;
+  color: #1d4ed8;
+}
+
+.statut-pill.is-hors_controle {
+  background: #fde2e1;
+  color: #b42318;
+}
+
+.statut-pill.is-hors_controle i {
+  animation: statut-pulse 1.2s ease-in-out infinite;
+}
+
+.statut-pill.is-maitrise,
+.statut-pill.is-clos {
+  background: #e3f1ea;
+  color: #2f5e47;
+}
+
+[data-theme="dark"] .statut-pill.is-en_intervention { background: #152747; color: #8fb4ff; }
+[data-theme="dark"] .statut-pill.is-hors_controle { background: #3a1716; color: #ff8a80; }
+[data-theme="dark"] .statut-pill.is-maitrise,
+[data-theme="dark"] .statut-pill.is-clos { background: #17302a; color: #8ccfae; }
+[data-theme="dark"] .statut-pill.is-non_verifie { background: #3d2c0d; color: #f7c66b; }
+[data-theme="dark"] .statut-pill.is-confirme { background: #123524; color: #74d3a1; }
+[data-theme="dark"] .statut-pill.is-rejete { background: #2a2c2f; color: #b4b8bd; }
+
+@keyframes statut-pulse {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statut-pill.is-non_verifie i { animation: none; }
+}
+
+.mini-map {
+  overflow: hidden;
+  border-radius: 18px;
+  isolation: isolate;
+}

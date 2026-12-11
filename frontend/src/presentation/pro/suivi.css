@@ -1,0 +1,155 @@
+/* Suivi d'un plan déclenché (OC-13), zones surveillées (D29) et coordination sécurité (D31) : compléments légers
+   aux classes existantes (op-*, pro-*, rc-*), lisibles de droite à gauche en arabe. */
+
+.suivi-plan {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.suivi-plan__panneau {
+  display: grid;
+  gap: 12px;
+}
+
+.suivi-plan h4,
+.suivi-detail h4 {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
+}
+
+.suivi-erreur {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.suivi-texte {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Lecteurs d'écran seulement (légende d'un tableau). */
+.suivi-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.suivi-pages {
+  align-items: center;
+  justify-content: center;
+}
+
+.suivi-journal li.is-point_situation::before { border-color: var(--color-green); }
+.suivi-journal li.is-hors_controle::before { border-color: var(--color-danger); }
+.suivi-journal li.is-intervention::before { border-color: #2563eb; }
+
+/* La ligne de temps passe à droite en arabe. */
+[dir="rtl"] .op-journal {
+  padding: 0 20px 0 0;
+  border-left: 0;
+  border-right: 2px solid var(--color-border);
+}
+
+[dir="rtl"] .op-journal li::before {
+  left: auto;
+  right: -27px;
+}
+
+.suivi-modules {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suivi-modules li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+
+.suivi-modules li.is-free > span:first-child {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.suivi-modules li small {
+  flex-basis: 100%;
+}
+
+/* Fil de messages de la coordination sécurité. */
+.suivi-fil {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suivi-fil li {
+  display: grid;
+  gap: 2px;
+  max-width: 85%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.suivi-fil li.is-mine {
+  justify-self: end;
+  border-color: var(--role);
+}
+
+.suivi-fil li small {
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+/* Point de situation (D37) : moyens engagés et besoins envers les autres modules. */
+.suivi-besoins,
+.suivi-besoins ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suivi-besoins > li {
+  display: grid;
+  gap: 2px;
+}
+
+.suivi-besoins ul li::before {
+  content: "• ";
+}
+
+.suivi-besoins em,
+.suivi-point em {
+  color: var(--color-text-muted);
+}
+
+.suivi-quantites .suivi-quantites__nom {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.suivi-quantites .pro-input {
+  flex: 0 0 6rem;
+  width: 6rem;
+}

@@ -1,0 +1,412 @@
+
+.consignes-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1500px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 40px);
+}
+
+/* ================= Hero banner ================= */
+
+.consignes-hero {
+  --hero-photo: url("/heroes/citizen.jpg");
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: clamp(28px, 5vw, 52px);
+
+  color: #fff;
+  background-color: #1a0d0c;
+  background-image:
+    var(--hero-scrim),
+    var(--hero-wash),
+    var(--hero-photo, url("/topographic.svg"));
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  border: 1px solid var(--hero-border);
+  border-radius: var(--radius-hero);
+  box-shadow: 0 34px 64px -48px rgb(17 25 22 / 85%), inset 0 1px 0 rgb(255 255 255 / 10%);
+}
+
+.consignes-hero-text {
+  max-width: 620px;
+}
+
+.consignes-hero-eyebrow {
+  margin: 0 0 12px;
+  color: #ffb4ab;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.consignes-hero h1 {
+  margin: 0 0 14px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.consignes-hero-lead {
+  max-width: 540px;
+  margin: 0;
+  color: #f0dedd;
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+
+.consignes-hero-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  flex-shrink: 0;
+  max-width: 340px;
+}
+
+.consignes-hero-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #eaf3ee;
+  font-size: 0.92rem;
+}
+
+.consignes-hero-alert-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-alert);
+  box-shadow: 0 0 0 4px rgb(225 29 46 / 18%);
+}
+
+.consignes-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 12px 22px;
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-button);
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 16px 32px -16px var(--color-brand-glow);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.consignes-hero-link span {
+  transition: transform 160ms ease;
+}
+
+.consignes-hero-link:hover {
+  background: var(--color-brand-hover);
+  border-color: var(--color-brand-hover);
+  transform: translateY(-2px);
+}
+
+.consignes-hero-link:hover span {
+  transform: translateX(4px);
+}
+
+.page-header h1,
+.page-header p {
+  margin: 0;
+}
+
+.page-header h1 {
+  font-size: clamp(2rem, 3vw, 2.8rem);
+}
+
+.page-header p {
+  margin-top: 8px;
+  max-width: 640px;
+  color: var(--color-text-muted);
+}
+
+/* ================= Grid ================= */
+
+.consignes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.consigne-card {
+  --ct-accent: var(--color-brand);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 24px;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.consignes-grid .consigne-card {
+  background-color: var(--color-surface);
+  background-image: var(--ct-image, none), var(--ct-surface, none);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right 12px bottom 0, center;
+  background-size: min(230px, 60%) auto, cover;
+}
+
+.consigne-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-raised);
+  border-color: var(--ct-accent);
+}
+
+/* ---- Per-risk colour themes ---- */
+
+.consigne-card.consigne-card--seismic {
+  --ct-accent: #b5541b;
+  --ct-surface: linear-gradient(158deg, #fdf3e8 0%, #ffffff 72%);
+  --ct-image: url("../../assets/svg/seisme.svg");
+}
+
+.consigne-card.consigne-card--fire {
+  --ct-accent: #d92d20;
+  --ct-surface: linear-gradient(158deg, #fdecea 0%, #ffffff 72%);
+  --ct-image: url("../../assets/svg/incendie.svg");
+}
+
+.consigne-card.consigne-card--flood {
+  --ct-accent: #1d6fd1;
+  --ct-surface: linear-gradient(158deg, #e9f2fd 0%, #ffffff 72%);
+  --ct-image: url("../../assets/svg/inondation.svg");
+}
+
+.consigne-card.consigne-card--gas {
+  --ct-accent: #b5850a;
+  --ct-surface: linear-gradient(158deg, #fdf6e0 0%, #ffffff 72%);
+  --ct-image: url("../../assets/svg/fuite-de-gaz.svg");
+}
+
+.consigne-card.consigne-card--storm {
+  --ct-accent: #4c5c86;
+  --ct-surface: linear-gradient(158deg, #eef1f8 0%, #ffffff 72%);
+  --ct-image: url("../../assets/svg/tempete.svg");
+}
+
+.consigne-card.consigne-card--heat {
+  --ct-accent: #e0791f;
+  --ct-surface: linear-gradient(158deg, #fdeede 0%, #ffffff 72%);
+  --ct-image: url("../../assets/svg/canicule.svg");
+}
+
+.consigne-card.consigne-card--road {
+  --ct-accent: #0f6b45;
+  --ct-surface: linear-gradient(158deg, #e7f4ee 0%, #ffffff 72%);
+  --ct-image: url("../../assets/svg/accident-route.svg");
+}
+
+/* ---- Matching modal themes: light tinted, one colour per risk ---- */
+
+.modal.consigne-modal {
+  background-color: var(--color-surface);
+  background-image: var(--ct-image, none), var(--ct-surface, none);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right 16px bottom 0, center;
+  background-size: min(320px, 60%) auto, cover;
+}
+
+.consigne-modal .modal-head {
+  background: transparent;
+}
+
+.consigne-modal .modal-head h2 {
+  color: var(--ct-accent, inherit);
+}
+
+.consigne-modal--seismic {
+  --ct-accent: #b5541b;
+  --ct-head: #fdf3e8;
+  --ct-surface: linear-gradient(158deg, #fdf3e8 0%, #ffffff 60%);
+  --ct-image: url("../../assets/svg/seisme.svg");
+}
+
+.consigne-modal--fire {
+  --ct-accent: #d92d20;
+  --ct-head: #fdecea;
+  --ct-surface: linear-gradient(158deg, #fdecea 0%, #ffffff 60%);
+  --ct-image: url("../../assets/svg/incendie.svg");
+}
+
+.consigne-modal--flood {
+  --ct-accent: #1d6fd1;
+  --ct-head: #e9f2fd;
+  --ct-surface: linear-gradient(158deg, #e9f2fd 0%, #ffffff 60%);
+  --ct-image: url("../../assets/svg/inondation.svg");
+}
+
+.consigne-modal--gas {
+  --ct-accent: #b5850a;
+  --ct-head: #fdf6e0;
+  --ct-surface: linear-gradient(158deg, #fdf6e0 0%, #ffffff 60%);
+  --ct-image: url("../../assets/svg/fuite-de-gaz.svg");
+}
+
+.consigne-modal--storm {
+  --ct-accent: #4c5c86;
+  --ct-head: #eef1f8;
+  --ct-surface: linear-gradient(158deg, #eef1f8 0%, #ffffff 60%);
+  --ct-image: url("../../assets/svg/tempete.svg");
+}
+
+.consigne-modal--heat {
+  --ct-accent: #e0791f;
+  --ct-head: #fdeede;
+  --ct-surface: linear-gradient(158deg, #fdeede 0%, #ffffff 60%);
+  --ct-image: url("../../assets/svg/canicule.svg");
+}
+
+.consigne-modal--road {
+  --ct-accent: #0f6b45;
+  --ct-head: #e7f4ee;
+  --ct-surface: linear-gradient(158deg, #e7f4ee 0%, #ffffff 60%);
+  --ct-image: url("../../assets/svg/accident-route.svg");
+}
+
+.consigne-card__title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.consigne-intro {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.consigne-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+  color: var(--ct-accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.consigne-card__meta span {
+  transition: transform 160ms ease;
+}
+
+.consigne-card:hover .consigne-card__meta span {
+  transform: translateX(4px);
+}
+
+/* ================= Modal content ================= */
+
+.consigne-modal-intro {
+  margin: 0 0 20px;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.consigne-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.consigne-steps li {
+  position: relative;
+  padding-inline-start: 38px;
+  color: var(--color-text);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  counter-increment: step;
+}
+
+.consigne-steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ct-head, var(--color-success-bg));
+  color: var(--ct-accent, var(--color-success));
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* ================= Responsive ================= */
+
+@media (max-width: 700px) {
+  .consignes-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .consignes-hero-aside {
+    width: 100%;
+    max-width: none;
+  }
+
+  .consignes-hero-link {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .consigne-card {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consigne-card,
+  .consigne-card__meta span,
+  .consignes-hero-link,
+  .consignes-hero-link span {
+    transition: none;
+  }
+
+  .consignes-hero-link:hover,
+  .consignes-hero-link:hover span {
+    transform: none;
+  }
+
+  .consigne-card:hover {
+    transform: none;
+  }
+
+  .consigne-card:hover .consigne-card__meta span {
+    transform: none;
+  }
+}

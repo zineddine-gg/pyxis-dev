@@ -1,0 +1,5 @@
+# Dictée sur carte graphique NVIDIA (facultatif, en plus de requirements-dictee.txt) : bibliothèques CUDA 12 et
+# cuDNN 9 attendues par CTranslate2 (faster-whisper). Sans elles, ou si l'essai échoue, la dictée reste sur le
+# processeur (app/modules/dictee/gpu.py). Environ 1 Go à télécharger.
+nvidia-cublas-cu12
+nvidia-cudnn-cu12>=9,<10

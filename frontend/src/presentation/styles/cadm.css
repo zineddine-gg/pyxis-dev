@@ -1,0 +1,124 @@
+/* Compléments de la coque (le reste vient d'App.css, front de l'équipe) : personne connectée dans la barre
+   du haut, séparateur et compteurs du menu, photo dans le détail d'un signalement. */
+
+.app-user {
+  display: grid;
+  line-height: 1.2;
+  text-align: end;
+  font-size: 0.82rem;
+}
+
+.app-user strong {
+  font-size: 0.9rem;
+}
+
+.app-user span {
+  color: var(--color-text-muted);
+}
+
+.app-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 50%;
+  background: var(--color-primary, #003366);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-avatar:focus-visible {
+  outline: 3px solid var(--color-focus, #f5a623);
+  outline-offset: 2px;
+}
+
+.app-nav__sep {
+  display: block;
+  height: 1px;
+  margin: 8px 12px;
+  background: var(--color-border);
+}
+
+/* Compteur (tâches, demandes, alertes) à droite d'un lien du menu. */
+.app-nav a .pro-nav__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-inline-start: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.report-detail__photo {
+  display: block;
+  width: 100%;
+  max-height: 280px;
+  margin: 12px 0;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+@media (max-width: 760px) {
+  .app-user {
+    display: none;
+  }
+}
+
+/* Menus déroulants de la barre latérale (espace administrateur) */
+.app-nav__group-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+.app-nav__group-toggle:hover {
+  background: var(--color-surface-muted);
+}
+.app-nav__group.is-active > .app-nav__group-toggle {
+  color: var(--color-brand);
+  font-weight: 600;
+}
+.app-nav__group-toggle svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  transition: transform 160ms ease;
+}
+.app-nav__group.is-open > .app-nav__group-toggle svg {
+  transform: rotate(180deg);
+}
+.app-nav__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--color-border);
+  margin-inline-start: 14px;
+}
+.app-nav .app-nav__sub a {
+  min-height: 38px;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+}

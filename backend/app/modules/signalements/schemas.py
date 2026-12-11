@@ -1,0 +1,209 @@
+"""Objets échangés avec l'API pour les signalements."""
+
+from datetime import datetime
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from app.modules.signalements.referentiels import CATEGORIES, DEGATS_AGRICOLES, EVENEMENTS, GRAVITES, SourcePosition
+
+
+class SignalementIn(BaseModel):
+    """Formulaire du citoyen : type, description, position (GPS ou commune), photo, personnes concernées.
+
+    Le citoyen ne choisit pas d'organisme : la plateforme route le signalement vers les modules.
+    """
+
+    categorie: str
+    description: str = Field(min_length=10, max_length=2000)
+    commune_id: int | None = None
+    adresse: str | None = Field(default=None, max_length=200)
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    source_position: SourcePosition | None = None
+    nombre_personnes: int = Field(default=0, ge=0, le=100000)
+    degats: list[str] = Field(default_factory=list)
+
+    @field_validator("categorie")
+    @classmethod
+    def _categorie(cls, value: str) -> str:
+        if value not in EVENEMENTS:
+            raise ValueError("Type de catastrophe inconnu.")
+        return value
+
+    @field_validator("degats")
+    @classmethod
+    def _degats(cls, values: list[str]) -> list[str]:
+        unknown = [v for v in values if v not in DEGATS_AGRICOLES]
+        if unknown:
+            raise ValueError(f"Type de dégâts inconnu : {', '.join(unknown)}.")
+        return sorted(set(values))
+
+    @model_validator(mode="after")
+    def _position(self) -> "SignalementIn":
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Latitude et longitude doivent être renseignées ensemble.")
+        if self.latitude is None:
+            self.source_position = None
+            if self.commune_id is None:
+                raise ValueError("Indiquez la commune ou partagez votre position.")
+        elif self.source_position is None:
+            self.source_position = SourcePosition.MANUELLE
+        return self
+
+
+class ConfirmationIn(BaseModel):
+    """`categorie` : type corrigé par la Protection civile (il décide des modules alertés, OC-11)."""
+
+    gravite: int = Field(ge=1, le=4)
+    motif: str | None = Field(default=None, max_length=1000)
+    categorie: str | None = Field(default=None, max_length=32)
+
+
+class RejetIn(BaseModel):
+    motif: str = Field(default="", max_length=1000)
+
+
+class PersonneOut(BaseModel):
+    id: int
+    nom_complet: str
+    role_code: str
+
+
+def person(u) -> PersonneOut | None:
+    return PersonneOut(id=u.id, nom_complet=u.nom_complet, role_code=u.role_code) if u else None
+
+
+class SignalementOut(BaseModel):
+    id: int
+    reference: str
+    categorie: str
+    categorie_libelle: str
+    type_code: str | None
+    type_libelle: str | None
+    description: str
+    commune_id: int | None
+    wilaya: str
+    commune: str
+    adresse: str | None
+    latitude: float | None
+    longitude: float | None
+    source_position: str | None
+    nombre_personnes: int
+    degats: list[str]
+    a_photo: bool
+    statut: str
+    gravite: int | None
+    gravite_libelle: str | None
+    module_nom: str | None
+    motif_decision: str | None
+    decide_le: datetime | None
+    decide_par: PersonneOut | None
+    auteur: PersonneOut
+    cree_le: datetime
+
+    @classmethod
+    def fields_of(cls, s) -> dict:
+        return dict(
+            id=s.id,
+            reference=s.reference,
+            categorie=s.categorie,
+            categorie_libelle=CATEGORIES.get(s.categorie, s.categorie),
+            type_code=s.type_code,
+            type_libelle=s.type_ref.libelle if s.type_ref else None,
+            description=s.description,
+            commune_id=s.commune_id,
+            wilaya=s.wilaya,
+            commune=s.commune,
+            adresse=s.adresse,
+            latitude=s.latitude,
+            longitude=s.longitude,
+            source_position=s.source_position,
+            nombre_personnes=s.nombre_personnes,
+            degats=list(s.degats or []),
+            a_photo=bool(s.photo_fichier),
+            statut=s.statut,
+            gravite=s.gravite,
+            gravite_libelle=GRAVITES.get(s.gravite) if s.gravite else None,
+            module_nom=s.module.nom if s.module else None,
+            motif_decision=s.motif_decision,
+            decide_le=s.decide_le,
+            decide_par=person(s.decide_par),
+            auteur=person(s.auteur),
+            cree_le=s.cree_le,
+        )
+
+    @classmethod
+    def of(cls, s) -> "SignalementOut":
+        return cls(**cls.fields_of(s))
+
+
+class InterventionResume(BaseModel):
+    id: int
+    reference: str
+    module_id: int
+    module_numero: int
+    module_nom: str
+    responsable: str
+    etat: str
+
+
+class AlerteModuleOut(SignalementOut):
+    """Vue du module : les modules alertés et les interventions déjà lancées sur le signalement."""
+
+    modules_alertes: list[int]
+    interventions: list[InterventionResume]
+
+    @classmethod
+    def of(cls, s) -> "AlerteModuleOut":
+        interventions = getattr(s, "interventions", None) or []
+        return cls(
+            **cls.fields_of(s),
+            modules_alertes=sorted({r.module.numero for r in s.routages}),
+            interventions=[
+                InterventionResume(
+                    id=i.id,
+                    reference=i.reference,
+                    module_id=i.module_id,
+                    module_numero=i.module.numero,
+                    module_nom=i.module.nom,
+                    responsable=i.responsable.nom_complet,
+                    etat=i.etat,
+                )
+                for i in interventions
+            ],
+        )
+
+
+class SuggestionIn(BaseModel):
+    description: str = Field(min_length=5, max_length=2000)
+    degats: list[str] = Field(default_factory=list)
+    nombre_personnes: int = Field(default=0, ge=0)
+
+
+class SuggestionOut(BaseModel):
+    categorie: str
+    gravite: int = Field(ge=1, le=4)
+    confiance: float = Field(ge=0.0, le=1.0)
+    explication: str
+
+
+class ActionsIaIn(BaseModel):
+    """Qualification affichée au PCO ; à défaut, celle enregistrée sur le signalement."""
+
+    categorie: str | None = Field(default=None, max_length=32)
+    gravite: int | None = Field(default=None, ge=1, le=4)
+
+
+class MesureIaOut(BaseModel):
+    mesure: str
+    pertinence: str
+    source: str | None = None
+
+
+class ActionsIaOut(BaseModel):
+    """Propositions consultatives : aucune valeur métier n'est modifiée."""
+
+    mesures: list[MesureIaOut] = Field(default_factory=list)
+    sources: list[str] = Field(default_factory=list)
+    abstention: bool = False
+

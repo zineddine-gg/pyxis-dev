@@ -1,0 +1,746 @@
+/* Écrans opérationnels : accueil, incidents, missions, moyens, alertes, renforts, plans ORSEC, référentiel. */
+
+.pro-toast.is-error {
+  background: var(--color-danger);
+}
+
+/* ---------- Accueil : bienvenue et boutons d'accès ---------- */
+
+.pro-home {
+  max-width: 1180px;
+}
+
+.pro-welcome {
+  padding: clamp(24px, 3.6vw, 44px);
+  border-radius: 30px 30px 30px 10px;
+  color: #fff;
+  background:
+    url("/topographic.svg") right -60px center / 620px auto no-repeat,
+    linear-gradient(120deg, color-mix(in srgb, var(--role) 70%, #0f1d18) 0%, color-mix(in srgb, var(--role) 92%, #0f1d18) 100%);
+  background-blend-mode: soft-light, normal;
+}
+
+.pro-welcome__group {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.pro-page .pro-welcome h1 {
+  margin: 14px 0 6px;
+  color: #fff;
+}
+
+.pro-welcome p {
+  margin: 0;
+  color: rgb(255 255 255 / 82%);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.pro-quick__title {
+  margin: 0 0 14px;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.pro-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 18px);
+}
+
+.pro-quick__card {
+  --tone: var(--role);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: 4px 14px;
+  padding: 18px 20px;
+  border-radius: 22px 22px 22px 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(23 42 37 / 5%), 0 12px 28px -20px rgb(23 42 37 / 30%);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.pro-quick__card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 1px 2px rgb(23 42 37 / 5%), 0 18px 34px -18px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
+.pro-quick__card:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 3px;
+}
+
+.pro-quick__card.is-signalements,
+.pro-quick__card.is-renforts { --tone: var(--color-warning); }
+.pro-quick__card.is-incidents,
+.pro-quick__card.is-plans,
+.pro-quick__card.is-alertes { --tone: var(--color-primary); }
+.pro-quick__card.is-missions,
+.pro-quick__card.is-organismes { --tone: var(--color-green); }
+.pro-quick__card.is-moyens,
+.pro-quick__card.is-territoires { --tone: #0f766e; }
+.pro-quick__card.is-comptes,
+.pro-quick__card.is-permissions { --tone: var(--color-navy); }
+
+.pro-quick__icon {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: var(--tone);
+}
+
+.pro-quick__label {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pro-quick__desc {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.pro-quick__arrow {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--color-text-muted);
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+.pro-quick__card:hover .pro-quick__arrow {
+  transform: translateX(3px);
+  color: var(--tone);
+}
+
+[dir="rtl"] .pro-quick__arrow {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .pro-quick__card:hover .pro-quick__arrow {
+  transform: scaleX(-1) translateX(3px);
+}
+
+/* Rappel des plans ORSEC actifs, en bas de l'accueil. */
+.pro-home-plans {
+  --tone: var(--color-warning);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 16px 20px;
+  border-radius: 20px 20px 20px 8px;
+  background: color-mix(in srgb, var(--tone) 11%, var(--color-surface));
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.pro-home-plans.is-declenche {
+  --tone: var(--color-danger);
+}
+
+.pro-home-plans__dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+  animation: statut-pulse 1.6s ease-in-out infinite;
+}
+
+.pro-home-plans__text {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.pro-home-plans__text strong {
+  color: var(--tone);
+}
+
+.pro-home-plans__text span {
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+}
+
+.pro-home-plans__go {
+  color: var(--tone);
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.op-h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.3rem;
+}
+
+@media (max-width: 1000px) {
+  .pro-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .pro-quick {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Listes d'incidents et de missions ---------- */
+
+.op-section {
+  display: grid;
+  gap: 12px;
+}
+
+.op-h3 {
+  margin: 4px 0 8px;
+  font-size: 0.95rem;
+  color: var(--color-text-muted);
+}
+
+.op-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-row {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 15px 20px 15px 26px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.op-row.is-static {
+  cursor: default;
+}
+
+.op-row::before {
+  content: "";
+  position: absolute;
+  inset: 15px auto 15px 0;
+  width: 5px;
+  border-radius: 0 6px 6px 0;
+  background: var(--color-border);
+}
+
+.op-row.grav-2::before { background: #2563eb; }
+.op-row.grav-3::before { background: #e0a33a; }
+.op-row.grav-4::before { background: var(--color-danger); }
+.op-row.is-closed { opacity: 0.6; }
+
+.op-row:not(.is-static):hover {
+  box-shadow: 0 14px 30px -18px rgb(23 42 37 / 35%);
+}
+
+.op-row__main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.op-row__ref {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.op-row__desc {
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+
+.op-row__side {
+  display: grid;
+  justify-items: end;
+  align-content: center;
+  gap: 6px;
+}
+
+.op-row__meta {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Détail d'un incident ---------- */
+
+.op-drawer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.op-drawer__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.op-drawer__desc {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.op-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.op-inline .pro-input {
+  width: auto;
+  min-width: 160px;
+}
+
+.op-mini {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-mini li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.op-mini li.is-muted {
+  opacity: 0.6;
+}
+
+.op-mini span {
+  display: grid;
+  gap: 2px;
+}
+
+.op-mini em {
+  font-style: normal;
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+}
+
+/* Historique : ligne de temps verticale */
+.op-journal {
+  margin: 0;
+  padding: 0 0 0 20px;
+  list-style: none;
+  border-left: 2px solid var(--color-border);
+  display: grid;
+  gap: 14px;
+}
+
+.op-journal li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.op-journal li::before {
+  content: "";
+  position: absolute;
+  left: -27px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 3px solid var(--role);
+}
+
+.op-journal li.is-gravite::before { border-color: var(--color-danger); }
+.op-journal li.is-compte_rendu::before { border-color: var(--color-green); }
+.op-journal li.is-renfort::before { border-color: #e0a33a; }
+
+.op-journal__when {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Mes missions (intervenant) ---------- */
+
+.mission-cards {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  border-radius: 24px 24px 24px 10px;
+  background: var(--color-surface);
+  box-shadow: 0 12px 30px -22px rgb(23 42 37 / 40%);
+}
+
+.mission-card.is-urgent {
+  background: color-mix(in srgb, var(--color-danger) 7%, var(--color-surface));
+}
+
+.mission-card.is-doing {
+  background: color-mix(in srgb, #2563eb 7%, var(--color-surface));
+}
+
+.mission-card h3 {
+  margin: 4px 0;
+  font-size: 1.1rem;
+}
+
+.mission-card p {
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Moyens ---------- */
+
+.moyens-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moyen {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--color-surface);
+  border-inline-start: 5px solid var(--color-green);
+}
+
+.moyen.is-engage { border-inline-start-color: #2563eb; }
+.moyen.is-indisponible { border-inline-start-color: #9aa0a6; opacity: 0.75; }
+
+.moyen__type {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.moyen .pro-input,
+.moyen .pro-badge {
+  justify-self: start;
+}
+
+/* ---------- Alertes et renforts ---------- */
+
+.alerte-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerte-card,
+.renfort {
+  display: grid;
+  gap: 8px;
+  padding: 18px 22px;
+  border-radius: 22px;
+  background: var(--color-surface);
+}
+
+.renfort {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.alerte-card.niveau-alerte {
+  background: color-mix(in srgb, var(--color-danger) 6%, var(--color-surface));
+}
+
+.alerte-card.niveau-urgence {
+  background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+}
+
+.alerte-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.alerte-card h3,
+.renfort h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.alerte-card p,
+.renfort p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.alerte-card__consignes {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+
+.alerte-card__rejet,
+.renfort__reponse {
+  font-size: 0.88rem;
+  color: var(--color-text-muted);
+}
+
+.alerte-card .pro-btn-row,
+.alerte-card > .pro-badge {
+  justify-self: start;
+}
+
+/* ---------- Plans ORSEC ---------- */
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 22px 24px;
+  border-radius: 28px 28px 28px 12px;
+  background: var(--color-surface);
+  box-shadow: 0 16px 36px -26px rgb(23 42 37 / 45%);
+}
+
+.plan.is-alerte {
+  background: color-mix(in srgb, #e0a33a 10%, var(--color-surface));
+}
+
+.plan.is-declenche {
+  background: color-mix(in srgb, var(--color-danger) 10%, var(--color-surface));
+}
+
+.plan__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.plan__level {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.plan__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.plan__state i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-green);
+}
+
+.plan__state.is-alerte i {
+  background: #e0a33a;
+  animation: statut-pulse 1.6s infinite;
+}
+
+.plan__state.is-declenche i {
+  background: var(--color-danger);
+  animation: statut-pulse 1s infinite;
+}
+
+.plan h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+}
+
+.plan .pro-sub {
+  margin: 0;
+}
+
+.plan__history {
+  display: grid;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding: 10px 0 0;
+  list-style: none;
+  border-top: 1px dashed var(--color-border);
+  font-size: 0.85rem;
+}
+
+.plan__history span {
+  display: block;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Référentiel ---------- */
+
+.communes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.communes li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--color-surface);
+  font-size: 0.88rem;
+}
+
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.role-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.role-card p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+
+.role-card__perms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role-card__perms li {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--role-soft);
+  color: var(--role);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+[dir="rtl"] .op-row::before {
+  inset: 15px 0 15px auto;
+  border-radius: 6px 0 0 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-home-plans__dot,
+  .pro-quick__card,
+  .pro-quick__arrow,
+  .plan__state i {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .op-row,
+  .renfort {
+    grid-template-columns: 1fr;
+  }
+
+  .op-row__side {
+    justify-items: start;
+  }
+
+  .mission-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Accueil de l'agent : sa tâche en cours, un seul gros bouton. */
+.agent-moment {
+  margin-block-end: 16px;
+}
+
+.agent-moment__btn {
+  inline-size: 100%;
+  min-block-size: 56px;
+  margin-block: 12px;
+  font-size: 1.1rem;
+}

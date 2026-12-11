@@ -1,0 +1,891 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.modules.interventions.schemas import RenfortOut
+from app.modules.organismes.autorites import titre_autorite
+from app.modules.plans.historique import modules_affiches
+from app.modules.plans.models import MOTIFS_ATTENTE, MOTIFS_ENGAGEMENT, MOTIFS_GRAVITE, ORIGINES
+from app.modules.territoires.schemas import TerritoireRef
+
+# Deux phases : urgence (code « urgence ») puis relèvement.
+Phase = Literal["urgence", "rehabilitation"]
+# L1 (11/12) : gravité d'un plan (règle le rythme des points de situation, plans/delais.py) et rythme qui en découle.
+GravitePlan = Literal["normale", "critique"]
+Regime = Literal["critique", "normale", "releve"]
+
+
+class PlanIn(BaseModel):
+    type_code: str
+    motif: str = Field(default="", max_length=1000)
+    exercice: bool = False
+    # L1 : gravité choisie par l'autorité ; vide : « critique » si le signalement d'origine l'est, sinon « normale ».
+    gravite: GravitePlan | None = None
+
+
+class GraviteIn(BaseModel):
+    """L1 : l'autorité (ou son représentant) change la gravité du plan : motif prédéfini, précision facultative
+    (obligatoire pour « autre »)."""
+
+    gravite: GravitePlan
+    motif_code: Literal[tuple(MOTIFS_GRAVITE)]  # type: ignore[valid-type]
+    precision: str = Field(default="", max_length=500)
+
+
+class PhaseIn(BaseModel):
+    phase: Phase
+
+
+class MotifIn(BaseModel):
+    motif: str = Field(default="", max_length=1000)
+
+
+class DemandeIn(BaseModel):
+    motif: str = Field(default="", max_length=1000)
+    type_code: str | None = None
+
+
+class TraitementIn(BaseModel):
+    accepter: bool
+    motif: str | None = Field(default=None, max_length=1000)
+    type_code: str | None = None
+    # L1 : gravité du plan déclenché (voir PlanIn).
+    gravite: GravitePlan | None = None
+
+
+class ParametresOut(BaseModel):
+    delai_relance_minutes: int
+    point_situation_minutes: int = 30
+    relance_renfort_immediat_minutes: int = 5
+    relance_renfort_minutes: int = 15
+    relance_interdiction_minutes: int = 10
+    rappel_compte_rendu_minutes: int = 360
+    appel_sans_reponse_minutes: int = 15
+    point_superieur_minutes: int = 360
+    # L1 (11/12) : délais selon la gravité et la phase (les deux réglages ci-dessus = urgence normale).
+    point_situation_critique_minutes: int = 15
+    point_situation_releve_minutes: int = 120
+    point_superieur_critique_minutes: int = 120
+    point_superieur_releve_minutes: int = 1440
+
+
+class ParametresIn(BaseModel):
+    """Délais de relance et intervalle des points de situation : aucune escalade automatique (décret n° 19-59)."""
+
+    delai_relance_minutes: int | None = Field(default=None, ge=1, le=1440)
+    # OC-13 C1 (D37) : intervalle attendu entre deux points de situation de la Protection civile (phase d'urgence).
+    point_situation_minutes: int | None = Field(default=None, ge=5, le=720)
+    # OC-13 C3 (D39) : délai avant la relance d'un renfort sans réponse (« immédiat », puis les autres).
+    relance_renfort_immediat_minutes: int | None = Field(default=None, ge=1, le=60)
+    relance_renfort_minutes: int | None = Field(default=None, ge=1, le=240)
+    # OC-12 C4 (D30) : délai avant la relance d'une zone interdite que le module 2 n'a pas prise en charge.
+    relance_interdiction_minutes: int | None = Field(default=None, ge=2, le=240)
+    # OC-13 C7 (D43) : rappel d'un compte rendu non remis au PCF (5 min à 48 h) ; appel d'un agent sans réponse
+    # signalé au PCO de son module (2 min à 4 h).
+    rappel_compte_rendu_minutes: int | None = Field(default=None, ge=5, le=2880)
+    appel_sans_reponse_minutes: int | None = Field(default=None, ge=2, le=240)
+    # OC-13 C5 (D41) : intervalle des points de situation envoyés au wali ou au ministre (5 min à 24 h ; 6 h par
+    # défaut, point à confirmer n° 5 de l'OC-13).
+    point_superieur_minutes: int | None = Field(default=None, ge=5, le=1440)
+    # L1 (11/12) : point PCO → PCF d'un plan critique en urgence (5 min à 4 h ; 15 min par défaut) et en relèvement
+    # (15 min à 24 h ; 120 min par défaut) ; point au niveau supérieur d'un plan critique (15 min à 24 h ; 2 h par
+    # défaut) et en relèvement (1 h à 72 h ; 24 h par défaut). Choix de l'OC-13.
+    point_situation_critique_minutes: int | None = Field(default=None, ge=5, le=240)
+    point_situation_releve_minutes: int | None = Field(default=None, ge=15, le=1440)
+    point_superieur_critique_minutes: int | None = Field(default=None, ge=15, le=1440)
+    point_superieur_releve_minutes: int | None = Field(default=None, ge=60, le=4320)
+
+
+class TypeRef(BaseModel):
+    code: str
+    libelle: str
+
+
+class PlanRef(BaseModel):
+    id: int
+    reference: str
+    libelle: str
+    niveau: str
+    territoire: TerritoireRef
+    actif: bool
+    exercice: bool
+    # L1 (11/12) : plusieurs plans peuvent être actifs sur un territoire (un par type) : le type les distingue à
+    # l'écran.
+    type_code: str | None = None
+    type_libelle: str | None = None
+
+    @classmethod
+    def of(cls, p) -> "PlanRef":
+        return cls(
+            id=p.id,
+            reference=p.reference,
+            libelle=p.libelle,
+            niveau=p.niveau,
+            territoire=TerritoireRef.of(p.territoire),
+            actif=p.actif,
+            exercice=p.exercice,
+            type_code=p.type_code,
+            type_libelle=p.type_ref.libelle if p.type_ref is not None else None,
+        )
+
+
+class ModuleMobiliseOut(BaseModel):
+    numero: int
+    nom: str
+    mobilise_le: datetime
+    libere_le: datetime | None
+    # Titre de l'autorité qui dirige le module (le PCF) au niveau du plan.
+    autorite: str = ""
+    # OC-13 C6 (D42) : module ajouté par l'autorité pour ce plan (hors table « type → modules »), avec son motif.
+    supplementaire: bool = False
+    motif: str | None = None
+    # Code du motif prédéfini (ampleur, besoin_specifique, nouveau_risque, demande_pco, autre) ; vide : motif en texte.
+    motif_code: str | None = None
+    # L1 : en attente (le module se prépare) ou engagé sur le terrain ; dernier changement (motif prédéfini et texte) ;
+    # `pilotable` : le compte qui lit est le PCF du module et peut l'engager ou le remettre en attente.
+    etat: Literal["attente", "engage"] = "engage"
+    engage_le: datetime | None = None
+    etat_le: datetime | None = None
+    etat_motif_code: str | None = None
+    etat_motif: str | None = None
+    pilotable: bool = False
+
+
+class EngagementIn(BaseModel):
+    """L1 : le PCF engage son module (motif prédéfini) avec une précision facultative."""
+
+    motif_code: Literal[tuple(MOTIFS_ENGAGEMENT)]  # type: ignore[valid-type]
+    precision: str = Field(default="", max_length=500)
+
+
+class MiseEnAttenteIn(BaseModel):
+    """L1 : le PCF remet son module en attente (motif prédéfini ; précision obligatoire pour « autre »)."""
+
+    motif_code: Literal[tuple(MOTIFS_ATTENTE)]  # type: ignore[valid-type]
+    precision: str = Field(default="", max_length=500)
+
+
+class CompteRenduAttenduOut(BaseModel):
+    """Compte rendu attendu d'un module pour une phase, avec son état (contrôle de la levée)."""
+
+    # urgence (phase d'urgence) | rehabilitation
+    phase: str
+    phase_libelle: str
+    module_numero: int
+    module_nom: str
+    # a_venir | a_rediger | non_demande | remis
+    etat: str
+    compte_rendu_id: int | None
+    redacteur: str | None
+    remis_le: datetime | None
+    # Faux : aucun compte de PCF du module sur le territoire du plan, personne ne peut le rédiger.
+    pcf: bool
+    # Titre du PCF qui rédige (« Directeur de la Santé et de la Population »), au niveau du plan.
+    autorite: str = ""
+
+
+class PlanOut(BaseModel):
+    id: int
+    reference: str
+    libelle: str
+    niveau: str
+    territoire: TerritoireRef
+    latitude: float | None
+    longitude: float | None
+    type: TypeRef
+    consignes: str
+    phase: str
+    etat: str
+    exercice: bool
+    # L1 : gravité du plan (normale | critique), dernier changement, et rythme des points qui en découle (la phase de
+    # relèvement prime) avec ses délais en minutes (point PCO → PCF, point au niveau supérieur).
+    gravite: GravitePlan = "normale"
+    gravite_le: datetime | None = None
+    regime: Regime = "normale"
+    delai_point_minutes: int | None = None
+    delai_superieur_minutes: int | None = None
+    motif: str
+    declenche_par: str
+    declenche_le: datetime
+    leve_le: datetime | None
+    leve_par: str | None
+    motif_levee: str | None
+    plan_englobant: PlanRef | None
+    plans_englobes: list[PlanRef]
+    modules: list[ModuleMobiliseOut]
+    demande_origine_id: int | None
+    peut_gerer: bool
+    # Contrôle de la levée : comptes rendus attendus des deux phases ; levée possible une fois tous remis.
+    comptes_rendus: list[CompteRenduAttenduOut] = []
+    levee_possible: bool = False
+    levee_raison: str | None = None
+
+    @classmethod
+    def of(
+        cls, p, peut_gerer: bool = False, suivi: dict | None = None, pilotables: set[int] | None = None,
+        params=None,
+    ) -> "PlanOut":
+        from app.modules.plans.delais import delai_point_situation, delai_point_superieur, regime
+
+        suivi = suivi or {}
+        pilotables = pilotables or set()
+        return cls(
+            id=p.id,
+            reference=p.reference,
+            libelle=p.libelle,
+            niveau=p.niveau,
+            territoire=TerritoireRef.of(p.territoire),
+            latitude=p.territoire.latitude,
+            longitude=p.territoire.longitude,
+            type=TypeRef(code=p.type_ref.code, libelle=p.type_ref.libelle),
+            consignes=p.type_ref.consignes,
+            phase=p.phase,
+            etat=p.etat,
+            exercice=p.exercice,
+            gravite=p.gravite or "normale",
+            gravite_le=p.gravite_le,
+            regime=regime(p),
+            delai_point_minutes=delai_point_situation(params, p) if params is not None else None,
+            delai_superieur_minutes=delai_point_superieur(params, p) if params is not None else None,
+            motif=p.motif,
+            declenche_par=p.declenche_par.nom_complet,
+            declenche_le=p.declenche_le,
+            leve_le=p.leve_le,
+            leve_par=p.leve_par.nom_complet if p.leve_par else None,
+            motif_levee=p.motif_levee,
+            plan_englobant=PlanRef.of(p.plan_englobant) if p.plan_englobant else None,
+            plans_englobes=[PlanRef.of(e) for e in p.plans_englobes],
+            # Une entrée par module (OC-13 C6) : sa mobilisation en cours, sinon la plus récente.
+            modules=[
+                ModuleMobiliseOut(numero=m.module.numero, nom=m.module.nom, mobilise_le=m.mobilise_le, libere_le=m.libere_le,
+                                  autorite=titre_autorite(m.module.numero, p.niveau),
+                                  supplementaire=bool(m.supplementaire), motif=m.motif, motif_code=m.motif_code,
+                                  etat=m.etat or "engage", engage_le=m.engage_le, etat_le=m.etat_le,
+                                  etat_motif_code=m.etat_motif_code, etat_motif=m.etat_motif,
+                                  pilotable=m.libere_le is None and m.module.numero in pilotables)
+                for m in sorted(modules_affiches(p.modules), key=lambda m: m.module.numero)
+            ],
+            demande_origine_id=p.demande_origine_id,
+            peut_gerer=peut_gerer,
+            comptes_rendus=[
+                CompteRenduAttenduOut(**{"autorite": titre_autorite(c["module_numero"], p.niveau), **c})
+                for c in suivi.get("comptes_rendus", [])
+            ],
+            levee_possible=suivi.get("levee_possible", False),
+            levee_raison=suivi.get("levee_raison"),
+        )
+
+
+class DemandeOut(BaseModel):
+    id: int
+    reference: str
+    niveau: str
+    territoire: TerritoireRef
+    origine: str
+    origine_libelle: str
+    auteur: str | None
+    type: TypeRef | None
+    motif: str
+    exercice: bool
+    etat: str
+    motif_refus: str | None
+    cree_le: datetime
+    traitee_le: datetime | None
+    traitee_par: str | None
+    relances: int
+    intervention_id: int | None
+    signalement_id: int | None
+    peut_traiter: bool
+    # L2 : autorité au nom de laquelle le représentant a fait la demande (vide si l'auteur est l'autorité).
+    au_nom_de: str | None = None
+
+    @classmethod
+    def of(cls, d, peut_traiter: bool = False) -> "DemandeOut":
+        return cls(
+            id=d.id,
+            reference=d.reference,
+            niveau=d.niveau,
+            territoire=TerritoireRef.of(d.territoire),
+            origine=d.origine,
+            origine_libelle=ORIGINES.get(d.origine, d.origine),
+            auteur=d.auteur.nom_complet if d.auteur else None,
+            type=TypeRef(code=d.type_ref.code, libelle=d.type_ref.libelle) if d.type_ref else None,
+            motif=d.motif,
+            exercice=d.exercice,
+            etat=d.etat,
+            motif_refus=d.motif_refus,
+            cree_le=d.cree_le,
+            traitee_le=d.traitee_le,
+            traitee_par=d.traitee_par.nom_complet if d.traitee_par else None,
+            relances=d.relances,
+            intervention_id=d.intervention_id,
+            signalement_id=d.signalement_id,
+            peut_traiter=peut_traiter,
+            au_nom_de=d.au_nom_de.nom_complet if d.au_nom_de is not None and d.au_nom_de_id != d.auteur_id else None,
+        )
+
+
+class TraitementOut(BaseModel):
+    demande: DemandeOut
+    plan: PlanOut | None
+
+
+class AlerteRaison(BaseModel):
+    raison: str
+    debut: datetime
+    plan_source: PlanRef
+
+
+class AlerteTerritoireOut(BaseModel):
+    territoire: TerritoireRef
+    latitude: float | None
+    longitude: float | None
+    raisons: list[AlerteRaison]
+
+
+class ParticipantOut(BaseModel):
+    participation_id: int
+    agent: str
+    telephone: str | None
+    commune: str | None
+    etat: str
+    appele_le: datetime
+    confirme_le: datetime | None
+
+
+class EffectifModuleOut(BaseModel):
+    numero: int
+    nom: str
+    # Titre de l'autorité qui dirige le module (le PCF) au niveau du plan.
+    autorite: str = ""
+    mobilise: bool
+    # L1 : état de la mobilisation en cours (attente | engage) ; vide si le module n'est plus mobilisé.
+    etat: str | None = None
+    appeles: int
+    confirmes: int
+    indisponibles: int
+    liberes: int
+    agents: list[ParticipantOut]
+
+
+class EffectifsOut(BaseModel):
+    plan: PlanRef
+    total_appeles: int
+    total_confirmes: int
+    modules: list[EffectifModuleOut]
+
+
+class AppelOut(BaseModel):
+    id: int
+    etat: str
+    appele_le: datetime
+    confirme_le: datetime | None
+    libere_le: datetime | None
+    module: str
+    plan: PlanRef
+    type: str
+    phase: str
+
+    @classmethod
+    def of(cls, p) -> "AppelOut":
+        return cls(
+            id=p.id,
+            etat=p.etat,
+            appele_le=p.appele_le,
+            confirme_le=p.confirme_le,
+            libere_le=p.libere_le,
+            module=f"{p.module.numero}. {p.module.nom}",
+            plan=PlanRef.of(p.plan),
+            type=p.plan.type_ref.libelle,
+            phase=p.plan.phase,
+        )
+
+
+class PlanPublicOut(BaseModel):
+    plan: PlanRef
+    type: str
+    consignes: str
+    phase: str
+    autorite: str
+    declenche_le: datetime
+    latitude: float | None
+    longitude: float | None
+
+
+class SituationPubliqueOut(BaseModel):
+    plans: list[PlanPublicOut]
+    alertes: list[AlerteTerritoireOut]
+
+
+class PlanCitoyenOut(BaseModel):
+    """L1 : un plan qui couvre la commune du citoyen, avec son type et ses consignes."""
+
+    plan: PlanRef
+    type: str
+    consignes: str
+
+
+class SituationOut(BaseModel):
+    """Bandeau du citoyen : sa commune est-elle en plan ou en alerte, et quelles consignes suivre ?
+    L1 : `plan` reste le premier plan (le plus proche, le plus récent) ; `plans` les donne tous (plusieurs types de
+    catastrophe peuvent être en cours en même temps)."""
+
+    commune: TerritoireRef | None
+    plan: PlanRef | None
+    type: str | None
+    consignes: str | None
+    en_alerte: bool
+    alerte_source: PlanRef | None
+    plans: list[PlanCitoyenOut] = []
+
+
+# ---------------------------------------------------------------- tableau de situation (D38)
+
+class SituationAgentOut(BaseModel):
+    """Un agent appelé par le plan, pour le module concerné."""
+
+    id: int
+    nom: str
+    telephone: str | None
+    commune: str | None
+    etat: str
+
+
+class SituationInterventionOut(BaseModel):
+    """Une intervention du module pendant le plan (l'essentiel pour le tableau)."""
+
+    id: int
+    reference: str
+    etat: str
+    debut: datetime
+    commune: str
+    categorie: str
+    gravite: int | None
+
+
+class SituationCompteRenduOut(BaseModel):
+    """Le compte rendu d'une phase pour le module (dernier bilan inclus)."""
+
+    id: int
+    phase: str
+    etat: str
+    remis_le: datetime | None
+    actions: str
+    ressources_humaines: str
+    moyens_materiels: str
+    bilan: str
+    difficultes: str
+
+
+class SituationModuleOut(BaseModel):
+    """Ce qu'un module mobilisé montre à l'autorité et à son PCF : effectifs, interventions, renforts et comptes rendus."""
+
+    numero: int
+    nom: str
+    autorite: str
+    mobilise: bool
+    # L1 : état de la mobilisation en cours (attente | engage) et heure du premier engagement.
+    etat: str | None = None
+    engage_le: datetime | None = None
+    mobilise_le: datetime | None
+    libere_le: datetime | None
+    appeles: int
+    confirmes: int
+    agents: list[SituationAgentOut]
+    interventions: list[SituationInterventionOut]
+    # Renforts demandés ou reçus par le module, avec leur date de création (l'ancienneté se calcule à l'écran).
+    renforts: list[RenfortOut]
+    comptes_rendus: list[SituationCompteRenduOut]
+    dernier_bilan: str | None
+    dernier_bilan_le: datetime | None
+
+
+class TableauSituationOut(BaseModel):
+    """Tableau de situation du PCF (D38) : un plan et l'état de chacun de ses modules mobilisés."""
+
+    plan: PlanRef
+    libelle: str
+    phase: str
+    etat: str
+    exercice: bool
+    declenche_le: datetime
+    modules: list[SituationModuleOut]
+    genere_le: datetime
+
+# ---------------------------------------------------------------------- OC-13 C1 (D37) : points de situation
+
+_PLAFOND = 1_000_000  # borne de saisie, pour refuser une valeur aberrante
+
+
+MAX_MOYENS_POINT = 50
+MAX_BESOINS_POINT = 13
+MAX_MISSIONS_BESOIN = 20
+
+
+class MoyenEngageIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    moyen_id: int
+    quantite: int = Field(ge=1, le=_PLAFOND)
+
+
+class BesoinModuleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    module_numero: int = Field(ge=1)
+    # Codes des missions prédéfinies du module visé (renforts/referentiel.py).
+    missions: list[str] = Field(default_factory=list, max_length=MAX_MISSIONS_BESOIN)
+    precision: str = Field(default="", max_length=500)
+
+
+class PointSituationIn(BaseModel):
+    """Chiffres seulement, aucun nom de personne (loi 18-07). Moyens et besoins choisis dans des listes : les anciens
+    champs de texte libre (moyens_engages, besoins) ne sont plus acceptés (422)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    deces: int = Field(default=0, ge=0, le=_PLAFOND)
+    blesses: int = Field(default=0, ge=0, le=_PLAFOND)
+    disparus: int = Field(default=0, ge=0, le=_PLAFOND)
+    sinistres: int = Field(default=0, ge=0, le=_PLAFOND)
+    heberges: int = Field(default=0, ge=0, le=_PLAFOND)
+    # Moyens choisis dans l'inventaire du module, avec la quantité engagée, et précision dictée facultative.
+    moyens: list[MoyenEngageIn] = Field(default_factory=list, max_length=MAX_MOYENS_POINT)
+    precision_moyens: str = Field(default="", max_length=500)
+    # Aide attendue des autres modules : module visé, missions prédéfinies, précision dictée.
+    besoins_modules: list[BesoinModuleIn] = Field(default_factory=list, max_length=MAX_BESOINS_POINT)
+
+
+class MoyenEngageOut(BaseModel):
+    moyen_id: int | None
+    libelle: str
+    type: str
+    quantite: int
+
+    @classmethod
+    def of(cls, m) -> "MoyenEngageOut":
+        return cls(moyen_id=m.moyen_id, libelle=m.libelle, type=m.type, quantite=m.quantite)
+
+
+class MissionBesoinOut(BaseModel):
+    code: str
+    texte: str
+
+
+class BesoinModuleOut(BaseModel):
+    module_numero: int
+    module_nom: str
+    missions: list[MissionBesoinOut]
+    precision: str
+
+    @classmethod
+    def of(cls, b) -> "BesoinModuleOut":
+        return cls(
+            module_numero=b.module.numero,
+            module_nom=b.module.nom,
+            missions=[MissionBesoinOut(code=m["code"], texte=m["texte"]) for m in b.missions or []],
+            precision=b.precision or "",
+        )
+
+
+class MoyenRecenseOut(BaseModel):
+    """Moyen de l'inventaire du module, proposé au PCO pour son point de situation."""
+
+    id: int
+    designation: str
+    type: str
+    etat: str
+    quantite: int
+    commune: str
+
+
+class MissionProposeeOut(BaseModel):
+    code: str
+    texte: str
+    origine: str
+    reference: str
+
+
+class ModuleBesoinOptionOut(BaseModel):
+    numero: int
+    nom: str
+    nom_arabe: str
+    mobilise: bool
+    missions: list[MissionProposeeOut]
+
+
+class OptionsPointOut(BaseModel):
+    """Listes du formulaire de point de situation : moyens recensés du module du PCO, autres modules et leurs missions
+    prédéfinies (selon le type de catastrophe du plan)."""
+
+    type_code: str
+    moyens: list[MoyenRecenseOut]
+    modules: list[ModuleBesoinOptionOut]
+
+
+class PointSituationOut(BaseModel):
+    id: int
+    plan_id: int
+    module_numero: int
+    module_nom: str
+    territoire: TerritoireRef
+    auteur: str
+    cree_le: datetime
+    deces: int
+    blesses: int
+    disparus: int
+    sinistres: int
+    heberges: int
+    # Précision dictée des moyens (texte libre des moyens pour un point ancien).
+    moyens_engages: str
+    # Texte libre des besoins d'un point ancien ; vide pour un point structuré.
+    besoins: str
+    moyens: list[MoyenEngageOut] = []
+    besoins_modules: list[BesoinModuleOut] = []
+
+    @classmethod
+    def of(cls, p) -> "PointSituationOut":
+        return cls(
+            id=p.id,
+            plan_id=p.plan_id,
+            module_numero=p.module.numero,
+            module_nom=p.module.nom,
+            territoire=TerritoireRef.of(p.territoire),
+            auteur=p.auteur.nom_complet,
+            cree_le=p.cree_le,
+            deces=p.deces,
+            blesses=p.blesses,
+            disparus=p.disparus,
+            sinistres=p.sinistres,
+            heberges=p.heberges,
+            moyens_engages=p.moyens_engages,
+            besoins=p.besoins,
+            moyens=[MoyenEngageOut.of(m) for m in p.moyens_lignes],
+            besoins_modules=[BesoinModuleOut.of(b) for b in p.besoins_lignes],
+        )
+
+
+class BilanOut(BaseModel):
+    """Bilan du plan (sert au tableau de situation du PCF, D38) : dernier point de chaque module et retard de la
+    Protection civile. Les chiffres des modules ne sont pas additionnés : deux modules peuvent compter les mêmes
+    personnes ; le point de la Protection civile, qui dirige le PCO (art. 31 et 38), sert de référence."""
+
+    plan: PlanRef
+    phase: str
+    # L1 : gravité du plan et rythme des points (critique, normale, relèvement) ; l'intervalle en découle.
+    gravite: GravitePlan = "normale"
+    regime: Regime = "normale"
+    intervalle_minutes: int
+    protection_civile: PointSituationOut | None
+    derniers_points: list[PointSituationOut]
+    # Minutes écoulées au-delà de l'intervalle depuis le dernier point de la Protection civile (ou depuis le
+    # déclenchement s'il n'y en a aucun). 0 si elle est à jour ; None pour un plan levé. L1 : aussi en relèvement.
+    retard_minutes: int | None
+
+
+# ---------------------------------------------------------------------- OC-13 C4 (D40) : main courante du plan
+
+CategorieMainCourante = Literal[
+    "phase", "signalement", "intervention", "renfort", "hors_controle", "point_situation", "compte_rendu", "module",
+    "evacuation",
+]
+
+
+class EntreeMainCouranteOut(BaseModel):
+    """Une ligne de la main courante : phrase lisible, sans code brut ni donnée personnelle ; l'auteur est donné par
+    sa fonction (« PCO du module 1 — El Kseur »), jamais par son nom."""
+
+    id: int
+    date: datetime
+    categorie: CategorieMainCourante
+    categorie_libelle: str
+    titre: str
+    libelle: str
+    module_numero: int | None
+    module_nom: str | None
+    territoire: TerritoireRef | None
+    acteur: str
+
+    @classmethod
+    def of(cls, e) -> "EntreeMainCouranteOut":
+        return cls(
+            id=e.id,
+            date=e.date,
+            categorie=e.categorie,
+            categorie_libelle=e.categorie_libelle,
+            titre=e.titre,
+            libelle=e.libelle,
+            module_numero=e.module.numero if e.module is not None else None,
+            module_nom=e.module.nom if e.module is not None else None,
+            territoire=TerritoireRef.of(e.territoire) if e.territoire is not None else None,
+            acteur=e.fonction,
+        )
+
+
+class MainCouranteOut(BaseModel):
+    """Page de la main courante (lecture seule). `total` : nombre de lignes pour le filtre choisi, toutes pages."""
+
+    plan: PlanRef
+    exercice: bool
+    declenche_le: datetime
+    leve_le: datetime | None
+    total: int
+    limit: int
+    offset: int
+    entrees: list[EntreeMainCouranteOut]
+
+
+# ---------------------------------------------------------------------- rappels (OC-13 C7, D43)
+
+
+class CompteRenduRetardOut(BaseModel):
+    """Compte rendu demandé au PCF d'un module et pas encore remis, avec son ancienneté et ses rappels."""
+
+    compte_rendu_id: int
+    phase: str
+    phase_libelle: str
+    module_numero: int
+    module_nom: str
+    module_nom_arabe: str = ""
+    # Titre du PCF qui rédige, au niveau du plan.
+    autorite: str = ""
+    # Nom du PCF du module sur le territoire du plan ; None : aucun compte, personne ne peut le rédiger.
+    pcf: str | None
+    demande_le: datetime
+    minutes: int
+    # Délai dépassé (rappel au PCF) ; double délai dépassé (récapitulatif à l'autorité).
+    en_retard: bool
+    signale_autorite: bool
+    # Compte rendu du relèvement : rédigé au fil de la phase, dû à la levée seulement (jamais en retard avant).
+    au_fil_de_la_phase: bool = False
+    rappels: int
+    dernier_rappel_le: datetime | None
+
+
+class ComptesRendusRetardOut(BaseModel):
+    plan: PlanRef
+    delai_minutes: int
+    dernier_recapitulatif_le: datetime | None
+    comptes_rendus: list[CompteRenduRetardOut]
+
+
+class AgentSansReponseOut(BaseModel):
+    participation_id: int
+    agent: str
+    telephone: str | None
+    commune: str | None
+    module_numero: int
+    module_nom: str
+    appele_le: datetime
+    minutes: int
+    en_retard: bool
+    rappel_agent_le: datetime | None
+    pco_prevenu_le: datetime | None
+    relance_pco_le: datetime | None
+    relances_pco: int
+
+
+class AgentsSansReponseOut(BaseModel):
+    plan: PlanRef
+    delai_minutes: int
+    # Écart minimal entre deux relances du même agent par son PCO.
+    relance_minutes: int
+    peut_relancer: bool
+    agents: list[AgentSansReponseOut]
+
+
+# Messages prédéfinis de la relance (plans/rappels.py : MESSAGES_RELANCE) ; « autre » exige une précision dictée.
+MessageRelanceCode = Literal["repondre", "rejoindre", "appeler_pco", "joignable", "autre"]
+
+
+class RelanceAgentsIn(BaseModel):
+    participation_ids: list[int] = Field(min_length=1, max_length=200)
+    message_code: MessageRelanceCode
+    precision: str = Field(default="", max_length=300)
+
+
+class RelanceAgentsOut(BaseModel):
+    relances: int
+    deja_repondu: int
+    trop_recents: int
+
+
+# ---------------------------------------------------------------------- OC-13 C5 (D41) : niveau supérieur
+
+# Motifs prédéfinis d'un point envoyé par l'autorité (plans/models.py : MOTIFS_POINT_SUPERIEUR).
+MotifPointSuperieurCode = Literal["evolution", "demande_superieur", "nouveaux_besoins", "avant_reunion", "autre"]
+
+
+class PointSuperieurIn(BaseModel):
+    motif_code: MotifPointSuperieurCode
+    precision: str = Field(default="", max_length=500)
+
+
+class PointSuperieurOut(BaseModel):
+    """Point de situation envoyé au niveau supérieur : contenu figé à l'envoi (chiffres et listes, aucun nom)."""
+
+    id: int
+    reference: str
+    plan: PlanRef
+    # wilaya (wali) | national (ministre)
+    destinataire_niveau: str
+    destinataire: str
+    # Nom du territoire destinataire (wilaya) ; l'écran compose « Wali — … » ou « Ministre … » dans sa langue.
+    destinataire_territoire: str | None = None
+    # phase | intervalle | manuel
+    origine: str
+    origine_libelle: str
+    phase: str
+    phase_precedente: str | None
+    cree_le: datetime
+    # Fonction de l'autorité qui l'a envoyé à la main (jamais son nom) ; None pour un envoi automatique.
+    envoye_par: str | None
+    motif_code: str | None
+    motif_libelle: str | None
+    precision: str
+    contenu: dict
+    destinataires: int
+    # Aucun compte actif au niveau supérieur : l'autorité du plan le transmet par ses canaux (document PDF).
+    a_transmettre: bool
+    # Pour le compte qui lit : « envoye » (autorité du plan) ou « recu » (autorité destinataire).
+    sens: str
+
+    @classmethod
+    def of(cls, p, sens: str) -> "PointSuperieurOut":
+        from app.modules.journal.fonctions import fonction
+        from app.modules.plans.models import MOTIFS_POINT_SUPERIEUR, ORIGINES_POINT_SUPERIEUR
+        from app.modules.plans.points_superieurs import destinataire_libelle
+
+        return cls(
+            id=p.id, reference=p.reference, plan=PlanRef.of(p.plan), destinataire_niveau=p.destinataire_niveau,
+            destinataire=destinataire_libelle(p.destinataire_niveau, p.destinataire_territoire),
+            destinataire_territoire=p.destinataire_territoire.nom if p.destinataire_territoire is not None else None,
+            origine=p.origine, origine_libelle=ORIGINES_POINT_SUPERIEUR.get(p.origine, p.origine), phase=p.phase,
+            phase_precedente=p.phase_precedente, cree_le=p.cree_le,
+            envoye_par=fonction(p.envoye_par) if p.envoye_par is not None else None,
+            motif_code=p.motif_code, motif_libelle=MOTIFS_POINT_SUPERIEUR.get(p.motif_code) if p.motif_code else None,
+            precision=p.precision or "", contenu=p.contenu or {}, destinataires=p.destinataires or 0,
+            a_transmettre=p.a_transmettre, sens=sens,
+        )
+
+
+class PointsSuperieursPlanOut(BaseModel):
+    plan: PlanRef
+    # None : plan national, sans niveau supérieur dans l'application.
+    destinataire_niveau: str | None
+    destinataire: str | None
+    destinataire_territoire: str | None = None
+    # Comptes actifs de l'autorité destinataire aujourd'hui ; 0 : les points seront « à transmettre ».
+    comptes_destinataires: int
+    intervalle_minutes: int
+    # L1 : gravité du plan et rythme des points ; l'intervalle en découle.
+    gravite: GravitePlan = "normale"
+    regime: Regime = "normale"
+    dernier_le: datetime | None
+    # Prochain envoi automatique (None : plan levé ou national).
+    prochain_le: datetime | None
+    peut_envoyer: bool
+    ecart_minutes: int
+    sens: str
+    points: list[PointSuperieurOut]

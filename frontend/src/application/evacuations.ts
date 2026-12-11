@@ -1,0 +1,41 @@
+// Cas d'usage des évacuations (OC-12 C2, D28). Listes rechargées après chaque action de l'écran (announce) et toutes
+// les 30 secondes : un module prévenu voit arriver une évacuation décidée sans recharger la page.
+
+import { useEffect } from "react";
+import { evacuationsApi } from "../data/evacuationsApi";
+import type { DecisionIn, EvacuationIn, MotifLevee, MotifRefus } from "../domain/evacuation";
+import { announce, useLiveAsync } from "./live";
+import { useAsync, type AsyncState } from "./useAsync";
+
+const RAFRAICHISSEMENT_MS = 30_000;
+
+function useRafraichi<T>(state: AsyncState<T>): AsyncState<T> {
+  const { reload } = state;
+  useEffect(() => {
+    const id = window.setInterval(reload, RAFRAICHISSEMENT_MS);
+    return () => window.clearInterval(id);
+  }, [reload]);
+  return state;
+}
+
+export const useEvacuations = (enCours: boolean) =>
+  useRafraichi(useLiveAsync(() => evacuationsApi.liste(enCours), [enCours]));
+
+export const useEvacuationsDuPlan = (planId: number) =>
+  useRafraichi(useLiveAsync(() => evacuationsApi.duPlan(planId), [planId]));
+
+export const useEvacuation = (id: number | null) =>
+  useLiveAsync(() => (id ? evacuationsApi.detail(id) : Promise.resolve(null)), [id]);
+
+/** Formulaire (PCO de la Protection civile ou autorité du plan) ; `actif` faux : rien n'est demandé. */
+export const useOptionsEvacuation = (planId: number, actif: boolean) =>
+  useAsync(() => (actif ? evacuationsApi.options(planId) : Promise.resolve(null)), [planId, actif]);
+
+export const evacuationActions = {
+  creer: (planId: number, data: EvacuationIn) => evacuationsApi.creer(planId, data).then(announce),
+  decider: (id: number, data: DecisionIn) => evacuationsApi.decider(id, data).then(announce),
+  refuser: (id: number, motif: MotifRefus, precision: string) => evacuationsApi.refuser(id, motif, precision).then(announce),
+  lever: (id: number, motif: MotifLevee, precision: string) => evacuationsApi.lever(id, motif, precision).then(announce),
+  retirer: (id: number) => evacuationsApi.retirer(id).then(announce),
+  accuser: (id: number) => evacuationsApi.accuser(id).then(announce),
+};

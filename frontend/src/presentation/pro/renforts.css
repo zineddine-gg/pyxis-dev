@@ -1,0 +1,266 @@
+/* Renforts (OC-11) : choix des modules et des missions, réponse, suivi et missions de l'agent. */
+
+.renfort-modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.renfort-modules button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.84rem;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+.renfort-modules button b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  background: var(--role-soft);
+  font-size: 0.8rem;
+}
+
+.renfort-modules button em {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  font-style: normal;
+}
+
+.renfort-modules button.is-active {
+  border-color: var(--role);
+  box-shadow: inset 0 0 0 1px var(--role);
+}
+
+.renfort-modules button.is-active b {
+  background: var(--role);
+  color: #fff;
+}
+
+.renfort-modules button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.renfort-module {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.renfort-module h3,
+.renfort-module p {
+  margin: 0;
+}
+
+.renfort-module h3 {
+  font-size: 0.98rem;
+}
+
+.renfort-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.renfort-suggestions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.84rem;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+}
+
+.renfort-suggestions button em {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.renfort-suggestions button.is-active {
+  border-color: var(--role);
+  background: var(--role);
+  color: #fff;
+}
+
+.renfort-suggestions button.is-active em {
+  background: rgb(255 255 255 / 22%);
+  color: #fff;
+}
+
+.renfort-envoi,
+.renfort-missions,
+.renfort-avis {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.renfort-envoi li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.renfort-envoi .pro-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.renfort-suite {
+  display: grid;
+  gap: 10px;
+}
+
+.renfort-suite p {
+  margin: 0;
+}
+
+.renfort-carte {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.renfort-carte p {
+  margin: 0;
+}
+
+.renfort-carte > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.renfort-carte.is-envoyee {
+  border-inline-start-color: #d97706;
+}
+
+.renfort-carte.is-acceptee {
+  border-inline-start-color: #16a34a;
+}
+
+.renfort-carte.is-refusee,
+.renfort-carte.is-immediat {
+  border-inline-start-color: #d92d20;
+}
+
+.renfort-carte.is-recue:not(.is-immediat) {
+  border-inline-start-color: #2563eb;
+}
+
+.renfort-missions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.renfort-missions__texte {
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+
+.renfort-missions li.is-faite .renfort-missions__texte {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.renfort-missions .pro-sub {
+  flex-basis: 100%;
+}
+
+.renfort-message {
+  font-style: italic;
+}
+
+.renfort-lieu {
+  display: grid;
+  gap: 6px;
+  font-size: 0.88rem;
+}
+
+.renfort-progres {
+  position: relative;
+  overflow: hidden;
+  min-block-size: 26px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+}
+
+.renfort-progres i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: color-mix(in srgb, #16a34a 32%, transparent);
+  transition: inline-size 300ms ease;
+}
+
+.renfort-progres span {
+  position: relative;
+  display: block;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.renfort-avis li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.renfort-avis li > span:first-child {
+  flex: 1 1 220px;
+}
+
+.renfort-agent {
+  display: grid;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .renfort-progres i {
+    transition: none;
+  }
+}
