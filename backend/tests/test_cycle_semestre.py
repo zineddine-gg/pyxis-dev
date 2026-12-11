@@ -26,6 +26,7 @@ from app.modules.designations.models import AvisPeriode, CycleOrsec, Designation
 from app.modules.journal.models import Journal
 from app.modules.redaction.models import FichePlan, PlanOrsec
 from tests.conftest import auth
+from tests.plan_orsec_l5 import approuver, viser
 from tests.oc10 import S1_2027, S2_2026, Scene, amizour, appliquer, designations
 
 
@@ -310,10 +311,9 @@ def test_plan_non_remis_signale_en_retard_puis_regularise(client, admin_token, j
     with database.new_session() as session:
         session.get(PlanOrsec, plan["id"]).etat = "soumis"
         session.commit()
-    res = client.post(f"/api/plans-orsec/{plan['id']}/decision", headers=s.h("apc"),
-                      json={"approuver": True, "arrete_numero": "3/2027"})
+    res = approuver(client, s.jeton("apc"), plan["id"], "3/2027")
     assert res.status_code == 200 and res.json()["etat"] == "vise_attente"
-    res = client.post(f"/api/plans-orsec/{plan['id']}/visa", headers=s.h("wali"), json={"viser": True})
+    res = viser(client, s.jeton("wali"), plan["id"])
     assert res.status_code == 200 and res.json()["etat"] == "en_vigueur"
     assert _etat_plan(ancien)[0] == "archive"
     assert _avis("plan_en_retard")[0].regle_le is not None
@@ -349,10 +349,9 @@ def test_plan_approuve_pour_la_prochaine_periode_entre_en_vigueur_a_l_echeance(c
     with database.new_session() as session:
         session.get(PlanOrsec, plan["id"]).etat = "soumis"
         session.commit()
-    res = client.post(f"/api/plans-orsec/{plan['id']}/decision", headers=s.h("apc"),
-                      json={"approuver": True, "arrete_numero": "40/2026"})
+    res = approuver(client, s.jeton("apc"), plan["id"], "40/2026")
     assert res.status_code == 200 and res.json()["etat"] == "vise_attente"
-    res = client.post(f"/api/plans-orsec/{plan['id']}/visa", headers=s.h("wali"), json={"viser": True})
+    res = viser(client, s.jeton("wali"), plan["id"])
     assert res.status_code == 200 and res.json()["etat"] == "approuve"
     assert res.json()["etat_libelle"] == "Approuvé — en vigueur à l'échéance"
     assert _etat_plan(ancien)[0] == "en_vigueur"

@@ -82,6 +82,8 @@ export type Fiche = FicheResume & {
   suppleants: Personne[];
   membres: Personne[];
   missions: string[];
+  /** L5 : missions de la phase de relèvement (les autres sont celles de l'urgence). */
+  missions_releve?: string[];
   moyens: MoyenFiche[];
   moyens_humains: Record<Categorie, number>;
   peut_modifier: boolean;
@@ -107,6 +109,14 @@ export type PlanOrsec = {
   decide_par: string | null;
   decide_le: string | null;
   arrete_numero: string | null;
+  /** L5 : délibération de l'APC / APW et scans signés et cachetés du plan et du visa (fiche 10). */
+  deliberation_numero?: string | null;
+  deliberation_date?: string | null;
+  scan_plan?: boolean;
+  scan_plan_le?: string | null;
+  scan_visa?: boolean;
+  scan_visa_le?: string | null;
+  peut_deposer_scan_plan?: boolean;
   motif_renvoi: string | null;
   en_vigueur_le: string | null;
   /** Révision au plus tard (décret 19-59, art. 46) et prochain rappel au secrétaire général. */
@@ -338,4 +348,52 @@ export type DocumentPlan = {
   bascules?: BasculeDoc[];
   commission: CommissionDoc | null;
   secretaires_generaux: string[];
+};
+
+/** L5 : une ligne de l'historique des catastrophes du territoire (fiche 01). */
+export type BilanHistorique = Partial<Record<"deces" | "blesses" | "disparus" | "sinistres" | "heberges", number>>;
+export type LigneHistorique = {
+  source: "rapport" | "saisie";
+  id: number;
+  reference: string | null;
+  date: string;
+  territoire: string;
+  type_code: string;
+  type_libelle: string;
+  gravite: "normale" | "critique";
+  bilan: BilanHistorique | null;
+  precision: string | null;
+  saisi_par: string | null;
+  peut_retirer: boolean;
+};
+export type HistoriqueCatastrophes = { lignes: LigneHistorique[]; peut_saisir: boolean };
+export type EvenementHistoriqueSaisi = {
+  date_evenement: string;
+  type_code: string;
+  gravite: "normale" | "critique";
+  bilan: BilanHistorique | null;
+  precision: string | null;
+};
+
+/** L5 : suivi des mesures de relèvement d'un plan déclenché. */
+export type EtatMesureReleve = "non_commence" | "en_cours" | "fait";
+export type SuiviModuleReleve = {
+  numero: number;
+  nom: string;
+  mobilise: boolean;
+  etat: EtatMesureReleve;
+  etat_libelle: string;
+  commentaire: string | null;
+  maj_le: string | null;
+  peut_modifier: boolean;
+};
+export type MesureReleve = { code: string; libelle: string; faits: number; total: number; modules: SuiviModuleReleve[] };
+export type SuiviReleve = {
+  plan_id: number;
+  reference: string;
+  libelle: string;
+  actif: boolean;
+  phase: string;
+  en_releve: boolean;
+  mesures: MesureReleve[];
 };

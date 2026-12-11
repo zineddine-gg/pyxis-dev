@@ -433,6 +433,8 @@ class RapportService:
                 "territoire": plan.territoire.nom,
                 "type_code": plan.type_code,
                 "type_nom": plan.type_ref.libelle if plan.type_ref else plan.type_code,
+                # L5 : gravité du plan à la levée (historique des catastrophes, fiche 01 du plan ORSEC).
+                "gravite": plan.gravite,
                 "motif": plan.motif,
                 "origine": self._origine(plan),
                 "declenche_par": plan.declenche_par.nom_complet,
@@ -472,6 +474,8 @@ class RapportService:
                 for a in self.repo.alertes(plan.id)
             ],
             "points_situation": self._points_situation(plan),
+            # L5 : suivi des mesures de relèvement par module (absent si le plan n'est pas passé en relèvement).
+            "releve": self._releve(plan),
             # Format lu par le PDF : date, action (titre), acteur (nom) ; « detail » donne la phrase de la main courante.
             "chronologie": [
                 {
@@ -483,6 +487,11 @@ class RapportService:
                 for e in chronologie
             ],
         }
+
+    def _releve(self, plan: Plan) -> list[dict] | None:
+        from app.modules.releve.service import ReleveService
+
+        return ReleveService(self.db).pour_rapport(plan)
 
     def _points_situation(self, plan: Plan) -> dict:
         """Points de situation reçus pendant le plan (OC-13 C1) : leur nombre, les rappels et les retards signalés, et

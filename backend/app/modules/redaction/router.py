@@ -4,12 +4,12 @@ from datetime import UTC, date, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, UploadFile, status
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, object_session
 
 from app.core.access.dependencies import require_permission, require_permission_ou_preparation
-from app.core.access.permissions import Perm
+from app.core.access.permissions import Perm, RoleCode
 from app.core.database import get_db
 from app.modules.auth.models import User
 from app.modules.designations.historique import libelle_de
@@ -189,6 +189,14 @@ class PlanOrsecOut(BaseModel):
     # Un plan approuvé (et visé, s'il est communal) ou archivé n'est plus modifiable.
     verrouille: bool = False
     arrete_numero: str | None
+    # L5 : délibération de l'APC / APW (numéro, date) et scans signés du plan et du visa (fiche 10).
+    deliberation_numero: str | None = None
+    deliberation_date: date | None = None
+    scan_plan: bool = False
+    scan_plan_le: datetime | None = None
+    scan_visa: bool = False
+    scan_visa_le: datetime | None = None
+    peut_deposer_scan_plan: bool = False
     motif_renvoi: str | None
     en_vigueur_le: datetime | None
     # Révision (art. 46) et rapports de levée et d'exercice rattachés (art. 48).
@@ -232,6 +240,9 @@ class PlanOrsecOut(BaseModel):
             vise_par=p.vise_par.nom_complet if p.vise_par else None, vise_le=p.vise_le,
             peut_viser=service.peut_viser(user, p), verrouille=p.etat in ETATS_FIGES,
             arrete_numero=p.arrete_numero, motif_renvoi=p.motif_renvoi, en_vigueur_le=p.en_vigueur_le,
+            deliberation_numero=p.deliberation_numero, deliberation_date=p.deliberation_date,
+            scan_plan=bool(p.scan_plan), scan_plan_le=p.scan_plan_le, scan_visa=bool(p.scan_visa), scan_visa_le=p.scan_visa_le,
+            peut_deposer_scan_plan=service.peut_deposer_scan_plan(user, p),
             revision_avant=echeance_legale(p),
             # Pas de rappel pendant une révision ouverte ; un rappel dû part au prochain passage des tâches.
             prochain_rappel=None if service.revision_ouverte(p) else _pas_avant_maintenant(prochain_rappel(p)),
@@ -257,6 +268,8 @@ class FicheOut(FicheResume):
     suppleants: list[Personne]
     membres: list[Personne]
     missions: list[str]
+    # L5 : missions de la phase de relèvement (« missions » : celles de la phase d'urgence).
+    missions_releve: list[str] = []
     moyens: list[MoyenFiche]
     moyens_humains: dict[str, int]
     peut_modifier: bool
@@ -279,6 +292,7 @@ class FicheOut(FicheResume):
             **FicheResume.of(f).model_dump(), plan_id=plan.id, plan=plan.libelle, plan_etat=plan.etat,
             responsable=personne(f.responsable or {}), suppleants=[personne(p) for p in f.suppleants or []],
             membres=[personne(p) for p in f.membres or []], missions=list(f.missions or []),
+            missions_releve=list(f.missions_releve or []),
             moyens=[MoyenFiche(**m) for m in f.moyens or []],
             moyens_humains={c: sum(1 for p in gens if p.get("categorie") == c) for c in CATEGORIES},
             peut_modifier=plan.etat == "en_redaction" and f.etat in service.etats_modifiables(user, f),
@@ -304,6 +318,7 @@ class FicheIn(BaseModel):
     suppleants: list[Personne] | None = None
     membres: list[Personne] | None = None
     missions: list[str] | None = None
+    missions_releve: list[str] | None = None
     moyens: list[MoyenFiche] | None = None
 
 
@@ -324,6 +339,9 @@ class DecisionIn(BaseModel):
     approuver: bool
     arrete_numero: str | None = Field(default=None, max_length=40)
     motif: str | None = Field(default=None, max_length=1000)
+    # L5 : délibération de l'APC (plan communal) ou de l'APW (plan de wilaya), obligatoire pour approuver.
+    deliberation_numero: str | None = Field(default=None, max_length=40)
+    deliberation_date: date | None = None
 
 
 class PersonneACreer(BaseModel):
@@ -461,7 +479,120 @@ def submit(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_sg
 @router.post("/{plan_id}/decision", response_model=PlanOrsecOut)
 def decide(plan_id: int, data: DecisionIn, db: Session = Depends(get_db), user: User = Depends(_autorite)) -> PlanOrsecOut:
     service = RedactionService(db)
-    return PlanOrsecOut.of(service.decider(user, plan_id, data.approuver, data.arrete_numero, data.motif), user, service)
+    return PlanOrsecOut.of(service.decider(user, plan_id, data.approuver, data.arrete_numero, data.motif,
+                                           data.deliberation_numero, data.deliberation_date), user, service)
+
+
+# ---------------------------------------------------------------------- L5 : historique des catastrophes (fiche 01)
+
+
+class BilanHistorique(BaseModel):
+    deces: int | None = Field(default=None, ge=0)
+    blesses: int | None = Field(default=None, ge=0)
+    disparus: int | None = Field(default=None, ge=0)
+    sinistres: int | None = Field(default=None, ge=0)
+    heberges: int | None = Field(default=None, ge=0)
+
+
+class LigneHistoriqueOut(BaseModel):
+    source: Literal["rapport", "saisie"]
+    id: int
+    reference: str | None
+    date: date
+    territoire: str
+    type_code: str
+    type_libelle: str
+    gravite: str
+    bilan: BilanHistorique | None
+    precision: str | None
+    saisi_par: str | None
+    peut_retirer: bool
+
+
+class HistoriqueOut(BaseModel):
+    lignes: list[LigneHistoriqueOut]
+    peut_saisir: bool
+
+
+class EvenementHistoriqueIn(BaseModel):
+    date_evenement: date
+    type_code: str = Field(max_length=4)
+    gravite: Literal["normale", "critique"] = "normale"
+    bilan: BilanHistorique | None = None
+    precision: str | None = Field(default=None, max_length=1000)
+
+
+class RetraitIn(BaseModel):
+    motif: str = Field(max_length=1000)
+
+
+def _historique(db: Session, plan: PlanOrsec, user: User) -> HistoriqueOut:
+    from app.modules.redaction.historique_catastrophes import HistoriqueService
+
+    service = HistoriqueService(db)
+    peut = service.peut_saisir(user, plan.territoire)
+    lignes = []
+    for ligne in service.lignes(plan):
+        retirable = ligne["source"] == "saisie" and user.role_code == RoleCode.SECRETAIRE_GENERAL \
+            and user.territoire_id == ligne.get("territoire_id")
+        lignes.append(LigneHistoriqueOut(**{k: v for k, v in ligne.items() if k != "territoire_id"} | {"peut_retirer": retirable}))
+    return HistoriqueOut(lignes=lignes, peut_saisir=peut)
+
+
+@router.get("/{plan_id}/historique", response_model=HistoriqueOut)
+def disaster_history(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_lecture)) -> HistoriqueOut:
+    """Historique des catastrophes du territoire (fiche 01) : plans levés de l'application et événements saisis."""
+    return _historique(db, RedactionService(db).get_for(plan_id, user), user)
+
+
+@router.post("/{plan_id}/historique", response_model=HistoriqueOut, status_code=status.HTTP_201_CREATED)
+def add_history_event(plan_id: int, data: EvenementHistoriqueIn, db: Session = Depends(get_db),
+                      user: User = Depends(_lecture)) -> HistoriqueOut:
+    """Le secrétaire général du territoire saisit un événement d'avant l'application."""
+    from app.modules.redaction.historique_catastrophes import HistoriqueService
+
+    plan = RedactionService(db).get_for(plan_id, user)
+    corps = data.model_dump()
+    corps["bilan"] = {k: v for k, v in (data.bilan.model_dump() if data.bilan else {}).items() if v is not None}
+    HistoriqueService(db).ajouter(user, plan, corps)
+    return _historique(db, plan, user)
+
+
+@router.post("/{plan_id}/historique/{evenement_id}/retirer", response_model=HistoriqueOut)
+def remove_history_event(plan_id: int, evenement_id: int, data: RetraitIn, db: Session = Depends(get_db),
+                         user: User = Depends(_lecture)) -> HistoriqueOut:
+    from app.modules.redaction.historique_catastrophes import HistoriqueService
+
+    plan = RedactionService(db).get_for(plan_id, user)
+    HistoriqueService(db).retirer(user, plan, evenement_id, data.motif)
+    return _historique(db, plan, user)
+
+
+# ---------------------------------------------------------------------- L5 : scans signés (fiche 10)
+
+
+@router.post("/{plan_id}/scan-plan", response_model=PlanOrsecOut)
+def upload_plan_scan(plan_id: int, fichier: UploadFile = File(...), db: Session = Depends(get_db),
+                     user: User = Depends(_autorite)) -> PlanOrsecOut:
+    """L'autorité du territoire dépose le scan du plan imprimé, signé et cacheté (PDF, JPEG ou PNG), avant d'approuver."""
+    service = RedactionService(db)
+    return PlanOrsecOut.of(service.deposer_scan_plan(user, plan_id, fichier.file, fichier.content_type), user, service)
+
+
+@router.post("/{plan_id}/scan-visa", response_model=PlanOrsecOut)
+def upload_visa_scan(plan_id: int, fichier: UploadFile = File(...), db: Session = Depends(get_db),
+                     user: User = Depends(_autorite)) -> PlanOrsecOut:
+    """Le wali dépose le scan du plan communal visé, signé et cacheté, avant de viser."""
+    service = RedactionService(db)
+    return PlanOrsecOut.of(service.deposer_scan_visa(user, plan_id, fichier.file, fichier.content_type), user, service)
+
+
+@router.get("/{plan_id}/scan-{quoi}")
+def get_scan(plan_id: int, quoi: Literal["plan", "visa"], db: Session = Depends(get_db),
+             user: User = Depends(_lecture)) -> FileResponse:
+    """Scan déposé (plan ou visa) : mêmes droits que la lecture du plan entier."""
+    chemin, media, nom = RedactionService(db).fichier_scan(user, plan_id, quoi)
+    return FileResponse(chemin, media_type=media, filename=nom)
 
 
 @router.post("/{plan_id}/visa", response_model=PlanOrsecOut)

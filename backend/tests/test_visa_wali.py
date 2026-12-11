@@ -13,6 +13,7 @@ from app.modules.journal.models import Journal
 from app.modules.redaction.models import PlanOrsec
 from app.modules.redaction.service import RedactionService
 from tests.conftest import auth
+from tests.plan_orsec_l5 import DELIBERATION, deposer_scan
 
 
 def _plan_soumis(db, sg_email="sg.bejaia@cadm.dz") -> int:
@@ -24,8 +25,14 @@ def _plan_soumis(db, sg_email="sg.bejaia@cadm.dz") -> int:
 
 
 def _approuver(client, demo, pid, autorite="apc.bejaia"):
-    return client.post(f"/api/plans-orsec/{pid}/decision", headers=auth(demo(autorite)),
-                       json={"approuver": True, "arrete_numero": "12/2026"})
+    """L5 : l'autorité dépose le scan du plan signé et donne la délibération ; si le plan attend ensuite le visa, le
+    wali dépose le scan du plan visé (le visa lui-même reste à faire par le test)."""
+    deposer_scan(client, demo(autorite), pid)
+    res = client.post(f"/api/plans-orsec/{pid}/decision", headers=auth(demo(autorite)),
+                      json={"approuver": True, "arrete_numero": "12/2026", **DELIBERATION})
+    if res.status_code == 200 and res.json()["etat"] == "vise_attente":
+        assert deposer_scan(client, demo("wali"), pid, "visa").status_code == 200
+    return res
 
 
 def _evenements(client, token) -> list[str]:

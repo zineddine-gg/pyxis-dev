@@ -32,6 +32,8 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     "PLAN_DEMANDE_PAR_PCF",
     # L1 : renfort validé ou refusé par le PCF du module demandeur ; module engagé ou remis en attente
     "RENFORT_VALIDE", "RENFORT_REJETE", "MODULE_ENGAGE", "MODULE_EN_ATTENTE", "RENFORT_TRANSMIS_D_OFFICE",
+    # L5 : mesure de relèvement suivie par un module
+    "RELEVE_MESURE",
     # Chronologie du rapport de levée seulement
     "DEMANDE_CREEE", "DEMANDE_RELANCEE", "DEMANDE_ACCEPTEE", "DEMANDE_SATISFAITE", "PARTICIPATION_CONFIRME",
     "PARTICIPATION_INDISPONIBLE",

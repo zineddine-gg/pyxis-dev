@@ -15,9 +15,10 @@ import { useAsync } from "../../../application/useAsync";
 import { redactionApi } from "../../../data/sprint3Api";
 import type { Module, ModuleParType, TypeCatastrophe } from "../../../domain/orsec";
 import { NIVEAUX } from "../../../domain/orsec";
-import { estVide, type BasculeDoc, type CommissionDoc, type DesignationDoc, type Fiche, type Personne, type PlanOrsec } from "../../../domain/redaction";
+import { estVide, type BilanHistorique, type BasculeDoc, type CommissionDoc, type DesignationDoc, type Fiche, type Personne, type PlanOrsec } from "../../../domain/redaction";
 import type { ZoneRisque } from "../../../domain/risques";
 import { btn, useSpace } from "../space";
+import TexteDictable from "../../components/TexteDictable";
 import { Badge, Empty, MAP_COLORS, PageHead, ProMap, type MapZone, type Tone } from "../ui";
 
 /* ------------------------------------------------------------------ sections */
@@ -850,7 +851,168 @@ function CarteZones({ plan, zones }: { plan: PlanOrsec; zones: ZoneRisque[] }) {
   );
 }
 
-function FicheCartographie({ plan, zones }: { plan: PlanOrsec; zones: ZoneRisque[] }) {
+/* ------------------------------------------------------------------ L5 : historique des catastrophes (fiche 01) */
+
+const CHIFFRES_BILAN = ["deces", "blesses", "disparus", "sinistres", "heberges"] as const;
+const CHIFFRES_LIBELLES: Record<(typeof CHIFFRES_BILAN)[number], [string, string]> = {
+  deces: ["وفيات", "décès"],
+  blesses: ["جرحى", "blessés"],
+  disparus: ["مفقودون", "disparus"],
+  sinistres: ["منكوبون", "sinistrés"],
+  heberges: ["مؤوون", "hébergés"],
+};
+
+/** Catastrophes passées du territoire : plans levés de l'application (rapports de levée, automatique) et événements
+ *  d'avant l'application, saisis par le secrétaire général (date, type, gravité, bilan, précision dictée). */
+function HistoriqueCatastrophesFiche({ plan, types, impression }: {
+  plan: PlanOrsec; types: { code: string; libelle: string }[]; impression: boolean;
+}) {
+  const { ar, tc, tr } = useDoc();
+  const space = useSpace();
+  const [version, setVersion] = useState(0);
+  const etat = useAsync(() => redactionApi.historique(plan.id), [plan.id, version]);
+  const [ouvert, setOuvert] = useState(false);
+  const [date, setDate] = useState("");
+  const [type, setType] = useState("");
+  const [gravite, setGravite] = useState<"normale" | "critique">("normale");
+  const [bilan, setBilan] = useState<Record<string, string>>({});
+  const [precision, setPrecision] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [aujourdhui] = useState(() => new Date().toISOString().slice(0, 10));
+  const lignes = etat.data?.lignes ?? [];
+
+  const resumeBilan = (b: BilanHistorique | null) =>
+    b ? CHIFFRES_BILAN.filter((k) => typeof b[k] === "number").map((k) => `${b[k]} ${tr(...CHIFFRES_LIBELLES[k])}`).join(", ") || "—" : "—";
+
+  async function ajouter(e: React.FormEvent) {
+    e.preventDefault();
+    setErreur(null);
+    const chiffres = Object.fromEntries(
+      CHIFFRES_BILAN.filter((k) => bilan[k] !== undefined && bilan[k] !== "").map((k) => [k, Number(bilan[k])]),
+    );
+    try {
+      await redactionApi.ajouterHistorique(plan.id, {
+        date_evenement: date, type_code: type, gravite, bilan: Object.keys(chiffres).length ? chiffres : null,
+        precision: precision.trim() || null,
+      });
+      setOuvert(false);
+      setDate(""); setType(""); setGravite("normale"); setBilan({}); setPrecision("");
+      setVersion((v) => v + 1);
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function retirer(id: number) {
+    const motif = window.prompt(tr("سبب السحب :", "Motif du retrait :"));
+    if (!motif) return;
+    try {
+      await redactionApi.retirerHistorique(plan.id, id, motif);
+      setVersion((v) => v + 1);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  return (
+    <>
+      <H3>{tr("1.ج. تاريخ الكوارث في الإقليم :", "1.c. Historique des catastrophes du territoire :")}</H3>
+      <div className="canv-table-wrap">
+        <table className="canv-table">
+          <thead>
+            <tr>
+              <th>{tr("التاريخ", "Date")}</th>
+              <th>{tr("النوع", "Type")}</th>
+              <th>{tr("الخطورة", "Gravité")}</th>
+              <th>{tr("الحصيلة", "Bilan")}</th>
+              <th>{tr("المصدر", "Source")}</th>
+              {!impression && <th />}
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.length === 0 && (
+              <tr><td colSpan={impression ? 5 : 6}>{etat.loading ? "…" : tr("لا توجد كارثة مسجلة.", "Aucune catastrophe enregistrée.")}</td></tr>
+            )}
+            {lignes.map((l) => (
+              <tr key={`${l.source}-${l.id}`}>
+                <td>{dateDoc(l.date, ar)}</td>
+                <td>{tc(l.type_libelle)}{l.territoire !== plan.territoire ? ` (${tc(l.territoire)})` : ""}</td>
+                <td>{l.gravite === "critique" ? tr("حرجة", "critique") : tr("عادية", "normale")}</td>
+                <td>{resumeBilan(l.bilan)}{l.precision ? <><br />{l.precision}</> : null}</td>
+                <td>{l.source === "rapport" ? `${tr("تقرير الرفع", "Rapport de levée")} ${l.reference ?? ""}` : tr("حدث سابق مسجل", "Événement antérieur saisi")}</td>
+                {!impression && (
+                  <td>
+                    {l.peut_retirer && (
+                      <button type="button" className={btn(space, "soft", true)} onClick={() => void retirer(l.id)}>{tr("سحب", "Retirer")}</button>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!impression && etat.data?.peut_saisir && !ouvert && (
+        <button type="button" className={btn(space, "soft", true)} onClick={() => setOuvert(true)}>
+          + {tr("تسجيل حدث سابق", "Saisir un événement antérieur")}
+        </button>
+      )}
+      {!impression && ouvert && (
+        <form className="pro-form" onSubmit={(e) => void ajouter(e)} dir={ar ? "rtl" : "ltr"}>
+          <label className="pro-field">
+            <span className="pro-field__label">{tr("التاريخ", "Date")}</span>
+            <input className="pro-input" type="date" required min="1900-01-01" max={aujourdhui} value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="pro-field">
+            <span className="pro-field__label">{tr("النوع", "Type")}</span>
+            <select className="pro-input" required value={type} onChange={(e) => setType(e.target.value)}>
+              <option value="" />
+              {types.map((t) => <option key={t.code} value={t.code}>{tc(t.libelle)}</option>)}
+            </select>
+          </label>
+          <label className="pro-field">
+            <span className="pro-field__label">{tr("الخطورة", "Gravité")}</span>
+            <select className="pro-input" value={gravite} onChange={(e) => setGravite(e.target.value as "normale" | "critique")}>
+              <option value="normale">{tr("عادية", "normale")}</option>
+              <option value="critique">{tr("حرجة", "critique")}</option>
+            </select>
+          </label>
+          {CHIFFRES_BILAN.map((k) => (
+            <label key={k} className="pro-field">
+              <span className="pro-field__label">{tr(...CHIFFRES_LIBELLES[k])}</span>
+              <input className="pro-input" type="number" min={0} max={1000000} value={bilan[k] ?? ""}
+                onChange={(e) => setBilan({ ...bilan, [k]: e.target.value })} />
+            </label>
+          ))}
+          <label className="pro-field is-wide">
+            <span className="pro-field__label">{tr("توضيح (إملاء)", "Précision (dictée)")}</span>
+            <TexteDictable rows={2} maxLength={1000} value={precision} onChange={setPrecision} />
+          </label>
+          {erreur && <p className="pro-banner tone-danger is-compact is-wide">{erreur}</p>}
+          <div className={`${space}-actions`}>
+            <button type="button" className={btn(space)} onClick={() => setOuvert(false)}>{tr("إلغاء", "Annuler")}</button>
+            <button type="submit" className={btn(space, "primary")}>{tr("تسجيل", "Enregistrer")}</button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}
+
+/** L5 : ouvrir un scan signé (lecture contrôlée par le serveur, droits de lecture du plan). */
+function ScanLien({ plan, quoi }: { plan: PlanOrsec; quoi: "plan" | "visa" }) {
+  const { tr } = useDoc();
+  const le = quoi === "plan" ? plan.scan_plan_le : plan.scan_visa_le;
+  return (
+    <button type="button" className="pro-link" onClick={() => void redactionApi.scan(plan, quoi)}>
+      {tr("فتح النسخة", "Ouvrir le scan")}{le ? ` (${le.slice(0, 10)})` : ""}
+    </button>
+  );
+}
+
+function FicheCartographie({ plan, zones, types, impression }: {
+  plan: PlanOrsec; zones: ZoneRisque[]; types: { code: string; libelle: string }[]; impression: boolean;
+}) {
   const { ar, tc, tr } = useDoc();
   const entite = plan.niveau === "wilaya" ? tr("الولاية", "la wilaya") : tr("البلدية", "la commune");
   const deEntite = plan.niveau === "wilaya" ? tr("للولاية", "de la wilaya") : tr("للبلدية", "de la commune");
@@ -873,6 +1035,7 @@ function FicheCartographie({ plan, zones }: { plan: PlanOrsec; zones: ZoneRisque
       </p>
       <Liste items={ar ? CARTES_RISQUES_AR : CARTES_RISQUES_FR} />
       <CarteZones plan={plan} zones={zones} />
+      <HistoriqueCatastrophesFiche plan={plan} types={types} impression={impression} />
       <H3>{tr("1.ج. خرائط أخرى :", "1.c. Autres cartes :")}</H3>
       <Liste items={ar ? CARTES_AUTRES_AR : CARTES_AUTRES_FR} />
       <p className="canv-note">
@@ -1515,12 +1678,30 @@ function FicheMissions({ fiches, modules }: { fiches: Fiche[]; modules: Module[]
               <h4>
                 {f.module_numero}. {libelleModule(module, f, ar)}
               </h4>
-              {f.missions.length > 0 ? (
-                <ol className="canv-missions-list">
-                  {f.missions.map((mission, i) => (
-                    <li key={i}>{mission}</li>
-                  ))}
-                </ol>
+              {f.missions.length + (f.missions_releve?.length ?? 0) > 0 ? (
+                <>
+                  {/* L5 : missions groupées par phase, urgence puis relèvement (textes inchangés). */}
+                  {f.missions.length > 0 && (
+                    <>
+                      <p className="canv-note">{tr("مرحلة الطوارئ :", "Phase d'urgence :")}</p>
+                      <ol className="canv-missions-list">
+                        {f.missions.map((mission, i) => (
+                          <li key={i}>{mission}</li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                  {(f.missions_releve?.length ?? 0) > 0 && (
+                    <>
+                      <p className="canv-note">{tr("مرحلة التعافي :", "Phase de relèvement :")}</p>
+                      <ol className="canv-missions-list">
+                        {(f.missions_releve ?? []).map((mission, i) => (
+                          <li key={i}>{mission}</li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                </>
               ) : (
                 <p className="canv-note">{tr("المهام : ……………………………………………………………………………", "Missions : ……………………………………………………………………………")}</p>
               )}
@@ -1822,6 +2003,25 @@ function FicheAnnexesAdmin({ plan, designations, bascules, commission, sgs, modu
         : "……………",
     ],
   ];
+  // L5 : délibération de l'APC / APW et scans signés et cachetés (plan approuvé, plan visé).
+  const assemblee = plan.niveau === "wilaya" ? tr("المجلس الشعبي الولائي", "l'APW") : tr("المجلس الشعبي البلدي", "l'APC");
+  lignes.push([
+    tr("المداولة", "Délibération"),
+    plan.deliberation_numero && plan.deliberation_date
+      ? tr(`مداولة ${assemblee} رقم ${plan.deliberation_numero} بتاريخ ${dateDoc(plan.deliberation_date, ar)}`,
+          `Délibération de ${assemblee} n° ${plan.deliberation_numero} du ${dateDoc(plan.deliberation_date, ar)}`)
+      : "……………",
+  ]);
+  lignes.push([
+    tr("نسخة المخطط الموقعة والمختومة", "Scan du plan signé et cacheté"),
+    plan.scan_plan ? <ScanLien key="plan" plan={plan} quoi="plan" /> : "……………",
+  ]);
+  if (plan.niveau === "commune") {
+    lignes.push([
+      tr("نسخة المخطط المؤشر عليه", "Scan du plan visé par le wali"),
+      plan.scan_visa ? <ScanLien key="visa" plan={plan} quoi="visa" /> : "……………",
+    ]);
+  }
   if (plan.niveau === "commune") {
     lignes.push([
       tr("تأشيرة الوالي (المرسوم 19-59، المادة 10)", "Visa du wali (décret 19-59, art. 10)"),
@@ -2215,7 +2415,7 @@ export default function ConsultationPlanPage() {
                   <PresentationTerritoire plan={plan} />
                 </>
               )}
-              {(impression || section === "01") && <FicheCartographie plan={plan} zones={zonesDuTerritoire} />}
+              {(impression || section === "01") && <FicheCartographie plan={plan} zones={zonesDuTerritoire} types={types} impression={impression} />}
               {(impression || section === "02") && <FicheMesures modules={modulesVus} types={types} table={table} />}
               {(impression || section === "03") && <FicheResponsables fiches={fichesVues} modules={modulesVus} />}
               {(impression || section === "04") && <FicheOrganisation plan={plan} />}

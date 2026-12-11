@@ -49,6 +49,9 @@ def plan_json(plan: PlanOrsec) -> dict:
         "version": plan.version,
         "etat": plan.etat,
         "arrete": plan.arrete_numero,
+        # L5 : délibération de l'APC / APW qui précède l'approbation.
+        "deliberation": plan.deliberation_numero,
+        "deliberation_le": plan.deliberation_date.isoformat() if plan.deliberation_date else None,
         "en_vigueur_le": plan.en_vigueur_le.isoformat() if plan.en_vigueur_le else None,
         "zones_risque": [
             {"libelle": z.libelle, "type": z.type_code, "niveau": z.niveau, "territoire": z.territoire.nom,
@@ -67,7 +70,9 @@ def plan_json(plan: PlanOrsec) -> dict:
                 "suppleants": [_personne(p) for p in f.suppleants or []],
                 "agents": [_personne(p) for p in f.membres or []],
                 "moyens_humains": moyens_humains(f),
+                # L5 : missions groupées par phase (urgence puis relèvement) ; « missions » garde celles de l'urgence.
                 "missions": list(f.missions or []),
+                "missions_releve": list(f.missions_releve or []),
                 "moyens": list(f.moyens or []),
             }
             for f in plan.fiches
@@ -96,6 +101,9 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
     etat = ETATS_PLAN.get(plan.etat, plan.etat)
     if plan.arrete_numero:
         etat += f" - arrêté n° {plan.arrete_numero}"
+    if plan.deliberation_numero and plan.deliberation_date:
+        assemblee = "APC" if plan.niveau == "commune" else "APW"
+        etat += f" - délibération de l'{assemblee} n° {plan.deliberation_numero} du {plan.deliberation_date.strftime('%d/%m/%Y')}"
     pdf.cell(0, 6, latin1(f"État : {etat}"), new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 6, latin1("Décret exécutif n° 19-59 du 2 février 2019 - canevas ORSEC"), new_x="LMARGIN", new_y="NEXT")
 
@@ -137,12 +145,15 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
              for p in f.membres or []],
             [44, 38, 18, 38, 42],
         )
-        if f.missions:
+        # L5 : missions groupées par phase, urgence puis relèvement.
+        for titre, missions in (("Missions - phase d'urgence", f.missions), ("Missions - phase de relèvement", f.missions_releve)):
+            if not missions:
+                continue
             pdf.ln(1)
             pdf.set_font("Helvetica", "B", 10)
-            pdf.cell(0, 6, "Missions", new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(0, 6, latin1(titre), new_x="LMARGIN", new_y="NEXT")
             pdf.set_font("Helvetica", "", 10)
-            for m in f.missions:
+            for m in missions:
                 pdf.multi_cell(0, 5, latin1(f"- {m}"), new_x="LMARGIN", new_y="NEXT")
         if f.moyens:
             pdf.ln(1)

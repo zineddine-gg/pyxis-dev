@@ -186,7 +186,7 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
   const plan = usePlanOrsec(id);
   const controles = useControles(id);
   const [fiche, setFiche] = useState<number | null>(focusFiche);
-  const [dialog, setDialog] = useState<"relance" | "approuver" | "renvoyer" | null>(null);
+  const [dialog, setDialog] = useState<"relance" | "approuver" | "renvoyer" | "viser" | null>(null);
   useEffect(() => setFiche(focusFiche), [focusFiche]);
   const p = plan.data;
   if (plan.error) return <p className="pro-banner tone-danger is-compact">{plan.error}</p>;
@@ -222,6 +222,7 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
     try {
       await redactionActions.viser(p.id);
       notify(t("s3.red.visaDone"));
+      setDialog(null);
     } catch (err) {
       fail(errorMessage(err));
     }
@@ -387,7 +388,7 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
             </>
           )}
           {p.peut_viser && (
-            <button type="button" className={btn(space, "primary")} onClick={() => void viser()}>{t("s3.red.visa")}</button>
+            <button type="button" className={btn(space, "primary")} onClick={() => setDialog("viser")}>{t("s3.red.visa")}</button>
           )}
           {p.peut_approuver && (
             <>
@@ -445,6 +446,7 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
       {fiche && <FichePopup id={fiche} onClose={() => setFiche(null)} />}
       {dialog === "relance" && <RelanceDialog plan={p} onClose={() => setDialog(null)} />}
       {dialog === "approuver" && <ApprobationDialog plan={p} onClose={() => setDialog(null)} />}
+      {dialog === "viser" && <VisaDialog plan={p} onConfirm={() => void viser()} onClose={() => setDialog(null)} />}
       {dialog === "renvoyer" && (
         <ReasonDialog
           title={t("s3.red.sendBack")}
@@ -570,17 +572,64 @@ function RelanceDialog({ plan, onClose }: { plan: PlanOrsec; onClose: () => void
   );
 }
 
+/** L5 : scan signé et cacheté (PDF, JPEG ou PNG, 10 Mo au plus), déposé tout de suite ; le serveur contrôle le type,
+ *  le contenu, la taille et les droits. Un nouveau dépôt remplace l'ancien. */
+function ScanSigne({ plan, quoi }: { plan: PlanOrsec; quoi: "plan" | "visa" }) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const { fail } = useToast();
+  const [envoi, setEnvoi] = useState(false);
+  const depose = quoi === "plan" ? plan.scan_plan : plan.scan_visa;
+  const le = quoi === "plan" ? plan.scan_plan_le : plan.scan_visa_le;
+
+  async function deposer(fichier: File | undefined) {
+    if (!fichier) return;
+    setEnvoi(true);
+    try {
+      await redactionActions.deposerScan(plan.id, quoi, fichier);
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  return (
+    <>
+      <Field label={t(quoi === "plan" ? "l5.scan.plan" : "l5.scan.visa")} hint={t("l5.scan.hint")}>
+        <input className="pro-input" type="file" accept="application/pdf,image/jpeg,image/png" disabled={envoi}
+          onChange={(e) => void deposer(e.target.files?.[0])} />
+      </Field>
+      {depose && le && (
+        <p className="pro-muted">
+          {t("l5.scan.deposited", { date: formatDateTime(le, lang) })}{" "}
+          <button type="button" className={btn(space, "soft", true)} onClick={() => void redactionApi.scan(plan, quoi)}>{t("l5.scan.open")}</button>
+        </p>
+      )}
+    </>
+  );
+}
+
 function ApprobationDialog({ plan, onClose }: { plan: PlanOrsec; onClose: () => void }) {
   const { t } = useI18n();
   const space = useSpace();
   const { notify } = useToast();
+  const { data } = usePlanOrsec(plan.id);
+  const courant = data ?? plan;
   const [arrete, setArrete] = useState("");
+  const [deliberation, setDeliberation] = useState("");
+  const [dateDeliberation, setDateDeliberation] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
+  const [aujourdhui] = useState(() => new Date().toISOString().slice(0, 10));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (!courant.scan_plan) {
+      setErreur(t("l5.scan.required"));
+      return;
+    }
     try {
-      await redactionActions.decider(plan.id, true, arrete);
+      await redactionActions.decider(plan.id, true, arrete, undefined, { numero: deliberation, date: dateDeliberation });
       notify(t("s3.red.approved"));
       onClose();
     } catch (err) {
@@ -600,11 +649,46 @@ function ApprobationDialog({ plan, onClose }: { plan: PlanOrsec; onClose: () => 
       }
     >
       <form id="approbation-form" className="pro-form" onSubmit={submit}>
-        <Field label={t("s3.red.decreeNumber")}>
-          <input className="pro-input" required maxLength={40} value={arrete} onChange={(e) => setArrete(e.target.value)} placeholder="07/2026" autoFocus />
+        <Field label={t(plan.niveau === "commune" ? "l5.deliberation.numeroApc" : "l5.deliberation.numeroApw")}>
+          <input className="pro-input" required maxLength={40} value={deliberation} onChange={(e) => setDeliberation(e.target.value)} placeholder="07/2026" autoFocus />
         </Field>
+        <Field label={t("l5.deliberation.date")}>
+          <input className="pro-input" type="date" required max={aujourdhui} value={dateDeliberation} onChange={(e) => setDateDeliberation(e.target.value)} />
+        </Field>
+        <Field label={t("s3.red.decreeNumber")}>
+          <input className="pro-input" required maxLength={40} value={arrete} onChange={(e) => setArrete(e.target.value)} placeholder="07/2026" />
+        </Field>
+        <ScanSigne plan={courant} quoi="plan" />
         {erreur && <p className="pro-banner tone-danger is-compact is-wide">{erreur}</p>}
       </form>
+    </Drawer>
+  );
+}
+
+/** L5 : le wali dépose le scan du plan visé, signé et cacheté, puis vise. */
+function VisaDialog({ plan, onConfirm, onClose }: { plan: PlanOrsec; onConfirm: () => void; onClose: () => void }) {
+  const { t } = useI18n();
+  const space = useSpace();
+  const { data } = usePlanOrsec(plan.id);
+  const courant = data ?? plan;
+  return (
+    <Drawer
+      title={`${t("s3.red.visa")} — ${plan.libelle}`}
+      onClose={onClose}
+      footer={
+        <div className={`${space}-actions`}>
+          <button type="button" className={btn(space)} onClick={onClose}>{t("s3.cancel")}</button>
+          <button type="button" className={btn(space, "primary")} disabled={!courant.scan_visa} onClick={onConfirm}>{t("s3.red.visa")}</button>
+        </div>
+      }
+    >
+      <div className="pro-form">
+        {courant.deliberation_numero && courant.deliberation_date && (
+          <p className="pro-muted">{t("l5.deliberation.recap", { numero: courant.deliberation_numero, date: jjmmaaaa(courant.deliberation_date) })}</p>
+        )}
+        <ScanSigne plan={courant} quoi="visa" />
+        {!courant.scan_visa && <p className="pro-banner tone-warning is-compact is-wide">{t("l5.scan.visaRequired")}</p>}
+      </div>
     </Drawer>
   );
 }

@@ -11,6 +11,7 @@ PUBLIC = {
     ("GET", "/api/inondation/public"),  # sites d'hébergement, secours et voies inondées : information de la population
     # OC-12 C4 (D30) : carte publique des zones interdites (sans compte, sans donnée personnelle)
     ("GET", "/api/public/zones-interdites"),
+    ("GET", "/api/public/risques-commune/{commune_id}"),  # L5 : risques de ma commune (citoyen, sans compte)
 }
 
 

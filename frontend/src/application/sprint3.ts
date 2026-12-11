@@ -68,8 +68,9 @@ export const redactionActions = {
     redactionApi.ouvrir(echeance, periode).then(announce),
   relancer: (id: number, message: string, moduleIds?: number[]) => redactionApi.relancer(id, message, moduleIds).then(announce),
   soumettre: (id: number) => redactionApi.soumettre(id).then(announce),
-  decider: (id: number, approuver: boolean, arrete?: string, motif?: string) =>
-    redactionApi.decider(id, approuver, arrete, motif).then(announce),
+  decider: (id: number, approuver: boolean, arrete?: string, motif?: string, deliberation?: { numero: string; date: string }) =>
+    redactionApi.decider(id, approuver, arrete, motif, deliberation).then(announce),
+  deposerScan: (id: number, quoi: "plan" | "visa", fichier: File) => redactionApi.deposerScan(id, quoi, fichier).then(announce),
   viser: (id: number) => redactionApi.viser(id).then(announce),
   modifier: (id: number, changes: FicheChanges) => redactionApi.modifier(id, changes).then(announce),
   remettre: (id: number) => redactionApi.remettre(id).then(announce),

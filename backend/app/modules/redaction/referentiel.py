@@ -104,6 +104,20 @@ def missions_valides(missions: list | None) -> list[str]:
     return propres
 
 
+def missions_par_phase(urgence: list | None, releve: list | None) -> tuple[list[str], list[str]]:
+    """L5 : missions de la fiche groupées par phase, urgence puis relèvement (codes `urgence` / `rehabilitation`).
+    Les textes ne changent pas ; une même mission n'est que dans une phase ; 20 missions au plus en tout."""
+    propres_urgence = missions_valides(urgence)
+    propres_releve = missions_valides(releve)
+    communes = {m.lower() for m in propres_urgence} & {m.lower() for m in propres_releve}
+    if communes:
+        doublon = next(m for m in propres_releve if m.lower() in communes)
+        raise BusinessRuleError(f"Mission dans les deux phases : « {doublon[:40]} ». Choisissez une seule phase.")
+    if len(propres_urgence) + len(propres_releve) > MISSIONS_MAX:
+        raise BusinessRuleError(f"{MISSIONS_MAX} missions au plus pour les deux phases.")
+    return propres_urgence, propres_releve
+
+
 def moyen_valide(m: dict, rang: int) -> dict:
     """Une ligne de moyens matériels : désignation, type, nombre (1 à 10 000), état, localisation."""
     designation = espace(m.get("designation"))

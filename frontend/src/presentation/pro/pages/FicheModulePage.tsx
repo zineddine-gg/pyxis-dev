@@ -101,6 +101,8 @@ export function FicheVue({ fiche, compact = false }: { fiche: Fiche; compact?: b
   const [suppleants, setSuppleants] = useState<Personne[]>([0, 1].map((i) => complete(fiche.suppleants[i] ?? PERSONNE_VIDE)));
   const [membres, setMembres] = useState<Personne[]>(fiche.membres.map(complete));
   const [missions, setMissions] = useState<string[]>(fiche.missions);
+  // L5 : missions de la phase de relèvement (les textes ne changent pas ; une mission est dans une seule phase).
+  const [missionsReleve, setMissionsReleve] = useState<string[]>(fiche.missions_releve ?? []);
   const [moyens, setMoyens] = useState<MoyenFiche[]>(fiche.moyens.map((m) => ({ ...m, etat: m.etat || "disponible", localisation: m.localisation || "" })));
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -129,12 +131,13 @@ export function FicheVue({ fiche, compact = false }: { fiche: Fiche; compact?: b
   // Liste de contrôle avant la remise (le serveur refait les mêmes contrôles, CC-02 à CC-10).
   const deuxNumeros = (p: Personne) => telephoneValide(p.telephone) && telephoneValide(p.telephone2) && p.telephone !== p.telephone2;
   const missionsPropres = missions.map((m) => m.trim()).filter(Boolean);
+  const missionsRelevePropres = missionsReleve.map((m) => m.trim()).filter(Boolean);
   const checklist = [
     { label: t("s3.fiche.ck.head"), ok: !estVide(responsable), requis: true },
     { label: t("s3.fiche.ck.deputies"), ok: suppleants.every((p) => !estVide(p)), requis: true },
     { label: t("s3.fiche.ck.agents"), ok: membres.some((p) => !estVide(p)), requis: true },
     { label: t("s3.fiche.ck.phones"), ok: gens.length > 0 && gens.every(deuxNumeros), requis: true },
-    { label: t("s3.fiche.ck.missions"), ok: missionsPropres.length > 0, requis: true },
+    { label: t("s3.fiche.ck.missions"), ok: missionsPropres.length + missionsRelevePropres.length > 0, requis: true },
     { label: t("s3.fiche.ck.means"), ok: moyens.some((m) => m.designation.trim()), requis: false },
   ];
   const pret = checklist.every((c) => c.ok || !c.requis);
@@ -144,8 +147,9 @@ export function FicheVue({ fiche, compact = false }: { fiche: Fiche; compact?: b
     const lignes = moyens.filter((m) => m.designation.trim() || m.moyen_id);
     if (lignes.some((m) => m.designation.trim().length < 3)) return t("s3.fiche.err.designation");
     if (lignes.some((m) => !Number.isInteger(m.quantite) || m.quantite < 1 || m.quantite > QTE_MAX)) return t("s3.fiche.err.qty");
-    const minuscules = missionsPropres.map((m) => m.toLowerCase());
-    if (missionsPropres.some((m) => m.length < 5) || new Set(minuscules).size !== minuscules.length) return t("s3.fiche.err.mission");
+    const toutes = [...missionsPropres, ...missionsRelevePropres];
+    const minuscules = toutes.map((m) => m.toLowerCase());
+    if (toutes.some((m) => m.length < 5) || new Set(minuscules).size !== minuscules.length) return t("s3.fiche.err.mission");
     return null;
   }
 
@@ -163,6 +167,7 @@ export function FicheVue({ fiche, compact = false }: { fiche: Fiche; compact?: b
         suppleants: suppleants.filter((p) => !estVide(p)),
         membres: membres.filter((p) => !estVide(p)),
         missions: missionsPropres,
+        missions_releve: missionsRelevePropres,
         moyens: moyens.filter((m) => m.designation.trim() || m.moyen_id),
       });
       return true;
@@ -262,30 +267,51 @@ export function FicheVue({ fiche, compact = false }: { fiche: Fiche; compact?: b
     </Panel>
   );
 
+  // L5 : missions groupées par phase, urgence puis relèvement ; une mission passe d'une phase à l'autre sans changer.
+  const listeMissions = (phase: "urgence" | "releve") => {
+    const liste = phase === "urgence" ? missions : missionsReleve;
+    const changer = phase === "urgence" ? setMissions : setMissionsReleve;
+    const autre = phase === "urgence" ? setMissionsReleve : setMissions;
+    const autreListe = phase === "urgence" ? missionsReleve : missions;
+    return (
+      <div className="s3-missions-phase">
+        <h4 className="pro-sub">
+          {t(phase === "urgence" ? "l5.missions.urgence" : "l5.missions.releve")} ({liste.length})
+          {edit && (
+            <button type="button" className={btn(space, "soft", true)} onClick={() => changer([...liste, ""])}>
+              + {t("s3.fiche.addMission")}
+            </button>
+          )}
+        </h4>
+        {liste.length === 0 && <p className="pro-sub">{t("s3.none")}</p>}
+        <ul className="s3-missions">
+          {liste.map((m, i) => (
+            <li key={i}>
+              {edit ? (
+                <div className="s3-mission-edit">
+                  <TexteDictable rows={1} maxLength={300} value={m} onChange={(v) => changer(liste.map((x, j) => (j === i ? v : x)))} />
+                  <button type="button" className={btn(space, "soft", true)}
+                    title={t(phase === "urgence" ? "l5.missions.versReleve" : "l5.missions.versUrgence")}
+                    aria-label={t(phase === "urgence" ? "l5.missions.versReleve" : "l5.missions.versUrgence")}
+                    onClick={() => { autre([...autreListe, m]); changer(liste.filter((_, j) => j !== i)); }}>
+                    {phase === "urgence" ? "↓" : "↑"}
+                  </button>
+                  <button type="button" className={btn(space, "soft", true)} aria-label={t("s3.remove")} onClick={() => changer(liste.filter((_, j) => j !== i))}>×</button>
+                </div>
+              ) : (
+                m
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+
   const panneauMissions = (
-    <Panel
-      title={t("s3.fiche.sec4")}
-      action={edit && (
-        <button type="button" className={btn(space, "soft", true)} onClick={() => setMissions([...missions, ""])}>
-          + {t("s3.fiche.addMission")}
-        </button>
-      )}
-    >
-      {missions.length === 0 && <p className="pro-sub">{t("s3.none")}</p>}
-      <ul className="s3-missions">
-        {missions.map((m, i) => (
-          <li key={i}>
-            {edit ? (
-              <div className="s3-mission-edit">
-                <TexteDictable rows={1} maxLength={300} value={m} onChange={(v) => setMissions(missions.map((x, j) => (j === i ? v : x)))} />
-                <button type="button" className={btn(space, "soft", true)} aria-label={t("s3.remove")} onClick={() => setMissions(missions.filter((_, j) => j !== i))}>×</button>
-              </div>
-            ) : (
-              m
-            )}
-          </li>
-        ))}
-      </ul>
+    <Panel title={t("s3.fiche.sec4")}>
+      {listeMissions("urgence")}
+      {listeMissions("releve")}
     </Panel>
   );
 
@@ -384,7 +410,7 @@ export function FicheVue({ fiche, compact = false }: { fiche: Fiche; compact?: b
             {panneauMoyens}
           </details>
           <details className="pro-plus">
-            <summary>{t("s3.fiche.sec4")} ({missions.length})</summary>
+            <summary>{t("s3.fiche.sec4")} ({missions.length + missionsReleve.length})</summary>
             {panneauMissions}
           </details>
         </>

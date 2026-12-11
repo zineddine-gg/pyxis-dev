@@ -18,6 +18,7 @@ from app.modules.territoires.repository import TerritoireRepository
 from tests.commission import tenir_commission
 from tests.conftest import auth
 from tests.levee import remettre_comptes_rendus
+from tests.plan_orsec_l5 import approuver, viser
 
 # ---------------------------------------------------------------------- outils
 
@@ -425,11 +426,13 @@ def test_full_circuit_until_the_plan_is_in_force(client, demo, db):
     assert client.post(url, headers=auth(apc), json={"approuver": True}).status_code == 422  # arrêté exigé
     assert client.post(url, headers=auth(demo("apc.bejaia")), json={"approuver": True, "arrete_numero": "1"}).status_code == 404
     assert client.post(url, headers=auth(sg), json={"approuver": True, "arrete_numero": "1"}).status_code == 403
-    ok = client.post(url, headers=auth(apc), json={"approuver": True, "arrete_numero": "07/2026"})
+    # L5 : délibération de l'APC et scan signé du plan exigés.
+    assert client.post(url, headers=auth(apc), json={"approuver": True, "arrete_numero": "07/2026"}).status_code == 422
+    ok = approuver(client, apc, plan["id"], "07/2026")
     # Décret 19-59, art. 10 : approuvé par le P/APC, le plan communal attend le visa du wali.
     assert ok.status_code == 200 and ok.json()["etat"] == "vise_attente" and ok.json()["arrete_numero"] == "07/2026"
     assert "PLAN_A_VISER" in _events(client, demo("wali"))
-    ok = client.post(f"/api/plans-orsec/{plan['id']}/visa", headers=auth(demo("wali")), json={"viser": True})
+    ok = viser(client, demo("wali"), plan["id"])
     assert ok.status_code == 200 and ok.json()["etat"] == "en_vigueur" and ok.json()["vise_le"] and ok.json()["verrouille"]
     etats = {p["version"]: p["etat"] for p in client.get("/api/plans-orsec", headers=auth(sg)).json()}
     assert etats == {1: "archive", 2: "en_vigueur"}
@@ -755,9 +758,9 @@ def test_sheet_takes_means_from_the_module_inventory_and_approval_records_new_on
     tenir_commission(plan.id)  # OC-12 C1 : PV de la commission exigé avant la soumission
     assert client.post(f"/api/plans-orsec/{plan.id}/soumettre", headers=auth(sg)).status_code == 200
     avant = len(client.get("/api/moyens", headers=auth(demo("resp.m1.bejaia"))).json())
-    ok = client.post(f"/api/plans-orsec/{plan.id}/decision", headers=auth(demo("apc.bejaia")), json={"approuver": True, "arrete_numero": "3/2026"})
+    ok = approuver(client, demo("apc.bejaia"), plan.id, "3/2026")
     assert ok.status_code == 200 and ok.json()["etat"] == "vise_attente"
-    ok = client.post(f"/api/plans-orsec/{plan.id}/visa", headers=auth(demo("wali")), json={"viser": True})
+    ok = viser(client, demo("wali"), plan.id)
     assert ok.status_code == 200 and ok.json()["etat"] == "en_vigueur"
     # Le drone saisi à la main est inscrit une seule fois dans l'inventaire du module 1 de Béjaïa.
     apres = client.get("/api/moyens", headers=auth(demo("resp.m1.bejaia"))).json()

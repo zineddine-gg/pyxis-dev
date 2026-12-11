@@ -88,6 +88,8 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "MODULE_EN_ATTENTE": ("module", "Module remis en attente"),
     "INONDATION_ACTION_FAITE": ("module", "Démarche du plan inondation faite"),
     "INONDATION_ACTION_ANNULEE": ("module", "Démarche du plan inondation décochée"),
+    # L5 : suivi des mesures de relèvement par les modules qui en ont la charge
+    "RELEVE_MESURE": ("module", "Mesure de relèvement suivie"),
     "COMPTES_RENDUS_DEMANDES": ("compte_rendu", "Comptes rendus demandés aux modules"),
     "COMPTE_RENDU_REMIS": ("compte_rendu", "Compte rendu d'un module remis"),
     "POINT_SITUATION": ("point_situation", "Point de situation d'un module"),
@@ -399,6 +401,14 @@ class MainCouranteService:
             etat = "faite" if e.action == "INONDATION_ACTION_FAITE" else "décochée"
             e.libelle = (f"{_majuscule(self._nom_module(e.module, d.get('module')))} : démarche "
                          f"« {d.get('libelle') or d.get('code') or ''} » {etat}.")
+        elif e.action == "RELEVE_MESURE":
+            from app.modules.releve.referentiel import ETATS, MESURES
+
+            # Libellés du référentiel seulement (jamais la précision dictée).
+            e.module = self._module(d.get("module"))
+            mesure = MESURES.get(str(d.get("mesure")), {}).get("libelle") or d.get("libelle") or ""
+            e.libelle = (f"{_majuscule(self._nom_module(e.module, d.get('module')))} : mesure de relèvement "
+                         f"« {mesure} » {ETATS.get(str(d.get('etat')), '')}.")
         elif e.action == "COMPTES_RENDUS_DEMANDES":
             e.libelle = (f"Comptes rendus de la {_PHASE_NOM.get(d.get('phase'), 'phase')} demandés aux PCF des "
                          f"modules {_numeros(d.get('modules'))}.")

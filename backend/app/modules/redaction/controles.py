@@ -108,7 +108,7 @@ def problemes_fiche(fiche: FichePlan, comptes: dict[int, User]) -> dict[str, lis
     nb_supp = len([p for p in fiche.suppleants or [] if p])
     if nb_supp < SUPPLEANTS:
         res["CC-03"].append(f"{m} : {nb_supp} suppléant(s) sur {SUPPLEANTS}")
-    if not [x for x in fiche.missions or [] if str(x).strip()]:
+    if not [x for x in [*(fiche.missions or []), *(fiche.missions_releve or [])] if str(x).strip()]:
         res["CC-07"].append(f"{m} : aucune mission")
     if not [p for p in fiche.membres or [] if p]:
         res["CC-08"].append(f"{m} : aucun agent")

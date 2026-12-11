@@ -17,7 +17,8 @@ import type {
   Personne,
   PlanOrsec,
   Rapport,
-  RapportResume, DocumentPlan } from "../domain/redaction";
+  RapportResume, DocumentPlan,
+  EtatMesureReleve, EvenementHistoriqueSaisi, HistoriqueCatastrophes, SuiviReleve } from "../domain/redaction";
 import type { InondationPublic, PlanInondationRef, ReferentielInondation, SuiviInondation } from "../domain/inondation";
 import type { TerritoireGere, ZoneRisque, ZoneRisqueIn } from "../domain/risques";
 import { download, request, upload } from "./http";
@@ -54,6 +55,7 @@ export type FicheChanges = Partial<{
   suppleants: Personne[];
   membres: Personne[];
   missions: string[];
+  missions_releve: string[];
   moyens: MoyenFiche[];
 }>;
 
@@ -67,8 +69,25 @@ export const redactionApi = {
     post<FicheResume[]>(`/api/plans-orsec/${id}/relancer`, { message, module_ids: moduleIds ?? null }),
   controles: (id: number) => request<Controle[]>(`/api/plans-orsec/${id}/controles`),
   soumettre: (id: number) => post<PlanOrsec>(`/api/plans-orsec/${id}/soumettre`),
-  decider: (id: number, approuver: boolean, arrete?: string, motif?: string) =>
-    post<PlanOrsec>(`/api/plans-orsec/${id}/decision`, { approuver, arrete_numero: arrete || null, motif: motif || null }),
+  decider: (id: number, approuver: boolean, arrete?: string, motif?: string, deliberation?: { numero: string; date: string }) =>
+    post<PlanOrsec>(`/api/plans-orsec/${id}/decision`, {
+      approuver, arrete_numero: arrete || null, motif: motif || null,
+      deliberation_numero: deliberation?.numero || null, deliberation_date: deliberation?.date || null,
+    }),
+  /** L5 : scan signé et cacheté du plan (autorité, avant d'approuver) ou du plan visé (wali, avant de viser). */
+  deposerScan: (id: number, quoi: "plan" | "visa", fichier: File) => {
+    const form = new FormData();
+    form.append("fichier", fichier);
+    return upload<PlanOrsec>(`/api/plans-orsec/${id}/scan-${quoi}`, form);
+  },
+  scan: (plan: PlanOrsec, quoi: "plan" | "visa") =>
+    download(`/api/plans-orsec/${plan.id}/scan-${quoi}`, `${plan.reference}-${quoi === "plan" ? "plan-signe" : "visa"}`),
+  /** L5 : historique des catastrophes du territoire (fiche 01). */
+  historique: (id: number) => request<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique`),
+  ajouterHistorique: (id: number, evenement: EvenementHistoriqueSaisi) =>
+    post<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique`, evenement),
+  retirerHistorique: (id: number, evenementId: number, motif: string) =>
+    post<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique/${evenementId}/retirer`, { motif }),
   // Le wali vise, il ne refuse pas (décret 19-59, art. 10 ; OC-15).
   viser: (id: number) => post<PlanOrsec>(`/api/plans-orsec/${id}/visa`, { viser: true }),
   exportPdf: (plan: PlanOrsec) => download(`/api/plans-orsec/${plan.id}/export.pdf`, `${plan.reference}.pdf`),
@@ -121,6 +140,13 @@ export const zonesRisqueApi = {
 };
 
 // Plan d'intervention inondation de la DPC : référentiel, plans « Inondations » actifs, suivi des démarches.
+/** L5 : suivi des mesures de relèvement d'un plan déclenché. */
+export const releveApi = {
+  lire: (planId: number) => request<SuiviReleve>(`/api/plans/${planId}/releve`),
+  modifier: (planId: number, mesure: string, etat: EtatMesureReleve, commentaire: string) =>
+    request<SuiviReleve>(`/api/plans/${planId}/releve/${mesure}`, { method: "PUT", json: { etat, commentaire: commentaire || null } }),
+};
+
 export const inondationApi = {
   referentiel: () => request<ReferentielInondation>("/api/inondation/referentiel"),
   public: () => request<InondationPublic>("/api/inondation/public"),
