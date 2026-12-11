@@ -13,6 +13,7 @@ import { useZonesSurveillance } from "../../../application/surveillance";
 import { COULEUR_RISQUE } from "../../../domain/risques";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useAlertesTerritoires, useEffectifs, useInterventions, usePlan, usePlansActifs, useTerritoires } from "../../../application/orsec";
+import { BandeauxAlertesAutorite } from "../alertesAutorite";
 import { useRafraichissement } from "../../../application/live";
 import { useI18n } from "../../../application/i18n";
 import { useZonesInterdites } from "../../../application/interdictions";
@@ -168,6 +169,9 @@ export default function SituationPage() {
           <strong>Plan national déclenché</strong> <span>{national.type.libelle} — {PHASE_NOM[national.phase]}</span>
         </p>
       )}
+
+      {/* L3 : territoires mis en alerte par leur autorité, sans plan déclenché. */}
+      <BandeauxAlertesAutorite />
 
       {bandeaux.map((a) => (
         <p key={`bandeau-${a.territoire.id}`} className="pro-banner tone-warning" role="status">

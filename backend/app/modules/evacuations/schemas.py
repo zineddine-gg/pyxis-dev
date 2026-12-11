@@ -5,39 +5,38 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.evacuations.models import PRECISION_MAX, RAYON_MAX, RAYON_MIN
+from app.modules.evacuations.entrees import ConsigneEvacuation, EvacuationIn, MotifEvacuation  # noqa: F401
+from app.modules.evacuations.models import PRECISION_MAX
 from app.modules.journal.fonctions import fonction
 from app.modules.plans.schemas import PlanRef
 from app.modules.territoires.schemas import TerritoireRef
 
-MotifEvacuation = Literal[
-    "montee_eaux", "front_feu", "effondrement", "fuite_gaz", "glissement_terrain", "repliques", "autre"
-]
-ConsigneEvacuation = Literal[
-    "point_regroupement", "itineraire", "vulnerables_dabord", "couper_gaz_electricite", "hebergement_provisoire",
-    "transport_sans_vehicule", "recensement",
-]
 MotifRefus = Literal["danger_maitrise", "mise_a_l_abri", "zone_a_preciser", "accueil_insuffisant", "autre"]
 MotifLevee = Literal["danger_ecarte", "zone_securisee", "retour_autorise", "autre"]
+# L3 : « évacuation non faite » signalée par la Protection civile, puis traitée par l'autorité (models.py).
+NatureAnomalie = Literal["non_faite", "pas_commencee"]
+MotifAnomalie = Literal["refus_habitants", "acces_impossible", "moyens_insuffisants", "population_non_prevenue", "autre"]
+MotifTraitementAnomalie = Literal["evacuation_relancee", "moyens_envoyes", "forces_ordre", "evacuation_faite", "autre"]
 
 
-class EvacuationIn(BaseModel):
-    """Proposition (PCO de la Protection civile) ou décision directe (autorité du plan). Zone du référentiel OU cercle
-    (centre cliqué sur la carte et rayon) ; commune évacuée pour un plan de wilaya (sinon la plus proche du centre)."""
+class SignalementAnomalieIn(BaseModel):
+    """L3 : PCO ou PCF de la Protection civile : évacuation non faite ou pas commencée, motif prédéfini, précision
+    dictée (obligatoire pour « autre »), position facultative (latitude et longitude ensemble)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    zone_id: int | None = None
+    nature: NatureAnomalie
+    motif_code: MotifAnomalie
+    precision: str = Field(default="", max_length=PRECISION_MAX)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
-    rayon_m: int | None = Field(default=None, ge=RAYON_MIN, le=RAYON_MAX)
-    commune_id: int | None = None
-    motif_code: MotifEvacuation
+
+
+class TraitementAnomalieIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    motif_code: MotifTraitementAnomalie
     precision: str = Field(default="", max_length=PRECISION_MAX)
-    consignes: list[ConsigneEvacuation] = Field(default_factory=list, max_length=10)
-    consigne_precision: str = Field(default="", max_length=PRECISION_MAX)
-    # Modules à prévenir (vide : liste par défaut) ; le module 1 est toujours ajouté.
-    modules: list[int] = Field(default_factory=list, max_length=13)
 
 
 class DecisionIn(BaseModel):
@@ -87,6 +86,44 @@ class AccuseOut(BaseModel):
     le: datetime
 
 
+class AnomalieOut(BaseModel):
+    """L3 : « évacuation non faite » signalée par la Protection civile."""
+
+    id: int
+    reference: str
+    evacuation_id: int
+    evacuation_reference: str
+    plan_id: int
+    exercice: bool
+    nature: str
+    motif_code: str
+    precision: str
+    latitude: float | None
+    longitude: float | None
+    territoire: str | None
+    signalee_par: ActeurOut | None
+    signalee_le: datetime
+    ouverte: bool
+    traitee_par: ActeurOut | None
+    traitee_le: datetime | None
+    traitement_motif_code: str | None
+    traitement_precision: str
+    peut_traiter: bool
+
+    @classmethod
+    def of(cls, a, service, user) -> "AnomalieOut":
+        return cls(
+            id=a.id, reference=a.reference, evacuation_id=a.evacuation_id, evacuation_reference=a.evacuation.reference,
+            plan_id=a.plan_id, exercice=a.exercice, nature=a.nature, motif_code=a.motif_code,
+            precision=a.precision or "", latitude=a.latitude, longitude=a.longitude,
+            territoire=a.territoire.nom if a.territoire is not None else None,
+            signalee_par=ActeurOut.of(a.signalee_par), signalee_le=a.signalee_le, ouverte=a.ouverte,
+            traitee_par=ActeurOut.of(a.traitee_par), traitee_le=a.traitee_le,
+            traitement_motif_code=a.traitement_motif_code, traitement_precision=a.traitement_precision or "",
+            peut_traiter=service.peut_traiter(user, a),
+        )
+
+
 class EvacuationOut(BaseModel):
     id: int
     reference: str
@@ -122,12 +159,17 @@ class EvacuationOut(BaseModel):
     levee_motif_code: str | None
     levee_precision: str
     cree_le: datetime
+    # L3 : décidée dans le formulaire de déclenchement ; anomalies signalées par la Protection civile.
+    au_declenchement: bool = False
+    anomalies: list[AnomalieOut] = []
+    anomalies_ouvertes: int = 0
     # Droits du compte qui lit (le serveur les vérifie de nouveau à chaque action).
     peut_decider: bool
     peut_lever: bool
     peut_retirer: bool
     peut_accuser: bool
     accuse: bool
+    peut_signaler: bool = False
 
     @classmethod
     def of(cls, e, service, user, modules_par_numero: dict) -> "EvacuationOut":
@@ -154,11 +196,15 @@ class EvacuationOut(BaseModel):
             refus_motif_code=e.refus_motif_code, refus_precision=e.refus_precision or "",
             levee_par=ActeurOut.of(e.levee_par), levee_le=e.levee_le, levee_motif_code=e.levee_motif_code,
             levee_precision=e.levee_precision or "", cree_le=e.cree_le,
+            au_declenchement=bool(e.au_declenchement),
+            anomalies=[AnomalieOut.of(a, service, user) for a in e.anomalies],
+            anomalies_ouvertes=sum(1 for a in e.anomalies if a.ouverte),
             peut_decider=decideur and e.etat == "proposee",
             peut_lever=decideur and e.etat == "decidee",
             peut_retirer=e.etat == "proposee" and e.proposee_par_id == user.id and e.plan.actif,
             peut_accuser=service.peut_accuser(user, e),
             accuse=service.accuse_de(user, e) is not None,
+            peut_signaler=service.peut_signaler(user, e),
         )
 
 
@@ -199,8 +245,23 @@ class CommuneOptionOut(BaseModel):
 
 class OptionsEvacuationOut(BaseModel):
     plan: PlanRef
-    # proposer (PCO de la Protection civile) | decider (autorité du plan)
+    # decider (autorité du plan) ; L3 : la Protection civile ne propose plus.
     role: str
+    centre_latitude: float | None
+    centre_longitude: float | None
+    modules: list[ModuleOptionOut]
+    zones: list[ZoneOptionOut]
+    communes: list[CommuneOptionOut]
+
+
+class OptionsDeclenchementOut(BaseModel):
+    """L3 : formulaire de déclenchement. `au_declenchement` : le type exige la zone d'évacuation (C1, C2, C4, C5, C6,
+    C9) ; sinon pas d'évacuation d'office."""
+
+    territoire: TerritoireRef
+    type_code: str
+    au_declenchement: bool
+    types_au_declenchement: list[str]
     centre_latitude: float | None
     centre_longitude: float | None
     modules: list[ModuleOptionOut]

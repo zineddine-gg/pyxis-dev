@@ -6,10 +6,10 @@
 
 export const EV_FR: Record<string, string> = {
   "ev.title": "Évacuations",
-  "ev.lead": "Évacuations proposées, décidées et transmises aux modules.",
+  "ev.lead": "Évacuations décidées par l'autorité et transmises aux modules.",
   "ev.leadPlus":
-    "Aucun texte ne dit qui décide une évacuation : c'est un choix de l'application (OC-12, à confirmer). Le PCO de la Protection civile la propose, l'autorité du plan (président de l'APC ou wali) la décide ou la refuse, puis la lève. Les modules cochés sont prévenus et accusent réception.",
-  "ev.choice": "Choix de l'application (OC-12) : aucun texte ne dit qui décide une évacuation.",
+    "L'autorité du plan (président de l'APC ou wali, ou son représentant) décide l'évacuation, au déclenchement du plan pour les types qui l'exigent ou pendant le plan, puis la lève. Les modules cochés sont prévenus et accusent réception. La Protection civile signale une évacuation non faite ou pas commencée ; l'autorité la marque traitée.",
+  "ev.choice": "Choix de l'application : l'autorité du plan décide seule l'évacuation ; la Protection civile signale une évacuation non faite.",
   "ev.filter": "Afficher",
   "ev.filtre.en_cours": "En cours",
   "ev.filtre.toutes": "Toutes",
@@ -142,10 +142,10 @@ export const EV_FR: Record<string, string> = {
 
 export const EV_AR: Record<string, string> = {
   "ev.title": "عمليات الإخلاء",
-  "ev.lead": "عمليات إخلاء مقترحة ومقررة ومبلغة للنماذج.",
+  "ev.lead": "عمليات إخلاء تقررها السلطة وتُبلَّغ للنماذج.",
   "ev.leadPlus":
-    "لا يحدد أي نص من يقرر الإخلاء: هذا اختيار من التطبيق (OC-12، في انتظار التأكيد). يقترحه مسؤول مركز العمليات للحماية المدنية، وتقرره سلطة المخطط (رئيس المجلس الشعبي البلدي أو الوالي) أو ترفضه، ثم ترفعه. تُبلَّغ النماذج المختارة وتؤكد الاستلام.",
-  "ev.choice": "اختيار من التطبيق (OC-12): لا يحدد أي نص من يقرر الإخلاء.",
+    "تقرر سلطة المخطط (رئيس المجلس الشعبي البلدي أو الوالي، أو ممثله) الإخلاء، عند تفعيل المخطط للأنواع التي تستلزمه أو أثناء المخطط، ثم ترفعه. تُبلَّغ النماذج المختارة وتؤكد الاستلام. تبلّغ الحماية المدنية عن إخلاء لم يُنفَّذ أو لم يبدأ، وتؤشر السلطة عليه كمعالَج.",
+  "ev.choice": "اختيار من التطبيق: سلطة المخطط وحدها تقرر الإخلاء، والحماية المدنية تبلّغ عن إخلاء لم يُنفَّذ.",
   "ev.filter": "عرض",
   "ev.filtre.en_cours": "جارية",
   "ev.filtre.toutes": "الكل",

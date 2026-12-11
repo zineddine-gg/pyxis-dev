@@ -1,13 +1,18 @@
 // Accès à l'API des évacuations (OC-12 C2, D28) : évacuations d'un plan, formulaire, proposition ou décision directe,
-// décision, refus, levée, retrait, accusé de réception.
+// décision, refus, levée, retrait, accusé de réception. L3 : formulaire de déclenchement, « évacuation non faite »
+// signalée par la Protection civile et traitée par l'autorité.
 
 import type {
+  AnomalieEvacuation,
   DecisionIn,
   Evacuation,
   EvacuationIn,
   MotifLevee,
   MotifRefus,
+  MotifTraitementAnomalie,
+  OptionsDeclenchement,
   OptionsEvacuation,
+  SignalementAnomalieIn,
 } from "../domain/evacuation";
 import { request } from "./http";
 
@@ -28,4 +33,13 @@ export const evacuationsApi = {
     request<Evacuation>(`${base}/${id}/lever`, { method: "POST", json: { motif_code, precision } }),
   retirer: (id: number) => request<Evacuation>(`${base}/${id}/retirer`, { method: "POST" }),
   accuser: (id: number) => request<Evacuation>(`${base}/${id}/accuser-reception`, { method: "POST" }),
+  /** L3 : listes du formulaire de déclenchement (territoire de l'autorité, type choisi). */
+  optionsDeclenchement: (typeCode: string) =>
+    request<OptionsDeclenchement>("/api/plans/evacuation-au-declenchement/options", { query: { type_code: typeCode } }),
+  signaler: (id: number, data: SignalementAnomalieIn) =>
+    request<AnomalieEvacuation>(`${base}/${id}/anomalies`, { method: "POST", json: data }),
+  traiter: (anomalieId: number, motif_code: MotifTraitementAnomalie, precision: string) =>
+    request<AnomalieEvacuation>(`${base}/anomalies/${anomalieId}/traiter`, { method: "POST", json: { motif_code, precision } }),
+  anomaliesDuPlan: (planId: number, ouvertes: boolean) =>
+    request<AnomalieEvacuation[]>(`/api/plans/${planId}/anomalies-evacuation`, { query: { ouvertes } }),
 };

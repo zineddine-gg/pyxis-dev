@@ -161,6 +161,16 @@ class Evenement(StrEnum):
     # L1 (11/12) : l'autorité change la gravité du plan (normale, critique) : les PCO et PCF des modules mobilisés
     # apprennent le nouveau rythme des points de situation.
     GRAVITE_PLAN = "GRAVITE_PLAN"
+    # L3 (11/12, EQ02-452) : territoire mis en alerte par son autorité, sans plan (décret 19-59, art. 27 et 34) : PCO et
+    # PCF des modules prévus pour le type ; levée de cette alerte ; mise en alerte d'une wilaya sans compte du ministre
+    # (document à transmettre par le wali, art. 27 al. 2).
+    ALERTE_AUTORITE = "ALERTE_AUTORITE"
+    ALERTE_AUTORITE_LEVEE = "ALERTE_AUTORITE_LEVEE"
+    ALERTE_A_TRANSMETTRE = "ALERTE_A_TRANSMETTRE"
+    # L3 : la Protection civile signale une évacuation non faite ou pas commencée (anomalie, à l'autorité du plan) ;
+    # l'autorité la marque traitée (à la Protection civile).
+    EVACUATION_NON_FAITE = "EVACUATION_NON_FAITE"
+    ANOMALIE_EVACUATION_TRAITEE = "ANOMALIE_EVACUATION_TRAITEE"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -210,6 +220,14 @@ EVENEMENTS_AUTORITES |= {Evenement.MODULE_ENGAGE, Evenement.MODULE_EN_ATTENTE}
 
 # L1 : gravité du plan changée (l'autorité représentée l'apprend aussi par ACTE_REPRESENTANT).
 EVENEMENTS_AUTORITES |= {Evenement.GRAVITE_PLAN}
+
+# L3 : alerte d'un territoire par son autorité (le ministre reçoit MISE_EN_ALERTE et ALERTE_LEVEE, déjà autorisés ; le
+# représentant et le titulaire reçoivent les actes l'un de l'autre), document à transmettre au ministre, et anomalie
+# d'évacuation signalée par la Protection civile.
+EVENEMENTS_AUTORITES |= {
+    Evenement.ALERTE_AUTORITE, Evenement.ALERTE_AUTORITE_LEVEE, Evenement.ALERTE_A_TRANSMETTRE,
+    Evenement.EVACUATION_NON_FAITE,
+}
 
 PREFIXE_EXERCICE = "[EXERCICE] "
 

@@ -1,10 +1,12 @@
 // Évacuations (OC-12 C2, D28, BF42, RG-O44) : composants partagés par l'écran des évacuations et l'onglet
-// « Évacuations » du suivi d'un plan. Choix de l'application (aucun texte ne dit qui décide une évacuation) :
-// - le PCO de la Protection civile propose : zone choisie SUR LA CARTE (zone à risque du référentiel, ou cercle dont il
+// « Évacuations » du suivi d'un plan. L3 (EQ02-452), choix de l'application :
+// - l'autorité du plan décide seule : zone choisie SUR LA CARTE (zone à risque du référentiel, ou cercle dont elle
 //   clique le centre et choisit le rayon), motif prédéfini et précision dictée, consignes à cocher, modules à prévenir
-//   (cochés par défaut : 1, 2, 7, 12 et la santé si elle est mobilisée ; le module 1 toujours) ;
-// - l'autorité du plan décide (elle arrête les modules et les consignes) ou refuse (motif prédéfini et précision
-//   dictée) ; elle peut décider directement ; elle lève l'évacuation ;
+//   (cochés par défaut : 1, 2, 7, 12 et la santé si elle est mobilisée ; le module 1 toujours). Le même formulaire sert
+//   au déclenchement du plan (`FormulaireEvacuation`) ; elle lève l'évacuation ;
+// - la Protection civile ne propose plus : elle signale une évacuation « non faite » ou « pas commencée » (motif
+//   prédéfini, précision dictée, position facultative), que l'autorité marque traitée ; les propositions enregistrées
+//   avant L3 restent lisibles et l'autorité les décide ou les refuse ;
 // - chaque module prévenu voit l'évacuation en cours avec sa carte et accuse réception.
 // Le serveur vérifie les droits et les valeurs ; l'écran n'affiche que les actions qu'il permet (`peut_*`).
 
@@ -16,9 +18,12 @@ import { errorMessage } from "../../application/useAsync";
 import {
   CONSIGNES_EVACUATION,
   MODULE_SECOURS,
+  MOTIFS_ANOMALIE,
   MOTIFS_EVACUATION,
   MOTIFS_LEVEE,
   MOTIFS_REFUS,
+  MOTIFS_TRAITEMENT_ANOMALIE,
+  NATURES_ANOMALIE,
   PRECISION_MAX,
   RAYONS_PROPOSES,
   RAYON_MAX,
@@ -30,11 +35,17 @@ import {
   peutSaisir,
   precisionValide,
   rayonValide,
+  type AnomalieEvacuation,
   type ConsigneEvacuation,
   type Evacuation,
+  type EvacuationIn,
+  type ListesEvacuation,
+  type MotifAnomalie,
   type MotifEvacuation,
   type MotifLevee,
   type MotifRefus,
+  type MotifTraitementAnomalie,
+  type NatureAnomalie,
   type OptionsEvacuation,
 } from "../../domain/evacuation";
 import type { Coords } from "../../domain/geo";
@@ -117,6 +128,8 @@ export function ListeEvacuations({ evacuations, onOpen, avecPlan = true }: { eva
             <span className="op-row__side">
               {e.exercice && <Badge tone="info">{t("ev.exercise")}</Badge>}
               <Badge tone={TONE_EVACUATION[e.etat]}>{t(`ev.etat.${e.etat}`)}</Badge>
+              {e.au_declenchement && <Badge tone="neutral">{t("l3.ev.auDeclenchement")}</Badge>}
+              {e.anomalies_ouvertes > 0 && <Badge tone="danger">{t("l3.ano.badge", { n: e.anomalies_ouvertes })}</Badge>}
               {e.accuse && <Badge tone="success">{t("ev.ack.done")}</Badge>}
             </span>
           </button>
@@ -166,7 +179,13 @@ function EvacuationDetail({ evacuation: e }: { evacuation: Evacuation }) {
   if (e.proposee_par) etapes.push(t("ev.h.proposee", { who: e.proposee_par.nom_complet, f: e.proposee_par.fonction, date: date(e.proposee_le) }));
   if (e.etat === "retiree" && e.proposee_par) etapes.push(t("ev.h.retiree"));
   if (e.decidee_par)
-    etapes.push(t(e.proposee_par ? "ev.h.decidee" : "ev.h.direct", { who: e.decidee_par.nom_complet, f: e.decidee_par.fonction, date: date(e.decidee_le) }));
+    etapes.push(
+      t(e.proposee_par ? "ev.h.decidee" : e.au_declenchement ? "l3.ev.h.declenchement" : "ev.h.direct", {
+        who: e.decidee_par.nom_complet,
+        f: e.decidee_par.fonction,
+        date: date(e.decidee_le),
+      }),
+    );
   if (e.refusee_par) etapes.push(t("ev.h.refusee", { who: e.refusee_par.nom_complet, f: e.refusee_par.fonction, date: date(e.refusee_le) }));
   if (e.levee_le)
     etapes.push(
@@ -244,6 +263,21 @@ function EvacuationDetail({ evacuation: e }: { evacuation: Evacuation }) {
         ))}
       </ol>
 
+      {(e.anomalies.length > 0 || e.peut_signaler) && (
+        <>
+          <h4>{t("l3.ano.title")}</h4>
+          {e.anomalies.length === 0 && <p className="pro-sub">{t("l3.ano.none")}</p>}
+          <ul className="op-journal">
+            {e.anomalies.map((a) => (
+              <li key={a.id}>
+                <Anomalie anomalie={a} />
+              </li>
+            ))}
+          </ul>
+          {e.peut_signaler && <SignalementForm key={`s-${e.id}`} evacuation={e} />}
+        </>
+      )}
+
       {erreur && (
         <p className="pro-banner tone-danger is-compact" role="alert">
           {erreur}
@@ -266,9 +300,203 @@ function EvacuationDetail({ evacuation: e }: { evacuation: Evacuation }) {
       {e.peut_decider && <DecisionForm key={`d-${e.id}`} evacuation={e} />}
       {e.peut_decider && <MotifForm key={`r-${e.id}`} evacuation={e} type="refus" />}
       {e.peut_lever && <MotifForm key={`l-${e.id}`} evacuation={e} type="levee" />}
-      {!e.peut_decider && !e.peut_lever && enCours(e) && !e.peut_accuser && !e.peut_retirer && <p className="pro-sub">{t("ev.readOnly")}</p>}
+      {!e.peut_decider && !e.peut_lever && enCours(e) && !e.peut_accuser && !e.peut_retirer && !e.peut_signaler && <p className="pro-sub">{t("ev.readOnly")}</p>}
       {!enCours(e) && <p className="pro-sub">{t("ev.closed")}</p>}
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- L3 : évacuation non faite */
+
+/** Une anomalie signalée par la Protection civile : nature, motif, auteur ; traitement par l'autorité. */
+function Anomalie({ anomalie: a }: { anomalie: AnomalieEvacuation }) {
+  const { t, lang } = useI18n();
+  return (
+    <div className="suivi-texte">
+      <span className="op-drawer__badges">
+        <Badge tone={a.ouverte ? "danger" : "success"}>{t(a.ouverte ? "l3.ano.ouverte" : "l3.ano.traitee")}</Badge>
+        <Badge tone="warning">{t(`l3.ano.nature.${a.nature}`)}</Badge>
+        {a.exercice && <Badge tone="info">{t("ev.exercise")}</Badge>}
+      </span>
+      <strong>{a.reference}</strong> · {motifAvecPrecision(t, `l3.ano.motif.${a.motif_code}`, a.precision)}
+      <br />
+      {t("l3.ano.par", {
+        who: a.signalee_par?.nom_complet ?? "—",
+        f: a.signalee_par?.fonction ?? "",
+        date: formatDateTime(a.signalee_le, lang),
+      })}
+      {a.latitude !== null && a.longitude !== null && ` · ${t("l3.ano.position", { lat: a.latitude.toFixed(5), lng: a.longitude.toFixed(5) })}`}
+      {!a.ouverte && a.traitement_motif_code && (
+        <>
+          <br />
+          {t("l3.ano.traiteePar", {
+            who: a.traitee_par?.nom_complet ?? "—",
+            date: a.traitee_le ? formatDateTime(a.traitee_le, lang) : "",
+            motif: motifAvecPrecision(t, `l3.ano.traitement.${a.traitement_motif_code}`, a.traitement_precision),
+          })}
+        </>
+      )}
+      {a.peut_traiter && <TraitementForm key={`t-${a.id}`} anomalie={a} />}
+    </div>
+  );
+}
+
+/** PCO ou PCF de la Protection civile : l'évacuation n'est pas faite ou pas commencée ; motif prédéfini, précision
+ *  dictée (obligatoire pour « autre »), position facultative cliquée sur la carte. */
+function SignalementForm({ evacuation: e }: { evacuation: Evacuation }) {
+  const { t } = useI18n();
+  const space = useSpace();
+  const { notify } = useToast();
+  const [nature, setNature] = useState<NatureAnomalie | "">("");
+  const [motif, setMotif] = useState<MotifAnomalie | "">("");
+  const [precision, setPrecision] = useState("");
+  const [position, setPosition] = useState<Coords | null>(null);
+  const [ouvert, setOuvert] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  if (!ouvert) {
+    return (
+      <div className="s3-actions">
+        <button type="button" className={btn(space, "danger")} onClick={() => setOuvert(true)}>
+          {t("l3.ano.signaler")}
+        </button>
+      </div>
+    );
+  }
+
+  async function submit(ev: FormEvent) {
+    ev.preventDefault();
+    if (!nature) return setErreur(t("l3.ano.errNature"));
+    if (!motif || !precisionValide(motif, precision)) return setErreur(t("ev.form.errPrecision", { max: PRECISION_MAX }));
+    setPending(true);
+    setErreur(null);
+    try {
+      await evacuationActions.signaler(e.id, {
+        nature,
+        motif_code: motif,
+        precision: precision.trim(),
+        latitude: position?.[0] ?? null,
+        longitude: position?.[1] ?? null,
+      });
+      notify(t("l3.ano.ok"));
+      setOuvert(false);
+    } catch (err) {
+      setErreur(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const centre: Coords | undefined =
+    position ??
+    (e.latitude !== null && e.longitude !== null
+      ? [e.latitude, e.longitude]
+      : e.territoire_latitude !== null && e.territoire_longitude !== null
+        ? [e.territoire_latitude, e.territoire_longitude]
+        : undefined);
+  return (
+    <form className="pro-form pro-callout" onSubmit={submit} noValidate>
+      <strong className="is-wide">{t("l3.ano.signaler")}</strong>
+      <p className="pro-sub is-wide">{t("l3.ano.lead")}</p>
+      <Field label={t("l3.ano.nature")} wide>
+        <Chips<NatureAnomalie | "">
+          label={t("l3.ano.nature")}
+          value={nature}
+          onChange={setNature}
+          options={NATURES_ANOMALIE.map((n) => ({ value: n, label: t(`l3.ano.nature.${n}`) }))}
+        />
+      </Field>
+      <Field label={t("ev.form.motif")} wide>
+        <Chips<MotifAnomalie | "">
+          label={t("ev.form.motif")}
+          value={motif}
+          onChange={setMotif}
+          options={MOTIFS_ANOMALIE.map((m) => ({ value: m, label: t(`l3.ano.motif.${m}`) }))}
+        />
+      </Field>
+      <Field label={t("ev.form.precision")} hint={t("ev.form.precisionHint", { max: PRECISION_MAX })} wide>
+        <TexteDictable rows={2} maxLength={PRECISION_MAX} value={precision} onChange={setPrecision} />
+      </Field>
+      <div className="is-wide">
+        <p className="pro-sub">{t("l3.ano.positionHint")}</p>
+        <ProMap
+          points={position ? [{ id: "position", pos: position, color: MAP_COLORS.danger, label: t("l3.ano.positionLabel") }] : []}
+          zones={
+            e.latitude !== null && e.longitude !== null && e.rayon_m
+              ? [{ id: "zone", pos: [e.latitude, e.longitude], radius: e.rayon_m, color: COULEUR_EVACUATION[e.etat], label: zoneTexte(t, e) }]
+              : []
+          }
+          height={220}
+          center={centre}
+          zoom={14}
+          onPick={setPosition}
+        />
+        {position && (
+          <button type="button" className={btn(space, "soft")} onClick={() => setPosition(null)}>
+            {t("l3.ano.positionClear")}
+          </button>
+        )}
+      </div>
+      {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
+      <div className="pro-form__actions">
+        <button type="button" className={btn(space, "soft")} disabled={pending} onClick={() => setOuvert(false)}>
+          {t("common.cancel")}
+        </button>
+        <button type="submit" className={btn(space, "danger")} disabled={pending || !nature || !motif}>
+          {pending ? t("ev.form.sending") : t("l3.ano.envoyer")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** L'autorité du plan marque l'anomalie traitée : motif prédéfini et précision dictée. */
+function TraitementForm({ anomalie: a }: { anomalie: AnomalieEvacuation }) {
+  const { t } = useI18n();
+  const space = useSpace();
+  const { notify } = useToast();
+  const [motif, setMotif] = useState<MotifTraitementAnomalie | "">("");
+  const [precision, setPrecision] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(ev: FormEvent) {
+    ev.preventDefault();
+    if (!motif || !precisionValide(motif, precision)) return setErreur(t("ev.form.errPrecision", { max: PRECISION_MAX }));
+    setPending(true);
+    setErreur(null);
+    try {
+      await evacuationActions.traiter(a.id, motif, precision.trim());
+      notify(t("l3.ano.traiterOk"));
+    } catch (err) {
+      setErreur(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="pro-form pro-callout" onSubmit={submit} noValidate>
+      <strong className="is-wide">{t("l3.ano.traiter")}</strong>
+      <Field label={t("l3.ano.traitementMotif")} wide>
+        <Chips<MotifTraitementAnomalie | "">
+          label={t("l3.ano.traitementMotif")}
+          value={motif}
+          onChange={setMotif}
+          options={MOTIFS_TRAITEMENT_ANOMALIE.map((m) => ({ value: m, label: t(`l3.ano.traitement.${m}`) }))}
+        />
+      </Field>
+      <Field label={t("ev.form.precision")} hint={t("ev.form.precisionHint", { max: PRECISION_MAX })} wide>
+        <TexteDictable rows={2} maxLength={PRECISION_MAX} value={precision} onChange={setPrecision} />
+      </Field>
+      {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
+      <div className="pro-form__actions">
+        <button type="submit" className={btn(space, "primary")} disabled={pending || !motif}>
+          {pending ? t("ev.form.sending") : t("l3.ano.traiter")}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -417,17 +645,47 @@ function MotifForm({ evacuation: e, type }: { evacuation: Evacuation; type: "ref
   );
 }
 
-/* ---------------------------------------------------------------- proposition ou décision directe */
+/* ---------------------------------------------------------------- décision de l'autorité */
 
 type Mode = "referentiel" | "cercle";
 
-/** Le PCO de la Protection civile propose (ou l'autorité décide directement) : zone sur la carte, motif, consignes,
- *  modules. */
+/** L'autorité décide une évacuation pendant le plan (L3 : la Protection civile ne propose plus). */
 export function EvacuationForm({ planId, options, onDone }: { planId: number; options: OptionsEvacuation; onDone?: () => void }) {
+  const { t } = useI18n();
+  return (
+    <FormulaireEvacuation
+      listes={options}
+      niveau={options.plan.niveau}
+      titre={t("ev.newDecide")}
+      libelleEnvoi={t("ev.form.submitDecide")}
+      onEnvoyer={async (data) => {
+        await evacuationActions.creer(planId, data);
+        return t("ev.form.okDecide");
+      }}
+      onDone={onDone}
+    />
+  );
+}
+
+type FormulaireProps = {
+  listes: ListesEvacuation;
+  /** Niveau du plan (« wilaya » : choix de la commune évacuée). */
+  niveau: string;
+  titre: string;
+  libelleEnvoi: string;
+  /** Envoie la décision ; renvoie le message à afficher. Une erreur reste affichée dans le formulaire. */
+  onEnvoyer: (data: EvacuationIn) => Promise<string>;
+  onDone?: () => void;
+  /** Texte au-dessus du formulaire (déclenchement). */
+  intro?: ReactNode;
+  enAttente?: string;
+};
+
+/** Zone sur la carte, motif, consignes, modules : décision pendant le plan ou au déclenchement (L3). */
+export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEnvoi, onEnvoyer, onDone, intro, enAttente }: FormulaireProps) {
   const { t } = useI18n();
   const space = useSpace();
   const { notify } = useToast();
-  const decider = options.role === "decider";
   const [mode, setMode] = useState<Mode>(options.zones.length > 0 ? "referentiel" : "cercle");
   const [zoneId, setZoneId] = useState<number | null>(null);
   const [centre, setCentre] = useState<Coords | null>(null);
@@ -440,7 +698,7 @@ export function EvacuationForm({ planId, options, onDone }: { planId: number; op
   const [modules, setModules] = useState<number[]>(modulesParDefaut(options));
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const planWilaya = options.plan.niveau === "wilaya";
+  const planWilaya = niveau === "wilaya";
   // Plan de wilaya : une zone de commune fixe la commune évacuée ; une zone de wilaya limite le choix à ses communes.
   const zoneChoisie = mode === "referentiel" ? (options.zones.find((z) => z.id === zoneId) ?? null) : null;
   const communeDeLaZone = zoneChoisie?.territoire_type === "commune" ? zoneChoisie.territoire : null;
@@ -485,7 +743,7 @@ export function EvacuationForm({ planId, options, onDone }: { planId: number; op
     setPending(true);
     setErreur(null);
     try {
-      await evacuationActions.creer(planId, {
+      const message = await onEnvoyer({
         ...(mode === "referentiel"
           ? { zone_id: zoneId }
           : { latitude: centre?.[0] ?? null, longitude: centre?.[1] ?? null, rayon_m: Number(rayon) }),
@@ -496,7 +754,7 @@ export function EvacuationForm({ planId, options, onDone }: { planId: number; op
         consigne_precision: consignePrecision.trim(),
         modules,
       });
-      notify(t(decider ? "ev.form.okDecide" : "ev.form.okPropose"));
+      notify(message);
       onDone?.();
     } catch (err) {
       setErreur(errorMessage(err));
@@ -507,7 +765,8 @@ export function EvacuationForm({ planId, options, onDone }: { planId: number; op
 
   return (
     <form className="pro-form pro-callout" onSubmit={submit} noValidate>
-      <strong className="is-wide">{t(decider ? "ev.newDecide" : "ev.newPropose")}</strong>
+      <strong className="is-wide">{titre}</strong>
+      {intro}
       <p className="pro-sub is-wide">{t("ev.choice")}</p>
       <Field label={t("ev.form.mode")} wide>
         <Chips<Mode>
@@ -549,7 +808,7 @@ export function EvacuationForm({ planId, options, onDone }: { planId: number; op
           zones={cercles}
           height={300}
           center={centreCarte}
-          zoom={centre || zone ? 14 : options.plan.niveau === "wilaya" ? 9 : 12}
+          zoom={centre || zone ? 14 : planWilaya ? 9 : 12}
           onPick={mode === "cercle" ? setCentre : undefined}
         />
       </div>
@@ -597,8 +856,8 @@ export function EvacuationForm({ planId, options, onDone }: { planId: number; op
       <ModulesACocher modules={options.modules} value={modules} onChange={setModules} />
       {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
       <div className="pro-form__actions">
-        <button type="submit" className={btn(space, decider ? "danger" : "primary")} disabled={pending || !motif}>
-          {pending ? t("ev.form.sending") : t(decider ? "ev.form.submitDecide" : "ev.form.submitPropose")}
+        <button type="submit" className={btn(space, "danger")} disabled={pending || !motif}>
+          {pending ? (enAttente ?? t("ev.form.sending")) : libelleEnvoi}
         </button>
       </div>
     </form>
@@ -624,8 +883,8 @@ export function EvacuationsPlanVue({ plan }: { plan: Plan }) {
       {/* Formulaire : seulement si le serveur l'ouvre à ce compte (options chargées sans refus). */}
       {options.data && !formulaire && (
         <div className="s3-actions">
-          <button type="button" className={btn(space, options.data.role === "decider" ? "danger" : "primary")} onClick={() => setFormulaire(true)}>
-            {t(options.data.role === "decider" ? "ev.newDecide" : "ev.newPropose")}
+          <button type="button" className={btn(space, "danger")} onClick={() => setFormulaire(true)}>
+            {t("ev.newDecide")}
           </button>
         </div>
       )}

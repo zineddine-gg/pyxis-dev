@@ -1,17 +1,48 @@
 // Bandeau du citoyen : affiché seulement quand sa commune est couverte par un plan ORSEC ou en état d'alerte,
-// avec les consignes à suivre (OC-04, écran citoyen).
+// avec les consignes à suivre (OC-04, écran citoyen). L3 : aussi quand l'autorité de sa commune ou de sa wilaya l'a
+// mise en alerte sans déclencher le plan (consignes du type).
 
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
 import { useSituation } from "../../application/orsec";
+import type { AlerteCitoyen } from "../../domain/alerteAutorite";
+import type { Situation } from "../../domain/orsec";
 import TexteTraduisible from "./TexteTraduisible";
 import "./SituationBanner.css";
 
 export default function SituationBanner() {
-  const { t } = useI18n();
   const { user } = useAuth();
   const { data } = useSituation(user?.role_code === "citoyen");
-  if (!data || (!data.plan && !data.en_alerte)) return null;
+  if (!data) return null;
+  return (
+    <>
+      <AlertesAutorite alertes={data.alertes_autorite ?? []} />
+      {(data.plan || data.en_alerte) && <BandeauPlan data={data} />}
+    </>
+  );
+}
+
+/** L3 : alertes mises par l'autorité, sans plan (hors exercices), avec les consignes du type. */
+function AlertesAutorite({ alertes }: { alertes: AlerteCitoyen[] }) {
+  const { t } = useI18n();
+  if (alertes.length === 0) return null;
+  return (
+    <section className="situation-banner is-alerte" role="alert">
+      <span className="situation-banner__dot" aria-hidden="true" />
+      <div className="situation-banner__text">
+        {alertes.map((a) => (
+          <div key={a.reference}>
+            <strong>{t("l3.cit.alerte", { t: a.territoire.nom, type: a.type })}</strong>
+            {a.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={a.consignes} />}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BandeauPlan({ data }: { data: Situation }) {
+  const { t } = useI18n();
 
   const plan = data.plan;
   const exercice = plan?.exercice || data.alerte_source?.exercice;

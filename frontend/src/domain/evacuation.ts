@@ -1,12 +1,13 @@
 // Évacuations pendant un plan déclenché (OC-12 C2, D28, BF42, RG-O44).
-// AUCUN TEXTE ne dit qui décide une évacuation : le circuit est un choix de l'application (point à confirmer n° 3 de
-// l'OC-12). Le PCO de la Protection civile propose ; l'autorité du plan (président de l'APC ou wali) décide ou refuse,
-// ou décide directement ; elle lève l'évacuation. Les listes ci-dessous sont les mêmes que celles du serveur, qui reste
-// juge (droits, validation).
+// L3 (EQ02-452) : l'évacuation est décidée par l'autorité du plan seule (président de l'APC ou wali, ou leur
+// représentant) : au déclenchement pour les types de TYPES_EVACUATION_DECLENCHEMENT, ou pendant le plan ; elle la lève.
+// La Protection civile ne la propose plus : elle signale une évacuation « non faite » ou « pas commencée » (anomalie),
+// que l'autorité marque traitée. Les propositions enregistrées avant L3 restent lisibles et se décident ou se refusent.
+// Les listes ci-dessous sont les mêmes que celles du serveur, qui reste juge (droits, validation).
 
 import { roleDeCrise, type User } from "./auth";
 import type { DelegationAutorite } from "./delegations";
-import type { PlanRef } from "./orsec";
+import type { PlanRef, TerritoireRef } from "./orsec";
 
 export type EtatEvacuation = "proposee" | "decidee" | "refusee" | "levee" | "retiree";
 
@@ -38,6 +39,19 @@ export type MotifRefus = (typeof MOTIFS_REFUS)[number];
 export const MOTIFS_LEVEE = ["danger_ecarte", "zone_securisee", "retour_autorise", "autre"] as const;
 export type MotifLevee = (typeof MOTIFS_LEVEE)[number];
 
+/** L3 : types dont le déclenchement exige la zone d'évacuation (choix de l'application, comme le serveur). */
+export const TYPES_EVACUATION_DECLENCHEMENT = ["C1", "C2", "C4", "C5", "C6", "C9"] as const;
+export const evacuationAuDeclenchement = (typeCode: string) =>
+  (TYPES_EVACUATION_DECLENCHEMENT as readonly string[]).includes(typeCode);
+
+/** L3 : « évacuation non faite » signalée par la Protection civile. */
+export const NATURES_ANOMALIE = ["non_faite", "pas_commencee"] as const;
+export type NatureAnomalie = (typeof NATURES_ANOMALIE)[number];
+export const MOTIFS_ANOMALIE = ["refus_habitants", "acces_impossible", "moyens_insuffisants", "population_non_prevenue", "autre"] as const;
+export type MotifAnomalie = (typeof MOTIFS_ANOMALIE)[number];
+export const MOTIFS_TRAITEMENT_ANOMALIE = ["evacuation_relancee", "moyens_envoyes", "forces_ordre", "evacuation_faite", "autre"] as const;
+export type MotifTraitementAnomalie = (typeof MOTIFS_TRAITEMENT_ANOMALIE)[number];
+
 export const PRECISION_MAX = 1000;
 /** « autre » exige une précision d'au moins 3 caractères (comme le serveur). */
 export const PRECISION_AUTRE_MIN = 3;
@@ -49,6 +63,37 @@ export const RAYONS_PROPOSES = [200, 500, 1000, 2000] as const;
 export const MODULE_SECOURS = 1;
 
 export type ActeurEvacuation = { nom_complet: string; fonction: string };
+
+export type AnomalieEvacuation = {
+  id: number;
+  reference: string;
+  evacuation_id: number;
+  evacuation_reference: string;
+  plan_id: number;
+  exercice: boolean;
+  nature: NatureAnomalie;
+  motif_code: MotifAnomalie;
+  precision: string;
+  latitude: number | null;
+  longitude: number | null;
+  territoire: string | null;
+  signalee_par: ActeurEvacuation | null;
+  signalee_le: string;
+  ouverte: boolean;
+  traitee_par: ActeurEvacuation | null;
+  traitee_le: string | null;
+  traitement_motif_code: MotifTraitementAnomalie | null;
+  traitement_precision: string;
+  peut_traiter: boolean;
+};
+
+export type SignalementAnomalieIn = {
+  nature: NatureAnomalie;
+  motif_code: MotifAnomalie;
+  precision: string;
+  latitude?: number | null;
+  longitude?: number | null;
+};
 
 export type Evacuation = {
   id: number;
@@ -89,6 +134,11 @@ export type Evacuation = {
   peut_retirer: boolean;
   peut_accuser: boolean;
   accuse: boolean;
+  /** L3 : décidée dans le formulaire de déclenchement du plan. */
+  au_declenchement: boolean;
+  anomalies: AnomalieEvacuation[];
+  anomalies_ouvertes: number;
+  peut_signaler: boolean;
 };
 
 export type ModuleOption = {
@@ -119,14 +169,27 @@ export type ZoneOption = {
   etat_surveillance: string;
 };
 
-export type OptionsEvacuation = {
-  plan: PlanRef;
-  role: "proposer" | "decider";
+/** Listes du formulaire d'évacuation (pendant le plan ou au déclenchement). */
+export type ListesEvacuation = {
   centre_latitude: number | null;
   centre_longitude: number | null;
   modules: ModuleOption[];
   zones: ZoneOption[];
   communes: { id: number; nom: string; latitude: number | null; longitude: number | null }[];
+};
+
+export type OptionsEvacuation = ListesEvacuation & {
+  plan: PlanRef;
+  /** L3 : seule l'autorité du plan saisit (la Protection civile ne propose plus). */
+  role: "decider";
+};
+
+/** L3 : formulaire de déclenchement : listes pour le territoire de l'autorité et le type choisi. */
+export type OptionsDeclenchement = ListesEvacuation & {
+  territoire: TerritoireRef;
+  type_code: string;
+  au_declenchement: boolean;
+  types_au_declenchement: string[];
 };
 
 export type EvacuationIn = {
@@ -169,7 +232,7 @@ export function precisionValide(code: string, precision: string): boolean {
 }
 
 /** Modules cochés par défaut : ceux du serveur (1, 2, 7, 12, et 3 s'il est mobilisé). */
-export const modulesParDefaut = (options: OptionsEvacuation) =>
+export const modulesParDefaut = (options: ListesEvacuation) =>
   options.modules.filter((m) => m.par_defaut || m.obligatoire).map((m) => m.numero);
 
 /** Coche ou décoche un module ; le module 1 reste toujours coché. */
@@ -190,27 +253,25 @@ type SaisiePlan = { etat?: string; actif?: boolean; niveau?: string; territoire?
 
 /** Le compte peut-il saisir une évacuation sur ce plan ? (le serveur tranche ; ceci évite une requête refusée) Mêmes
  *  règles que le serveur quand le plan est connu : l'autorité décide sur un plan de son territoire, de son niveau
- *  (le wali ne décide pas sur un plan communal) ; le PCO de la Protection civile propose sur le plan de sa commune ou
- *  de sa wilaya, ou sur un plan de wilaya s'il est PCO d'une commune. */
+ *  (le wali ne décide pas sur un plan communal). L3 : la Protection civile ne propose plus. */
 export function peutSaisir(user: SaisieUser | null, plan: SaisiePlan): boolean {
   if (!user) return false;
   const actif = plan.actif ?? plan.etat === "declenche";
   if (!actif) return false;
   // L2 : le représentant en cours décide comme l'autorité qu'il représente, sur le territoire délégué.
   const role = roleDeCrise(user);
-  const autorite = ["president_apc", "wali"].includes(role);
-  const pco = user.role_code === "responsable_module" && user.module_numero === MODULE_SECOURS;
-  if (!autorite && !pco) return false;
+  if (!["president_apc", "wali"].includes(role)) return false;
   if (!plan.territoire || user.territoire_id === undefined) return true;
-  const sien = plan.territoire.id === user.territoire_id;
-  if (autorite && sien && plan.niveau === (role === "wali" ? "wilaya" : "commune")) return true;
-  if (!pco) return false;
-  return sien || (plan.niveau === "wilaya" && user.territoire_niveau === "commune");
+  return plan.territoire.id === user.territoire_id && plan.niveau === (role === "wali" ? "wilaya" : "commune");
 }
+
+/** L3 : PCO ou PCF de la Protection civile (le serveur dit, par `peut_signaler`, sur quelles évacuations). */
+export const estProtectionCivile = (user: { role_code: string; module_numero: number | null } | null) =>
+  !!user && ["responsable_module", "directeur_module"].includes(user.role_code) && user.module_numero === MODULE_SECOURS;
 
 /** Communes qu'on peut choisir pour une évacuation d'un plan de wilaya : toutes pour un cercle, celles que concerne une
  *  zone de wilaya, aucune pour une zone de commune (c'est la sienne). */
-export function communesChoisissables(options: OptionsEvacuation, zone: ZoneOption | null): OptionsEvacuation["communes"] {
+export function communesChoisissables(options: ListesEvacuation, zone: ZoneOption | null): ListesEvacuation["communes"] {
   if (!zone) return options.communes;
   if (zone.territoire_type === "commune") return [];
   return options.communes.filter((c) => zone.communes.includes(c.id));
