@@ -343,6 +343,8 @@ _ADDED_COLUMNS = {
         "precision_odj": "TEXT",
         "texte_pv": "TEXT",
     },
+    # L3 (11/12) : évacuation décidée par l'autorité au déclenchement du plan
+    "evacuations": {"au_declenchement": "BOOLEAN NOT NULL DEFAULT FALSE"},
 }
 
 

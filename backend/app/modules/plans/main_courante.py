@@ -105,6 +105,9 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "EVACUATION_LEVEE": ("evacuation", "Évacuation levée"),
     "EVACUATION_RETIREE": ("evacuation", "Proposition d'évacuation retirée"),
     "EVACUATION_RECUE": ("evacuation", "Évacuation reçue par un module"),
+    # L3 (11/12) : « évacuation non faite » signalée par la Protection civile, puis traitée par l'autorité
+    "EVACUATION_NON_FAITE": ("evacuation", "Évacuation non faite signalée par la Protection civile"),
+    "EVACUATION_ANOMALIE_TRAITEE": ("evacuation", "Anomalie d'évacuation traitée par l'autorité"),
     # OC-13 C5 (D41) : point de situation envoyé au wali (plan communal) ou au ministre (plan de wilaya)
     "POINT_SUPERIEUR": ("point_situation", "Point de situation envoyé au niveau supérieur"),
     # Signalements du territoire
@@ -457,7 +460,8 @@ class MainCouranteService:
         """Zone (libellé du référentiel ou rayon du cercle), motif et consignes choisis dans les listes, modules
         prévenus : jamais les précisions dictées (texte libre)."""
         from app.modules.evacuations.models import (
-            CONSIGNES_EVACUATION, MOTIFS_EVACUATION, MOTIFS_LEVEE_TOUS, MOTIFS_REFUS, Evacuation,
+            CONSIGNES_EVACUATION, MOTIFS_ANOMALIE, MOTIFS_EVACUATION, MOTIFS_LEVEE_TOUS, MOTIFS_REFUS,
+            MOTIFS_TRAITEMENT_ANOMALIE, NATURES_ANOMALIE, Evacuation,
         )
         from app.modules.evacuations.service import lieu
 
@@ -474,7 +478,9 @@ class MainCouranteService:
             numeros = _numeros(d.get("modules")) or _numeros(evacuation.modules)
             consignes = [CONSIGNES_EVACUATION[c] for c in evacuation.consignes or [] if c in CONSIGNES_EVACUATION]
             e.module = None
-            e.libelle = (f"Évacuation décidée par l'autorité{' (sans proposition)' if d.get('directe') else ''} : {ou}, "
+            quand = " au déclenchement du plan" if d.get("au_declenchement") else (
+                " (sans proposition)" if d.get("directe") else "")
+            e.libelle = (f"Évacuation décidée par l'autorité{quand} : {ou}, "
                          f"motif « {motif} »" + (f" ; consignes : {' ; '.join(consignes)}" if consignes else "")
                          + f" ; modules prévenus : {numeros}.")
         elif e.action == "EVACUATION_REFUSEE":
@@ -491,6 +497,16 @@ class MainCouranteService:
             e.libelle = (f"{_majuscule(self._nom_module(e.module, d.get('module')))}"
                          + (f" ({d['territoire']})" if isinstance(d.get("territoire"), str) else "")
                          + f" accuse réception de l'évacuation : {ou}.")
+        elif e.action == "EVACUATION_NON_FAITE":
+            e.module = self._module(1)
+            nature = NATURES_ANOMALIE.get(str(d.get("nature")), "Évacuation non faite")
+            e.libelle = (f"{nature} signalée par la Protection civile"
+                         + (f" ({d['territoire']})" if isinstance(d.get("territoire"), str) else "")
+                         + f" : {ou}, motif « {MOTIFS_ANOMALIE.get(str(d.get('motif')), '')} ».")
+        elif e.action == "EVACUATION_ANOMALIE_TRAITEE":
+            e.module = None
+            e.libelle = (f"Anomalie d'évacuation traitée par l'autorité : {ou}, motif "
+                         f"« {MOTIFS_TRAITEMENT_ANOMALIE.get(str(d.get('motif')), '')} ».")
 
     def _point(self, e: Entree, d: dict) -> None:
         """Chiffres du point, moyens engagés et besoins choisis dans les listes (missions prédéfinies) ; jamais les

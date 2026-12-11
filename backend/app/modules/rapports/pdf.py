@@ -200,6 +200,22 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
             if p.get("besoins"):
                 _ligne(pdf, f"Besoins {qui}", p["besoins"])
 
+    # L3 : évacuations non faites signalées par la Protection civile (absentes des rapports levés avant).
+    anomalies = contenu.get("anomalies_evacuation")
+    if anomalies:
+        _section(pdf, f"{numero}. Évacuations non faites signalées")
+        numero += 1
+        _tableau(
+            pdf, ["Évacuation", "Signalement", "Motif", "Le", "Traitement"],
+            [
+                [a["evacuation"], f"{a['nature']} ({a['territoire']})" if a.get("territoire") else a["nature"], a["motif"],
+                 _date(a["signalee_le"]), f"{a['traitement']} ({_date(a['traitee_le'])})" if a.get("traitee_le")
+                 else "Non traitée"]
+                for a in anomalies
+            ],
+            [24, 44, 44, 28, 40],
+        )
+
     # Rapport général : comptes rendus des PCF des modules engagés, phase par phase (urgence, relèvement).
     if comptes_rendus:
         remis = sum(1 for c in comptes_rendus if c["etat"] == "remis")

@@ -6,20 +6,26 @@ from sqlalchemy.orm import Session
 from app.core.access.dependencies import get_current_user
 from app.core.database import get_db
 from app.modules.auth.models import User
+from app.modules.evacuations.models import TYPES_EVACUATION_DECLENCHEMENT
 from app.modules.evacuations.schemas import (
+    AnomalieOut,
     CommuneOptionOut,
     DecisionIn,
     EvacuationIn,
     EvacuationOut,
     LeveeIn,
     ModuleOptionOut,
+    OptionsDeclenchementOut,
     OptionsEvacuationOut,
     RefusIn,
+    SignalementAnomalieIn,
+    TraitementAnomalieIn,
     ZoneOptionOut,
 )
 from app.modules.evacuations.service import EvacuationService
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.schemas import PlanRef
+from app.modules.territoires.schemas import TerritoireRef
 
 plan_evacuations_router = APIRouter(prefix="/api/plans", tags=["Évacuations"])
 evacuations_router = APIRouter(prefix="/api/evacuations", tags=["Évacuations"])
@@ -48,10 +54,30 @@ def evacuation_options(plan_id: int, db: Session = Depends(get_db), user: User =
     service = EvacuationService(db)
     options = service.options(plan_id, user)
     plan = options["plan"]
-    ids_communes = {c.id for c in options["communes"]}
     return OptionsEvacuationOut(
         plan=PlanRef.of(plan), role=options["role"],
         centre_latitude=plan.territoire.latitude, centre_longitude=plan.territoire.longitude,
+        **_listes(service, options),
+    )
+
+
+@plan_evacuations_router.get("/evacuation-au-declenchement/options", response_model=OptionsDeclenchementOut)
+def trigger_evacuation_options(type_code: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """L3 : formulaire de déclenchement du wali ou du P/APC (ou de son représentant) : ce type exige-t-il la zone
+    d'évacuation, et quelles zones, communes et modules proposer."""
+    service = EvacuationService(db)
+    options = service.options_declenchement(user, type_code)
+    territoire = options["territoire"]
+    return OptionsDeclenchementOut(
+        territoire=TerritoireRef.of(territoire), type_code=options["type"].code,
+        au_declenchement=options["au_declenchement"], types_au_declenchement=sorted(TYPES_EVACUATION_DECLENCHEMENT),
+        centre_latitude=territoire.latitude, centre_longitude=territoire.longitude, **_listes(service, options),
+    )
+
+
+def _listes(service: EvacuationService, options: dict) -> dict:
+    ids_communes = {c.id for c in options["communes"]}
+    return dict(
         modules=[ModuleOptionOut(**m) for m in options["modules"]],
         zones=[
             ZoneOptionOut(
@@ -78,7 +104,8 @@ def evacuation_options(plan_id: int, db: Session = Depends(get_db), user: User =
 def create_evacuation(
     plan_id: int, data: EvacuationIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ):
-    """Le PCO de la Protection civile propose une évacuation ; l'autorité du plan la décide directement."""
+    """L'autorité du plan décide directement une évacuation. L3 : la proposition par le PCO de la Protection civile
+    est retirée (403)."""
     service = EvacuationService(db)
     return _un(service, user, service.creer(plan_id, user, data.model_dump()))
 
@@ -133,3 +160,37 @@ def acknowledge_evacuation(
 ):
     service = EvacuationService(db)
     return _un(service, user, service.accuser(evacuation_id, user))
+
+
+# ---------------------------------------------------------------------- L3 : « évacuation non faite »
+
+
+@evacuations_router.post(
+    "/{evacuation_id}/anomalies", response_model=AnomalieOut, status_code=status.HTTP_201_CREATED
+)
+def report_evacuation_not_done(
+    evacuation_id: int, data: SignalementAnomalieIn, db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Le PCO ou le PCF de la Protection civile signale une évacuation en cours non faite ou pas commencée."""
+    service = EvacuationService(db)
+    return AnomalieOut.of(service.signaler(evacuation_id, user, data.model_dump()), service, user)
+
+
+@evacuations_router.post("/anomalies/{anomalie_id}/traiter", response_model=AnomalieOut)
+def treat_evacuation_anomaly(
+    anomalie_id: int, data: TraitementAnomalieIn, db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """L'autorité du plan (ou son représentant) marque l'anomalie traitée, avec un motif prédéfini."""
+    service = EvacuationService(db)
+    return AnomalieOut.of(service.traiter(anomalie_id, user, data.motif_code, data.precision), service, user)
+
+
+@plan_evacuations_router.get("/{plan_id}/anomalies-evacuation", response_model=list[AnomalieOut])
+def plan_evacuation_anomalies(
+    plan_id: int, ouvertes: bool = False, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Anomalies des évacuations du plan (badge de la console : `ouvertes=true`)."""
+    service = EvacuationService(db)
+    return [AnomalieOut.of(a, service, user) for a in service.anomalies_plan(plan_id, user, ouvertes)]

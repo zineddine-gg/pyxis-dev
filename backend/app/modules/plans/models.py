@@ -296,6 +296,82 @@ class MiseEnAlerte(Base):
     plan_source: Mapped[Plan] = relationship(lazy="joined")
 
 
+# L3 (11/12, Jira EQ02-452) : mise en alerte d'un territoire par son autorité (décret 19-59, art. 27 et 34), sans
+# déclencher le plan. Motifs prédéfinis : choix de l'application (« menace » demandé par la tâche) ; « autre » exige une
+# précision. Libellés français (notifications, journal) ; l'écran les traduit.
+MOTIFS_ALERTE: dict[str, str] = {
+    "menace": "Menace de catastrophe",
+    "alerte_organisme": "Alerte d'un organisme de veille ou de surveillance",
+    "evenement_voisin": "Catastrophe sur un territoire voisin",
+    "autre": "Autre",
+}
+MOTIFS_LEVEE_ALERTE: dict[str, str] = {
+    "menace_ecartee": "Menace écartée",
+    "retour_normale": "Retour à la normale",
+    "autre": "Autre",
+}
+# Clôture automatique : le plan du même type est déclenché sur le territoire (pas un motif proposé à l'écran).
+ALERTE_CLOSE_PAR_PLAN = "plan_declenche"
+MOTIFS_LEVEE_ALERTE_TOUS = {**MOTIFS_LEVEE_ALERTE, ALERTE_CLOSE_PAR_PLAN: "Plan déclenché"}
+
+
+class AlerteAutorite(Base):
+    """L3 : territoire mis en alerte par son autorité (wali, président de l'APC) ou son représentant, pour un type de
+    catastrophe, sans déclencher le plan. Distincte de `MiseEnAlerte` (alerte automatique causée par un plan, qui garde
+    son plan source). Levée à la main par l'autorité, ou close quand le plan du même type est déclenché. Jamais
+    supprimée."""
+
+    __tablename__ = "alertes_autorite"
+    __table_args__ = (
+        # Une alerte en cours au plus par territoire et par type de catastrophe.
+        Index(
+            "uq_alerte_autorite_active",
+            "territoire_id",
+            "type_code",
+            unique=True,
+            sqlite_where=text("levee_le IS NULL"),
+            postgresql_where=text("levee_le IS NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    territoire_id: Mapped[int] = mapped_column(ForeignKey("territoires.id"), index=True)
+    niveau: Mapped[str] = mapped_column(String(12))
+    type_code: Mapped[str] = mapped_column(ForeignKey("types_catastrophe.code"))
+    motif_code: Mapped[str] = mapped_column(String(30))
+    precision: Mapped[str] = mapped_column(Text, default="")
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False)
+    debut: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    mise_par_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    # Mise en alerte d'une wilaya (art. 27 al. 2) : comptes du ministre prévenus ; 0 = aucun compte actif, document à
+    # transmettre par le wali (même logique que les points au niveau supérieur). Vide pour une commune.
+    ministre_prevenus: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    levee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    levee_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    levee_motif_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    levee_precision: Mapped[str] = mapped_column(Text, default="")
+    # Plan du même type déclenché ensuite sur le territoire (l'alerte est alors close).
+    plan_id: Mapped[int | None] = mapped_column(ForeignKey("plans.id"), nullable=True)
+
+    territoire: Mapped[Territoire] = relationship(lazy="joined")
+    type_ref: Mapped[TypeCatastrophe] = relationship(lazy="joined")
+    mise_par: Mapped[User] = relationship(foreign_keys=[mise_par_id], lazy="joined")
+    levee_par: Mapped[User | None] = relationship(foreign_keys=[levee_par_id], lazy="joined")
+    plan: Mapped["Plan | None"] = relationship(lazy="joined")
+
+    @property
+    def reference(self) -> str:
+        return f"ALR-{self.id:04d}"
+
+    @property
+    def active(self) -> bool:
+        return self.levee_le is None
+
+    @property
+    def a_transmettre(self) -> bool:
+        return self.ministre_prevenus == 0
+
+
 class Participation(Base):
     """Appel et recensement d'un agent d'un module mobilisé (RG-O11)."""
 

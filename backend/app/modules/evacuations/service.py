@@ -23,11 +23,24 @@ sur les territoires prévenus : celui du plan, celui de la zone évacuée et, po
 qu'elle concerne dans le territoire du plan. Seulement le territoire du plan : pas les communes voisines. Le citoyen
 n'est pas visé ici (SMS : D32). Chaque étape est notifiée, journalisée (objet « plan », donc reprise par la main
 courante et la chronologie du rapport de levée) et porte le marqueur d'exercice du plan.
+
+L3 (11/12, Jira EQ02-452), décision de l'utilisateur :
+- ce n'est plus la Protection civile qui propose l'évacuation : la proposition par le PCO est RETIRÉE (route et bouton ;
+  `creer` et `options` refusent tout compte qui n'est pas l'autorité du plan). Les anciennes propositions restent
+  lisibles, et l'autorité les décide, les refuse ou les laisse retirer comme avant ;
+- pour les types de `TYPES_EVACUATION_DECLENCHEMENT` (C1, C2, C4, C5, C6, C9), l'autorité saisit la zone dans le
+  formulaire de déclenchement : l'évacuation est créée décidée (en cours) dans la même transaction que le plan
+  (`decider_au_declenchement`) et transmise aux modules comme une décision directe ;
+- la Protection civile (PCO ou PCF concernés par le plan) signale « évacuation non faite » ou « pas commencée » sur
+  une évacuation en cours (motif prédéfini, précision dictée, position facultative) : c'est une ANOMALIE, notifiée aux
+  autorités (`autorites_crise`), journalisée (main courante, rapport de levée), que l'autorité marque « traitée » avec
+  un motif prédéfini. Aucune détection par l'IA (pôle IA, EQ02-459).
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
@@ -48,14 +61,19 @@ from app.modules.evacuations.models import (
     MOTIFS_EVACUATION,
     MOTIFS_LEVEE,
     MOTIFS_LEVEE_TOUS,
+    MOTIFS_ANOMALIE,
     MOTIFS_REFUS,
+    MOTIFS_TRAITEMENT_ANOMALIE,
+    NATURES_ANOMALIE,
     PRECISION_MAX,
     PROPOSEE,
     RAYON_MAX,
     RAYON_MIN,
     REFUSEE,
     RETIREE,
+    TYPES_EVACUATION_DECLENCHEMENT,
     AccuseEvacuation,
+    AnomalieEvacuation,
     Evacuation,
 )
 from app.modules.journal.service import journaliser
@@ -74,6 +92,10 @@ from app.modules.territoires.repository import TerritoireRepository
 from app.modules.territoires.scope import territoires_concernes
 
 ROLES_MODULE_LECTEURS = {RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE}
+_SEULE_AUTORITE = (
+    "Seule l'autorité du plan (président de l'APC ou wali) ou son représentant décide une évacuation : la Protection "
+    "civile ne la propose plus, elle signale une évacuation non faite."
+)
 LIMITE_LISTE = 200
 
 
@@ -203,13 +225,16 @@ class EvacuationService:
         return evacuation.etat in (DECIDEE, LEVEE) and self._module_prevenu(user, evacuation)
 
     def peut_proposer(self, user: User, plan: Plan) -> bool:
-        """PCO de la Protection civile du territoire du plan ou d'une de ses communes ; plan déclenché."""
-        return (
-            plan.actif
-            and user.role_code == RoleCode.RESPONSABLE_MODULE
-            and self._numero(user) == MODULE_SECOURS
-            and user.territoire_id in self._descendants_de(plan.territoire)
-        )
+        """L3 : la proposition par le PCO de la Protection civile est retirée ; plus personne ne propose."""
+        return False
+
+    def peut_signaler(self, user: User, evacuation: Evacuation) -> bool:
+        """L3 : PCO ou PCF de la Protection civile concernés par le plan, sur une évacuation en cours."""
+        return evacuation.etat == DECIDEE and evacuation.plan.actif and self._secours_du_plan(user, evacuation.plan)
+
+    def peut_traiter(self, user: User, anomalie: AnomalieEvacuation) -> bool:
+        """L3 : l'autorité du plan (ou son représentant en cours) marque une anomalie ouverte « traitée »."""
+        return anomalie.ouverte and anomalie.plan.actif and conduit_crise(user, anomalie.plan.territoire, self.db)
 
     @staticmethod
     def peut_decider(user: User, plan: Plan) -> bool:
@@ -276,20 +301,19 @@ class EvacuationService:
         return self.territoires.list("commune", parent_id=plan.territoire_id)
 
     def options(self, plan_id: int, user: User) -> dict:
-        """Listes du formulaire, pour le PCO de la Protection civile (proposer) ou l'autorité du plan (décider)."""
+        """Listes du formulaire de décision, pour l'autorité du plan (L3 : la Protection civile ne propose plus)."""
         plan = self._plan_lisible(plan_id, user)
         if not plan.actif:
-            raise ConflictError("Ce plan est levé : plus aucune évacuation ne peut y être proposée ni décidée.")
-        decideur = self.peut_decider(user, plan)
-        if not decideur and not self.peut_proposer(user, plan):
-            raise PermissionDeniedError(
-                "Seuls le PCO de la Protection civile (proposer) et l'autorité du plan (décider) saisissent une évacuation."
-            )
+            raise ConflictError("Ce plan est levé : plus aucune évacuation ne peut y être décidée.")
+        if not self.peut_decider(user, plan):
+            raise PermissionDeniedError(_SEULE_AUTORITE)
+        return {"plan": plan, "role": "decider", **self.listes(plan)}
+
+    def listes(self, plan: Plan) -> dict:
+        """Modules, zones et communes proposés pour une évacuation de ce plan (aussi au déclenchement, L3)."""
         actifs = {mm.module.numero for mm in plan.modules if mm.libere_le is None}
         defaut = set(self.modules_par_defaut(plan))
         return {
-            "plan": plan,
-            "role": "decider" if decideur else "proposer",
             "modules": [
                 {"numero": m.numero, "nom": m.nom, "nom_arabe": m.nom_arabe or "", "mobilise": m.numero in actifs,
                  "par_defaut": m.numero in defaut, "obligatoire": m.numero == MODULE_SECOURS}
@@ -297,6 +321,25 @@ class EvacuationService:
             ],
             "zones": self.zones_possibles(plan),
             "communes": self.communes_du_plan(plan),
+        }
+
+    def options_declenchement(self, user: User, type_code: str) -> dict:
+        """L3 : listes du formulaire de déclenchement (avant que le plan existe) pour le territoire de l'autorité et le
+        type choisi. Les modules « mobilisés » sont ceux que le déclenchement mobilisera (phase d'urgence du type)."""
+        territoire = user.territoire
+        if territoire is None or not conduit_crise(user, territoire, self.db):
+            raise PermissionDeniedError("Vous n'êtes pas l'autorité de ce territoire.")
+        type_ = self.modules.get_type(type_code or "")
+        if type_ is None:
+            raise NotFoundError("Type de catastrophe inconnu.")
+        brouillon = SimpleNamespace(
+            id=None, territoire=territoire, territoire_id=territoire.id, niveau=territoire.type, actif=True,
+            modules=[SimpleNamespace(module=m, libere_le=None) for m in self.modules.modules_for(type_.code, "urgence")],
+        )
+        return {
+            "territoire": territoire, "type": type_,
+            "au_declenchement": type_.code in TYPES_EVACUATION_DECLENCHEMENT,
+            **self.listes(brouillon),
         }
 
     # ------------------------------------------------------------------ validation
@@ -424,20 +467,26 @@ class EvacuationService:
     # ------------------------------------------------------------------ proposer ou décider directement
 
     def creer(self, plan_id: int, user: User, donnees: dict) -> Evacuation:
+        """Décision directe de l'autorité du plan pendant le plan. L3 : la proposition par la Protection civile est
+        retirée (403 pour tout autre compte)."""
         plan = self._plan_lisible(plan_id, user)
-        decideur = conduit_crise(user, plan.territoire, self.db)
-        if not decideur and not (
-            user.role_code == RoleCode.RESPONSABLE_MODULE and self._numero(user) == MODULE_SECOURS
-            and user.territoire_id in self._descendants_de(plan.territoire)
-        ):
-            if user.role_code == RoleCode.RESPONSABLE_MODULE and self._numero(user) == MODULE_SECOURS:
-                # PCO de la Protection civile de la wilaya sur un plan communal : il lit, sans proposer.
-                raise PermissionDeniedError("L'évacuation est proposée par le PCO de la Protection civile du territoire du plan.")
-            raise PermissionDeniedError(
-                "Seuls le PCO de la Protection civile (proposition) et l'autorité du plan (décision) saisissent une évacuation."
-            )
+        if not conduit_crise(user, plan.territoire, self.db):
+            raise PermissionDeniedError(_SEULE_AUTORITE)
         if not plan.actif:
-            raise ConflictError("Ce plan est levé : plus aucune évacuation ne peut y être proposée ni décidée.")
+            raise ConflictError("Ce plan est levé : plus aucune évacuation ne peut y être décidée.")
+        return self._decider_directement(plan, user, donnees, au_declenchement=False)
+
+    def decider_au_declenchement(self, plan: Plan, user: User, donnees: dict) -> Evacuation:
+        """L3 : appelé par `PlanService.declencher`, dans sa transaction, après la mobilisation des modules. Réservé aux
+        types de `TYPES_EVACUATION_DECLENCHEMENT` (pour les autres, l'autorité décide pendant le plan si besoin)."""
+        if plan.type_code not in TYPES_EVACUATION_DECLENCHEMENT:
+            raise BusinessRuleError(
+                "Pour ce type de catastrophe, l'évacuation n'est pas décidée au déclenchement : décidez-la pendant le "
+                "plan si elle est nécessaire."
+            )
+        return self._decider_directement(plan, user, donnees, au_declenchement=True)
+
+    def _decider_directement(self, plan: Plan, user: User, donnees: dict, au_declenchement: bool) -> Evacuation:
         motif = str(donnees.get("motif_code") or "")
         precision = _precision(motif, donnees.get("precision"), MOTIFS_EVACUATION, "Motif")
         emprise = self._emprise(plan, donnees)
@@ -448,32 +497,17 @@ class EvacuationService:
         with atomic(self.db):
             evacuation = Evacuation(
                 plan_id=plan.id, exercice=plan.exercice, motif_code=motif, precision=precision, consignes=consignes,
-                consigne_precision=consigne_precision, modules=modules, cree_le=maintenant, **emprise,
+                consigne_precision=consigne_precision, modules=modules, cree_le=maintenant, etat=DECIDEE,
+                decidee_par_id=user.id, decidee_le=maintenant, au_declenchement=au_declenchement, **emprise,
             )
-            if decideur:
-                # Décision directe de l'autorité (choix de l'application).
-                evacuation.etat, evacuation.decidee_par_id, evacuation.decidee_le = DECIDEE, user.id, maintenant
-            else:
-                evacuation.etat, evacuation.proposee_par_id, evacuation.proposee_le = PROPOSEE, user.id, maintenant
             self.db.add(evacuation)
             self.db.flush()
             self.db.refresh(evacuation)
-            if decideur:
-                dest = self._transmettre(evacuation, user)
-                journaliser(self.db, user, "EVACUATION_DECIDEE", "plan", plan.id, evacuation=evacuation.id,
-                            motif=motif, modules=modules, directe=True, destinataires=len(dest),
-                            **au_nom_de(user, plan.territoire, self.db))
-                self._informer_titulaire(user, evacuation, "décidée")
-            else:
-                notifier(
-                    self.db, autorites_crise(self.db, plan.territoire), Evenement.EVACUATION_PROPOSEE,
-                    f"Évacuation proposée par la Protection civile ({user.territoire.nom}) — {_initiale(plan.libelle)} : "
-                    f"{lieu(evacuation)}. Motif : {texte_motif(motif, precision, MOTIFS_EVACUATION)}. "
-                    "Décidez-la ou refusez-la.",
-                    "evacuation", evacuation.id, exercice=plan.exercice,
-                )
-                journaliser(self.db, user, "EVACUATION_PROPOSEE", "plan", plan.id, evacuation=evacuation.id,
-                            motif=motif, modules=modules)
+            dest = self._transmettre(evacuation, user)
+            journaliser(self.db, user, "EVACUATION_DECIDEE", "plan", plan.id, evacuation=evacuation.id,
+                        motif=motif, modules=modules, directe=True, au_declenchement=au_declenchement,
+                        destinataires=len(dest), exercice=plan.exercice, **au_nom_de(user, plan.territoire, self.db))
+            self._informer_titulaire(user, evacuation, "décidée")
         self.db.refresh(evacuation)
         return evacuation
 
@@ -644,6 +678,99 @@ class EvacuationService:
             if fait and valeurs["etat"] == LEVEE:
                 journaliser(self.db, auteur, "EVACUATION_LEVEE", "plan", plan.id, evacuation=evacuation.id,
                             motif=LEVEE_AVEC_PLAN)
+
+    # ------------------------------------------------------------------ L3 : « évacuation non faite »
+
+    def signaler(self, evacuation_id: int, user: User, donnees: dict) -> AnomalieEvacuation:
+        """La Protection civile (PCO ou PCF concernés par le plan) signale qu'une évacuation en cours n'est pas faite ou
+        pas commencée : motif prédéfini, précision dictée (obligatoire pour « autre »), position facultative."""
+        evacuation = self._lisible(evacuation_id, user)
+        plan = evacuation.plan
+        if not self._secours_du_plan(user, plan):
+            raise PermissionDeniedError(
+                "Seuls le PCO et le PCF de la Protection civile concernés par le plan signalent une évacuation non faite."
+            )
+        if evacuation.etat != DECIDEE or not plan.actif:
+            raise ConflictError("Cette évacuation n'est plus en cours.")
+        nature = str(donnees.get("nature") or "")
+        if nature not in NATURES_ANOMALIE:
+            raise BusinessRuleError("Choisissez « non faite » ou « pas commencée ».")
+        motif = str(donnees.get("motif_code") or "")
+        precision = _precision(motif, donnees.get("precision"), MOTIFS_ANOMALIE, "Motif")
+        lat, lng = donnees.get("latitude"), donnees.get("longitude")
+        if (lat is None) != (lng is None):
+            raise BusinessRuleError("Position incomplète : donnez la latitude et la longitude, ou aucune des deux.")
+        with atomic(self.db):
+            anomalie = AnomalieEvacuation(
+                evacuation_id=evacuation.id, plan_id=plan.id, exercice=plan.exercice, nature=nature, motif_code=motif,
+                precision=precision, latitude=lat, longitude=lng, territoire_id=user.territoire_id,
+                signalee_par_id=user.id, signalee_le=_now(),
+            )
+            self.db.add(anomalie)
+            self.db.flush()
+            self.db.refresh(anomalie)
+            notes = notifier(
+                self.db, autorites_crise(self.db, plan.territoire), Evenement.EVACUATION_NON_FAITE,
+                f"{NATURES_ANOMALIE[nature]} ({evacuation.reference}, {lieu(evacuation)}) — signalée par la Protection "
+                f"civile ({user.territoire.nom}). Motif : {texte_motif(motif, precision, MOTIFS_ANOMALIE)}. "
+                "Marquez-la traitée une fois la situation prise en main.",
+                "evacuation", evacuation.id, exercice=plan.exercice,
+            )
+            journaliser(self.db, user, "EVACUATION_NON_FAITE", "plan", plan.id, evacuation=evacuation.id,
+                        anomalie=anomalie.id, nature=nature, motif=motif, territoire=user.territoire.nom,
+                        position=lat is not None, destinataires=len(notes), exercice=plan.exercice)
+        self.db.refresh(anomalie)
+        return anomalie
+
+    def traiter(self, anomalie_id: int, user: User, motif_code: str, precision: str | None) -> AnomalieEvacuation:
+        """L'autorité du plan (ou son représentant) marque l'anomalie « traitée » avec un motif prédéfini."""
+        anomalie = self.db.get(AnomalieEvacuation, anomalie_id)
+        if anomalie is None:
+            raise NotFoundError("Anomalie introuvable.")
+        evacuation = self._lisible(anomalie.evacuation_id, user)
+        plan = evacuation.plan
+        if not conduit_crise(user, plan.territoire, self.db):
+            raise PermissionDeniedError("Seule l'autorité du plan (ou son représentant) traite une anomalie d'évacuation.")
+        if not anomalie.ouverte:
+            raise ConflictError("Cette anomalie est déjà traitée.")
+        if not plan.actif:
+            raise ConflictError("Ce plan est levé.")
+        texte = _precision(motif_code, precision, MOTIFS_TRAITEMENT_ANOMALIE, "Motif")
+        with atomic(self.db):
+            table = AnomalieEvacuation.__table__
+            fait = self.db.execute(
+                update(table).where(table.c.id == anomalie.id, table.c.traitee_le.is_(None)).values(
+                    traitee_le=_now(), traitee_par_id=user.id, traitement_motif_code=motif_code,
+                    traitement_precision=texte,
+                )
+            ).rowcount
+            if not fait:
+                raise ConflictError("Cette anomalie vient d'être traitée : rechargez.")
+            self.db.refresh(anomalie)
+            notifier(
+                self.db, [anomalie.signalee_par] if anomalie.signalee_par_id != user.id else [],
+                Evenement.ANOMALIE_EVACUATION_TRAITEE,
+                f"Anomalie {anomalie.reference} ({evacuation.reference}) traitée par l'autorité. "
+                f"Motif : {texte_motif(motif_code, texte, MOTIFS_TRAITEMENT_ANOMALIE)}.",
+                "evacuation", evacuation.id, exercice=plan.exercice,
+            )
+            journaliser(self.db, user, "EVACUATION_ANOMALIE_TRAITEE", "plan", plan.id, evacuation=evacuation.id,
+                        anomalie=anomalie.id, motif=motif_code, exercice=plan.exercice,
+                        **au_nom_de(user, plan.territoire, self.db))
+            self._informer_titulaire(user, evacuation, "non faite : anomalie traitée",
+                                     texte_motif(motif_code, texte, MOTIFS_TRAITEMENT_ANOMALIE))
+        self.db.refresh(anomalie)
+        return anomalie
+
+    def anomalies_plan(self, plan_id: int, user: User, ouvertes: bool = False) -> list[AnomalieEvacuation]:
+        """Anomalies des évacuations du plan lisibles par le compte (les ouvertes d'abord)."""
+        self._plan_lisible(plan_id, user)
+        stmt = select(AnomalieEvacuation).where(AnomalieEvacuation.plan_id == plan_id)
+        if ouvertes:
+            stmt = stmt.where(AnomalieEvacuation.traitee_le.is_(None))
+        rows = list(self.db.scalars(stmt.order_by(AnomalieEvacuation.id.desc()).limit(LIMITE_LISTE)))
+        lisibles = [a for a in rows if self.peut_lire(user, a.evacuation)]
+        return sorted(lisibles, key=lambda a: (not a.ouverte, -a.id))
 
     # ------------------------------------------------------------------ lecture
 

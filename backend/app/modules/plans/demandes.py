@@ -186,7 +186,7 @@ class DemandeService:
 
     def traiter(
         self, demande_id: int, autorite: User, accepter: bool, motif: str | None = None, type_code: str | None = None,
-        gravite: str | None = None,
+        gravite: str | None = None, evacuation: dict | None = None,
     ) -> tuple[DemandeDeclenchement, Plan | None]:
         demande = self.get(demande_id)
         if not conduit_crise(autorite, demande.territoire, self.db):
@@ -204,6 +204,7 @@ class DemandeService:
                     demande=demande,
                     territoire=demande.territoire,
                     gravite=gravite,
+                    evacuation=evacuation,
                 )
                 demande.etat = "acceptee"
             else:

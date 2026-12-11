@@ -43,6 +43,7 @@ from app.modules.renforts.router import router as renforts_router
 from app.modules.risques.router import missions_router as missions_zone_router
 from app.modules.risques.router import public_router as zones_interdites_router
 from app.modules.risques.router import router as risques_router
+from app.modules.plans.alertes_autorite_router import alertes_autorite_router
 from app.modules.plans.router import (
     alertes_router,
     demandes_router,
@@ -145,6 +146,7 @@ def create_app() -> FastAPI:
         evacuations_router,
         demandes_router,
         alertes_router,
+        alertes_autorite_router,
         participations_router,
         parametres_router,
         # OC-13 C5 (D41) : points de situation au wali et au ministre.

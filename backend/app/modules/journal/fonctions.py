@@ -24,6 +24,8 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     # OC-12 C2 (D28) : évacuations
     "EVACUATION_PROPOSEE", "EVACUATION_DECIDEE", "EVACUATION_REFUSEE", "EVACUATION_LEVEE", "EVACUATION_RETIREE",
     "EVACUATION_RECUE",
+    # L3 (11/12) : évacuation non faite signalée par la Protection civile, anomalie traitée par l'autorité
+    "EVACUATION_NON_FAITE", "EVACUATION_ANOMALIE_TRAITEE",
     # OC-13 C5 (D41) : point de situation envoyé au niveau supérieur (wali, ministre)
     "POINT_SUPERIEUR",
     # Signalements et interventions du territoire

@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.evacuations.entrees import EvacuationIn
 from app.modules.interventions.schemas import RenfortOut
 from app.modules.organismes.autorites import titre_autorite
 from app.modules.plans.historique import modules_affiches
@@ -22,6 +23,9 @@ class PlanIn(BaseModel):
     exercice: bool = False
     # L1 : gravité choisie par l'autorité ; vide : « critique » si le signalement d'origine l'est, sinon « normale ».
     gravite: GravitePlan | None = None
+    # L3 : zone d'évacuation décidée au déclenchement (types C1, C2, C4, C5, C6, C9 ; refusée pour les autres).
+    # Facultative pour l'API (choix de l'application, voir taches/L3_RAPPORT.md), demandée par l'écran.
+    evacuation: EvacuationIn | None = None
 
 
 class GraviteIn(BaseModel):
@@ -52,6 +56,8 @@ class TraitementIn(BaseModel):
     type_code: str | None = None
     # L1 : gravité du plan déclenché (voir PlanIn).
     gravite: GravitePlan | None = None
+    # L3 : zone d'évacuation décidée au déclenchement (voir PlanIn).
+    evacuation: EvacuationIn | None = None
 
 
 class ParametresOut(BaseModel):
@@ -413,9 +419,106 @@ class PlanPublicOut(BaseModel):
     longitude: float | None
 
 
+# ---------------------------------------------------------------- L3 : mise en alerte par l'autorité
+
+MotifAlerte = Literal["menace", "alerte_organisme", "evenement_voisin", "autre"]
+MotifLeveeAlerte = Literal["menace_ecartee", "retour_normale", "autre"]
+
+
+class AlerteAutoriteIn(BaseModel):
+    """Le wali ou le P/APC (ou son représentant) met son territoire en alerte pour un type, sans déclencher le plan :
+    motif prédéfini et précision dictée (obligatoire pour « autre »)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type_code: str
+    motif_code: MotifAlerte
+    precision: str = Field(default="", max_length=1000)
+    exercice: bool = False
+
+
+class LeveeAlerteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    motif_code: MotifLeveeAlerte
+    precision: str = Field(default="", max_length=1000)
+
+
+class AlerteAutoriteOut(BaseModel):
+    id: int
+    reference: str
+    territoire: TerritoireRef
+    type_code: str
+    type_libelle: str
+    motif_code: str
+    precision: str
+    exercice: bool
+    debut: datetime
+    mise_par: str
+    active: bool
+    # Wilaya : comptes du ministre prévenus (0 : aucun compte, document à transmettre par le wali ; None : commune).
+    ministre_prevenus: int | None
+    a_transmettre: bool
+    levee_le: datetime | None
+    levee_motif_code: str | None
+    levee_precision: str
+    plan_id: int | None
+    peut_lever: bool
+
+    @classmethod
+    def of(cls, a, peut_lever: bool) -> "AlerteAutoriteOut":
+        from app.modules.journal.fonctions import fonction
+
+        return cls(
+            id=a.id, reference=a.reference, territoire=TerritoireRef.of(a.territoire), type_code=a.type_code,
+            type_libelle=a.type_ref.libelle, motif_code=a.motif_code, precision=a.precision or "", exercice=a.exercice,
+            debut=a.debut, mise_par=fonction(a.mise_par), active=a.active, ministre_prevenus=a.ministre_prevenus,
+            a_transmettre=a.a_transmettre, levee_le=a.levee_le, levee_motif_code=a.levee_motif_code,
+            levee_precision=a.levee_precision or "", plan_id=a.plan_id, peut_lever=peut_lever,
+        )
+
+
+class TypeAlerteOptionOut(BaseModel):
+    code: str
+    libelle: str
+    # Consignes du type saisies par l'administrateur (envoyées aux citoyens) : présentes ou non.
+    consignes: bool
+    plan_actif: bool
+    en_alerte: bool
+
+
+class OptionsAlerteOut(BaseModel):
+    territoire: TerritoireRef
+    types: list[TypeAlerteOptionOut]
+    motifs: dict[str, str]
+    motifs_levee: dict[str, str]
+
+
+class AlerteCitoyenOut(BaseModel):
+    """Alerte de l'autorité qui couvre la commune (hors exercices), avec les consignes du type."""
+
+    reference: str
+    territoire: TerritoireRef
+    type: str
+    consignes: str
+    debut: datetime
+    latitude: float | None = None
+    longitude: float | None = None
+
+    @classmethod
+    def of(cls, a) -> "AlerteCitoyenOut":
+        return cls(
+            reference=a.reference, territoire=TerritoireRef.of(a.territoire), type=a.type_ref.libelle,
+            consignes=a.type_ref.consignes or "", debut=a.debut, latitude=a.territoire.latitude,
+            longitude=a.territoire.longitude,
+        )
+
+
 class SituationPubliqueOut(BaseModel):
     plans: list[PlanPublicOut]
     alertes: list[AlerteTerritoireOut]
+    # L3 : territoires mis en alerte par leur autorité (sans plan), hors exercices.
+    alertes_autorite: list[AlerteCitoyenOut] = []
 
 
 class PlanCitoyenOut(BaseModel):
@@ -438,6 +541,8 @@ class SituationOut(BaseModel):
     en_alerte: bool
     alerte_source: PlanRef | None
     plans: list[PlanCitoyenOut] = []
+    # L3 : alertes mises par l'autorité de la commune ou de sa wilaya (sans plan), avec les consignes du type.
+    alertes_autorite: list[AlerteCitoyenOut] = []
 
 
 # ---------------------------------------------------------------- tableau de situation (D38)

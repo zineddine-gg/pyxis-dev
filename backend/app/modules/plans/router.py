@@ -19,7 +19,9 @@ from app.modules.plans.main_courante import MainCouranteService
 from app.modules.plans.points_situation import PointSituationService
 from app.modules.plans.points_superieurs import ECART_MINUTES, PointSuperieurService, destinataire_libelle, point_pdf
 from app.modules.plans.rappels import RappelService
+from app.modules.plans.alerte_autorite import AlerteAutoriteService
 from app.modules.plans.schemas import (
+    AlerteCitoyenOut,
     AlerteRaison,
     AgentSansReponseOut,
     AgentsSansReponseOut,
@@ -121,8 +123,9 @@ def trigger(data: PlanIn, db: Session = Depends(get_db), user: User = Depends(_a
     """L'autorité déclenche le plan de son niveau sur son territoire. L1 : un plan par type de catastrophe ; un plan
     actif du même type sur le territoire : 409."""
     service = PlanService(db)
+    evacuation = data.evacuation.model_dump() if data.evacuation is not None else None
     return _plan_out(service, user, service.declencher(user, data.type_code, data.motif, data.exercice,
-                                                      gravite=data.gravite))
+                                                      gravite=data.gravite, evacuation=evacuation))
 
 
 @plans_router.get("/{plan_id}", response_model=PlanOut)
@@ -587,7 +590,10 @@ def process_demande(
     user: User = Depends(require_permission(Perm.DEMANDE_TRAITER)),
 ) -> TraitementOut:
     service = DemandeService(db)
-    demande, plan = service.traiter(demande_id, user, data.accepter, data.motif, data.type_code, gravite=data.gravite)
+    demande, plan = service.traiter(
+        demande_id, user, data.accepter, data.motif, data.type_code, gravite=data.gravite,
+        evacuation=data.evacuation.model_dump() if data.evacuation is not None else None,
+    )
     return TraitementOut(
         demande=_demande_out(service, user, demande),
         plan=_plan_out(service.plans, user, plan) if plan else None,
@@ -671,6 +677,7 @@ def public_situation(db: Session = Depends(get_db)) -> SituationPubliqueOut:
             for p in plans
         ],
         alertes=list(grouped.values()),
+        alertes_autorite=[AlerteCitoyenOut.of(a) for a in AlerteAutoriteService(db).actives(exercice=False)],
     )
 
 
@@ -688,4 +695,6 @@ def situation(commune_id: int | None = None, db: Session = Depends(get_db), user
         en_alerte=alerte is not None,
         alerte_source=PlanRef.of(alerte.plan_source) if alerte else None,
         plans=[PlanCitoyenOut(plan=PlanRef.of(p), type=p.type_ref.libelle, consignes=p.type_ref.consignes) for p in plans],
+        alertes_autorite=[AlerteCitoyenOut.of(a) for a in AlerteAutoriteService(db).de_commune(commune)]
+        if commune is not None else [],
     )

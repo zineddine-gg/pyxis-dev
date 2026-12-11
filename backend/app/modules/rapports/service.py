@@ -472,6 +472,8 @@ class RapportService:
                 for a in self.repo.alertes(plan.id)
             ],
             "points_situation": self._points_situation(plan),
+            # L3 : « évacuation non faite » signalée par la Protection civile, et son traitement par l'autorité.
+            "anomalies_evacuation": self._anomalies_evacuation(plan),
             # Format lu par le PDF : date, action (titre), acteur (nom) ; « detail » donne la phrase de la main courante.
             "chronologie": [
                 {
@@ -483,6 +485,31 @@ class RapportService:
                 for e in chronologie
             ],
         }
+
+    def _anomalies_evacuation(self, plan: Plan) -> list[dict]:
+        """L3 : anomalies des évacuations du plan (motifs prédéfinis ; jamais les précisions dictées)."""
+        from app.modules.evacuations.models import (
+            MOTIFS_ANOMALIE, MOTIFS_TRAITEMENT_ANOMALIE, NATURES_ANOMALIE, AnomalieEvacuation,
+        )
+        from app.modules.journal.fonctions import fonction
+
+        anomalies = self.db.scalars(
+            select(AnomalieEvacuation).where(AnomalieEvacuation.plan_id == plan.id).order_by(AnomalieEvacuation.id)
+        )
+        return [
+            {
+                "reference": a.reference,
+                "evacuation": a.evacuation.reference,
+                "nature": NATURES_ANOMALIE.get(a.nature, a.nature),
+                "motif": MOTIFS_ANOMALIE.get(a.motif_code, a.motif_code),
+                "territoire": a.territoire.nom if a.territoire is not None else "",
+                "signalee_par": fonction(a.signalee_par),
+                "signalee_le": _iso(a.signalee_le),
+                "traitee_le": _iso(a.traitee_le),
+                "traitement": MOTIFS_TRAITEMENT_ANOMALIE.get(a.traitement_motif_code or "", "") if a.traitee_le else "",
+            }
+            for a in anomalies
+        ]
 
     def _points_situation(self, plan: Plan) -> dict:
         """Points de situation reçus pendant le plan (OC-13 C1) : leur nombre, les rappels et les retards signalés, et

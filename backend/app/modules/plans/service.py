@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
 from app.core.database import atomic
-from app.core.exceptions import ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
+from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
 from app.modules.designations import horloge
 from app.modules.hors_ligne.service import Envoi, HorsLigneService, details_envoi, heure_locale, heure_reelle
@@ -139,7 +139,15 @@ class PlanService:
         demande: DemandeDeclenchement | None = None,
         territoire: Territoire | None = None,
         gravite: str | None = None,
+        evacuation: dict | None = None,
     ) -> Plan:
+        """L3 : `evacuation` (zone, motif, consignes, modules) crée l'évacuation décidée dans la même transaction, pour
+        les types où elle est décidée au déclenchement ; l'alerte de l'autorité du même type sur ce territoire est
+        close (le plan prend le relais)."""
+        from app.modules.evacuations.models import TYPES_EVACUATION_DECLENCHEMENT
+        from app.modules.evacuations.service import EvacuationService
+        from app.modules.plans.alerte_autorite import AlerteAutoriteService
+
         territoire = territoire or autorite.territoire
         if territoire is None or not conduit_crise(autorite, territoire, self.db):
             raise PermissionDeniedError("Vous n'êtes pas l'autorité de ce territoire : déclenchement refusé.")
@@ -157,6 +165,11 @@ class PlanService:
                 "un seul plan par type de catastrophe et par territoire."
             )
         gravite, source_gravite = self._gravite_initiale(gravite, demande)
+        if evacuation is not None and type_.code not in TYPES_EVACUATION_DECLENCHEMENT:
+            raise BusinessRuleError(
+                f"Pour « {type_.libelle.lower()} », l'évacuation n'est pas décidée au déclenchement : décidez-la pendant "
+                "le plan si elle est nécessaire."
+            )
 
         with atomic(self.db):
             plan = self.repo.add(
@@ -179,6 +192,13 @@ class PlanService:
             englobes = self._englober(plan)
             mobilises = self._mobiliser(plan, self.modules.modules_for(type_.code, "urgence"))
             self._notifier_declenchement(plan, mobilises)
+            # L3 : l'alerte mise par l'autorité pour ce type est close par le plan.
+            alertes_closes = AlerteAutoriteService(self.db).clore_par_plan(plan, autorite)
+            # L3 : évacuation décidée au déclenchement (après la mobilisation : modules par défaut, santé comprise).
+            evacuee = (
+                EvacuationService(self.db).decider_au_declenchement(plan, autorite, evacuation)
+                if evacuation is not None else None
+            )
             # OC-13 C5 (D41) : avant la cascade, qui ne met pas en alerte une wilaya déjà sous plan.
             englobant = self._informer_wali(plan)
             alertes = self._cascade(plan)
@@ -190,6 +210,7 @@ class PlanService:
                 englobes=[p.id for p in englobes],
                 alertes=[a.territoire.nom for a in alertes], demande=demande.id if demande else None,
                 englobant=englobant.id if englobant else None, gravite=gravite, gravite_source=source_gravite,
+                evacuation=evacuee.id if evacuee else None, alertes_autorite_closes=[a.id for a in alertes_closes],
                 **au_nom_de(autorite, territoire, self.db),
             )
             informer_autorite_representee(
@@ -340,7 +361,13 @@ class PlanService:
 
     def _cascade(self, plan: Plan) -> list[MiseEnAlerte]:
         """Voisins de même niveau et niveau supérieur sans plan actif du même type : mise en alerte et notification.
-        L1 : un territoire déjà sous un plan d'un autre type est mis en alerte pour ce nouveau type."""
+        L1 : un territoire déjà sous un plan d'un autre type est mis en alerte pour ce nouveau type.
+
+        L3 (11/12) : CHOIX DE L'APPLICATION, gardé tel quel. Le décret 19-59 (art. 27 et 34) confie la mise en alerte
+        au wali et au président de l'APC, pour leur propre territoire (voir `alerte_autorite.py`) ; il ne prévoit pas
+        que le déclenchement d'un plan mette AUTOMATIQUEMENT en alerte les territoires voisins. Ici, les voisins et le
+        niveau supérieur sont mis en alerte d'office pour qu'ils se préparent ; leur autorité reste seule à décider
+        d'un plan ou d'une alerte de son territoire. Écart à faire valider par le Product Owner."""
         territoire = plan.territoire
         cibles = [(v, "limitrophe") for v in self.territoires.neighbours(territoire.id)]
         # Décret 19-59 : un plan communal met la wilaya en alerte (art. 27) ; le niveau national n'est mis en

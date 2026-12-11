@@ -78,6 +78,33 @@ MODULE_SANTE = 3
 PRECISION_MAX = 1000
 RAYON_MIN, RAYON_MAX = 50, 20_000
 
+# L3 (11/12, EQ02-452) : types de catastrophe dont l'évacuation est décidée AU DÉCLENCHEMENT du plan (décision de
+# l'utilisateur, ticket L3) : C1 (tout C1 : séismes et risques géologiques), C2 inondations, C4 feux de forêts, C5
+# industriels et énergétiques, C6 radiologiques et nucléaires, C9 pollutions. Pour C3, C7, C8 et C10, pas d'évacuation
+# d'office : l'autorité peut toujours en décider une à la main, pendant le plan. Choix de l'application, pas de la loi.
+TYPES_EVACUATION_DECLENCHEMENT = frozenset({"C1", "C2", "C4", "C5", "C6", "C9"})
+
+# L3 : « évacuation non faite » signalée par la Protection civile (PCO ou PCF) sur une évacuation en cours.
+NON_FAITE, PAS_COMMENCEE = "non_faite", "pas_commencee"
+NATURES_ANOMALIE: dict[str, str] = {
+    NON_FAITE: "Évacuation non faite",
+    PAS_COMMENCEE: "Évacuation pas commencée",
+}
+MOTIFS_ANOMALIE: dict[str, str] = {
+    "refus_habitants": "Refus des habitants de partir",
+    "acces_impossible": "Accès à la zone impossible",
+    "moyens_insuffisants": "Moyens de transport ou d'encadrement insuffisants",
+    "population_non_prevenue": "Population non prévenue",
+    "autre": "Autre",
+}
+MOTIFS_TRAITEMENT_ANOMALIE: dict[str, str] = {
+    "evacuation_relancee": "Évacuation relancée",
+    "moyens_envoyes": "Moyens supplémentaires envoyés",
+    "forces_ordre": "Forces de l'ordre sollicitées",
+    "evacuation_faite": "Évacuation faite depuis",
+    "autre": "Autre",
+}
+
 
 def _now() -> datetime:
     return datetime.now(UTC)
@@ -124,6 +151,8 @@ class Evacuation(Base):
     levee_motif_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     levee_precision: Mapped[str] = mapped_column(Text, default="")
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # L3 : décidée par l'autorité dans le formulaire de déclenchement du plan (types de TYPES_EVACUATION_DECLENCHEMENT).
+    au_declenchement: Mapped[bool] = mapped_column(Boolean, default=False)
 
     plan: Mapped[Plan] = relationship(lazy="joined")
     territoire: Mapped[Territoire] = relationship(lazy="joined")
@@ -134,6 +163,9 @@ class Evacuation(Base):
     levee_par: Mapped[User | None] = relationship(foreign_keys=[levee_par_id], lazy="selectin")
     accuses: Mapped[list["AccuseEvacuation"]] = relationship(
         back_populates="evacuation", lazy="selectin", order_by="AccuseEvacuation.id", cascade="all, delete-orphan"
+    )
+    anomalies: Mapped[list["AnomalieEvacuation"]] = relationship(
+        back_populates="evacuation", lazy="selectin", order_by="AnomalieEvacuation.id", cascade="all, delete-orphan"
     )
 
     @property
@@ -165,3 +197,42 @@ class AccuseEvacuation(Base):
     module: Mapped[Module] = relationship(lazy="joined")
     territoire: Mapped[Territoire] = relationship(lazy="joined")
     par: Mapped[User] = relationship(lazy="joined")
+
+
+class AnomalieEvacuation(Base):
+    """L3 : la Protection civile (PCO ou PCF) signale qu'une évacuation en cours n'est pas faite ou pas commencée.
+    L'anomalie reste ouverte pour l'autorité (badge, son) jusqu'à ce qu'elle la marque « traitée » (motif prédéfini).
+    Aucune détection automatique : c'est le pôle IA (EQ02-459)."""
+
+    __tablename__ = "anomalies_evacuation"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    evacuation_id: Mapped[int] = mapped_column(ForeignKey("evacuations.id", ondelete="CASCADE"), index=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id"), index=True)
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False)
+    nature: Mapped[str] = mapped_column(String(20))
+    motif_code: Mapped[str] = mapped_column(String(30))
+    precision: Mapped[str] = mapped_column(Text, default="")
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    territoire_id: Mapped[int | None] = mapped_column(ForeignKey("territoires.id"), nullable=True)
+    signalee_par_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    signalee_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    traitee_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    traitee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    traitement_motif_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    traitement_precision: Mapped[str] = mapped_column(Text, default="")
+
+    evacuation: Mapped[Evacuation] = relationship(back_populates="anomalies")
+    plan: Mapped[Plan] = relationship(lazy="joined")
+    territoire: Mapped[Territoire | None] = relationship(lazy="joined")
+    signalee_par: Mapped[User] = relationship(foreign_keys=[signalee_par_id], lazy="selectin")
+    traitee_par: Mapped[User | None] = relationship(foreign_keys=[traitee_par_id], lazy="selectin")
+
+    @property
+    def reference(self) -> str:
+        return f"ANO-{self.id:04d}"
+
+    @property
+    def ouverte(self) -> bool:
+        return self.traitee_le is None
