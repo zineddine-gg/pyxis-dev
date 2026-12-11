@@ -5,8 +5,15 @@
 // (?id=) sur un onglet (?onglet=bilan|points|main-courante).
 // L1 (11/12) : plusieurs plans peuvent être actifs sur le territoire (un par type de catastrophe) : l'autorité choisit le
 // plan à suivre ; elle peut déclencher le plan d'un autre type ; gravité du plan et rythme des points de situation.
+// L3 (11/12, EQ02-452) : mise en alerte du territoire par l'autorité, sans plan ; pour les types qui l'exigent, la zone
+// d'évacuation est décidée dans le formulaire de déclenchement ; « évacuations non faites » signalées par la Protection
+// civile (bandeau de la console).
 
 import { useState, type FormEvent } from "react";
+import { useAnomaliesOuvertes, useOptionsDeclenchement } from "../../../application/evacuations";
+import { evacuationAuDeclenchement, type EvacuationIn } from "../../../domain/evacuation";
+import { AlertesAutoriteConsole } from "../alertesAutorite";
+import { FormulaireEvacuation } from "../evacuations";
 import { useSearchParams } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
@@ -91,6 +98,9 @@ export default function PlanConsolePage() {
         </details>
       )}
 
+      {/* L3 : mise en alerte sans plan (wali, président de l'APC) ; le ministre voit les alertes en cours. */}
+      <AlertesAutoriteConsole peutMettre={["president_apc", "wali"].includes(roleDeCrise(user))} />
+
       {NIVEAU_SUPERIEUR[roleDeCrise(user)] && <RequestUpper user={user} plans={mesPlans} />}
 
       {autres.length > 0 && (
@@ -156,21 +166,31 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
   const dejaActifs = new Set(actifs.map((p) => p.type.code));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const niveau = NIVEAUX[NIVEAU_DU_ROLE[roleDeCrise(user)]];
+  const niveauCode = NIVEAU_DU_ROLE[roleDeCrise(user)];
+  const niveau = NIVEAUX[niveauCode];
+  // L3 : types C1, C2, C4, C5, C6, C9 : la zone d'évacuation est décidée avec le déclenchement (choix de
+  // l'application). Au niveau national, la zone n'est pas demandée ici (point à valider : voir taches/L3_RAPPORT.md).
+  const avecEvacuation = evacuationAuDeclenchement(type) && niveauCode !== "national";
+  const optionsEvacuation = useOptionsDeclenchement(type, avecEvacuation);
+
+  /** Contrôles communs, puis déclenchement (avec la zone d'évacuation si le type l'exige). */
+  async function declencher(evacuation: EvacuationIn | null): Promise<string> {
+    if (motif.trim().length < 5) throw new Error("Indiquez le motif du déclenchement (5 caractères au moins).");
+    const quoi = `${exercice ? "l'EXERCICE du " : "le "}plan ${niveau} sur ${user.territoire_nom}`;
+    const suite = evacuation ? ` ${t("l3.trig.confirmEvacuation")}` : "";
+    if (!window.confirm(`Déclencher ${quoi} ? Les modules seront mobilisés et les voisins mis en alerte.${suite}`)) {
+      throw new Error(t("l3.trig.annule"));
+    }
+    const plan = await planActions.declencher(type, motif.trim(), exercice, gravite || undefined, evacuation);
+    return `${plan.libelle} déclenché${exercice ? " (exercice)" : ""}.${evacuation ? ` ${t("l3.trig.okEvacuation")}` : ""}`;
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (motif.trim().length < 5) {
-      setError("Indiquez le motif du déclenchement (5 caractères au moins).");
-      return;
-    }
-    const quoi = `${exercice ? "l'EXERCICE du " : "le "}plan ${niveau} sur ${user.territoire_nom}`;
-    if (!window.confirm(`Déclencher ${quoi} ? Les modules seront mobilisés et les voisins mis en alerte.`)) return;
     setError(null);
     setPending(true);
     try {
-      const plan = await planActions.declencher(type, motif.trim(), exercice, gravite || undefined);
-      notify(`${plan.libelle} déclenché${exercice ? " (exercice)" : ""}.`);
+      notify(await declencher(null));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -179,6 +199,7 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
   }
 
   return (
+    <>
     <form className="trigger-form" onSubmit={submit}>
       <div>
         {actifs.length === 0 && <h2 className="op-h2">Aucun plan actif sur {user.territoire_nom}</h2>}
@@ -210,14 +231,31 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
           <i aria-hidden="true" />
           <span>Exercice</span>
         </label>
+        {avecEvacuation && <p className="pro-callout tone-warning is-wide">{t("l3.trig.evacuationLead")}</p>}
         {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
       </div>
-      <div className="rc-actions">
-        <button type="submit" className="rc-btn rc-btn--danger" disabled={pending || !type}>
-          {pending ? "Déclenchement…" : `Déclencher le plan ${niveau}`}
-        </button>
-      </div>
+      {!avecEvacuation && (
+        <div className="rc-actions">
+          <button type="submit" className="rc-btn rc-btn--danger" disabled={pending || !type}>
+            {pending ? "Déclenchement…" : `Déclencher le plan ${niveau}`}
+          </button>
+        </div>
+      )}
     </form>
+    {/* L3 : hors du formulaire ci-dessus (pas de formulaire imbriqué) ; son bouton déclenche le plan avec la zone. */}
+    {avecEvacuation && optionsEvacuation.error && <p className="pro-banner tone-danger is-compact">{optionsEvacuation.error}</p>}
+    {avecEvacuation && optionsEvacuation.data && (
+      <FormulaireEvacuation
+        key={type}
+        listes={optionsEvacuation.data}
+        niveau={niveauCode}
+        titre={t("l3.trig.evacuationTitle")}
+        libelleEnvoi={t("l3.trig.submit", { n: niveau })}
+        enAttente="Déclenchement…"
+        onEnvoyer={declencher}
+      />
+    )}
+    </>
   );
 }
 
@@ -227,6 +265,9 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
   const { lang, t } = useI18n();
   const { notify, fail } = useToast();
   const effectifs = useEffectifs(p.id);
+  // L3 : évacuations signalées « non faites » ou « pas commencées » par la Protection civile, encore ouvertes.
+  const anomalies = useAnomaliesOuvertes(p.id);
+  const [, setParams] = useSearchParams();
   const [lifting, setLifting] = useState(false);
   const [pending, setPending] = useState(false);
   // D44 : les effectifs du plan actif sont relus toutes les 15 s.
@@ -289,6 +330,15 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
             </button>
           ))}
       </div>
+
+      {(anomalies.data?.length ?? 0) > 0 && (
+        <p className="pro-banner tone-danger" role="alert">
+          <strong>{t("l3.ano.console", { n: anomalies.data?.length ?? 0 })}</strong>{" "}
+          <button type="button" className="rc-btn rc-btn--ghost" onClick={() => setParams({ id: String(p.id), onglet: "evacuations" })}>
+            {t("l3.ano.voir")}
+          </button>
+        </p>
+      )}
 
       <p className="pro-callout">
         <strong>Phase : {PHASES[p.phase]}</strong>

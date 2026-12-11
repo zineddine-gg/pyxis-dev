@@ -149,7 +149,19 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     case "EVACUATION_REFUSEE":
     case "EVACUATION_LEVEE":
     case "EVACUATION_RETIREE":
+    // L3 : évacuation non faite signalée par la Protection civile (autorité), traitée par l'autorité (Protection civile).
+    case "EVACUATION_NON_FAITE":
+    case "ANOMALIE_EVACUATION_TRAITEE":
       return id ? `/pro/evacuations?evacuation=${id}` : "/pro/evacuations";
+    // L3 : mise en alerte par l'autorité, sans plan : sa console pour l'autorité et le ministre, la situation sinon.
+    case "ALERTE_AUTORITE":
+    case "ALERTE_AUTORITE_LEVEE":
+    case "ALERTE_A_TRANSMETTRE":
+      return autorite ? "/pro/plans" : "/pro/situation";
+    // L3 : le ministre est prévenu de la mise en alerte (et de sa levée) d'une wilaya par le wali.
+    case "MISE_EN_ALERTE":
+    case "ALERTE_LEVEE":
+      return notification.objet_type === "alerte" ? "/pro/plans" : undefined;
     case "RENFORT_SANS_REPONSE":
     case "RENFORT_REFUSE":
     case "RENFORT_REJETE":
@@ -168,6 +180,7 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     // plan et demande suivent la règle générale.
     case "ACTE_REPRESENTANT":
       if (notification.objet_type === "evacuation") return id ? `/pro/evacuations?evacuation=${id}` : "/pro/evacuations";
+      if (notification.objet_type === "alerte") return "/pro/plans";
       if (notification.objet_type === "point_superieur") {
         return id ? `/pro/points-superieurs?point=${id}` : "/pro/points-superieurs";
       }

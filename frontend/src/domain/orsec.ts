@@ -3,6 +3,7 @@
 
 import type { NiveauTerritoire } from "./auth";
 import type { Gravite } from "./signalement";
+import type { AlerteCitoyen } from "./alerteAutorite";
 
 /* ---------- Référentiel ---------- */
 
@@ -539,6 +540,8 @@ export type Situation = {
   alerte_source: PlanRef | null;
   /** L1 : tous les plans actifs qui couvrent la commune (plusieurs types de catastrophe en même temps). */
   plans?: { plan: PlanRef; type: string; consignes: string }[];
+  /** L3 : alertes mises par l'autorité de la commune ou de sa wilaya (sans plan), avec les consignes du type. */
+  alertes_autorite?: AlerteCitoyen[];
 };
 
 /** Information publique : plans déclenchés et territoires en alerte. */
@@ -554,6 +557,8 @@ export type SituationPublique = {
     longitude: number | null;
   }[];
   alertes: AlerteTerritoire[];
+  /** L3 : territoires mis en alerte par leur autorité (sans plan), hors exercices. */
+  alertes_autorite?: AlerteCitoyen[];
 };
 
 /** Tableau de situation du PCF (D38) : un plan, l'état de chaque module mobilisé et son dernier bilan. */
@@ -664,6 +669,8 @@ export const EVENEMENTS_SIRENE = [
   "RELANCE_APPEL", // agent : son PCO le relance (OC-13 C7, D43)
   "EVACUATION_PROPOSEE", // autorité : la Protection civile propose une évacuation, à décider (OC-12 C2, D28)
   "EVACUATION_DECIDEE", // PCO et PCF des modules prévenus : évacuation décidée (OC-12 C2, D28)
+  "ALERTE_AUTORITE", // PCO et PCF des modules du type : territoire mis en alerte par son autorité, sans plan (L3)
+  "EVACUATION_NON_FAITE", // autorité : la Protection civile signale une évacuation non faite ou pas commencée (L3)
 ];
 
 /** Événements signalés par un bip court (sans fenêtre d'alerte). */
@@ -698,5 +705,8 @@ export const EVENEMENTS_BIP = [
   "MODULE_ENGAGE", // autorité, PCO du module, Protection civile : module engagé sur le terrain (L1)
   "MODULE_EN_ATTENTE", // autorité, PCO du module, Protection civile : module remis en attente (L1)
   "GRAVITE_PLAN", // PCO et PCF des modules mobilisés, autorité : gravité du plan changée, nouveau rythme (L1)
+  "ALERTE_AUTORITE_LEVEE", // modules du type, citoyens : fin de l'alerte de l'autorité (L3)
+  "ALERTE_A_TRANSMETTRE", // wali : aucun compte du ministre, document de la mise en alerte à transmettre (L3)
+  "ANOMALIE_EVACUATION_TRAITEE", // Protection civile : l'autorité a traité l'évacuation non faite signalée (L3)
 ];
 

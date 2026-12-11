@@ -1,0 +1,72 @@
+// L3 (EQ02-452) : mise en alerte d'un territoire par son autorité (wali ou président de l'APC, ou son représentant),
+// pour un type de catastrophe, sans déclencher le plan. Motif prédéfini et précision dictée ; la levée aussi. Les
+// modules du type sont prévenus, les citoyens reçoivent les consignes du type ; pour une wilaya, le ministre est prévenu
+// (sans compte : le wali lui transmet le document). Le déclenchement du plan du même type clôt l'alerte. Les listes
+// ci-dessous sont celles du serveur, qui reste juge (droits, validation).
+
+import type { TerritoireRef } from "./orsec";
+
+export const MOTIFS_ALERTE = ["menace", "alerte_organisme", "evenement_voisin", "autre"] as const;
+export type MotifAlerte = (typeof MOTIFS_ALERTE)[number];
+
+export const MOTIFS_LEVEE_ALERTE = ["menace_ecartee", "retour_normale", "autre"] as const;
+export type MotifLeveeAlerte = (typeof MOTIFS_LEVEE_ALERTE)[number];
+
+export type AlerteAutorite = {
+  id: number;
+  reference: string;
+  territoire: TerritoireRef;
+  type_code: string;
+  type_libelle: string;
+  motif_code: MotifAlerte;
+  precision: string;
+  exercice: boolean;
+  debut: string;
+  mise_par: string;
+  active: boolean;
+  /** Wilaya : comptes du ministre prévenus (0 : aucun compte, document à transmettre) ; null : commune. */
+  ministre_prevenus: number | null;
+  a_transmettre: boolean;
+  levee_le: string | null;
+  levee_motif_code: MotifLeveeAlerte | "plan_declenche" | null;
+  levee_precision: string;
+  plan_id: number | null;
+  peut_lever: boolean;
+};
+
+export type TypeAlerteOption = {
+  code: string;
+  libelle: string;
+  /** Consignes du type saisies par l'administrateur (envoyées aux citoyens). */
+  consignes: boolean;
+  plan_actif: boolean;
+  en_alerte: boolean;
+};
+
+export type OptionsAlerte = {
+  territoire: TerritoireRef;
+  types: TypeAlerteOption[];
+  motifs: Record<string, string>;
+  motifs_levee: Record<string, string>;
+};
+
+export type AlerteAutoriteIn = {
+  type_code: string;
+  motif_code: MotifAlerte;
+  precision: string;
+  exercice: boolean;
+};
+
+/** Alerte de l'autorité vue par le citoyen (hors exercices), avec les consignes du type. */
+export type AlerteCitoyen = {
+  reference: string;
+  territoire: TerritoireRef;
+  type: string;
+  consignes: string;
+  debut: string;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+/** Un type se met en alerte s'il n'a ni plan actif ni alerte en cours sur le territoire. */
+export const typeAlertable = (t: TypeAlerteOption) => !t.plan_actif && !t.en_alerte;

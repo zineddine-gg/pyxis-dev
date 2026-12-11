@@ -3,7 +3,14 @@
 
 import { useEffect } from "react";
 import { evacuationsApi } from "../data/evacuationsApi";
-import type { DecisionIn, EvacuationIn, MotifLevee, MotifRefus } from "../domain/evacuation";
+import type {
+  DecisionIn,
+  EvacuationIn,
+  MotifLevee,
+  MotifRefus,
+  MotifTraitementAnomalie,
+  SignalementAnomalieIn,
+} from "../domain/evacuation";
 import { announce, useLiveAsync } from "./live";
 import { useAsync, type AsyncState } from "./useAsync";
 
@@ -27,9 +34,17 @@ export const useEvacuationsDuPlan = (planId: number) =>
 export const useEvacuation = (id: number | null) =>
   useLiveAsync(() => (id ? evacuationsApi.detail(id) : Promise.resolve(null)), [id]);
 
-/** Formulaire (PCO de la Protection civile ou autorité du plan) ; `actif` faux : rien n'est demandé. */
+/** Formulaire de l'autorité du plan ; `actif` faux : rien n'est demandé. */
 export const useOptionsEvacuation = (planId: number, actif: boolean) =>
   useAsync(() => (actif ? evacuationsApi.options(planId) : Promise.resolve(null)), [planId, actif]);
+
+/** L3 : listes du formulaire de déclenchement pour ce type ; rien tant que le type n'exige pas la zone. */
+export const useOptionsDeclenchement = (typeCode: string, actif: boolean) =>
+  useAsync(() => (actif && typeCode ? evacuationsApi.optionsDeclenchement(typeCode) : Promise.resolve(null)), [typeCode, actif]);
+
+/** L3 : « évacuations non faites » encore ouvertes sur ce plan (badge de la console de l'autorité). */
+export const useAnomaliesOuvertes = (planId: number) =>
+  useRafraichi(useLiveAsync(() => evacuationsApi.anomaliesDuPlan(planId, true), [planId]));
 
 export const evacuationActions = {
   creer: (planId: number, data: EvacuationIn) => evacuationsApi.creer(planId, data).then(announce),
@@ -38,4 +53,7 @@ export const evacuationActions = {
   lever: (id: number, motif: MotifLevee, precision: string) => evacuationsApi.lever(id, motif, precision).then(announce),
   retirer: (id: number) => evacuationsApi.retirer(id).then(announce),
   accuser: (id: number) => evacuationsApi.accuser(id).then(announce),
+  signaler: (id: number, data: SignalementAnomalieIn) => evacuationsApi.signaler(id, data).then(announce),
+  traiter: (anomalieId: number, motif: MotifTraitementAnomalie, precision: string) =>
+    evacuationsApi.traiter(anomalieId, motif, precision).then(announce),
 };

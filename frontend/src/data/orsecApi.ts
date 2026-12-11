@@ -39,6 +39,7 @@ import type {
   GravitePlan,
   MotifGravite,
 } from "../domain/orsec";
+import type { EvacuationIn } from "../domain/evacuation";
 import { request } from "./http";
 
 const post = <T>(path: string, json: unknown = {}) => request<T>(path, { method: "POST", json });
@@ -102,8 +103,9 @@ export const plansApi = {
   list: (etat?: "declenche" | "leve") => request<Plan[]>("/api/plans", { query: { etat } }),
   actifs: () => request<Plan[]>("/api/plans/actifs"),
   get: (id: number) => request<Plan>(`/api/plans/${id}`),
-  trigger: (type_code: string, motif: string, exercice: boolean, gravite?: GravitePlan) =>
-    post<Plan>("/api/plans", { type_code, motif, exercice, gravite: gravite ?? null }),
+  /** L3 : `evacuation` : zone d'évacuation décidée au déclenchement (types C1, C2, C4, C5, C6, C9). */
+  trigger: (type_code: string, motif: string, exercice: boolean, gravite?: GravitePlan, evacuation?: EvacuationIn | null) =>
+    post<Plan>("/api/plans", { type_code, motif, exercice, gravite: gravite ?? null, evacuation: evacuation ?? null }),
   /** L1 : l'autorité (ou son représentant) change la gravité du plan : motif prédéfini, précision facultative. */
   gravite: (id: number, gravite: GravitePlan, motif_code: MotifGravite, precision = "") =>
     post<Plan>(`/api/plans/${id}/gravite`, { gravite, motif_code, precision }),
