@@ -421,7 +421,10 @@ class PlanPublicOut(BaseModel):
 
 # ---------------------------------------------------------------- L3 : mise en alerte par l'autorité
 
-MotifAlerte = Literal["menace", "alerte_organisme", "evenement_voisin", "autre"]
+# Motifs des art. 27 (wilaya) et 34 (commune) du décret 19-59 ; le service vérifie ceux du niveau du territoire.
+MotifAlerte = Literal[
+    "menace", "plan_commune_declenche", "plan_wilaya_limitrophe", "plan_commune_limitrophe", "bulletin_veille", "autre",
+]
 MotifLeveeAlerte = Literal["menace_ecartee", "retour_normale", "autre"]
 
 

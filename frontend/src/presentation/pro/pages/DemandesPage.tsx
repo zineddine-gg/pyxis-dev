@@ -4,6 +4,10 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
 import { planActions, useDemandes } from "../../../application/orsec";
+import { useOptionsDeclenchement } from "../../../application/evacuations";
+import { evacuationAuDeclenchement, type EvacuationIn } from "../../../domain/evacuation";
+import { FormulaireEvacuation } from "../evacuations";
+import TexteDictable from "../../components/TexteDictable";
 import { ETATS_DEMANDE, NIVEAUX, type Demande, type GravitePlan } from "../../../domain/orsec";
 import { ChoixGravite } from "../gravite";
 import TexteTraduisible from "../../components/TexteTraduisible";
@@ -96,6 +100,9 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
   }
 
   const enAttenteChezMoi = d.etat === "en_attente" && d.peut_traiter;
+  // L3 (correction du 11/12) : pour C1, C2, C4, C5, C6, C9, accepter la demande demande aussi la zone d'évacuation,
+  // comme le déclenchement direct (pas au niveau national, comme au déclenchement direct).
+  const avecEvacuation = evacuationAuDeclenchement(d.type?.code ?? "") && d.niveau !== "national";
 
   return (
     <li
@@ -138,7 +145,10 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
           </button>
         </div>
       )}
-      {dialog === "accepter" && (
+      {dialog === "accepter" && avecEvacuation && (
+        <AccepterAvecEvacuation demande={d} gravite={gravite || undefined} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "accepter" && !avecEvacuation && (
         <ReasonDialog
           title={`Déclencher le plan ${NIVEAUX[d.niveau]} — ${d.territoire.nom}`}
           label="Motif du déclenchement"
@@ -170,5 +180,50 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
         />
       )}
     </li>
+  );
+}
+
+/** L3 : accepter une demande pour un type « à évacuer » : motif facultatif, puis zone d'évacuation ; le bouton du
+ * formulaire accepte la demande, déclenche le plan et décide l'évacuation (choix de l'application). */
+function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Demande; gravite?: GravitePlan; onClose: () => void }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const [motif, setMotif] = useState("");
+  const options = useOptionsDeclenchement(d.type?.code ?? "", true);
+
+  async function accepter(evacuation: EvacuationIn): Promise<string> {
+    if (!window.confirm(`${t("l3.dem.confirm", { r: d.reference })} ${t("l3.trig.confirmEvacuation")}`)) {
+      throw new Error(t("l3.trig.annule"));
+    }
+    const { plan } = await planActions.traiterDemande(d.id, true, motif.trim(), gravite, evacuation);
+    if (plan) navigate(`/pro/plans?id=${plan.id}`);
+    return `${plan?.libelle ?? "Plan"} déclenché. ${t("l3.trig.okEvacuation")}`;
+  }
+
+  return (
+    <div className="pro-form">
+      <p className="pro-callout tone-warning is-wide">{t("l3.dem.lead")}</p>
+      <label className="is-wide">
+        <span>{t("l3.dem.motif")}</span>
+        <TexteDictable rows={2} maxLength={1000} value={motif} onChange={setMotif} />
+      </label>
+      {options.error && <p className="pro-banner tone-danger is-compact is-wide">{options.error}</p>}
+      {options.data && (
+        <FormulaireEvacuation
+          listes={options.data}
+          niveau={d.niveau}
+          titre={t("l3.trig.evacuationTitle")}
+          libelleEnvoi={t("l3.dem.submit")}
+          enAttente="Déclenchement…"
+          onEnvoyer={accepter}
+          onDone={onClose}
+        />
+      )}
+      <div className="rc-actions is-wide">
+        <button type="button" className="rc-btn rc-btn--ghost" onClick={onClose}>
+          {t("l3.dem.annuler")}
+        </button>
+      </div>
+    </div>
   );
 }

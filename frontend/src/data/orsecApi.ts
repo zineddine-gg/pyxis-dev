@@ -123,8 +123,11 @@ export const demandesApi = {
   get: (id: number) => request<Demande>(`/api/demandes/${id}`),
   /** Le président de l'APC demande le plan de wilaya ; le wali demande le plan national. */
   requestUpper: (motif: string, type_code?: string) => post<Demande>("/api/demandes", { motif, type_code }),
-  process: (id: number, accepter: boolean, motif?: string, gravite?: GravitePlan) =>
-    post<{ demande: Demande; plan: Plan | null }>(`/api/demandes/${id}/traiter`, { accepter, motif: motif || null, gravite: gravite ?? null }),
+  /** L3 : `evacuation` : zone d'évacuation décidée en acceptant la demande (types C1, C2, C4, C5, C6, C9). */
+  process: (id: number, accepter: boolean, motif?: string, gravite?: GravitePlan, evacuation?: EvacuationIn | null) =>
+    post<{ demande: Demande; plan: Plan | null }>(`/api/demandes/${id}/traiter`, {
+      accepter, motif: motif || null, gravite: gravite ?? null, evacuation: evacuation ?? null,
+    }),
 };
 
 export const notificationsApi = {

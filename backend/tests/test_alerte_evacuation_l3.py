@@ -357,3 +357,83 @@ def test_anomalie_reprise_au_rapport_de_levee(client, demo, db):
     from app.modules.rapports.pdf import rapport_pdf
 
     assert rapport_pdf(contenu).startswith(b"%PDF")
+
+
+# ---------------------------------------------------------------------- corrections du 11/12 (relecture des textes)
+
+
+def test_motifs_de_mise_en_alerte_selon_les_art_27_et_34(client, demo):
+    """Correction 1 : motifs de l'art. 27 pour la wilaya, de l'art. 34 pour la commune ; PPI et sites sensibles absents."""
+    wilaya = client.get("/api/alertes-autorite/options", headers=auth(demo(WALI))).json()["motifs"]
+    commune = client.get("/api/alertes-autorite/options", headers=auth(demo(APC))).json()["motifs"]
+    assert list(wilaya) == ["menace", "plan_commune_declenche", "plan_wilaya_limitrophe", "bulletin_veille", "autre"]
+    assert list(commune) == ["menace", "plan_commune_limitrophe", "bulletin_veille", "autre"]
+    # Un motif de l'autre niveau est refusé ; « autre » exige toujours une précision.
+    assert _alerter(client, demo(APC), motif_code="plan_wilaya_limitrophe").status_code == 422
+    assert _alerter(client, demo(WALI), motif_code="plan_commune_limitrophe").status_code == 422
+    assert _alerter(client, demo(WALI), motif_code="autre", precision="").status_code == 422
+    assert _alerter(client, demo(WALI), motif_code="bulletin_veille").status_code == 201
+    res = _alerter(client, demo(APC), motif_code="plan_commune_limitrophe", precision="Plan d'Amizour déclenché.")
+    assert res.status_code == 201 and res.json()["motif_code"] == "plan_commune_limitrophe"
+
+
+def test_accepter_une_demande_demande_la_zone_d_evacuation(client, demo):
+    """Correction 2 : en acceptant une demande pour un type « à évacuer », l'autorité décide aussi l'évacuation."""
+    demande = client.post("/api/demandes", headers=auth(demo(APC)), json={"motif": "Crue au-delà de la commune.",
+                                                                           "type_code": "C2"}).json()
+    wali = demo(WALI)
+    options = client.get("/api/plans/evacuation-au-declenchement/options", headers=auth(wali),
+                         params={"type_code": "C2"}).json()
+    el_kseur = next(c["id"] for c in options["communes"] if c["nom"] == "El Kseur")
+    res = client.post(f"/api/demandes/{demande['id']}/traiter", headers=auth(wali),
+                      json={"accepter": True, "evacuation": {**EVACUATION, "commune_id": el_kseur}})
+    assert res.status_code == 200, res.text
+    plan = res.json()["plan"]
+    evacuations = client.get(f"/api/plans/{plan['id']}/evacuations", headers=auth(wali)).json()
+    assert len(evacuations) == 1 and evacuations[0]["au_declenchement"] is True and evacuations[0]["etat"] == "decidee"
+
+
+def test_accepter_une_demande_c3_refuse_l_evacuation_au_declenchement(client, demo):
+    demande = client.post("/api/demandes", headers=auth(demo(APC)), json={"motif": "Épidémie étendue.",
+                                                                           "type_code": "C3"}).json()
+    url = f"/api/demandes/{demande['id']}/traiter"
+    assert client.post(url, headers=auth(demo(WALI)), json={"accepter": True, "evacuation": EVACUATION}).status_code == 422
+    # Rien n'a été accepté : la demande reste en attente et s'accepte sans évacuation.
+    res = client.post(url, headers=auth(demo(WALI)), json={"accepter": True})
+    assert res.status_code == 200 and res.json()["plan"] is not None
+
+
+@pytest.mark.parametrize("type_code", ["C7", "C8", "C10"])
+def test_evacuation_a_la_main_toujours_possible_sans_evacuation_d_office(client, demo, type_code):
+    """Correction 3 : C3, C7, C8, C10 (C3 : voir test_pas_d_evacuation_d_office_pour_c3) : rien n'est demandé au
+    déclenchement, mais l'autorité décide une évacuation à la main ensuite."""
+    apc = demo(APC)
+    res = _declencher(client, apc, type_code=type_code)
+    assert res.status_code == 201, res.text
+    pid = res.json()["id"]
+    assert client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(apc)).json()["role"] == "decider"
+    res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(apc), json=EVACUATION)
+    assert res.status_code == 201, res.text
+    assert res.json()["etat"] == "decidee" and res.json()["au_declenchement"] is False
+
+
+def test_alerte_d_une_commune_le_wali_est_informe(client, demo, db):
+    """Correction 4 (choix de l'application) : le wali est informé de la mise en alerte d'une commune et de sa levée."""
+    alerte = _alerter(client, demo(APC)).json()
+    notes = _notifs(client, demo(WALI), "MISE_EN_ALERTE")
+    assert len(notes) == 1 and notes[0]["objet_type"] == "alerte" and "El Kseur" in notes[0]["message"]
+    assert _journal(db, "ALERTE_AUTORITE")[-1].details["autorites_liees_prevenues"] >= 1
+    client.post(f"/api/alertes-autorite/{alerte['id']}/lever", headers=auth(demo(APC)), json={"motif_code": "menace_ecartee"})
+    assert len(_notifs(client, demo(WALI), "ALERTE_LEVEE")) == 1
+    # Les autres P/APC de la wilaya ne sont pas prévenus d'une alerte communale.
+    assert _notifs(client, demo("apc.bejaia"), "MISE_EN_ALERTE") == []
+
+
+def test_alerte_d_une_wilaya_les_p_apc_sont_prevenus(client, demo):
+    """Correction 5 (choix de l'application) : les P/APC des communes de la wilaya sont prévenus, à la levée aussi."""
+    alerte = _alerter(client, demo(WALI)).json()
+    for apc in (APC, "apc.bejaia"):
+        notes = _notifs(client, demo(apc), "MISE_EN_ALERTE")
+        assert len(notes) == 1 and "votre commune est concernée" in notes[0]["message"]
+    client.post(f"/api/alertes-autorite/{alerte['id']}/lever", headers=auth(demo(WALI)), json={"motif_code": "retour_normale"})
+    assert len(_notifs(client, demo(APC), "ALERTE_LEVEE")) == 1

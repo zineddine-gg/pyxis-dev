@@ -6,7 +6,11 @@
 
 import type { TerritoireRef } from "./orsec";
 
-export const MOTIFS_ALERTE = ["menace", "alerte_organisme", "evenement_voisin", "autre"] as const;
+/** Motifs de mise en alerte : cas des art. 27 (wilaya) et 34 (commune) du décret 19-59 ; le serveur donne ceux du niveau
+ * du territoire dans les options (`motifs`). Les PPI et les sites sensibles sont hors du périmètre de l'application. */
+export const MOTIFS_ALERTE = [
+  "menace", "plan_commune_declenche", "plan_wilaya_limitrophe", "plan_commune_limitrophe", "bulletin_veille", "autre",
+] as const;
 export type MotifAlerte = (typeof MOTIFS_ALERTE)[number];
 
 export const MOTIFS_LEVEE_ALERTE = ["menace_ecartee", "retour_normale", "autre"] as const;

@@ -7,7 +7,7 @@ Bases :
 
 Ce que fait l'application (le reste relève de ses CHOIX, à faire valider) :
 - le wali (wilaya) ou le président de l'APC (commune), ou leur représentant en cours (L2), met son territoire en alerte
-  pour un type de catastrophe (C1 à C10), avec un motif prédéfini (« menace »…) et une précision dictée. Le plan n'est
+  pour un type de catastrophe (C1 à C10), avec un motif prédéfini (cas des art. 27 et 34) et une précision dictée. Le plan n'est
   PAS déclenché ;
 - les PCO et PCF des modules prévus pour ce type en phase d'urgence (table `ModuleParType`) sont prévenus, sur le
   territoire du plan qui serait déclenché (la commune et sa wilaya, ou la wilaya et ses communes), pour se préparer ;
@@ -46,7 +46,7 @@ from app.modules.plans.destinataires import (
     au_nom_de, autorites_crise, citoyens_de, conduit_crise, informer_autorite_representee, represente, roles_modules,
 )
 from app.modules.plans.models import (
-    ALERTE_CLOSE_PAR_PLAN, MOTIFS_ALERTE, MOTIFS_LEVEE_ALERTE, MOTIFS_LEVEE_ALERTE_TOUS, AlerteAutorite, Plan,
+    ALERTE_CLOSE_PAR_PLAN, MOTIFS_ALERTE, MOTIFS_ALERTE_PAR_NIVEAU, MOTIFS_LEVEE_ALERTE, MOTIFS_LEVEE_ALERTE_TOUS, AlerteAutorite, Plan,
 )
 from app.modules.plans.repository import PlanRepository
 from app.modules.territoires.models import Territoire
@@ -157,7 +157,8 @@ class AlerteAutoriteService:
                  "plan_actif": t.code in en_plan, "en_alerte": t.code in en_alerte}
                 for t in self.modules.list_types()
             ],
-            "motifs": MOTIFS_ALERTE,
+            # Motifs des art. 27 (wilaya) ou 34 (commune) selon le territoire.
+            "motifs": MOTIFS_ALERTE_PAR_NIVEAU[territoire.type],
             "motifs_levee": MOTIFS_LEVEE_ALERTE,
         }
 
@@ -170,7 +171,7 @@ class AlerteAutoriteService:
         type_ = self.modules.get_type(type_code or "")
         if type_ is None:
             raise NotFoundError("Type de catastrophe inconnu.")
-        texte = _precision(motif_code, precision, MOTIFS_ALERTE, "Motif")
+        texte = _precision(motif_code, precision, MOTIFS_ALERTE_PAR_NIVEAU[territoire.type], "Motif")
         plan = self.repo.actif_du_type(territoire.id, type_.code)
         if plan is not None:
             raise ConflictError(
@@ -203,12 +204,13 @@ class AlerteAutoriteService:
             )
             if territoire.type == "wilaya":
                 self._informer_ministre(alerte, motif)
+            autorites_liees = self._informer_autorites_liees(alerte, motif, levee=False)
             self._informer_citoyens(alerte, levee=False)
             journaliser(
                 self.db, user, "ALERTE_AUTORITE", "alerte", alerte.id, territoire=territoire.nom,
                 niveau=territoire.type, type=type_.code, motif=motif_code, exercice=exercice,
                 modules_prevenus=len(modules), ministre_prevenus=alerte.ministre_prevenus,
-                **au_nom_de(user, territoire, self.db),
+                autorites_liees_prevenues=autorites_liees, **au_nom_de(user, territoire, self.db),
             )
             informer_autorite_representee(
                 self.db, user, territoire, f"{quoi}. Motif : {motif}", "alerte", alerte.id, exercice=exercice,
@@ -236,6 +238,33 @@ class AlerteAutoriteService:
                 "alerte", alerte.id, exercice=alerte.exercice,
             )
         self.db.flush()
+
+    def _informer_autorites_liees(self, alerte: AlerteAutorite, motif: str, levee: bool) -> int:
+        """Choix de l'application (corrections du 11/12, à valider) : l'art. 34 du décret 19-59 ne prévoit pas d'informer
+        le wali de la mise en alerte d'une commune, ni l'art. 27 d'informer les P/APC de celle d'une wilaya. L'application
+        le fait pour que chacun se prépare : alerte d'une commune, le wali (ou son représentant) est informé ; alerte
+        d'une wilaya, les P/APC des communes de la wilaya (ou leurs représentants) sont prévenus. Même chose à la levée.
+        Renvoie le nombre de comptes prévenus."""
+        territoire = alerte.territoire
+        if territoire.type == "commune":
+            cibles = [territoire.parent] if territoire.parent is not None else []
+        else:
+            cibles = [t for t in self.territoires.children(territoire.id) if t.type == "commune"]
+        destinataires = {u.id: u for t in cibles for u in autorites_crise(self.db, t)}
+        libelle = alerte.type_ref.libelle.lower()
+        if levee:
+            message = f"Alerte levée pour {territoire.nom} ({libelle}). Motif : {motif}."
+        elif territoire.type == "commune":
+            message = (f"La commune de {territoire.nom} est mise en alerte ({libelle}) par son autorité, sans "
+                       f"déclenchement du plan. Motif : {motif}.")
+        else:
+            message = (f"La wilaya de {territoire.nom} est mise en alerte ({libelle}) par le wali, sans déclenchement "
+                       f"du plan : votre commune est concernée, préparez-vous. Motif : {motif}.")
+        notes = notifier(
+            self.db, list(destinataires.values()), Evenement.ALERTE_LEVEE if levee else Evenement.MISE_EN_ALERTE,
+            message, "alerte", alerte.id, exercice=alerte.exercice,
+        )
+        return len(notes)
 
     def _informer_citoyens(self, alerte: AlerteAutorite, levee: bool) -> None:
         """Loi 24-04, art. 2 et 21 : citoyens du territoire (communes de la wilaya pour une alerte de wilaya), dans
@@ -284,6 +313,7 @@ class AlerteAutoriteService:
                     self.db, autorites_crise(self.db, national) if national is not None else [], Evenement.ALERTE_LEVEE,
                     f"{quoi} par le wali. Motif : {motif}.", "alerte", alerte.id, exercice=alerte.exercice,
                 )
+            self._informer_autorites_liees(alerte, motif, levee=True)
             self._informer_citoyens(alerte, levee=True)
             journaliser(
                 self.db, user, "ALERTE_AUTORITE_LEVEE", "alerte", alerte.id, territoire=territoire.nom,

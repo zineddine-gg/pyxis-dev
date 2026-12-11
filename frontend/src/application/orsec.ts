@@ -118,8 +118,8 @@ export const planActions = {
     plansApi.gravite(id, gravite, motif, precision).then(announce),
   changerPhase: (id: number, phase: Phase) => plansApi.phase(id, phase).then(announce),
   lever: (id: number, motif: string) => plansApi.lift(id, motif).then(announce),
-  traiterDemande: (id: number, accepter: boolean, motif?: string, gravite?: GravitePlan) =>
-    demandesApi.process(id, accepter, motif, gravite).then(announce),
+  traiterDemande: (id: number, accepter: boolean, motif?: string, gravite?: GravitePlan, evacuation?: EvacuationIn | null) =>
+    demandesApi.process(id, accepter, motif, gravite, evacuation).then(announce),
   demanderNiveauSuperieur: (motif: string, typeCode?: string) => demandesApi.requestUpper(motif, typeCode).then(announce),
 };
 

@@ -160,7 +160,7 @@ function MettreEnAlerteForm({ onDone }: { onDone: () => void }) {
           label={t("ev.form.motif")}
           value={motif}
           onChange={setMotif}
-          options={MOTIFS_ALERTE.map((m) => ({ value: m, label: t(`l3.al.motif.${m}`) }))}
+          options={MOTIFS_ALERTE.filter((m) => m in (options.data?.motifs ?? {})).map((m) => ({ value: m, label: t(`l3.al.motif.${m}`) }))}
         />
       </Field>
       <Field label={t("ev.form.precision")} hint={t("ev.form.precisionHint", { max: PRECISION_MAX })} wide>

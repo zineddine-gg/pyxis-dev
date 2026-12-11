@@ -297,14 +297,30 @@ class MiseEnAlerte(Base):
 
 
 # L3 (11/12, Jira EQ02-452) : mise en alerte d'un territoire par son autorité (décret 19-59, art. 27 et 34), sans
-# déclencher le plan. Motifs prédéfinis : choix de l'application (« menace » demandé par la tâche) ; « autre » exige une
-# précision. Libellés français (notifications, journal) ; l'écran les traduit.
-MOTIFS_ALERTE: dict[str, str] = {
+# déclencher le plan. Correction du 11/12 (relecture des textes) : les motifs reprennent les cas de mise en alerte des
+# art. 27 (wilaya) et 34 (commune) ; le bulletin de la cellule de veille renvoie à l'art. 21 de la loi 24-04. Les PPI et
+# les sites sensibles cités par ces articles sont hors du périmètre de l'application et ne sont pas proposés. « Autre »
+# exige une précision. Libellés français (notifications, journal) ; l'écran les traduit.
+MOTIFS_ALERTE_WILAYA: dict[str, str] = {
+    # Décret 19-59, art. 27 (wilaya).
     "menace": "Menace de catastrophe",
-    "alerte_organisme": "Alerte d'un organisme de veille ou de surveillance",
-    "evenement_voisin": "Catastrophe sur un territoire voisin",
+    "plan_commune_declenche": "Plan ORSEC d'une commune de la wilaya déclenché",
+    "plan_wilaya_limitrophe": "Plan ORSEC d'une wilaya limitrophe déclenché",
+    "bulletin_veille": "Bulletin de la cellule de veille",
     "autre": "Autre",
 }
+MOTIFS_ALERTE_COMMUNE: dict[str, str] = {
+    # Décret 19-59, art. 34 (commune).
+    "menace": "Menace de catastrophe",
+    "plan_commune_limitrophe": "Plan ORSEC d'une commune limitrophe déclenché",
+    "bulletin_veille": "Bulletin de la cellule de veille",
+    "autre": "Autre",
+}
+MOTIFS_ALERTE_PAR_NIVEAU: dict[str, dict[str, str]] = {
+    "wilaya": MOTIFS_ALERTE_WILAYA, "commune": MOTIFS_ALERTE_COMMUNE,
+}
+# Tous les libellés (affichage d'une alerte, quel que soit son niveau).
+MOTIFS_ALERTE: dict[str, str] = {**MOTIFS_ALERTE_WILAYA, **MOTIFS_ALERTE_COMMUNE}
 MOTIFS_LEVEE_ALERTE: dict[str, str] = {
     "menace_ecartee": "Menace écartée",
     "retour_normale": "Retour à la normale",
