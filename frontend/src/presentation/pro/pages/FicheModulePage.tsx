@@ -8,7 +8,7 @@ import { useI18n } from "../../../application/i18n";
 import { redactionActions, useFichesMonModule } from "../../../application/sprint3";
 import { errorMessage } from "../../../application/useAsync";
 import { redactionApi } from "../../../data/sprint3Api";
-import { TYPES_MOYEN, type TypeMoyen } from "../../../domain/orsec";
+import { TYPES_MOYEN, TYPES_MOYEN_FICHE, type TypeMoyen } from "../../../domain/orsec";
 import {
   CATEGORIES,
   estVide,
@@ -773,7 +773,7 @@ function TableMoyens({ moyens, onChange, edit }: { moyens: MoyenFiche[]; onChang
                     <td>
                       <select className="pro-input" value={m.nature in TYPES_MOYEN ? m.nature : "materiel"} disabled={inventaire}
                         aria-label={t("s3.fiche.meanNature")} onChange={(e) => maj(i, "nature", e.target.value)}>
-                        {(Object.keys(TYPES_MOYEN) as TypeMoyen[]).map((type) => <option key={type} value={type}>{TYPES_MOYEN[type]}</option>)}
+                        {TYPES_MOYEN_FICHE.map((type) => <option key={type} value={type}>{TYPES_MOYEN[type]}</option>)}
                       </select>
                     </td>
                     <td>

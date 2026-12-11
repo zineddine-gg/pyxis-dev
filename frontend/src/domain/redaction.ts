@@ -256,6 +256,28 @@ export type ContenuRapport = {
   plans_englobes: { reference: string; libelle: string; etat: string }[];
   alertes: { territoire: string; raison: string; debut: string | null; levee: string | null }[];
   chronologie: { date: string | null; action: string; acteur: string }[];
+  /** L4 (tâche C) : registre des réquisitions (absent des rapports levés avant). */
+  requisitions?: RequisitionRapport[];
+};
+
+/** L4 (tâche C) : une réquisition dans le rapport de levée (décret 19-59, art. 42 ; loi 24-04, art. 70). */
+export type RequisitionRapport = {
+  id: number;
+  nature: "personne" | "moyen";
+  categorie: string;
+  categorie_libelle: string;
+  designation: string;
+  quantite: number;
+  proprietaire: string;
+  motif_code: string;
+  motif: string;
+  reference_arrete: string;
+  debut: string;
+  fin_prevue: string;
+  restitue_le: string | null;
+  etat_retour_code: string | null;
+  etat_retour: string | null;
+  etat_retour_precision: string;
 };
 
 /** Compte rendu d'un module pour une phase du plan (urgence, relèvement), rédigé par son PCF. */
@@ -330,6 +352,19 @@ export type BasculeDoc = {
   par: string;
   faite_le: string;
 };
+/** L4 (tâche C) : moyen de l'inventaire signalé à la fiche 09 (indisponible, jamais contrôlé, contrôle dépassé). */
+export type MoyenSignale = {
+  moyen_id: number;
+  module_numero: number;
+  designation: string;
+  type: string;
+  quantite: number;
+  commune: string;
+  etat: string;
+  raison: "indisponible" | "jamais_controle" | "controle_depasse";
+  controle_le: string | null;
+  controle_echeance: string | null;
+};
 export type DocumentPlan = {
   plan: PlanOrsec;
   fiches: Fiche[];
@@ -338,4 +373,9 @@ export type DocumentPlan = {
   bascules?: BasculeDoc[];
   commission: CommissionDoc | null;
   secretaires_generaux: string[];
+  /** L4 (tâche C) : absents d'un serveur plus ancien. */
+  moyens_a_signaler?: MoyenSignale[];
+  controle_moyens_mois?: number;
+  /** Date du calcul de la liste ; null : non calculée (plan ni en rédaction ni en vigueur). */
+  moyens_calcules_le?: string | null;
 };

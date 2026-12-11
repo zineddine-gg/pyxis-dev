@@ -215,6 +215,29 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
             ],
             [24, 44, 44, 28, 40],
         )
+    # L4 (tâche C) : registre des réquisitions (absent des rapports levés avant : la section n'apparaît alors pas).
+    requisitions = contenu.get("requisitions")
+    if requisitions is not None:
+        _section(pdf, f"{numero}. Réquisitions ({len(requisitions)})")
+        numero += 1
+        _tableau(
+            pdf, ["Réquisitionné", "Qté", "Propriétaire", "Arrêté", "Du", "Au (prévu)", "Restitué le"],
+            [
+                [f"{r['categorie_libelle']} : {r['designation']}", r["quantite"], r["proprietaire"], r["reference_arrete"],
+                 _date(r["debut"])[:10], _date(r["fin_prevue"])[:10],
+                 _date(r["restitue_le"])[:10] if r.get("restitue_le") else "non restitué"]
+                for r in requisitions
+            ],
+            [44, 10, 32, 24, 20, 22, 28],
+        )
+        for r in requisitions:
+            qui = f"{r['categorie_libelle']} : {r['designation']}"
+            _ligne(pdf, "Motif", f"{qui} - {r['motif']}")
+            if r.get("restitue_le"):
+                etat = r.get("etat_retour") or "-"
+                if r.get("etat_retour_precision"):
+                    etat = f"{etat} ({r['etat_retour_precision']})"
+                _ligne(pdf, "État au retour", f"{qui} - {etat}")
 
     # Rapport général : comptes rendus des PCF des modules engagés, phase par phase (urgence, relèvement).
     if comptes_rendus:

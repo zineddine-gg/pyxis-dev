@@ -4,6 +4,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../../../application/auth/useAuth";
+import { useI18n } from "../../../application/i18n";
 import { moyenActions, useMoyens } from "../../../application/orsec";
 import { errorMessage } from "../../../application/useAsync";
 import { can } from "../../../domain/auth";
@@ -13,16 +14,39 @@ import { Badge, Chips, Empty, Field, PageHead, type Tone } from "../ui";
 import { BandeauHorsLigne } from "../HorsLigne";
 
 const ETAT_TONE: Record<EtatMoyen, Tone> = { disponible: "success", engage: "info", indisponible: "danger" };
-type Filtre = "all" | EtatMoyen;
+// L4 (tâche C) : « a_controler » = jamais contrôlé ou contrôle plus ancien que le délai réglé par l'administrateur.
+type Filtre = "all" | EtatMoyen | "a_controler";
+// Quantités (mêmes bornes que le serveur) : une réserve de la wilaya peut compter bien plus d'unités.
+const QUANTITE_MAX_MOYEN = 9_999;
+const QUANTITE_MAX_RESERVE = 999_999;
+
+/** Date du jour (heure d'Algérie, UTC+1) au format AAAA-MM-JJ. */
+function aujourdhuiAlgerie(): string {
+  return new Date(Date.now() + 3_600_000).toISOString().slice(0, 10);
+}
+
+function dateCourte(iso: string, lang: string): string {
+  const [a, m, j] = iso.slice(0, 10).split("-").map(Number);
+  return new Intl.DateTimeFormat(lang === "ar" ? "ar-DZ" : "fr-FR", { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(Date.UTC(a, m - 1, j)),
+  );
+}
 
 export default function MoyensPage() {
   const { user } = useAuth();
+  const { t, lang } = useI18n();
   const moyens = useMoyens();
   const { notify } = useToast();
   const gere = can(user, "moyen:gerer");
   const [filtre, setFiltre] = useState<Filtre>("all");
   const [form, setForm] = useState<{ designation: string; type: TypeMoyen; quantite: number }>({ designation: "", type: "vehicule", quantite: 1 });
   const duModule = !!user?.module_id;
+  // L4 (tâche C) : seuls les comptes de la wilaya saisissent une réserve (loi 24-04, art. 77 à 79 ; le serveur refuse).
+  const typesSaisis = (Object.keys(TYPES_MOYEN) as TypeMoyen[]).filter(
+    (type) => type !== "reserve" || user?.territoire_niveau === "wilaya",
+  );
+  const quantiteMax = form.type === "reserve" ? QUANTITE_MAX_RESERVE : QUANTITE_MAX_MOYEN;
+  const [autreDate, setAutreDate] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -43,20 +67,66 @@ export default function MoyensPage() {
 
   async function ajouter(e: FormEvent) {
     e.preventDefault();
-    const entree = { designation: form.designation.trim(), type: form.type, quantite: Math.max(1, form.quantite || 1) };
+    const entree = {
+      designation: form.designation.trim(),
+      type: form.type,
+      quantite: Math.min(quantiteMax, Math.max(1, form.quantite || 1)),
+    };
     if (await run(() => moyenActions.ajouter(entree), `Moyen ajouté : ${form.designation}`)) {
       setForm({ designation: "", type: form.type, quantite: 1 });
     }
   }
 
   const rows = moyens.data ?? [];
-  const visibles = rows.filter((m) => filtre === "all" || m.etat === filtre);
-  const count = (f: Filtre) => rows.filter((m) => f === "all" || m.etat === f).length;
+  const garde = (m: Moyen, f: Filtre) => f === "all" || (f === "a_controler" ? !!m.a_controler : m.etat === f);
+  const visibles = rows.filter((m) => garde(m, filtre));
+  const count = (f: Filtre) => rows.filter((m) => garde(m, f)).length;
+
+  // L4 (tâche C) : contrôle d'un moyen (décret 19-59, art. 46 al. 3), saisi par le PCO ou le directeur du module.
+  const controler = (m: Moyen, jour?: string) =>
+    run(() => moyenActions.controler(m.id, jour ? { controle_le: jour } : {}), t("moy.controleFait", { quoi: m.designation }));
+
+  const controle = (m: Moyen) => (
+    <div className="moyens-etats">
+      {m.a_controler && <Badge tone="warning">{t("moy.aControler")}</Badge>}
+      <small>
+        {m.controle_le ? t("moy.controleLe", { date: dateCourte(m.controle_le, lang) }) : t("moy.jamais")}
+        {!m.a_controler && m.controle_echeance && <> · {t("moy.echeance", { date: dateCourte(m.controle_echeance, lang) })}</>}
+      </small>
+      {gere && (
+        <>
+          <button type="button" className="ad-btn ad-btn--soft ad-btn--small" disabled={pending} onClick={() => void controler(m)}>
+            {t("moy.controlerAujourdhui")}
+          </button>
+          <input
+            className="pro-input is-small"
+            type="date"
+            aria-label={`${t("moy.controleDate")} : ${m.designation}`}
+            max={aujourdhuiAlgerie()}
+            value={autreDate[m.id] ?? ""}
+            onChange={(e) => setAutreDate({ ...autreDate, [m.id]: e.target.value })}
+          />
+          {autreDate[m.id] && (
+            <button
+              type="button"
+              className="ad-btn ad-btn--soft ad-btn--small"
+              disabled={pending}
+              onClick={async () => {
+                if (await controler(m, autreDate[m.id])) setAutreDate({ ...autreDate, [m.id]: "" });
+              }}
+            >
+              OK
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
   // Regroupement : par module pour le PCO (un seul module), par commune puis module pour les autres.
   const parType = duModule && user?.territoire_niveau === "commune";
   const groupes = new Map<string, Moyen[]>();
   for (const m of visibles) {
-    const cle = duModule ? (parType ? TYPES_MOYEN[m.type] : m.commune) : `${m.commune} — module ${m.module_numero ?? "?"}`;
+    const cle = duModule ? (parType ? t(`moy.type.${m.type}`) : m.commune) : `${m.commune} — module ${m.module_numero ?? "?"}`;
     groupes.set(cle, [...(groupes.get(cle) ?? []), m]);
   }
 
@@ -66,7 +136,7 @@ export default function MoyensPage() {
     <div className="ad-table-wrap">
       <table className="ad-table">
         <thead>
-          <tr><th>Moyen</th><th>Quantité</th>{!parType && <th>Type</th>}<th>État</th></tr>
+          <tr><th>Moyen</th><th>Quantité</th>{!parType && <th>Type</th>}<th>État</th><th>{t("moy.controle")}</th></tr>
         </thead>
         <tbody>
           {liste.map((m) => (
@@ -76,25 +146,26 @@ export default function MoyensPage() {
                 {m.organisme_nom && <><br /><small>{m.organisme_nom}</small></>}
               </td>
               <td>{m.quantite}</td>
-              {!parType && <td>{TYPES_MOYEN[m.type] ?? m.type}</td>}
+              {!parType && <td>{m.type in TYPES_MOYEN ? t(`moy.type.${m.type}`) : m.type}</td>}
               <td>
                 <div className="moyens-etats">
-                  <Badge tone={ETAT_TONE[m.etat]}>{ETATS_MOYEN[m.etat]}</Badge>
+                  <Badge tone={ETAT_TONE[m.etat]}>{t(`moy.etat.${m.etat}`)}</Badge>
                   {gere && (
                     <select className="pro-input is-small" aria-label={`Changer l'état de ${m.designation}`} value=""
                       disabled={pending}
                       onChange={(ev) => {
                         const e = ev.target.value as EtatMoyen;
-                        if (e) void run(() => moyenActions.changerEtat(m.id, e), `${m.designation} : ${ETATS_MOYEN[e].toLowerCase()}`);
+                        if (e) void run(() => moyenActions.changerEtat(m.id, e), `${m.designation} : ${t(`moy.etat.${e}`).toLowerCase()}`);
                       }}>
                       <option value="">Changer…</option>
                       {(Object.keys(ETATS_MOYEN) as EtatMoyen[]).filter((e) => e !== m.etat).map((e) => (
-                        <option key={e} value={e}>{ETATS_MOYEN[e]}</option>
+                        <option key={e} value={e}>{t(`moy.etat.${e}`)}</option>
                       ))}
                     </select>
                   )}
                 </div>
               </td>
+              <td>{controle(m)}</td>
             </tr>
           ))}
         </tbody>
@@ -106,7 +177,7 @@ export default function MoyensPage() {
     (Object.keys(ETATS_MOYEN) as EtatMoyen[])
       .map((e) => [e, liste.filter((m) => m.etat === e).length] as const)
       .filter(([, n]) => n > 0)
-      .map(([e, n]) => `${n} ${ETATS_MOYEN[e].toLowerCase()}${n > 1 ? "s" : ""}`)
+      .map(([e, n]) => `${n} ${t(`moy.etat.${e}`).toLowerCase()}${n > 1 && lang === "fr" ? "s" : ""}`)
       .join(" · ");
 
   return (
@@ -136,13 +207,14 @@ export default function MoyensPage() {
             </Field>
             <Field label="Type">
               <select className="pro-input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as TypeMoyen })}>
-                {(Object.keys(TYPES_MOYEN) as TypeMoyen[]).map((t) => <option key={t} value={t}>{TYPES_MOYEN[t]}</option>)}
+                {typesSaisis.map((type) => <option key={type} value={type}>{t(`moy.type.${type}`)}</option>)}
               </select>
             </Field>
             <Field label="Quantité">
-              <input className="pro-input" type="number" min={1} max={9999} value={form.quantite}
+              <input className="pro-input" type="number" min={1} max={quantiteMax} value={form.quantite}
                 onChange={(e) => setForm({ ...form, quantite: Number(e.target.value) || 1 })} />
             </Field>
+            {form.type === "reserve" && <p className="pro-sub is-wide">{t("moy.reserveHint")}</p>}
             <div className="pro-form__actions">
               <button type="submit" className="ad-btn ad-btn--primary" disabled={pending}>Ajouter</button>
             </div>
@@ -159,6 +231,7 @@ export default function MoyensPage() {
           { value: "disponible", label: "Disponibles", count: count("disponible") },
           { value: "engage", label: "Engagés", count: count("engage") },
           { value: "indisponible", label: "Indisponibles", count: count("indisponible") },
+          { value: "a_controler", label: t("moy.filtreAControler"), count: count("a_controler") },
         ]}
       />
       {moyens.data && visibles.length === 0 && <Empty>Aucun moyen.</Empty>}

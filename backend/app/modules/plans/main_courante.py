@@ -70,6 +70,10 @@ CATEGORIES = {
     "compte_rendu": "Comptes rendus",
     "module": "Modules",
     "evacuation": "Évacuations",
+    "poste": "Postes de commandement",
+    "message": "Messages entre PCF",
+    # L4 (tâche C) : registre des réquisitions de l'autorité du plan
+    "requisition": "Réquisitions",
 }
 
 # Actions de la main courante : catégorie et titre court. Le titre est aussi l'« action » de la chronologie du rapport
@@ -110,6 +114,20 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "EVACUATION_ANOMALIE_TRAITEE": ("evacuation", "Anomalie d'évacuation traitée par l'autorité"),
     # OC-13 C5 (D41) : point de situation envoyé au wali (plan communal) ou au ministre (plan de wilaya)
     "POINT_SUPERIEUR": ("point_situation", "Point de situation envoyé au niveau supérieur"),
+    # L4 (EQ02-454) : tente du PCO et poste fixe du PCF (sans coordonnées : elles restent dans l'historique)
+    "TENTE_PCO_INSTALLEE": ("poste", "Tente du PCO installée"),
+    "TENTE_PCO_DEPLACEE": ("poste", "Tente du PCO déplacée"),
+    "TENTE_PCO_FERMEE": ("poste", "Tente du PCO fermée"),
+    "PCO_REJOINT_TENTE": ("poste", "Un PCO rejoint la tente"),
+    "PCO_QUITTE_TENTE": ("poste", "Un PCO quitte la tente"),
+    "POSTE_FIXE_POSITION": ("poste", "Position du poste fixe"),
+    "POSTES_FERMES_LEVEE": ("poste", "Postes de commandement fermés à la levée"),
+    # L4 (tâche A) : messages entre PCF (phrase prédéfinie seulement, jamais la précision dictée)
+    "MESSAGE_PCF": ("message", "Message entre PCF"),
+    # L4 (tâche C) : réquisitions de l'autorité (catégorie, quantité, motif ou état au retour choisis dans les listes ;
+    # jamais la désignation, le propriétaire, l'arrêté ni la précision dictée)
+    "REQUISITION_ENREGISTREE": ("requisition", "Réquisition enregistrée"),
+    "REQUISITION_RESTITUEE": ("requisition", "Réquisition restituée"),
     # Signalements du territoire
     "SIGNALEMENT_CONFIRME": ("signalement", "Signalement confirmé par la Protection civile"),
     "MODULES_ALERTES": ("signalement", "Modules d'intervention prévenus"),
@@ -124,6 +142,11 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "RENFORT_TRANSMIS_D_OFFICE": ("renfort", "Renfort transmis d'office sans la validation du PCF"),
     "RENFORT_ACCEPTE": ("renfort", "Renfort accepté"),
     "RENFORT_REFUSE": ("renfort", "Renfort refusé"),
+    # L4 (tâche A) : agents et moyens demandés par un PCO à son PCF
+    "DEMANDE_INTERNE_CREEE": ("renfort", "Agents et moyens demandés au PCF"),
+    "DEMANDE_INTERNE_SERVIE": ("renfort", "Agents et moyens envoyés par le PCF"),
+    "DEMANDE_INTERNE_REFUSEE": ("renfort", "Demande d'agents et de moyens refusée par le PCF"),
+    "DEMANDE_INTERNE_ANNULEE": ("renfort", "Demande d'agents et de moyens annulée : intervention close"),
     "HORS_CONTROLE": ("hors_controle", "Situation déclarée hors de contrôle"),
     "PLAN_DEMANDE_PAR_PCF": ("hors_controle", "Déclenchement du plan demandé par le PCF"),
 }
@@ -138,6 +161,7 @@ ACTIONS_RAPPORT: dict[str, tuple[str, str]] = {
     "PARTICIPATION_INDISPONIBLE": ("module", "Agent indisponible"),
 }
 TITRES = {code: titre for code, (_, titre) in {**ACTIONS, **ACTIONS_RAPPORT}.items()}
+TITRES_POSTES = tuple(code for code, (cat, _) in ACTIONS.items() if cat == "poste")
 # Toute action de la main courante doit porter la fonction de son auteur au moment de l'action (journal/fonctions.py).
 if not set(TITRES) <= ACTIONS_AVEC_FONCTION:
     raise RuntimeError(f"Actions sans fonction recopiée : {sorted(set(TITRES) - ACTIONS_AVEC_FONCTION)}")
@@ -153,6 +177,10 @@ _ACTIONS_EVACUATION_DECIDEE = ("EVACUATION_DECIDEE", "EVACUATION_LEVEE", "EVACUA
 _ACTIONS_RETARD_CR = ("COMPTE_RENDU_RAPPEL", "COMPTES_RENDUS_EN_RETARD")
 # - agents sans réponse et relances (D43, route /agents-sans-reponse) : PCO et PCF de leur module seulement.
 _ACTIONS_APPELS = ("APPELS_SANS_REPONSE", "APPELS_RELANCES")
+# - messages entre PCF (L4, route /messages-pcf) : PCF et autorité ; un PCO ne les lit pas.
+_ACTIONS_MESSAGES = ("MESSAGE_PCF",)
+# - réquisitions (L4, route /requisitions) : autorité et PCF ; un PCO ne les lit pas.
+_ACTIONS_REQUISITIONS = ("REQUISITION_ENREGISTREE", "REQUISITION_RESTITUEE")
 
 _PHASE_NOM = {"urgence": "phase d'urgence", "evaluation": "phase d'évaluation et de contrôle",
               "rehabilitation": "phase de relèvement"}
@@ -266,8 +294,8 @@ class MainCouranteService:
                      Journal.details["evacuation"].as_integer().in_(lisibles)),
             ))
         if module_seul is not None:
-            # PCO : la route des comptes rendus en retard lui répond 403.
-            stmt = stmt.where(Journal.action.not_in(_ACTIONS_RETARD_CR))
+            # PCO : la route des comptes rendus en retard lui répond 403, celle des messages entre PCF aussi.
+            stmt = stmt.where(Journal.action.not_in(_ACTIONS_RETARD_CR + _ACTIONS_MESSAGES + _ACTIONS_REQUISITIONS))
         numero = user.module.numero if user.module is not None else None
         return stmt.where(or_(Journal.action.not_in(_ACTIONS_APPELS), Journal.details["module"].as_integer() == numero))
 
@@ -451,10 +479,60 @@ class MainCouranteService:
             e.libelle = (f"Point de situation envoyé {qui}" + (f" ({pourquoi})" if pourquoi else "")
                          + ("." if d.get("destinataires") else " : aucun compte destinataire, à transmettre par "
                             "l'autorité du plan."))
+        elif e.action in TITRES_POSTES:
+            self._poste(e, d)
+        elif e.action in _ACTIONS_REQUISITIONS:
+            from app.modules.requisitions.service import libelle_main_courante
+
+            e.libelle = libelle_main_courante(e.action, d)
+        elif e.action == "MESSAGE_PCF":
+            from app.modules.demandes_pcf.models import PHRASES_MESSAGE_PCF
+
+            e.module = self._module(d.get("module"))
+            phrase = PHRASES_MESSAGE_PCF.get(str(d.get("phrase_code")), "")
+            e.libelle = (f"Message du PCF du {self._nom_module(e.module, d.get('module'))} aux PCF du plan"
+                         + (f" : « {phrase} »." if phrase else "."))
         elif e.action == "APPELS_RELANCES":
             e.module = self._module(d.get("module"))
             e.libelle = (f"Le PCO du {self._nom_module(e.module, d.get('module'))} relance "
                          f"{d.get('agents', '?')} agent(s) sans réponse à l'appel.")
+
+    def _poste(self, e: Entree, d: dict) -> None:
+        """L4 : tente du PCO et poste fixe ; emplacement et motif choisis dans les listes (jamais la précision dictée
+        ni les coordonnées)."""
+        from app.modules.postes_commandement.models import EMPLACEMENTS_FIXE, EMPLACEMENTS_TENTE, MOTIFS_DEPART
+        from app.modules.postes_commandement.service import libelle_motif
+
+        ou = f" ({d['territoire']})" if isinstance(d.get("territoire"), str) else ""
+        motif = libelle_motif(d.get("motif_code")) if isinstance(d.get("motif_code"), str) else ""
+        if e.action == "TENTE_PCO_INSTALLEE":
+            e.module = self._module(1)
+            lieu = EMPLACEMENTS_TENTE.get(str(d.get("emplacement")), "")
+            e.libelle = (f"Tente du PCO installée par la Protection civile{ou}"
+                         + (f" : {_initiale(lieu)}" if lieu else "") + ".")
+        elif e.action == "TENTE_PCO_DEPLACEE":
+            e.module = self._module(1)
+            e.libelle = f"Tente du PCO{ou} déplacée" + (f" ({_initiale(motif)})" if motif else "") + "."
+        elif e.action == "TENTE_PCO_FERMEE":
+            e.module = self._module(1)
+            e.libelle = f"Tente du PCO{ou} fermée" + (f" ({_initiale(motif)})" if motif else "") + "."
+        elif e.action in ("PCO_REJOINT_TENTE", "PCO_QUITTE_TENTE"):
+            e.module = self._module(d.get("module"))
+            tente = f" ({d['tente_territoire']})" if isinstance(d.get("tente_territoire"), str) else ""
+            if e.action == "PCO_REJOINT_TENTE":
+                e.libelle = f"Le PCO du {self._nom_module(e.module, d.get('module'))}{ou} rejoint la tente du PCO{tente}."
+            else:
+                depart = MOTIFS_DEPART.get(str(d.get("motif_code")), "")
+                e.libelle = (f"Le PCO du {self._nom_module(e.module, d.get('module'))}{ou} quitte la tente du PCO{tente}"
+                             + (f" ({_initiale(depart)})" if depart else "") + ".")
+        elif e.action == "POSTE_FIXE_POSITION":
+            lieu = EMPLACEMENTS_FIXE.get(str(d.get("emplacement")), "")
+            if d.get("motif_code") == "declaration":
+                e.libelle = "Position du poste fixe (PCF) déclarée" + (f" : {_initiale(lieu)}" if lieu else "") + "."
+            else:
+                e.libelle = "Le poste fixe (PCF) change de place" + (f" ({_initiale(motif)})" if motif else "") + "."
+        elif e.action == "POSTES_FERMES_LEVEE":
+            e.libelle = "Postes de commandement (tentes et poste fixe) fermés à la levée du plan."
 
     def _evacuation(self, e: Entree, d: dict) -> None:
         """Zone (libellé du référentiel ou rayon du cercle), motif et consignes choisis dans les listes, modules
@@ -607,12 +685,42 @@ class MainCouranteService:
             if appui is not None:
                 e.module = appui.module_sollicite
             sollicite = self._nom_module(e.module) if appui is not None else "module sollicité"
+            # L4 : décidé par le PCF du module demandé (« par » = pcf).
+            qui = f"Le PCF du {sollicite}" if d.get("par") == "pcf" else f"Le {sollicite}"
             if e.action == "RENFORT_ACCEPTE":
                 agents = d.get("agents")
-                e.libelle = (f"Le {sollicite} accepte le renfort demandé pour l'intervention {i.reference}{lieu}"
-                             + (f" : {agents} agent(s) envoyé(s)." if isinstance(agents, int) else "."))
+                moyens = d.get("moyens") if isinstance(d.get("moyens"), int) else 0
+                e.libelle = (f"{qui} accepte le renfort demandé pour l'intervention {i.reference}{lieu}"
+                             + (f" : {agents} agent(s)" if isinstance(agents, int) else "")
+                             + (f" et {moyens} moyen(s)" if moyens else "")
+                             + (" envoyé(s)." if isinstance(agents, int) or moyens else "."))
             else:
-                e.libelle = f"Le {sollicite} refuse le renfort demandé pour l'intervention {i.reference}{lieu}."
+                from app.modules.demandes_pcf.models import MOTIFS_REFUS_PCF
+
+                motif = MOTIFS_REFUS_PCF.get(str(d.get("motif_code")), "") if d.get("par") == "pcf" else ""
+                e.libelle = (f"{qui} refuse le renfort demandé pour l'intervention {i.reference}{lieu}"
+                             + (f" ({_initiale(motif)})" if motif else "") + ".")
+        elif e.action == "DEMANDE_INTERNE_ANNULEE":
+            e.libelle = (f"La demande d'agents et de moyens du PCO du {module} pour l'intervention {i.reference}{lieu} "
+                         "est annulée : l'intervention est close.")
+        elif e.action in ("DEMANDE_INTERNE_CREEE", "DEMANDE_INTERNE_SERVIE", "DEMANDE_INTERNE_REFUSEE"):
+            from app.modules.demandes_pcf.models import MOTIFS_DEMANDE_INTERNE, MOTIFS_REFUS_PCF
+
+            moyens = d.get("moyens") if isinstance(d.get("moyens"), int) else 0
+            if e.action == "DEMANDE_INTERNE_CREEE":
+                motif = MOTIFS_DEMANDE_INTERNE.get(str(d.get("motif_code")), "")
+                e.libelle = (f"Le PCO du {module} demande à son PCF {d.get('agents', 0)} agent(s)"
+                             + (f" et {moyens} moyen(s)" if moyens else "")
+                             + f" pour l'intervention {i.reference}{lieu}" + (f" ({_initiale(motif)})" if motif else "")
+                             + ".")
+            elif e.action == "DEMANDE_INTERNE_SERVIE":
+                agents = len(d.get("agents") or []) if isinstance(d.get("agents"), list) else 0
+                e.libelle = (f"Le PCF du {module} envoie {agents} agent(s)" + (f" et {moyens} moyen(s)" if moyens else "")
+                             + f" pour l'intervention {i.reference}{lieu}.")
+            else:
+                motif = MOTIFS_REFUS_PCF.get(str(d.get("motif_code")), "")
+                e.libelle = (f"Le PCF du {module} refuse la demande d'agents et de moyens de l'intervention "
+                             f"{i.reference}{lieu}" + (f" ({_initiale(motif)})" if motif else "") + ".")
         elif e.action == "HORS_CONTROLE":
             # Ne dire « prévenu » que si le journal le montre : `pcf` = comptes prévenus, `demande` = demande de
             # déclenchement créée à défaut de PCF. Une ligne sans ces renseignements n'affirme rien.

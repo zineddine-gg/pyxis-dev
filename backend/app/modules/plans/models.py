@@ -67,6 +67,9 @@ class Parametres(Base):
     point_situation_releve_minutes: Mapped[int] = mapped_column(Integer, default=120)
     point_superieur_critique_minutes: Mapped[int] = mapped_column(Integer, default=120)
     point_superieur_releve_minutes: Mapped[int] = mapped_column(Integer, default=1440)
+    # L4 (tâche C) : décret 19-59, art. 46 al. 3 (contrôle des moyens) ; délai de 6 mois par défaut, réglable par
+    # l'administrateur : choix de l'application (le texte ne fixe pas de fréquence).
+    controle_moyens_mois: Mapped[int] = mapped_column(Integer, default=6)
 
 
 class DemandeDeclenchement(Base):

@@ -26,6 +26,13 @@ PCF du module demandé : son directeur dans la commune du signalement, sinon dan
 Protection civile, qui est prévenue de toute façon). PCF de la Protection civile : même règle pour le module de
 l'intervention qui a demandé le renfort (celle de la Protection civile), comme `InterventionService.pcf_de`.
 
+L4 (11/12) : une demande transmise au PCF du module demandé (circuit « pcf », `RenfortService._transmettre`) est
+relancée auprès de CE PCF (c'est lui qui décide et envoie les agents), avec les mêmes délais et le même plafond ; la
+remontée prévient le PCF de la Protection civile (et ce PCF du module demandé). Les demandes internes d'un PCO à son
+PCF (agents et moyens en plus, demandes_pcf) suivent les mêmes délais : le PCF muet est relancé au plus RELANCES_MAX
+fois, une par délai ; passés deux délais, le PCO qui a demandé est prévenu une fois que la demande reste sans réponse
+(choix de l'application : le PCF seul choisit les agents, la demande ne peut pas partir d'office).
+
 Pas de marqueur d'exercice : ni les signalements ni les interventions n'en portent (il n'existe que sur les plans) ;
 les relances suivent la demande de renfort d'origine, qui n'en a pas non plus.
 """
@@ -95,10 +102,16 @@ class RelanceRenfortService:
             self.pcf_du_module(appui.intervention.module_id, commune),
         )
 
-    def _prevenir_pcf(self, appui: DemandeAppui, evenement: Evenement, message: str) -> list[Notification]:
+    def _prevenir_pcf(
+        self, appui: DemandeAppui, evenement: Evenement, message: str, sauf: set[int] | None = None,
+    ) -> list[Notification]:
         """Le PCF de la Protection civile ouvre l'intervention qui a demandé le renfort ; celui du module demandé ne la
-        voit pas (règle des interventions) : sa notification n'ouvre rien, le message se suffit."""
+        voit pas (règle des interventions) : sa notification n'ouvre rien, le message se suffit. `sauf` (L4) : comptes
+        qui ont fait l'action ou en sont déjà prévenus."""
         du_module, de_la_pc = self.pcf_a_prevenir(appui)
+        if sauf:
+            du_module = [u for u in du_module if u.id not in sauf]
+            de_la_pc = [u for u in de_la_pc if u.id not in sauf]
         envoyees = notifier(self.db, de_la_pc, evenement, message, "intervention", appui.intervention_id)
         deja = {u.id for u in de_la_pc}
         envoyees += notifier(self.db, [u for u in du_module if u.id not in deja], evenement, message)
@@ -114,11 +127,12 @@ class RelanceRenfortService:
 
     # ------------------------------------------------------------------ refus et acceptation (immédiats)
 
-    def signaler_refus(self, appui: DemandeAppui, motif: str) -> list[int]:
-        """Le PCO demandé refuse : les deux PCF reçoivent le motif. Renvoie les comptes prévenus."""
+    def signaler_refus(self, appui: DemandeAppui, motif: str, sauf: set[int] | None = None) -> list[int]:
+        """Le PCO demandé (ou, L4, le PCF du module demandé) refuse : les PCF reçoivent le motif, sauf celui qui
+        refuse. Renvoie les comptes prévenus."""
         envoyees = self._prevenir_pcf(
             appui, Evenement.RENFORT_REFUSE,
-            f"Renfort refusé à la Protection civile — {self._decrire(appui)} : {motif}",
+            f"Renfort refusé à la Protection civile — {self._decrire(appui)} : {motif}", sauf=sauf,
         )
         return [n.destinataire_id for n in envoyees]
 
@@ -133,24 +147,26 @@ class RelanceRenfortService:
         self.db.refresh(appui, ["remontee_le"])
         return appui.remontee_le is not None
 
-    def signaler_acceptation(self, appui: DemandeAppui) -> list[int]:
-        """Renfort signalé sans réponse puis accepté : les PCF prévenus apprennent que la demande est traitée."""
+    def signaler_acceptation(self, appui: DemandeAppui, sauf: set[int] | None = None) -> list[int]:
+        """Renfort signalé sans réponse puis accepté : les PCF prévenus apprennent que la demande est traitée (L4 : sauf
+        le PCF du module demandé qui l'accepte lui-même)."""
         if not self._remontee_validee(appui):
             return []
         envoyees = self._prevenir_pcf(
             appui, Evenement.RENFORT_REPONSE,
-            f"Renfort finalement accepté — {self._decrire(appui)} : le module envoie ses agents.",
+            f"Renfort finalement accepté — {self._decrire(appui)} : le module envoie ses agents.", sauf=sauf,
         )
         return [n.destinataire_id for n in envoyees]
 
-    def signaler_annulation(self, appui: DemandeAppui) -> list[int]:
-        """Renfort signalé sans réponse puis annulé (intervention close) : les PCF prévenus n'ont plus à le suivre."""
+    def signaler_annulation(self, appui: DemandeAppui, sauf: set[int] | None = None) -> list[int]:
+        """Renfort signalé sans réponse puis annulé (intervention close) : les PCF prévenus n'ont plus à le suivre (L4 :
+        sauf ceux déjà prévenus de l'annulation)."""
         if not self._remontee_validee(appui):
             return []
         envoyees = self._prevenir_pcf(
             appui, Evenement.RENFORT_REPONSE,
             f"Renfort annulé — {self._decrire(appui)} : la situation est maîtrisée, la demande restée sans réponse "
-            "est close.",
+            "est close.", sauf=sauf,
         )
         return [n.destinataire_id for n in envoyees]
 
@@ -200,6 +216,7 @@ class RelanceRenfortService:
                     envoyes.append((appui.id, "relance"))
                 if appui.remontee_le is None and ecoule >= 2 * delai and self._remonter(appui, ecoule, now):
                     envoyes.append((appui.id, "remontee"))
+            envoyes += self._rappeler_demandes_internes(delais, now)
             self.db.flush()
         return envoyes
 
@@ -260,7 +277,7 @@ class RelanceRenfortService:
             notifier(
                 self.db, [u for u in pcf_muets if u.id not in demandeurs], Evenement.RENFORT_TRANSMIS,
                 f"Renfort transmis sans votre validation au module {module.numero} ({module.nom}) — "
-                f"{intervention.reference} : resté sans réponse malgré {relances} relance(s). Le PCO du module répond.",
+                f"{intervention.reference} : resté sans réponse malgré {relances} relance(s). Le module demandé répond.",
                 "intervention", intervention.id,
             )
         journaliser(
@@ -310,6 +327,8 @@ class RelanceRenfortService:
         return True
 
     def _relancer(self, appui: DemandeAppui, ecoule: timedelta, now: datetime) -> bool:
+        if appui.circuit == "pcf":
+            return self._relancer_pcf_demande(appui, ecoule, now)
         signalement = appui.intervention.signalement
         module = appui.module_sollicite
         dest = _joignables(pco_du_module(self.db, module, signalement.commune_ref))
@@ -341,6 +360,123 @@ class RelanceRenfortService:
         )
         return True
 
+    def _relancer_pcf_demande(self, appui: DemandeAppui, ecoule: timedelta, now: datetime) -> bool:
+        """L4 : renfort décidé par le PCF du module demandé : c'est lui qui est relancé."""
+        signalement = appui.intervention.signalement
+        module = appui.module_sollicite
+        dest = self.pcf_du_module(module.id, signalement.commune_ref)
+        if not dest:
+            return False
+        numero = (appui.relances or 0) + 1
+        if not self._marquer(appui, func.coalesce(DemandeAppui.relances, 0) == numero - 1,
+                             relances=numero, derniere_relance_le=now):
+            return False
+        minutes = int(ecoule.total_seconds() // 60)
+        notifier(
+            self.db, dest, Evenement.RELANCE_RENFORT,
+            f"Relance n° {numero} — {'renfort IMMÉDIAT' if appui.urgence == 'immediat' else 'renfort'} demandé à votre "
+            f"module par la Protection civile il y a {minutes} min, toujours sans réponse : {signalement.reference} "
+            f"({signalement.commune}). Acceptez en envoyant vos agents, ou refusez avec un motif.",
+        )
+        journaliser(
+            self.db, None, "RENFORT_RELANCE", "intervention", appui.intervention_id,
+            renfort=appui.id, module=module.numero, relance=numero, minutes=minutes, urgence=appui.urgence,
+            destinataires=[u.id for u in dest], circuit="pcf",
+        )
+        return True
+
+    # ------------------------------------------------------------------ L4 : demandes internes (PCO → son PCF)
+
+    def _rappeler_demandes_internes(self, delais: tuple[int, int], now: datetime) -> list[tuple[int, str]]:
+        from app.modules.demandes_pcf.models import A_TRAITER, DemandeInterne
+
+        envoyes: list[tuple[int, str]] = []
+        demandes = list(self.db.scalars(
+            select(DemandeInterne)
+            .join(Intervention, DemandeInterne.intervention_id == Intervention.id)
+            .where(DemandeInterne.etat == A_TRAITER, Intervention.etat.in_(ACTIVES))
+            .order_by(DemandeInterne.id)
+        ))
+        for demande in demandes:
+            delai = timedelta(minutes=delais[0] if demande.urgence == "immediat" else delais[1])
+            ecoule = now - _aware(demande.cree_le)
+            if ecoule < delai:
+                continue
+            derniere = _aware(demande.derniere_relance_le) if demande.derniere_relance_le else None
+            if (
+                (demande.relances or 0) < RELANCES_MAX
+                and (derniere is None or now - derniere >= delai)
+                and self._relancer_interne(demande, ecoule, now)
+            ):
+                envoyes.append((demande.id, "relance_interne"))
+            if demande.remontee_le is None and ecoule >= 2 * delai and self._signaler_interne(demande, ecoule, now):
+                envoyes.append((demande.id, "interne_sans_reponse"))
+        return envoyes
+
+    def _marquer_interne(self, demande, condition, **valeurs) -> bool:
+        from app.modules.demandes_pcf.models import A_TRAITER, DemandeInterne
+
+        resultat = self.db.execute(
+            update(DemandeInterne)
+            .where(DemandeInterne.id == demande.id, DemandeInterne.etat == A_TRAITER, condition)
+            .values(**valeurs)
+            .execution_options(synchronize_session=False)
+        )
+        if resultat.rowcount != 1:
+            self.db.expire(demande)
+            return False
+        for cle, valeur in valeurs.items():
+            set_committed_value(demande, cle, valeur)
+        return True
+
+    def _relancer_interne(self, demande, ecoule: timedelta, now: datetime) -> bool:
+        from app.modules.demandes_pcf.models import DemandeInterne
+
+        intervention = demande.intervention
+        dest = self.pcf_du_module(demande.module_id, intervention.signalement.commune_ref)
+        if not dest:
+            return False
+        numero = (demande.relances or 0) + 1
+        if not self._marquer_interne(demande, func.coalesce(DemandeInterne.relances, 0) == numero - 1,
+                                     relances=numero, derniere_relance_le=now):
+            return False
+        minutes = int(ecoule.total_seconds() // 60)
+        notifier(
+            self.db, dest, Evenement.RELANCE_DEMANDE_INTERNE,
+            f"Relance n° {numero} — demande d'agents et de moyens de votre PCO il y a {minutes} min, toujours sans "
+            f"réponse : {intervention.reference} ({intervention.signalement.commune}). Envoyez vos agents ou refusez "
+            "avec un motif.",
+            "intervention", intervention.id,
+        )
+        journaliser(
+            self.db, None, "DEMANDE_INTERNE_RELANCE", "intervention", intervention.id,
+            demande=demande.id, relance=numero, minutes=minutes, destinataires=[u.id for u in dest],
+        )
+        return True
+
+    def _signaler_interne(self, demande, ecoule: timedelta, now: datetime) -> bool:
+        from app.modules.demandes_pcf.models import DemandeInterne
+
+        intervention = demande.intervention
+        dest = _joignables([demande.demandeur, intervention.responsable])
+        dest = list({u.id: u for u in dest}.values())
+        if not dest:
+            return False
+        if not self._marquer_interne(demande, DemandeInterne.remontee_le.is_(None), remontee_le=now):
+            return False
+        minutes = int(ecoule.total_seconds() // 60)
+        notifier(
+            self.db, dest, Evenement.RELANCE_DEMANDE_INTERNE,
+            f"Votre demande d'agents et de moyens est sans réponse de votre PCF depuis {minutes} min "
+            f"({intervention.reference}) malgré {demande.relances or 0} relance(s). Elle reste adressée à votre PCF.",
+            "intervention", intervention.id,
+        )
+        journaliser(
+            self.db, None, "DEMANDE_INTERNE_SANS_REPONSE", "intervention", intervention.id,
+            demande=demande.id, minutes=minutes, relances=demande.relances or 0, destinataires=[u.id for u in dest],
+        )
+        return True
+
     def _remonter(self, appui: DemandeAppui, ecoule: timedelta, now: datetime) -> bool:
         du_module, de_la_pc = self.pcf_a_prevenir(appui)
         if not (du_module or de_la_pc):
@@ -352,9 +488,10 @@ class RelanceRenfortService:
         envoyees = self._prevenir_pcf(
             appui, Evenement.RENFORT_SANS_REPONSE,
             f"Renfort {'IMMÉDIAT ' if appui.urgence == 'immediat' else ''}sans réponse depuis {minutes} min — "
-            f"{self._decrire(appui)} : le PCO du module n'a pas répondu à la Protection civile"
-            + (f" malgré {relances} relance(s)." if relances else " et n'a pas pu être relancé (aucun PCO joignable).")
-            + " La demande reste adressée au PCO du module.",
+            f"{self._decrire(appui)} : le {'PCF' if appui.circuit == 'pcf' else 'PCO'} du module n'a pas répondu à la "
+            "Protection civile"
+            + (f" malgré {relances} relance(s)." if relances else " et n'a pas pu être relancé (aucun responsable joignable).")
+            + f" La demande reste adressée au {'PCF' if appui.circuit == 'pcf' else 'PCO'} du module.",
         )
         journaliser(
             self.db, None, "RENFORT_SANS_REPONSE", "intervention", appui.intervention_id,

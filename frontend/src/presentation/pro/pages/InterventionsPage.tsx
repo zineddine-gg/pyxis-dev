@@ -16,6 +16,7 @@ import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDateTime } from "../../format";
 import { AgentPicker, DemanderPlanButton, EtatInterventionBadge, HorsControleButton } from "../orsecBits";
 import { CloturerAvecAvis, DemanderRenforts, RenfortCard, RenfortDemande, RenfortsAValider, useSuiviEnDirect } from "../renforts";
+import { DemandeInterneDialog, DemandesATraiterPcf, DemandesInternesListe } from "../demandesPcf";
 import { useToast } from "../useToast";
 import { Badge, Chips, Dl, Drawer, Empty, GraviteBadge, PageHead } from "../ui";
 
@@ -101,6 +102,8 @@ export default function InterventionsPage() {
 
       {/* L1 : le PCF du module qui demande valide ou refuse les renforts de son PCO (rien si aucune demande). */}
       {pcf && <RenfortsAValider />}
+      {/* L4 : renforts demandés à son module (il envoie ses agents) et demandes d'agents et de moyens de ses PCO. */}
+      {pcf && <DemandesATraiterPcf />}
 
       {list.error && <p className="pro-banner tone-danger is-compact">{list.error}</p>}
       {list.data?.length === 0 && <Empty>Aucune intervention pour ce filtre.</Empty>}
@@ -120,12 +123,12 @@ export default function InterventionsPage() {
 }
 
 function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onClose: () => void }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const { notify } = useToast();
   const { data: i, error, reload } = useIntervention(id);
   const agents = useAgentsModule();
   const [mode, setMode] = useState<"agents" | null>(null);
-  const [fenetre, setFenetre] = useState<"renforts" | "cloture" | null>(null);
+  const [fenetre, setFenetre] = useState<"renforts" | "cloture" | "interne" | null>(null);
   const [choisis, setChoisis] = useState<number[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -190,6 +193,10 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
             )}
             {responsable && !mode && (
               <button type="button" className="rc-btn rc-btn--soft" onClick={() => setMode("agents")}>Affecter des agents</button>
+            )}
+            {/* L4 : le PCO demande à son PCF des agents (un nombre) et des moyens en plus ; le PCF les choisit. */}
+            {responsable && user.role_code === "responsable_module" && !mode && (
+              <button type="button" className="rc-btn rc-btn--soft" onClick={() => setFenetre("interne")}>{t("dp.demander")}</button>
             )}
             {peutHorsControle && !mode && <HorsControleButton intervention={i} />}
             {peutDemanderPlan && <DemanderPlanButton intervention={i} />}
@@ -295,6 +302,8 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
             </details>
           ))}
 
+        {(i.demandes_internes?.length ?? 0) > 0 && <DemandesInternesListe demandes={i.demandes_internes ?? []} />}
+
         {mode === "agents" && (
           <section>
             <h3 className="op-h3">Agents disponibles</h3>
@@ -311,6 +320,7 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
       </div>
       {fenetre === "renforts" && <DemanderRenforts intervention={i} onClose={() => setFenetre(null)} />}
       {fenetre === "cloture" && <CloturerAvecAvis intervention={i} onClose={() => setFenetre(null)} />}
+      {fenetre === "interne" && <DemandeInterneDialog intervention={i} onClose={() => setFenetre(null)} />}
     </Drawer>
   );
 }

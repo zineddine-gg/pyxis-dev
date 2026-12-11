@@ -29,6 +29,16 @@ export const GROUPES_PHRASES = {
   pointSuperieur: 4,
   // L2 : précision du motif d'une délégation au représentant du wali ou du président de l'APC
   delegation: 4,
+  // L4 : précision de l'emplacement ou du motif d'un poste de commandement (tente du PCO, poste fixe)
+  posteCommandement: 4,
+  // L4 (tâche A) : précision d'une demande d'agents et de moyens du PCO à son PCF, d'un refus du PCF, d'un message
+  // entre PCF
+  demandeInterne: 4,
+  refusPcf: 4,
+  messagePcf: 4,
+  // L4 (tâche C) : précision du motif d'une réquisition, de l'état d'un bien ou d'une personne à la restitution
+  requisition: 4,
+  restitution: 4,
 } as const;
 
 export type GroupePhrases = keyof typeof GROUPES_PHRASES;

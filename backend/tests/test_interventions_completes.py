@@ -2,7 +2,7 @@
 demande du niveau supérieur). Complète le scénario de bout en bout pour couvrir les modules critiques."""
 
 from tests.conftest import auth, create_signalement
-from tests.renfort_validation import valider_renforts
+from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
 
 def _ids(client, demo, *noms):
@@ -90,12 +90,17 @@ def test_support_request_between_modules(client, demo):
     assert demander(modules[3]).status_code == 409
     valider_renforts(client, demo("pcf.elkseur"), iid)
     assert demander(modules[3]).status_code == 409
-    # Le PCO du module 3 reçoit la demande ; celui du module 2, non. Un autre PCO ne peut pas agir sur l'intervention.
-    assert "DEMANDE_APPUI" in _events(client, demo("resp.m3.elkseur")) and "DEMANDE_APPUI" not in _events(client, demo("resp.m2.elkseur"))
+    # L4 : le PCF du module 3 reçoit la demande ; celui du module 2, non. Un autre PCO ne peut pas agir sur
+    # l'intervention.
+    assert "RENFORT_A_DECIDER" in _events(client, demo("pcf.m3.elkseur"))
+    assert "RENFORT_A_DECIDER" not in _events(client, demo("pcf.m2.elkseur"))
     assert demander(modules[3], demo("resp.m2.elkseur")).status_code in (403, 404)
-    # Le module 3 lance sa propre intervention : la demande de renfort est acceptée.
+    # Le PCO du module 3 ne part pas seul : c'est son PCF qui envoie les agents, et la demande est acceptée.
     lance = client.post("/api/interventions", headers=auth(demo("resp.m3.elkseur")), json={"signalement_id": sid, "agents": []})
-    assert lance.status_code == 201, lance.text
+    assert lance.status_code == 409, lance.text
+    rid = renforts_a_decider(client, demo("pcf.m3.elkseur"))[0]["id"]
+    agent = client.get("/api/auth/me", headers=auth(demo("agent.m3.elkseur"))).json()["id"]
+    assert envoyer_renfort(client, demo("pcf.m3.elkseur"), rid, [agent]).status_code == 200
     assert client.get(f"/api/interventions/{iid}", headers=auth(pco)).json()["appuis"][0]["etat"] == "acceptee"
 
 

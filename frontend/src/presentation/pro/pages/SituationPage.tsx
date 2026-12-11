@@ -25,6 +25,10 @@ import { formatDateTime } from "../../format";
 import { EffectifsTable } from "../orsecBits";
 import { ongletSuivi, type OngletSuivi } from "../../../domain/suiviPlan";
 import { ModulesMobilises, SuiviPlan } from "../suiviPlan";
+import { PostesCommandement } from "../postesCommandement";
+import { RegistreRequisitions } from "../requisitions";
+import { legendePostes, pointsPostes } from "../postesCarte";
+import { usePostesCarte } from "../../../application/postes";
 import { Badge, Dl, Drawer, Empty, Legend, MAP_COLORS, PageHead, ProMap, type MapPoint, type MapZone } from "../ui";
 
 // Rayon d'une commune autour de son centre ; une wilaya sans communes saisies (limitrophes) est un grand cercle.
@@ -78,15 +82,21 @@ export default function SituationPage() {
   // les autres gardent leur infobulle publique, sans lien vers une page refusée.
   const lisibles = useZonesSurveillance("interdite", litSurveillance);
   const { t, tc } = useI18n();
+  // L4 : tentes du PCO et postes fixes des plans que le compte lit (le serveur choisit ; rien pour les autres).
+  const lecteurPostes = !!user && (isAutorite(user) || conduitCrise(user) || ["responsable_module", "directeur_module"].includes(user.role_code));
+  const postes = usePostesCarte(lecteurPostes);
   // D44 : pendant un plan actif, la carte se rafraîchit toutes les 15 s (plans, alertes et interventions).
   useRafraichissement((plans.data?.length ?? 0) > 0, () => {
     plans.reload();
     alertes.reload();
     interventions.reload();
+    postes.reload();
   });
   if (!user) return null;
   const { bandeaux, communes: communesEnAlerte } = partagerAlertes(alertes.data ?? []);
 
+  // L2 : le représentant en cours de l'autorité ouvre aussi la console du plan.
+  const openPlan = (p: Plan) => (conduitCrise(user) ? navigate(`/pro/plans?id=${p.id}`) : setParams({ plan: String(p.id) }));
   const centre = (lat: number | null, lng: number | null): Coords | null => (lat !== null && lng !== null ? [lat, lng] : null);
   const fond: MapZone[] = risques
     ? (zonesRisque.data ?? [])
@@ -148,12 +158,14 @@ export default function SituationPage() {
         }),
       ),
     ...couches.points,
+    ...pointsPostes(postes.data ?? [], t, tc, (id) => {
+      const plan = plans.data?.find((p) => p.id === id);
+      if (plan) openPlan(plan);
+    }),
   ];
   const first = zones[fond.length]?.pos ?? points[0]?.pos ?? zones[0]?.pos;
   const national = plans.data?.find((p) => p.niveau === "national");
   const rien = plans.data?.length === 0 && alertes.data?.length === 0;
-  // L2 : le représentant en cours de l'autorité ouvre aussi la console du plan.
-  const openPlan = (p: Plan) => (conduitCrise(user) ? navigate(`/pro/plans?id=${p.id}`) : setParams({ plan: String(p.id) }));
 
   return (
     <div className="rc-page">
@@ -192,6 +204,7 @@ export default function SituationPage() {
             { color: MAP_COLORS.warning, label: t("alerteNiveau.legende") },
             { color: MAP_COLORS.info, label: "Intervention en cours" },
             ...((interdites.data ?? []).length > 0 ? [legendeInterdite(t)] : []),
+            ...((postes.data ?? []).length > 0 ? legendePostes(t, (postes.data ?? []).some((c) => c.exercice)) : []),
           ]}
         />
         {(zonesRisque.data ?? []).length > 0 && (
@@ -275,6 +288,10 @@ function PlanReadDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSui
         <div className="op-drawer">
           <Dl items={[["Phase", PHASES[p.phase]]]} />
           <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />
+          {/* L4 : tente du PCO (installer, rejoindre, déplacer) et poste fixe du PCF. */}
+          <PostesCommandement plan={p} />
+          {/* L4 (tâche C) : registre des réquisitions de l'autorité, lu par le PCF (rien pour un PCO : 403). */}
+          <RegistreRequisitions plan={p} />
           {/* L1 : ouvert d'office pour le PCF dont le module attend d'être engagé. */}
           <details className="pro-plus" open={p.modules.some((m) => m.pilotable && !m.libere_le && m.etat === "attente")}>
             <summary>

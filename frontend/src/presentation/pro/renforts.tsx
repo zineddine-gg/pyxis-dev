@@ -169,6 +169,15 @@ export function RenfortCard({ renfort: r }: { renfort: Renfort }) {
       )}
       {r.validation === "sans_reponse" && <p className="pro-sub">{t("ren.transmisOffice", { n: r.relances_pcf ?? 0 })}</p>}
       {r.validation === "sans_pcf" && <p className="pro-sub">{t("ren.transmisSansPcf")}</p>}
+      {/* L4 : renfort décidé par le PCF du module demandé, et moyens envoyés avec ses agents. */}
+      {r.circuit === "pcf" && <p className="pro-sub">{t("dp.renfort.parPcf")}</p>}
+      {!!r.moyens_envoyes?.length && (
+        <p className="pro-sub">
+          {t("dp.renfort.moyensEnvoyes", {
+            liste: r.moyens_envoyes.map((m) => `${m.quantite_envoyee ?? 0} × ${m.libelle}`).join(", "),
+          })}
+        </p>
+      )}
       {r.etat === "refusee" && (
         <p className="pro-banner tone-danger is-compact">
           <strong>Impossible :</strong> {r.motif_refus}

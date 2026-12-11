@@ -251,9 +251,12 @@ class InterventionService:
 
         EngagementService(self.db).exiger_engage(responsable.module_id, signalement.commune_ref, signalement.type_code)
 
-    def accepter_renforts(self, intervention: Intervention, responsable: User) -> None:
-        """Les demandes en attente pour ce module reçoivent cette intervention comme réponse."""
-        for appui in self.repo.appuis_for(intervention.signalement_id, intervention.module_id):
+    def accepter_renforts(
+        self, intervention: Intervention, responsable: User, appuis: list | None = None, details: dict | None = None,
+    ) -> None:
+        """Les demandes en attente pour ce module reçoivent cette intervention comme réponse. L4 : `appuis` = la demande
+        acceptée par le PCF du module (circuit « pcf ») ; `details` : ajoutés à la ligne du journal."""
+        for appui in self.repo.appuis_for(intervention.signalement_id, intervention.module_id) if appuis is None else appuis:
             appui.etat = "acceptee"
             appui.repondu_le = _now()
             appui.repondu_par_id = responsable.id
@@ -267,11 +270,11 @@ class InterventionService:
                 "intervention", appui.intervention_id,
             )
             # OC-13 C3 (D39) : renfort déjà signalé sans réponse aux PCF : ils apprennent qu'il est accepté.
-            pcf = RelanceRenfortService(self.db).signaler_acceptation(appui)
+            pcf = RelanceRenfortService(self.db).signaler_acceptation(appui, sauf={responsable.id})
             journaliser(
                 self.db, responsable, "RENFORT_ACCEPTE", "intervention", appui.intervention_id,
                 renfort=appui.id, intervention_renfort=intervention.id, agents=agents,
-                **({"pcf": sorted(set(pcf))} if pcf else {}),
+                **({"pcf": sorted(set(pcf))} if pcf else {}), **(details or {}),
             )
 
     # ------------------------------------------------------------------ hors de contrôle (RG-O07)
@@ -428,15 +431,19 @@ class InterventionService:
                 continue
             if appui.etat == "envoyee":
                 appui.etat = "annulee"
-                notifier(
-                    self.db, pco_du_module(self.db, appui.module_sollicite, intervention.signalement.commune_ref),
-                    Evenement.RENFORT_REPONSE,
-                    f"Renfort annulé — {intervention.signalement.reference} ({intervention.signalement.commune}) : "
-                    "la situation est maîtrisée, vous n'avez plus à partir.",
-                    "signalement", intervention.signalement_id,
-                )
+                message = (f"Renfort annulé — {intervention.signalement.reference} ({intervention.signalement.commune}) : "
+                           "la situation est maîtrisée, vous n'avez plus à partir.")
+                if appui.circuit == "pcf":
+                    # L4 : renfort décidé par le PCF du module demandé : c'est lui qui est prévenu (il ne lit pas le
+                    # signalement : le message se suffit).
+                    dest = RelanceRenfortService(self.db).pcf_du_module(appui.module_sollicite_id,
+                                                                        intervention.signalement.commune_ref)
+                    notifier(self.db, dest, Evenement.RENFORT_REPONSE, message)
+                else:
+                    dest = pco_du_module(self.db, appui.module_sollicite, intervention.signalement.commune_ref)
+                    notifier(self.db, dest, Evenement.RENFORT_REPONSE, message, "signalement", intervention.signalement_id)
                 # OC-13 C3 (D39) : renfort déjà signalé sans réponse aux PCF : ils apprennent qu'il est annulé.
-                RelanceRenfortService(self.db).signaler_annulation(appui)
+                RelanceRenfortService(self.db).signaler_annulation(appui, sauf={u.id for u in dest})
 
     def cloturer(
         self, intervention_id: int, responsable: User, avis: dict[int, bool] | None = None, commentaire: str | None = None
@@ -449,6 +456,10 @@ class InterventionService:
         with atomic(self.db):
             self._retour_experience(intervention, avis or {}, commentaire)
             self._annuler_renforts(intervention)
+            # L4 : demandes d'agents et de moyens encore à traiter par le PCF : annulées.
+            from app.modules.demandes_pcf.service import DemandeInterneService
+
+            DemandeInterneService(self.db).annuler_pour(intervention)
             intervention.etat = "maitrisee"
             intervention.fin = _now()
             for affectation in intervention.affectations:

@@ -171,6 +171,24 @@ class Evenement(StrEnum):
     # l'autorité la marque traitée (à la Protection civile).
     EVACUATION_NON_FAITE = "EVACUATION_NON_FAITE"
     ANOMALIE_EVACUATION_TRAITEE = "ANOMALIE_EVACUATION_TRAITEE"
+    # L4 (EQ02-454, décret 19-59, art. 31 et 38) : tente du PCO installée, déplacée ou fermée par la Protection
+    # civile ; un PCO rejoint ou quitte la tente ; position du poste fixe (PCF) déclarée ou changée.
+    TENTE_PCO_INSTALLEE = "TENTE_PCO_INSTALLEE"
+    TENTE_PCO_DEPLACEE = "TENTE_PCO_DEPLACEE"
+    TENTE_PCO_FERMEE = "TENTE_PCO_FERMEE"
+    PCO_REJOINT_TENTE = "PCO_REJOINT_TENTE"
+    PCO_QUITTE_TENTE = "PCO_QUITTE_TENTE"
+    POSTE_FIXE_POSITION = "POSTE_FIXE_POSITION"
+    # L4 (tâche A) : renfort à décider par le PCF du module demandé, PCO prévenu qu'il dirige les agents envoyés,
+    # demande interne du PCO à son PCF (reçue, réponse, relance), message entre PCF du plan.
+    RENFORT_A_DECIDER = "RENFORT_A_DECIDER"
+    RENFORT_A_DIRIGER = "RENFORT_A_DIRIGER"
+    DEMANDE_INTERNE = "DEMANDE_INTERNE"
+    DEMANDE_INTERNE_REPONSE = "DEMANDE_INTERNE_REPONSE"
+    RELANCE_DEMANDE_INTERNE = "RELANCE_DEMANDE_INTERNE"
+    MESSAGE_PCF = "MESSAGE_PCF"
+    # L4 (tâche C) : moyens de l'inventaire à contrôler (décret 19-59, art. 46 al. 3), rappel au directeur du module.
+    RAPPEL_CONTROLE_MOYENS = "RAPPEL_CONTROLE_MOYENS"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -227,6 +245,9 @@ EVENEMENTS_AUTORITES |= {Evenement.GRAVITE_PLAN}
 EVENEMENTS_AUTORITES |= {
     Evenement.ALERTE_AUTORITE, Evenement.ALERTE_AUTORITE_LEVEE, Evenement.ALERTE_A_TRANSMETTRE,
     Evenement.EVACUATION_NON_FAITE,
+    # L4 : l'autorité du plan apprend où sont la tente du PCO et le poste fixe.
+    Evenement.TENTE_PCO_INSTALLEE, Evenement.TENTE_PCO_DEPLACEE, Evenement.TENTE_PCO_FERMEE,
+    Evenement.POSTE_FIXE_POSITION,
 }
 
 PREFIXE_EXERCICE = "[EXERCICE] "

@@ -8,8 +8,16 @@
   lui-même (validation implicite). Sans PCF joignable, la demande est transmise directement ; un PCF resté muet
   après ses relances (renforts/relance.py) ne bloque pas non plus la demande : elle part d'office (la chaîne ne
   s'arrête jamais). La fermeture des routes (renfort demandé au module 2) suit le même circuit.
-- Le PCO demandé accepte (et envoie ses agents : son module est engagé sur le plan qui le tenait en attente) ou refuse
-  avec un motif ; la Protection civile le sait aussitôt.
+- L4 (11/12, décision de l'utilisateur : ce sont les PCF qui parlent aux PCF et qui déploient les agents) : la demande
+  transmise va au PCF du module demandé (circuit « pcf »), PLUS à son PCO. Le PCF accepte en ENVOYANT ses agents (choisis
+  par leur nom parmi ceux de son module, sur son territoire) et, s'il le veut, des moyens de son inventaire avec les
+  quantités ; son module est alors engagé sur le plan qui le tenait en attente, le PCO du module (qui dirige les agents
+  sur place) est prévenu et rejoint la tente du PCO de la Protection civile s'il y en a une (postes_commandement). Ou il
+  refuse avec un motif prédéfini : le PCO et le PCF de la Protection civile sont prévenus. Les relances visent ce PCF
+  (renforts/relance.py). Sans PCF joignable pour le module demandé, la demande va à son PCO comme dans l'OC-11 (repli,
+  choix de l'application : la chaîne ne s'arrête jamais) ; les demandes d'avant L4 restent lisibles telles quelles.
+- Circuit de l'OC-11 (repli) : le PCO demandé accepte (et envoie ses agents : son module est engagé sur le plan qui le
+  tenait en attente) ou refuse avec un motif ; la Protection civile le sait aussitôt.
 - Les agents envoyés font avancer chaque mission (à faire, en cours, faite), même sans réseau.
 - À la clôture, la Protection civile dit si chaque mission a été utile. Tout est gardé (suggestions montrées, choisies,
   modifiées, faites, utiles) pour l'apprentissage automatique prévu plus tard : rien n'est appris aujourd'hui.
@@ -205,7 +213,8 @@ class RenfortService:
         )
 
     def _transmettre(self, appui: DemandeAppui, quand: datetime | None = None) -> list[User]:
-        """La demande part au module demandé : son PCO reçoit l'alerte (comme avant L1), son PCF est informé.
+        """La demande part au module demandé. L4 : à son PCF, qui décide (circuit « pcf ») ; sans PCF joignable, à son
+        PCO comme dans l'OC-11 (son PCF est alors informé s'il en a un, ce qui n'arrive pas ici).
         `quand` : heure de la transmission (la tâche des relances passe la sienne)."""
         intervention = appui.intervention
         signalement = intervention.signalement
@@ -218,6 +227,18 @@ class RenfortService:
             "pcf": " (validé par son PCF)",
             "sans_reponse": " (transmis d'office : son PCF n'a pas répondu)",
         }.get(appui.validation or "", "")
+        pcf_demande = RelanceRenfortService(self.db).pcf_du_module(module.id, signalement.commune_ref)
+        if pcf_demande:
+            appui.circuit = "pcf"
+            # Le PCF du module demandé ne lit pas l'intervention de la Protection civile : le message se suffit, l'écran
+            # « Demandes à traiter » montre la demande en entier.
+            notifier(
+                self.db, pcf_demande, Evenement.RENFORT_A_DECIDER,
+                f"{'Renfort IMMÉDIAT' if immediat else 'Renfort'} demandé à votre module par la Protection civile{valide} — "
+                f"{signalement.reference} ({signalement.commune}) : {resume}. Acceptez en envoyant vos agents (et vos "
+                "moyens), ou refusez avec un motif.",
+            )
+            return pcf_demande
         dest = alerter_module(
             self.db, signalement, module, "appui",
             f"{'Renfort IMMÉDIAT demandé' if immediat else 'Renfort demandé'} par la Protection civile{valide} — "
@@ -334,7 +355,8 @@ class RenfortService:
     # ------------------------------------------------------------------ le module demandé répond
 
     def recus(self, user: User) -> list[DemandeAppui]:
-        """Demandes adressées au module du PCO et qui le concernent (sa commune, ou reçues en repli)."""
+        """Demandes adressées au module du PCO et qui le concernent (sa commune, ou reçues en repli). L4 : une demande
+        décidée par le PCF du module (circuit « pcf ») n'apparaît au PCO qu'une fois acceptée (il dirige les agents)."""
         if user.role_code != RoleCode.RESPONSABLE_MODULE or user.module_id is None:
             return []
         # L1 : une demande encore à valider, ou refusée par le PCF de la Protection civile, n'a jamais été transmise.
@@ -343,10 +365,23 @@ class RenfortService:
             .where(DemandeAppui.module_sollicite_id == user.module_id, DemandeAppui.etat.not_in(("a_valider", "rejetee")))
             .order_by(DemandeAppui.id.desc())
         )
-        return [a for a in rows if InterventionService.est_pco(user, a.intervention.signalement, user.module_id)]
+        return [
+            a for a in rows
+            if (a.circuit != "pcf" or a.etat == "acceptee")
+            and InterventionService.est_pco(user, a.intervention.signalement, user.module_id)
+        ]
 
     def _a_repondre(self, renfort_id: int, user: User) -> DemandeAppui:
         appui = self.db.get(DemandeAppui, renfort_id)
+        # Le 409 « décidé par le PCF » n'est donné qu'au PCO concerné (territoire de l'incident) : pour les autres, la
+        # demande n'existe pas (404), sans rien dire de son circuit.
+        if (
+            appui is not None and appui.circuit == "pcf" and user.module_id == appui.module_sollicite_id
+            and user.role_code == RoleCode.RESPONSABLE_MODULE
+            and appui.etat not in ("a_valider", "rejetee")
+            and InterventionService.est_pco(user, appui.intervention.signalement, user.module_id)
+        ):
+            raise ConflictError("Ce renfort est décidé par le PCF de votre module : c'est lui qui envoie les agents.")
         if appui is None or appui not in self.recus(user):
             raise NotFoundError("Demande de renfort introuvable.")
         if appui.etat != "envoyee":
@@ -396,6 +431,196 @@ class RenfortService:
             pcf = RelanceRenfortService(self.db).signaler_refus(appui, texte)
             journaliser(self.db, user, "RENFORT_REFUSE", "intervention", appui.intervention_id, renfort=appui.id, motif=texte,
                         pcf=sorted(set(pcf)))
+        self.db.refresh(appui)
+        return appui
+
+    # ------------------------------------------------------------------ L4 : le PCF du module demandé décide
+
+    def a_decider(self, user: User) -> list[DemandeAppui]:
+        """Renforts transmis au module de ce PCF (circuit « pcf ») qui attendent sa décision."""
+        if user.role_code != RoleCode.DIRECTEUR_MODULE or user.module_id is None:
+            return []
+        rows = self.db.scalars(
+            select(DemandeAppui)
+            .where(DemandeAppui.module_sollicite_id == user.module_id, DemandeAppui.circuit == "pcf",
+                   DemandeAppui.etat == "envoyee")
+            .order_by(DemandeAppui.id.desc())
+        )
+        return [a for a in rows if self._est_pcf_demande(user, a)]
+
+    def _est_pcf_demande(self, user: User, appui: DemandeAppui) -> bool:
+        return user.role_code == RoleCode.DIRECTEUR_MODULE and user.id in {
+            u.id for u in RelanceRenfortService(self.db).pcf_du_module(
+                appui.module_sollicite_id, appui.intervention.signalement.commune_ref)
+        }
+
+    def _a_decider(self, renfort_id: int, user: User) -> DemandeAppui:
+        appui = self.db.get(DemandeAppui, renfort_id)
+        if appui is None or appui.etat in ("a_valider", "rejetee") or appui.module_sollicite_id != user.module_id:
+            raise NotFoundError("Demande de renfort introuvable.")
+        if not self._est_pcf_demande(user, appui):
+            from app.modules.territoires.scope import territoires_couverts
+
+            # Hors de son territoire, la demande n'existe pas pour lui ; sur son territoire, il n'est pas le PCF compétent.
+            if appui.intervention.signalement.commune_id not in territoires_couverts(self.db, user):
+                raise NotFoundError("Demande de renfort introuvable.")
+            raise PermissionDeniedError(
+                "Seul le PCF du module demandé, sur le territoire de l'incident, accepte ou refuse ce renfort."
+            )
+        if appui.circuit != "pcf":
+            raise ConflictError("Ce renfort a été adressé au PCO de votre module : c'est lui qui y répond.")
+        if appui.etat != "envoyee":
+            raise ConflictError("Cette demande de renfort a déjà reçu une réponse ou a été annulée.")
+        if not appui.intervention.active:
+            raise ConflictError("Cette intervention est terminée.")
+        return appui
+
+    def envoyer_par_pcf(self, renfort_id: int, pcf: User, agent_ids: list[int], moyens: list[dict]) -> DemandeAppui:
+        """Le PCF du module demandé accepte et envoie ses agents (par leur nom) et ses moyens (quantités) : son module
+        est engagé, l'intervention de son module est lancée (ou complétée) sous la direction de son PCO, qui est
+        prévenu et rejoint la tente du PCO de la Protection civile si le plan en a une."""
+        from app.modules.demandes_pcf.service import RessourcesPcf, resume_moyens
+        from app.modules.interventions.models import Intervention
+        from app.modules.plans.engagement import EngagementService
+        from app.modules.signalements.models import Routage
+        from app.modules.signalements.referentiels import Statut
+
+        appui = self._a_decider(renfort_id, pcf)
+        signalement = appui.intervention.signalement
+        module = appui.module_sollicite
+        pco = [u for u in pco_du_module(self.db, module, signalement.commune_ref) if u.actif]
+        if not pco:
+            raise ConflictError(f"Aucun PCO du module {module.numero} pour diriger vos agents sur place.")
+        en_cours = self.interventions.repo.active_for(signalement.id, module.id)
+        intervention = en_cours[0] if en_cours else None
+        ressources = RessourcesPcf(self.db)
+        agents = ressources.choisir_agents(
+            pcf, agent_ids, {a.agent_id for a in intervention.affectations} if intervention else set()
+        )
+        recenses = {m.id: m for m in ressources.moyens(module.id, ressources.territoires(pcf))}
+        lignes = ressources.lignes(recenses, moyens, envoi=True)
+        if not agents and not (intervention and intervention.affectations):
+            raise BusinessRuleError("Choisissez au moins un agent à envoyer, ou refusez avec un motif.")
+        engagement = EngagementService(self.db)
+        with atomic(self.db):
+            engagement.engager_par_renfort(module.id, signalement.commune_ref, pcf, appui.id,
+                                           type_code=signalement.type_code)
+            if intervention is None:
+                # Le PCO du module dirige les agents sur place : il est le responsable de l'intervention.
+                responsable = next((u for u in pco if u.territoire_id == signalement.commune_id), pco[0])
+                intervention = self.interventions.repo.add(Intervention(
+                    signalement_id=signalement.id, module_id=module.id, responsable_id=responsable.id,
+                ))
+                self.db.refresh(intervention)
+                if signalement.statut == Statut.CONFIRME:
+                    signalement.statut = Statut.EN_INTERVENTION
+                lancee = True
+            else:
+                lancee = False
+            responsable = intervention.responsable
+            # Le PCO lit le signalement et l'intervention (repli sur un PCO d'une autre commune : routage d'appui).
+            if not any(r.destinataire_id == responsable.id and r.module_id == module.id for r in signalement.routages):
+                self.db.add(Routage(signalement_id=signalement.id, module_id=module.id,
+                                    destinataire_id=responsable.id, motif="appui"))
+            self.interventions._affecter(intervention, agents)
+            for ligne in lignes:
+                ligne.appui_id = appui.id
+                self.db.add(ligne)
+            self.db.flush()
+            if lancee:
+                journaliser(
+                    self.db, pcf, "INTERVENTION_LANCEE", "intervention", intervention.id,
+                    signalement=signalement.id, agents=[a.id for a in agents], par="pcf", renfort=appui.id,
+                )
+                notifier(
+                    self.db, [signalement.auteur], Evenement.SIGNALEMENT_SUIVI,
+                    f"Une équipe intervient pour votre signalement {signalement.reference}.", "signalement",
+                    signalement.id,
+                )
+            self.db.refresh(appui)
+            moyens_txt = resume_moyens(appui.moyens_envoyes, envoyes=True)
+            self.interventions.accepter_renforts(
+                intervention, pcf, appuis=[appui],
+                details={"par": "pcf", "moyens": len(lignes)},
+            )
+            # Le PCF de la Protection civile apprend aussi que son renfort part (sauf s'il vient de l'apprendre par
+            # « finalement accepté », après un renfort signalé sans réponse).
+            pcf_pc = [u for u in self.pcf_validateurs(appui.intervention)
+                      if u.id != pcf.id and appui.remontee_le is None]
+            notifier(
+                self.db, pcf_pc, Evenement.RENFORT_REPONSE,
+                f"Renfort accepté par le PCF {pcf.nom_complet} — module {module.numero} ({module.nom}) envoie "
+                f"{len(agents)} agent(s)" + (f" et des moyens ({moyens_txt})" if moyens_txt else "")
+                + f" pour {appui.intervention.reference}.",
+                "intervention", appui.intervention_id,
+            )
+            # Tente du PCO : le PCO du module la rejoint (fonction de la tâche B), si le plan qui mobilise son module
+            # en a une ; sinon, rien (il est prévenu de toute façon).
+            tente = self._rejoindre_tente(responsable, module.id, signalement, appui.intervention.responsable)
+            noms = ", ".join(a.nom_complet for a in agents)
+            notifier(
+                self.db, [responsable], Evenement.RENFORT_A_DIRIGER,
+                f"Votre PCF {pcf.nom_complet} envoie {len(agents)} agent(s)" + (f" ({noms})" if noms else "")
+                + (f" et des moyens ({moyens_txt})" if moyens_txt else "")
+                + f" en renfort de la Protection civile — {signalement.reference} ({signalement.commune}) : "
+                f"{_resume(appui)}. Vous les dirigez sur place"
+                + (" ; vous avez rejoint la tente du PCO." if tente else "."),
+                "intervention", intervention.id,
+            )
+        self.db.refresh(appui)
+        return appui
+
+    def _rejoindre_tente(self, pco: User, module_id: int, signalement, pco_pc: User | None) -> bool:
+        """Le PCO du module rejoint la tente du PCO de la Protection civile (celle du territoire du PCO qui a demandé,
+        sinon de la commune de l'incident, sinon la seule tente du plan). Rien si aucun plan ne mobilise le module ou si
+        aucune tente n'est installée : la réponse du PCF ne doit pas échouer pour autant."""
+        from app.core.exceptions import DomainError
+        from app.modules.plans.engagement import EngagementService, mobilisation_active
+        from app.modules.postes_commandement.service import PosteCommandementService
+
+        plans = EngagementService(self.db).plans_couvrants(signalement.commune_ref)
+        plans = sorted(plans, key=lambda p: p.type_code != signalement.type_code)
+        plan = next((p for p in plans if mobilisation_active(p, module_id) is not None), None)
+        if plan is None:
+            return False
+        postes = PosteCommandementService(self.db)
+        tentes = postes.tentes_ouvertes(plan)
+        voulus = ([pco_pc.territoire_id] if pco_pc else []) + [signalement.commune_id]
+        tente = next((t for v in voulus for t in tentes if t.territoire_id == v), None)
+        if tente is None:
+            if len(tentes) != 1:
+                return False
+            tente = tentes[0]
+        try:
+            postes.rejoindre_tente(pco, tente)
+        except DomainError:
+            return False
+        return True
+
+    def refuser_par_pcf(self, renfort_id: int, pcf: User, motif_code: str, precision: str = "") -> DemandeAppui:
+        from app.modules.demandes_pcf.models import MOTIFS_REFUS_PCF
+        from app.modules.plans.engagement import texte_motif
+
+        texte = texte_motif(MOTIFS_REFUS_PCF, motif_code, precision)
+        appui = self._a_decider(renfort_id, pcf)
+        module = appui.module_sollicite
+        with atomic(self.db):
+            appui.etat = "refusee"
+            appui.refus_code = motif_code
+            appui.motif_refus = texte
+            appui.repondu_le = _now()
+            appui.repondu_par_id = pcf.id
+            demandeurs = {u.id: u for u in (appui.demandeur, appui.intervention.responsable) if u is not None}
+            notifier(
+                self.db, list(demandeurs.values()), Evenement.RENFORT_REPONSE,
+                f"Renfort refusé par le PCF {pcf.nom_complet} — module {module.numero} ({module.nom}), "
+                f"{appui.intervention.reference} : {texte}",
+                "intervention", appui.intervention_id,
+            )
+            # Le PCF de la Protection civile reçoit le motif (comme le refus d'un PCO, D39).
+            pcf_prevenus = RelanceRenfortService(self.db).signaler_refus(appui, texte, sauf={pcf.id})
+            journaliser(self.db, pcf, "RENFORT_REFUSE", "intervention", appui.intervention_id, renfort=appui.id,
+                        motif=texte, motif_code=motif_code, par="pcf", pcf=sorted(set(pcf_prevenus)))
         self.db.refresh(appui)
         return appui
 

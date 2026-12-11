@@ -513,6 +513,8 @@ class RedactionService:
             {"moyen_id": m.id, "designation": m.designation, "nature": m.type, "quantite": m.quantite or 1,
              "etat": "indisponible" if m.etat == "indisponible" else "disponible", "localisation": m.commune or ""}
             for m in MoyenService(self.db).du_module(fiche.module_id, self._territoires(fiche))
+            # L4 (tâche C) : une réserve de la wilaya (loi 24-04, art. 77 à 79) n'est pas reprise dans une fiche.
+            if m.type != "reserve"
         ]
 
     def _inscrire_moyens(self, plan: PlanOrsec) -> int:

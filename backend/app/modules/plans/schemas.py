@@ -74,6 +74,8 @@ class ParametresOut(BaseModel):
     point_situation_releve_minutes: int = 120
     point_superieur_critique_minutes: int = 120
     point_superieur_releve_minutes: int = 1440
+    # L4 (tâche C) : délai entre deux contrôles d'un moyen, en mois.
+    controle_moyens_mois: int = 6
 
 
 class ParametresIn(BaseModel):
@@ -101,6 +103,9 @@ class ParametresIn(BaseModel):
     point_situation_releve_minutes: int | None = Field(default=None, ge=15, le=1440)
     point_superieur_critique_minutes: int | None = Field(default=None, ge=15, le=1440)
     point_superieur_releve_minutes: int | None = Field(default=None, ge=60, le=4320)
+    # L4 (tâche C) : délai entre deux contrôles d'un moyen de l'inventaire (1 à 36 mois ; 6 par défaut, choix de
+    # l'application) ; au-delà, le directeur du module reçoit un rappel.
+    controle_moyens_mois: int | None = Field(default=None, ge=1, le=36)
 
 
 class TypeRef(BaseModel):
@@ -222,6 +227,8 @@ class PlanOut(BaseModel):
     modules: list[ModuleMobiliseOut]
     demande_origine_id: int | None
     peut_gerer: bool
+    # L4 : le compte lit le fil des messages entre PCF de ce plan (même règle que GET /messages-pcf).
+    peut_lire_messages_pcf: bool = False
     # Contrôle de la levée : comptes rendus attendus des deux phases ; levée possible une fois tous remis.
     comptes_rendus: list[CompteRenduAttenduOut] = []
     levee_possible: bool = False
@@ -230,7 +237,7 @@ class PlanOut(BaseModel):
     @classmethod
     def of(
         cls, p, peut_gerer: bool = False, suivi: dict | None = None, pilotables: set[int] | None = None,
-        params=None,
+        params=None, peut_lire_messages_pcf: bool = False,
     ) -> "PlanOut":
         from app.modules.plans.delais import delai_point_situation, delai_point_superieur, regime
 
@@ -274,6 +281,7 @@ class PlanOut(BaseModel):
             ],
             demande_origine_id=p.demande_origine_id,
             peut_gerer=peut_gerer,
+            peut_lire_messages_pcf=peut_lire_messages_pcf,
             comptes_rendus=[
                 CompteRenduAttenduOut(**{"autorite": titre_autorite(c["module_numero"], p.niveau), **c})
                 for c in suivi.get("comptes_rendus", [])
@@ -796,7 +804,7 @@ class BilanOut(BaseModel):
 
 CategorieMainCourante = Literal[
     "phase", "signalement", "intervention", "renfort", "hors_controle", "point_situation", "compte_rendu", "module",
-    "evacuation",
+    "evacuation", "poste", "message", "requisition",
 ]
 
 

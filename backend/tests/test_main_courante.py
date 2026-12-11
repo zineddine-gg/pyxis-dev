@@ -8,7 +8,7 @@ import re
 
 from tests.conftest import auth, territoire_id
 from tests.levee import remettre_comptes_rendus
-from tests.renfort_validation import valider_renforts
+from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
 MOTIF_HC = "Motif-hors-controle-confidentiel"
 MOTIF_MODULE = "Motif-module-supplementaire-confidentiel"
@@ -78,10 +78,10 @@ def _crise(client, demo):
                       json={"renforts": [{"module_id": modules[3], "missions": [{"texte": "Envoyez une ambulance."}]}]})
     assert res.status_code == 200, res.text
     valider_renforts(client, demo("pcf.elkseur"), iid)
-    m3 = demo("resp.m3.elkseur")
-    rid = client.get("/api/demandes-renfort/recus", headers=auth(m3)).json()[0]["id"]
-    res = client.post(f"/api/demandes-renfort/{rid}/accepter", headers=auth(m3),
-                      json={"agents": [_moi(client, demo("agent.m3.elkseur"))["id"]]})
+    # L4 : le PCF du module 3 accepte en envoyant ses agents.
+    pcf3 = demo("pcf.m3.elkseur")
+    rid = renforts_a_decider(client, pcf3)[0]["id"]
+    res = envoyer_renfort(client, pcf3, rid, [_moi(client, demo("agent.m3.elkseur"))["id"]])
     assert res.status_code == 200, res.text
     res = client.post(f"/api/interventions/{iid}/hors-controle", headers=auth(pco), json={"motif": MOTIF_HC})
     assert res.status_code == 200, res.text
@@ -146,7 +146,7 @@ def test_chronologie_du_plan_dans_l_ordre_avec_des_libelles_lisibles(client, dem
     # précision dictée).
     engages = [e for e in lignes if e["titre"] == "Module engagé sur le terrain"]
     assert [e["module_numero"] for e in engages] == [3, 8]
-    assert engages[0]["acteur"] == "PCO du module 3 — El Kseur"
+    assert engages[0]["acteur"] == "PCF du module 3 — El Kseur"  # L4 : le PCF du module 3 a accepté le renfort
     assert engages[1]["acteur"] == "PCF du module 8 — El Kseur" and "nécessité évidente" in engages[1]["libelle"]
     valide = par_titre["Renfort validé par le PCF et transmis"]
     assert valide["module_numero"] == 3 and valide["acteur"] == "PCF du module 1 — El Kseur"

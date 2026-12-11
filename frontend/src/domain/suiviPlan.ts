@@ -11,9 +11,27 @@ import type { Phase, Plan, PlanRef, TerritoireRef } from "./orsec";
 // OC-13 C7 (D43) : « retards » (comptes rendus en retard : autorité, PCF), « agents » (agents sans réponse : PCO, PCF).
 // OC-12 C2 (D28) : onglet « Évacuations ».
 // « superieur » : points de situation envoyés au wali ou au ministre (OC-13 C5, D41).
-export type OngletSuivi = "bilan" | "points" | "evacuations" | "main-courante" | "retards" | "agents" | "superieur";
+export type OngletSuivi =
+  | "bilan"
+  | "points"
+  | "evacuations"
+  | "main-courante"
+  | "messages-pcf"
+  | "retards"
+  | "agents"
+  | "superieur";
 
-export const ONGLETS_SUIVI: OngletSuivi[] = ["bilan", "points", "evacuations", "main-courante", "retards", "agents", "superieur"];
+// L4 (tâche A) : « messages-pcf » = fil des PCF du plan (PCF des modules mobilisés, autorité en lecture).
+export const ONGLETS_SUIVI: OngletSuivi[] = [
+  "bilan",
+  "points",
+  "evacuations",
+  "main-courante",
+  "messages-pcf",
+  "retards",
+  "agents",
+  "superieur",
+];
 
 export function ongletSuivi(valeur: string | null): OngletSuivi | null {
   return ONGLETS_SUIVI.includes(valeur as OngletSuivi) ? (valeur as OngletSuivi) : null;
@@ -172,6 +190,12 @@ export const CATEGORIES_MAIN_COURANTE = [
   "module",
   // OC-12 C2 (D28)
   "evacuation",
+  // L4 : tente du PCO et poste fixe du PCF
+  "poste",
+  // L4 (tâche A) : messages entre PCF (lus par les PCF et l'autorité ; le serveur les retire pour un PCO)
+  "message",
+  // L4 (tâche C) : réquisitions de l'autorité (lues par les PCF et l'autorité ; le serveur les retire pour un PCO)
+  "requisition",
 ] as const;
 export type CategorieMainCourante = (typeof CATEGORIES_MAIN_COURANTE)[number];
 

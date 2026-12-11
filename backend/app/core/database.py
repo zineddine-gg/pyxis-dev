@@ -225,6 +225,9 @@ _ADDED_COLUMNS = {
         "motif_rejet": "TEXT",
         "relances_pcf": "INTEGER NOT NULL DEFAULT 0",
         "derniere_relance_pcf_le": "TIMESTAMP WITH TIME ZONE",
+        # L4 : renfort décidé par le PCF du module demandé (circuit « pcf ») et son refus motivé
+        "circuit": "VARCHAR(8)",
+        "refus_code": "VARCHAR(30)",
     },
     "affectations": {
         "alerte_niveau": "VARCHAR(16)",
@@ -234,7 +237,9 @@ _ADDED_COLUMNS = {
         "etat_le": "TIMESTAMP WITH TIME ZONE",
     },
     # Moyens matériels rattachés à une commune
-    "moyens": {"territoire_id": "INTEGER", "quantite": "INTEGER NOT NULL DEFAULT 1"},
+    # L4 (tâche C) : date du dernier contrôle (décret 19-59, art. 46 al. 3), son auteur, dernier rappel envoyé
+    "moyens": {"territoire_id": "INTEGER", "quantite": "INTEGER NOT NULL DEFAULT 1", "controle_le": "DATE",
+               "controle_par_id": "INTEGER", "controle_rappel_le": "TIMESTAMP WITH TIME ZONE"},
     # Agents d'un import sans compte (demande de création à l'administrateur)
     "imports_csv": {"a_creer": "JSON"},
     # Sprint 4 : rappel de révision (art. 46) et rapports rattachés au plan en vigueur (art. 48)
@@ -276,6 +281,8 @@ _ADDED_COLUMNS = {
         "point_situation_releve_minutes": "INTEGER NOT NULL DEFAULT 120",
         "point_superieur_critique_minutes": "INTEGER NOT NULL DEFAULT 120",
         "point_superieur_releve_minutes": "INTEGER NOT NULL DEFAULT 1440",
+        # L4 (tâche C) : délai entre deux contrôles d'un moyen (6 mois par défaut, choix de l'application)
+        "controle_moyens_mois": "INTEGER NOT NULL DEFAULT 6",
     },
     # OC-13 C7 (D43) : appel sans réponse rappelé à l'agent, signalé au PCO, relancé par le PCO
     "participations": {

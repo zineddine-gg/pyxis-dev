@@ -463,6 +463,12 @@ const DELAIS_GRAVITE: { cle: keyof Parametres; label: string; hint: string; min:
   { cle: "point_superieur_releve_minutes", label: "grav.set.supReleve", hint: "grav.set.supReleveHint", min: 60, max: 4320 },
 ];
 
+// L4 (tâche C) : délai entre deux contrôles d'un moyen (décret 19-59, art. 46 al. 3 ; 6 mois par défaut, choix de
+// l'application). Mêmes bornes que le serveur (ParametresIn : 1 à 36 mois).
+const DELAIS_MOYENS: { cle: keyof Parametres; label: string; hint: string; min: number; max: number }[] = [
+  { cle: "controle_moyens_mois", label: "ctl.set", hint: "ctl.setHint", min: 1, max: 36 },
+];
+
 export function ParametresPage() {
   const { t } = useI18n();
   const params = useParametres();
@@ -481,7 +487,7 @@ export function ParametresPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               const changes: Partial<Parametres> = { delai_relance_minutes: Number(values.delai_relance_minutes) };
-              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE]) {
+              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS]) {
                 if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
               }
               await run(() => adminActions.modifierParametres(changes), "Paramètres enregistrés");
@@ -512,6 +518,19 @@ export function ParametresPage() {
               </>
             )}
             {DELAIS_GRAVITE.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
+                <input
+                  className="pro-input"
+                  type="number"
+                  min={d.min}
+                  max={d.max}
+                  required
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
+            {DELAIS_MOYENS.filter((d) => values[d.cle] !== undefined).map((d) => (
               <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
                 <input
                   className="pro-input"

@@ -140,7 +140,9 @@ def _conditions_plan(db: Session, user, filtres: Filtres) -> list:
 
 def _conditions_moyen(db: Session, user, filtres: Filtres) -> list:
     """Conditions du bloc « disponibilité des moyens de secours »."""
-    conditions = []
+    # L4 (tâche C) : les réserves de la wilaya (loi 24-04, art. 77 à 79) ne sont pas des moyens de secours des modules
+    # (choix de l'application) : elles ne comptent pas dans ce bloc.
+    conditions = [Moyen.type != "reserve"]
     perimetre = _perimetre(db, user)
     if perimetre is not None:
         conditions.append(Moyen.territoire_id.in_(perimetre))

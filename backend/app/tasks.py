@@ -92,6 +92,18 @@ def envoyer_points_superieurs() -> int:
     return len(envoyes)
 
 
+def rappeler_controles_moyens() -> int:
+    """L4 (tâche C) : moyens jamais contrôlés ou contrôlés il y a plus de N mois (6 par défaut, réglable), rappelés au
+    directeur du module (décret 19-59, art. 46 al. 3) ; un rappel par période."""
+    from app.modules.moyens.controle import ControleMoyensService
+
+    with database.new_session() as db:
+        envoyes = ControleMoyensService(db).rappeler()
+    if envoyes:
+        log.info("%d rappel(s) de contrôle des moyens envoyé(s).", len(envoyes))
+    return len(envoyes)
+
+
 def appliquer_periode() -> dict:
     """OC-10 : bascule des désignations à l'échéance du semestre, rappel au SG, plans non remis (idempotent)."""
     from app.modules.designations.bascule import CycleService
@@ -140,6 +152,10 @@ async def boucle_taches() -> None:
             await asyncio.to_thread(envoyer_points_superieurs)
         except Exception:
             log.exception("Échec de l'envoi des points de situation au niveau supérieur.")
+        try:
+            await asyncio.to_thread(rappeler_controles_moyens)
+        except Exception:
+            log.exception("Échec du rappel de contrôle des moyens.")
 
 
 if __name__ == "__main__":
@@ -154,3 +170,4 @@ if __name__ == "__main__":
     print(f"{rappeler_interdictions()} relance(s) ou retard(s) de zone interdite envoyé(s).")
     print(f"{rappeler_comptes_rendus_et_appels()} rappel(s) de compte rendu ou d'appel sans réponse envoyé(s).")
     print(f"{envoyer_points_superieurs()} point(s) de situation envoyé(s) au niveau supérieur.")
+    print(f"{rappeler_controles_moyens()} rappel(s) de contrôle des moyens envoyé(s).")
