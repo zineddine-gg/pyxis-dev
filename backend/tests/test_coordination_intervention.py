@@ -11,7 +11,7 @@ from app.modules.coordination_securite.models import CoordinationSecurite, Messa
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.signalements.models import Routage
 from tests.conftest import auth
-from tests.renfort_validation import valider_renforts
+from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 from tests.test_module2_securite import PC, M2, _agent_id, _confirmer, _journal, _lancer, _notifs, _signaler
 
 URL = "/api/interventions/coordination"
@@ -32,17 +32,17 @@ def _detail(client, demo, sid, compte):
 
 
 def _renfort(client, demo, iid, numero) -> int:
-    """La Protection civile demande un renfort au module `numero`, dont le PCO d'El Kseur l'accepte (OC-11)."""
+    """La Protection civile demande un renfort au module `numero`, dont le PCF d'El Kseur l'accepte en envoyant ses
+    agents (L4 ; le PCO du module les dirige)."""
     with database.new_session() as db:
         module_id = ModuleRepository(db).by_numero(numero).id
     res = client.post(f"/api/interventions/{iid}/renforts", headers=auth(demo(PC)),
                       json={"renforts": [{"module_id": module_id, "missions": [{"texte": "Venez en appui."}]}]})
     assert res.status_code == 200, res.text
     valider_renforts(client, demo("pcf.elkseur"), iid)  # L1 : le PCF de la Protection civile valide
-    pco = auth(demo(f"resp.m{numero}.elkseur"))
-    rid = next(r["id"] for r in client.get("/api/demandes-renfort/recus", headers=pco).json() if r["etat"] == "envoyee")
-    res = client.post(f"/api/demandes-renfort/{rid}/accepter", headers=pco,
-                      json={"agents": [_agent_id(client, demo(f"agent.m{numero}.elkseur"))]})
+    pcf = demo(f"pcf.m{numero}.elkseur")
+    rid = renforts_a_decider(client, pcf)[0]["id"]
+    res = envoyer_renfort(client, pcf, rid, [_agent_id(client, demo(f"agent.m{numero}.elkseur"))])
     assert res.status_code == 200, res.text
     return res.json()["intervention_renfort_id"]
 

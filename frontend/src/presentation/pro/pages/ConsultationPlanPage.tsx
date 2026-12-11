@@ -15,7 +15,16 @@ import { useAsync } from "../../../application/useAsync";
 import { redactionApi } from "../../../data/sprint3Api";
 import type { Module, ModuleParType, TypeCatastrophe } from "../../../domain/orsec";
 import { NIVEAUX } from "../../../domain/orsec";
-import { estVide, type BasculeDoc, type CommissionDoc, type DesignationDoc, type Fiche, type Personne, type PlanOrsec } from "../../../domain/redaction";
+import {
+  estVide,
+  type BasculeDoc,
+  type CommissionDoc,
+  type DesignationDoc,
+  type Fiche,
+  type MoyenSignale,
+  type Personne,
+  type PlanOrsec,
+} from "../../../domain/redaction";
 import type { ZoneRisque } from "../../../domain/risques";
 import { btn, useSpace } from "../space";
 import { Badge, Empty, MAP_COLORS, PageHead, ProMap, type MapZone, type Tone } from "../ui";
@@ -90,6 +99,13 @@ const NATURES_AR: Record<string, string> = {
   materiel: "عتاد ومعدات",
   equipe: "فريق تدخل",
   medical: "وسيلة طبية",
+};
+
+/** L4 (tâche C) : pourquoi un moyen de l'inventaire est signalé à la fiche 09 (choix de l'application). */
+const RAISONS_SIGNALEMENT: Record<MoyenSignale["raison"], [string, string]> = {
+  indisponible: ["غير متوفرة", "Indisponible"],
+  jamais_controle: ["لم تُراقب أبدا", "Jamais contrôlé"],
+  controle_depasse: ["تجاوزت آجال المراقبة", "Contrôle dépassé"],
 };
 
 const NATURES_FR: Record<string, string> = {
@@ -1640,7 +1656,16 @@ function FicheMobilisation({ fiches, modules }: { fiches: Fiche[]; modules: Modu
 
 /* ------------------------------------------------------------------ البطاقة 09 */
 
-function FicheRessources({ fiches, modules }: { fiches: Fiche[]; modules: Module[] }) {
+function FicheRessources({ fiches, modules, signales = [], mois = 6, calculeLe }: {
+  fiches: Fiche[];
+  modules: Module[];
+  /** L4 (tâche C) : moyens de l'inventaire indisponibles ou non contrôlés à temps (décret 19-59, art. 46 al. 3). */
+  signales?: MoyenSignale[];
+  mois?: number;
+  /** Date du calcul de la liste ; null : non calculée pour ce plan (ni en rédaction ni en vigueur) ; absente : document
+   * pas encore chargé. */
+  calculeLe?: string | null;
+}) {
   const { ar, tr } = useDoc();
   const parNumero = new Map(modules.map((m) => [m.numero, m]));
   const fichesTriees = [...fiches].sort((a, b) => a.module_numero - b.module_numero);
@@ -1774,10 +1799,84 @@ function FicheRessources({ fiches, modules }: { fiches: Fiche[]; modules: Module
                 </tbody>
               </table>
             </div>
+            <MoyensSignales liste={signales.filter((m) => m.module_numero === f.module_numero)} mois={mois}
+              calculeLe={calculeLe} />
           </section>
         );
       })}
     </Sheet>
+  );
+}
+
+/** L4 (tâche C) : moyens de l'inventaire du module à signaler (indisponibles, jamais contrôlés ou contrôlés depuis plus
+ * longtemps que le délai réglé par l'administrateur). Le délai et cette liste sont des choix de l'application ; le
+ * décret 19-59 (art. 46 al. 3) demande le contrôle des moyens sans en fixer la fréquence. */
+function MoyensSignales({ liste, mois, calculeLe }: { liste: MoyenSignale[]; mois: number; calculeLe?: string | null }) {
+  const { ar, tr } = useDoc();
+  const titre = (
+    <h4 className="canv-h4">
+      {tr(
+        "3. الموارد غير المتوفرة أو غير المراقبة في الآجال",
+        "3. Moyens indisponibles ou non contrôlés à temps",
+      )}
+    </h4>
+  );
+  if (calculeLe === null) {
+    // Plan approuvé pour plus tard ou archivé : figé, la liste du jour n'y figure pas (choix de l'application).
+    return (
+      <>
+        {titre}
+        <p className="canv-note">
+          {tr(
+            "لا يُعدّ هذا الجدول إلا للمخطط قيد التحرير أو الساري المفعول : هذا المخطط مجمّد، ولا تظهر فيه حالة الجرد اليومية.",
+            "Ce tableau n'est établi que pour un plan en rédaction ou en vigueur : ce plan est figé, l'état du jour de l'inventaire n'y figure pas.",
+          )}
+        </p>
+      </>
+    );
+  }
+  return (
+    <>
+      {titre}
+      <p className="canv-note">
+        {tr(
+          `حسب الجرد في تاريخ ${calculeLe ? dateDoc(calculeLe, ar) : "—"} : الوسائل غير المتوفرة، والتي لم تُراقب أبدا، والتي مرّ على آخر مراقبة لها أكثر من ${mois} أشهر (المرسوم 19-59، المادة 46 ؛ المدة اختيار من التطبيق).`,
+          `D'après l'inventaire au ${calculeLe ? dateDoc(calculeLe, ar) : "—"} : moyens indisponibles, jamais contrôlés, ou dont le dernier contrôle date de plus de ${mois} mois (décret 19-59, art. 46 ; délai choisi par l'application).`,
+        )}
+      </p>
+      <div className="canv-table-wrap">
+        <table className="canv-table">
+          <thead>
+            <tr>
+              <th>{tr("الوسيلة", "Moyen")}</th>
+              <th>{tr("الطبيعة", "Nature")}</th>
+              <th>{tr("العدد", "Nombre")}</th>
+              <th>{tr("الموقع", "Localisation")}</th>
+              <th>{tr("السبب", "Raison")}</th>
+              <th>{tr("آخر مراقبة", "Dernier contrôle")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {liste.length > 0 ? (
+              liste.map((m) => (
+                <tr key={m.moyen_id}>
+                  <td>{m.designation}</td>
+                  <td>{(ar ? NATURES_AR : NATURES_FR)[m.type] ?? m.type}</td>
+                  <td>{m.quantite}</td>
+                  <td>{m.commune || "—"}</td>
+                  <td>{tr(...RAISONS_SIGNALEMENT[m.raison])}</td>
+                  <td>{m.controle_le ? dateDoc(m.controle_le, ar) : tr("أبدا", "Jamais")}</td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={6}>{tr("لا توجد أي وسيلة يجب ذكرها.", "Aucun moyen à signaler.")}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -2223,7 +2322,9 @@ export default function ConsultationPlanPage() {
               {(impression || section === "06") && <FicheCommandement plan={plan} modules={modulesVus} />}
               {(impression || section === "07") && <FicheMissions fiches={fichesVues} modules={modulesVus} />}
               {(impression || section === "08") && <FicheMobilisation fiches={fichesVues} modules={modulesVus} />}
-              {(impression || section === "09") && <FicheRessources fiches={fichesVues} modules={modulesVus} />}
+              {(impression || section === "09") && <FicheRessources fiches={fichesVues} modules={modulesVus}
+                signales={doc?.moyens_a_signaler ?? []} mois={doc?.controle_moyens_mois ?? 6}
+                calculeLe={doc ? (doc.moyens_calcules_le ?? null) : undefined} />}
               {(impression || section === "10") && (
                 <FicheAnnexesAdmin plan={doc?.plan ?? plan} designations={(doc?.designations ?? []).filter((d) => modulesVus.some((m) => m.numero === d.module_numero))}
                   bascules={(doc?.bascules ?? []).filter((b) => modulesVus.some((m) => m.numero === b.module_numero))}

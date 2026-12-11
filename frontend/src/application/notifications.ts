@@ -97,6 +97,8 @@ const ONGLET_POINT: Record<string, string> = {
   // OC-13 C7 (D43) : récapitulatif des comptes rendus en retard (autorité), agents sans réponse (PCO).
   COMPTES_RENDUS_EN_RETARD: "retards",
   APPELS_SANS_REPONSE: "agents",
+  // L4 : message d'un PCF du plan, sur l'onglet du fil des PCF.
+  MESSAGE_PCF: "messages-pcf",
 };
 
 /** Notifications des écrans de suivi de crise (OC-12, OC-13) : écran propre à l'événement. `undefined` : la règle
@@ -111,6 +113,7 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     case "RETARD_POINT_SITUATION":
     case "COMPTES_RENDUS_EN_RETARD":
     case "APPELS_SANS_REPONSE":
+    case "MESSAGE_PCF":
     case "MODULE_SUPPLEMENTAIRE": {
       if (!id) return null;
       if (user.role_code === "agent_module") return "/pro/appels";
@@ -159,11 +162,23 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     case "RENFORT_A_VALIDER":
     case "RELANCE_VALIDATION_RENFORT":
       return "/pro/interventions";
+    // L4 : le PCF traite en tête de la liste des interventions les renforts demandés à son module et les demandes de
+    // ses PCO ; le PCO ouvre l'intervention (réponse de son PCF, agents à diriger, demande restée sans réponse).
+    case "RENFORT_A_DECIDER":
+    case "DEMANDE_INTERNE":
+      return "/pro/interventions";
+    case "RELANCE_DEMANDE_INTERNE":
+    case "DEMANDE_INTERNE_REPONSE":
+    case "RENFORT_A_DIRIGER":
+      return id && user.role_code === "responsable_module" ? `/pro/interventions?id=${id}` : "/pro/interventions";
     // Points de situation au niveau supérieur (OC-13 C5, D41) : le point reçu (wali, ministre) ou à transmettre
     // (autorité du plan, aucun compte du destinataire).
     case "POINT_SUPERIEUR":
     case "POINT_SUPERIEUR_A_TRANSMETTRE":
       return id ? `/pro/points-superieurs?point=${id}` : "/pro/points-superieurs";
+    // L4 (tâche C) : moyens à contrôler, rappel au directeur du module.
+    case "RAPPEL_CONTROLE_MOYENS":
+      return "/pro/moyens";
     // L2 : action du représentant au nom de l'autorité : l'écran de l'objet (évacuation, point au niveau supérieur) ;
     // plan et demande suivent la règle générale.
     case "ACTE_REPRESENTANT":

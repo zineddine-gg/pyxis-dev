@@ -22,6 +22,9 @@ from app.modules.coordination_securite.router import router_general as coordinat
 from app.modules.designations.bascule import CycleService
 from app.modules.designations.router import designations_router, horloge_router, periodes_router
 from app.modules.delegations.router import router as delegations_router
+from app.modules.postes_commandement.router import plan_postes_router, postes_router
+from app.modules.demandes_pcf.router import router as demandes_pcf_router
+from app.modules.requisitions.router import plan_requisitions_router, requisitions_router
 from app.modules.dictee import service as dictee_service
 from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
@@ -173,6 +176,13 @@ def create_app() -> FastAPI:
         horloge_router,
         # L2 (11/12) : représentant du wali ou du président de l'APC (décret 19-59, art. 29 et 36).
         delegations_router,
+        # L4 (EQ02-454) : tente du PCO sur le terrain et poste fixe du PCF (décret 19-59, art. 31 et 38).
+        plan_postes_router,
+        postes_router,
+        demandes_pcf_router,
+        # L4 (tâche C) : registre des réquisitions de l'autorité du plan (décret 19-59, art. 42 ; loi 24-04, art. 70).
+        plan_requisitions_router,
+        requisitions_router,
     ):
         app.include_router(router)
 

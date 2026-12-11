@@ -152,4 +152,5 @@ export const useMoyens = () => useLiveGardee("moyens", () => moyensApi.list(), [
 export const moyenActions = {
   ajouter: (input: { designation: string; type: TypeMoyen; quantite?: number }) => moyensApi.create(input).then(announce),
   changerEtat: (id: number, etat: EtatMoyen) => moyensApi.update(id, { etat }).then(announce),
+  controler: (id: number, input: { controle_le?: string; etat?: EtatMoyen }) => moyensApi.controler(id, input).then(announce),
 };

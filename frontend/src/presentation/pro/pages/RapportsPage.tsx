@@ -311,6 +311,38 @@ function ContenuRapportVue({ contenu: c, destinataire }: { contenu: ContenuRappo
         </details>
       )}
 
+      {/* L4 (tâche C) : registre des réquisitions de l'autorité, mis à jour par une restitution faite après la levée. */}
+      {c.requisitions && (
+        <details className="pro-plus">
+          <summary>{t("req.rap.title", { n: c.requisitions.length })}</summary>
+          <p className="pro-sub">{t("req.rap.lead")}</p>
+          {c.requisitions.length === 0 ? (
+            <p className="pro-sub">{t("req.none")}</p>
+          ) : (
+            <ul className="pro-list">
+              {c.requisitions.map((r) => (
+                <li key={r.id}>
+                  <strong>
+                    {r.quantite} × {t(`req.cat.${r.nature}.${r.categorie}`)} : {r.designation}
+                  </strong>{" "}
+                  · {t("req.col.proprietaire")} : {r.proprietaire} · {t("req.col.arrete")} : {r.reference_arrete}
+                  <br />
+                  <small>
+                    {t(`req.m.${r.motif_code}`)} · {t("req.periode", { debut: d(r.debut, lang), fin: d(r.fin_prevue, lang) })} ·{" "}
+                    {r.restitue_le
+                      ? t("req.returned", {
+                          date: d(r.restitue_le, lang),
+                          etat: r.etat_retour_code ? t(`req.e.${r.etat_retour_code}`) : "",
+                        }) + (r.etat_retour_precision ? ` (${r.etat_retour_precision})` : "")
+                      : t("req.notReturned")}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
+
       <details className="pro-plus">
         <summary>{t("s3.rap.timeline")}</summary>
         <ol className="s3-timeline">

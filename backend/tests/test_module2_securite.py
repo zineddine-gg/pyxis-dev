@@ -20,7 +20,7 @@ from app.modules.organismes.models import ModuleParType
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.signalements.models import Routage, Signalement
 from tests.conftest import auth, territoire_id
-from tests.renfort_validation import valider_renforts
+from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
 URL = "/api/interventions/securite"
 PC, M2 = "resp.m1.elkseur", "resp.m2.elkseur"
@@ -78,10 +78,16 @@ def _renfort_m2(client, demo, iid) -> int:
                       json={"renforts": [{"module_id": m2, "missions": [{"texte": "Fermez la route."}]}]})
     assert res.status_code == 200, res.text
     valider_renforts(client, demo("pcf.elkseur"), iid)  # L1 : le PCF de la Protection civile valide
-    pco = auth(demo(M2))
-    rid = client.get("/api/demandes-renfort/recus", headers=pco).json()[0]["id"]
-    res = client.post(f"/api/demandes-renfort/{rid}/accepter", headers=pco,
-                      json={"agents": [_agent_id(client, demo("agent.m2.elkseur"))]})
+    agent = _agent_id(client, demo("agent.m2.elkseur"))
+    recus = client.get("/api/demandes-renfort/recus", headers=auth(demo(M2))).json()
+    if recus:
+        # Repli (aucun PCF du module 2 joignable) : son PCO répond, comme dans l'OC-11.
+        res = client.post(f"/api/demandes-renfort/{recus[0]['id']}/accepter", headers=auth(demo(M2)),
+                          json={"agents": [agent]})
+    else:
+        # L4 : le PCF du module 2 accepte en envoyant ses agents.
+        pcf = demo("pcf.m2.elkseur")
+        res = envoyer_renfort(client, pcf, renforts_a_decider(client, pcf)[0]["id"], [agent])
     assert res.status_code == 200, res.text
     return res.json()["intervention_renfort_id"]
 

@@ -169,6 +169,21 @@ class MissionOut(BaseModel):
         )
 
 
+class LigneMoyenOut(BaseModel):
+    """L4 : moyen de l'inventaire demandé et envoyé (désignation recopiée)."""
+
+    moyen_id: int | None
+    libelle: str
+    type: str
+    quantite_demandee: int | None
+    quantite_envoyee: int | None
+
+    @classmethod
+    def of(cls, ligne) -> "LigneMoyenOut":
+        return cls(moyen_id=ligne.moyen_id, libelle=ligne.libelle, type=ligne.type,
+                   quantite_demandee=ligne.quantite_demandee, quantite_envoyee=ligne.quantite_envoyee)
+
+
 class RenfortOut(BaseModel):
     """Une demande de renfort : missions, urgence, périmètre, rendez-vous et réponse du module."""
 
@@ -201,6 +216,11 @@ class RenfortOut(BaseModel):
     motif_rejet: str | None = None
     transmise_le: datetime | None = None
     relances_pcf: int = 0
+    # L4 : « pcf » = décidé par le PCF du module demandé (vide : son PCO répond, circuit de l'OC-11) ; refus motivé du
+    # PCF (code) ; moyens envoyés avec les agents.
+    circuit: str | None = None
+    refus_code: str | None = None
+    moyens_envoyes: list[LigneMoyenOut] = Field(default_factory=list)
 
     @classmethod
     def champs(cls, a) -> dict:
@@ -214,7 +234,8 @@ class RenfortOut(BaseModel):
             relances=a.relances or 0, derniere_relance_le=a.derniere_relance_le, remontee_le=a.remontee_le,
             validation=a.validation, valide_par=personne(a.valide_par), valide_le=a.valide_le,
             rejet_code=a.rejet_code, motif_rejet=a.motif_rejet, transmise_le=a.transmise_le,
-            relances_pcf=a.relances_pcf or 0,
+            relances_pcf=a.relances_pcf or 0, circuit=a.circuit, refus_code=a.refus_code,
+            moyens_envoyes=[LigneMoyenOut.of(m) for m in getattr(a, "moyens_envoyes", None) or []],
         )
 
     @classmethod
@@ -234,6 +255,60 @@ class RenfortRecuOut(RenfortOut):
         return cls(
             **cls.champs(a), signalement=SignalementResume.of(a.intervention.signalement),
             demande_reference=a.intervention.reference, intervention_renfort_id=a.intervention_renfort_id,
+        )
+
+
+class DemandeInterneOut(BaseModel):
+    """L4 : demande d'agents et de moyens du PCO à son PCF."""
+
+    id: int
+    reference: str
+    intervention_id: int
+    module: ModuleRef
+    etat: str
+    cree_le: datetime
+    urgence: str
+    nb_agents: int
+    motif_code: str
+    motif: str
+    demandeur: AgentRef
+    lignes: list[LigneMoyenOut]
+    traite_par: AgentRef | None
+    traite_le: datetime | None
+    agents_envoyes: list[AgentRef]
+    refus_code: str | None
+    motif_refus: str | None
+    relances: int
+
+    @classmethod
+    def of(cls, d) -> "DemandeInterneOut":
+        personne = lambda u: AgentRef(id=u.id, nom_complet=u.nom_complet, telephone=u.telephone) if u else None  # noqa: E731
+        par_id = {a.agent_id: a.agent for a in d.intervention.affectations}
+        envoyes = [par_id[i] for i in d.agents_envoyes or [] if i in par_id]
+        return cls(
+            id=d.id, reference=d.reference, intervention_id=d.intervention_id, module=ModuleRef.of(d.module), etat=d.etat,
+            cree_le=d.cree_le, urgence=d.urgence, nb_agents=d.nb_agents, motif_code=d.motif_code, motif=d.motif,
+            demandeur=personne(d.demandeur), lignes=[LigneMoyenOut.of(ligne) for ligne in d.lignes],
+            traite_par=personne(d.traite_par), traite_le=d.traite_le, agents_envoyes=[personne(u) for u in envoyes],
+            refus_code=d.refus_code, motif_refus=d.motif_refus, relances=d.relances or 0,
+        )
+
+
+class DemandeInterneRecueOut(DemandeInterneOut):
+    """Vue du PCF : en plus, le signalement et l'intervention."""
+
+    signalement: SignalementResume
+    intervention_reference: str
+    responsable: AgentRef
+
+    @classmethod
+    def of(cls, d) -> "DemandeInterneRecueOut":
+        base = DemandeInterneOut.of(d).model_dump()
+        r = d.intervention.responsable
+        return cls(
+            **base, signalement=SignalementResume.of(d.intervention.signalement),
+            intervention_reference=d.intervention.reference,
+            responsable=AgentRef(id=r.id, nom_complet=r.nom_complet, telephone=r.telephone),
         )
 
 
@@ -264,6 +339,8 @@ class InterventionOut(BaseModel):
     appuis: list[RenfortOut]
     renforts_recus: list[RenfortOut]
     retour_commentaire: str | None
+    # L4 : demandes d'agents et de moyens du PCO à son PCF.
+    demandes_internes: list[DemandeInterneOut] = Field(default_factory=list)
 
     @classmethod
     def of(cls, i) -> "InterventionOut":
@@ -287,6 +364,7 @@ class InterventionOut(BaseModel):
             appuis=[RenfortOut.of(a) for a in i.appuis],
             renforts_recus=[RenfortOut.of(a) for a in i.renforts_recus],
             retour_commentaire=i.retour_commentaire,
+            demandes_internes=[DemandeInterneOut.of(d) for d in getattr(i, "demandes_internes", None) or []],
         )
 
 

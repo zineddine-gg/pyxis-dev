@@ -98,7 +98,9 @@ def test_parametres_only_keep_the_reminder_delay(client, admin_token):
     # OC-13 C7 (D43) : rappel d'un compte rendu non remis, appel d'un agent sans réponse.
     # L1 (11/12) : délais selon la gravité et la phase (critique, relèvement) ; les anciens = urgence normale.
     rythmes = {"point_situation_critique_minutes": 15, "point_situation_releve_minutes": 120,
-               "point_superieur_critique_minutes": 120, "point_superieur_releve_minutes": 1440}
+               "point_superieur_critique_minutes": 120, "point_superieur_releve_minutes": 1440,
+               # L4 (tâche C) : délai entre deux contrôles d'un moyen (décret 19-59, art. 46 al. 3), en mois.
+               "controle_moyens_mois": 6}
     assert params == {"delai_relance_minutes": 15, "point_situation_minutes": 30,
                       "relance_renfort_immediat_minutes": 5, "relance_renfort_minutes": 15,
                       "relance_interdiction_minutes": 10, "rappel_compte_rendu_minutes": 360,

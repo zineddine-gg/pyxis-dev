@@ -20,6 +20,8 @@ import { formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
 import { ongletSuivi, type OngletSuivi } from "../../../domain/suiviPlan";
 import { ModulesMobilises, SuiviPlan } from "../suiviPlan";
+import { PostesCommandement } from "../postesCommandement";
+import { RegistreRequisitions } from "../requisitions";
 import { ChangerGravite, ChoixGravite, RythmePlan } from "../gravite";
 import { ReasonDialog } from "../dialogs";
 import { EffectifsTable } from "../orsecBits";
@@ -298,6 +300,12 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
 
       {/* OC-13 : bilan, points de situation et main courante, en onglets. */}
       <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />
+
+      {/* L4 : tente du PCO et poste fixe du PCF, sur la carte, avec l'historique des déplacements. */}
+      <PostesCommandement plan={p} />
+
+      {/* L4 (tâche C) : registre des réquisitions de l'autorité (décret 19-59, art. 42 ; loi 24-04, art. 70). */}
+      <RegistreRequisitions plan={p} />
 
       {/* L1 : modules mobilisés, en attente ou engagés sur le terrain (le PCF de chaque module l'engage) ; le module
           supplémentaire ajouté par l'autorité (D42) est retiré. */}

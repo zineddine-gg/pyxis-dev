@@ -55,6 +55,7 @@ import {
 } from "../../domain/suiviPlan";
 import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
+import { FilMessagesPcf } from "./demandesPcf";
 import { EvacuationsPlanVue } from "./evacuations";
 import { PointsSuperieursPlanVue } from "./pointsSuperieurs";
 import { AgentsSansReponseVue, ComptesRendusRetardVue } from "./rappelsPlan";
@@ -86,7 +87,12 @@ export function SuiviPlan({ plan, initial }: { plan: Plan; initial?: OngletSuivi
   const superieur = !!user && voitNiveauSuperieur(user, plan);
   const disponibles = ONGLETS.filter(
     (o) =>
-      (o !== "bilan" || bilan) && (o !== "retards" || retards) && (o !== "agents" || agents) && (o !== "superieur" || superieur),
+      (o !== "bilan" || bilan) &&
+      (o !== "retards" || retards) &&
+      (o !== "agents" || agents) &&
+      (o !== "superieur" || superieur) &&
+      // L4 : fil des PCF du plan, seulement si le serveur dit que ce compte le lit (PCF compétents, autorité).
+      (o !== "messages-pcf" || !!plan.peut_lire_messages_pcf),
   );
   const [onglet, setOnglet] = useState<OngletSuivi>(
     initial && disponibles.includes(initial) ? initial : disponibles[0],
@@ -108,6 +114,7 @@ export function SuiviPlan({ plan, initial }: { plan: Plan; initial?: OngletSuivi
         {/* OC-12 C2 (D28) : évacuations proposées, décidées et transmises aux modules. */}
         {onglet === "evacuations" && <EvacuationsPlanVue plan={plan} />}
         {onglet === "main-courante" && <MainCouranteVue plan={plan} />}
+        {onglet === "messages-pcf" && <FilMessagesPcf plan={plan} />}
         {onglet === "retards" && <ComptesRendusRetardVue plan={plan} />}
         {onglet === "agents" && <AgentsSansReponseVue plan={plan} />}
         {onglet === "superieur" && <PointsSuperieursPlanVue plan={plan} />}

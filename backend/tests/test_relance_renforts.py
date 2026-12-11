@@ -1,7 +1,8 @@
-"""OC-13 C3 (D39) : renfort sans réponse relancé au PCO demandé (5 min pour « immédiat », 15 min sinon), puis signalé
-au PCF du module demandé et à celui de la Protection civile ; refus porté à leur connaissance (RG-O49). Depuis L1, la
-demande du PCO est d'abord validée par son PCF (relance au PCF : test_circuit_renfort_pcf.py) ; les délais ci-dessous
-partent de la transmission au module demandé.
+"""OC-13 C3 (D39) : renfort sans réponse relancé (5 min pour « immédiat », 15 min sinon), puis signalé au PCF du module
+demandé et à celui de la Protection civile ; refus porté à leur connaissance (RG-O49). Depuis L1, la demande du PCO est
+d'abord validée par son PCF (relance au PCF : test_circuit_renfort_pcf.py) ; les délais ci-dessous partent de la
+transmission au module demandé. Depuis L4 (11/12), la demande transmise va au PCF du module demandé, qui décide et
+envoie ses agents : c'est lui qui est relancé (circuit de PCF à PCF : test_circuit_pcf_a_pcf.py).
 
 Feu de forêt à El Kseur : la Protection civile demande le module 2 (sécurité) et le module 3."""
 
@@ -20,7 +21,7 @@ from app.modules.organismes.models import Module
 from app.modules.renforts import relance
 from app.modules.renforts.relance import RELANCES_MAX, RelanceRenfortService
 from tests.conftest import auth, territoire_id
-from tests.renfort_validation import demander_et_valider
+from tests.renfort_validation import demander_et_valider, envoyer_renfort, refuser_renfort
 
 MISSION = [{"texte": "Fermez la route et déviez la circulation."}]
 PCO_M2, PCF_M2, PCF_PC = "resp.m2.elkseur", "pcf.m2.elkseur", "pcf.elkseur"
@@ -97,18 +98,20 @@ def test_renfort_immediat_relance_apres_5_minutes_une_fois_par_delai(client, dem
     assert service.rappeler(now=t0 + timedelta(minutes=5, seconds=30)) == []
     assert service.rappeler(now=t0 + timedelta(minutes=9, seconds=59)) == []
 
-    relances = _notifs(client, demo(PCO_M2), "RELANCE_RENFORT")
+    relances = _notifs(client, demo(PCF_M2), "RELANCE_RENFORT")
     assert len(relances) == 1 and "Relance n° 1" in relances[0]["message"] and "IMMÉDIAT" in relances[0]["message"]
-    assert relances[0]["objet_type"] == "signalement"
+    # Le PCF du module demandé ne lit pas l'intervention de la Protection civile : la relance n'ouvre rien.
+    assert relances[0]["objet_type"] is None
+    assert _notifs(client, demo(PCO_M2), "RELANCE_RENFORT") == []
     appui = db.get(DemandeAppui, aid)
     assert appui.relances == 1 and _aware(appui.derniere_relance_le) == t0 + timedelta(minutes=5)
     assert appui.remontee_le is None
     assert _journal(db, aid, "RENFORT_RELANCE") == ["RENFORT_RELANCE"]
-    # Les PCF ne sont pas encore prévenus.
+    # Pas encore de remontée.
     assert _notifs(client, demo(PCF_M2), "RENFORT_SANS_REPONSE") == []
     assert _notifs(client, demo(PCF_PC), "RENFORT_SANS_REPONSE") == []
     # L'état est visible dans la demande (écran de la Protection civile et du module).
-    recu = next(r for r in client.get("/api/demandes-renfort/recus", headers=auth(demo(PCO_M2))).json() if r["id"] == aid)
+    recu = next(r for r in client.get("/api/demandes-renfort/a-decider", headers=auth(demo(PCF_M2))).json() if r["id"] == aid)
     assert recu["relances"] == 1 and recu["derniere_relance_le"] and recu["remontee_le"] is None
 
 
@@ -118,8 +121,8 @@ def test_autre_renfort_relance_apres_15_minutes(client, demo, db):
     service = RelanceRenfortService(db)
     assert service.rappeler(now=t0 + timedelta(minutes=14)) == []
     assert service.rappeler(now=t0 + timedelta(minutes=15)) == [(aid, "relance")]
-    assert len(_notifs(client, demo("resp.m3.elkseur"), "RELANCE_RENFORT")) == 1
-    assert "IMMÉDIAT" not in _notifs(client, demo("resp.m3.elkseur"), "RELANCE_RENFORT")[0]["message"]
+    assert len(_notifs(client, demo("pcf.m3.elkseur"), "RELANCE_RENFORT")) == 1
+    assert "IMMÉDIAT" not in _notifs(client, demo("pcf.m3.elkseur"), "RELANCE_RENFORT")[0]["message"]
     # Remontée au délai suivant (30 min), pas avant.
     assert service.rappeler(now=t0 + timedelta(minutes=29)) == []
     assert sorted(service.rappeler(now=t0 + timedelta(minutes=30))) == [(aid, "relance"), (aid, "remontee")]
@@ -138,7 +141,7 @@ def test_remontee_unique_aux_deux_pcf_au_delai_suivant(client, demo, db):
     pcf_pc = _notifs(client, demo(PCF_PC), "RENFORT_SANS_REPONSE")
     assert len(pcf_module) == 1 and len(pcf_pc) == 1
     assert "module 2" in pcf_pc[0]["message"] and "malgré 2 relance(s)" in pcf_pc[0]["message"]
-    assert "reste adressée au PCO du module" in pcf_pc[0]["message"]
+    assert "reste adressée au PCF du module" in pcf_pc[0]["message"]
     # Le PCF de la Protection civile ouvre l'intervention ; celui du module ne la voit pas : sa notification n'ouvre rien.
     assert (pcf_pc[0]["objet_type"], pcf_pc[0]["objet_id"]) == ("intervention", iid)
     assert pcf_module[0]["objet_type"] is None
@@ -151,7 +154,7 @@ def test_remontee_unique_aux_deux_pcf_au_delai_suivant(client, demo, db):
     assert service.rappeler(now=t0 + timedelta(minutes=60)) == []
     assert len(_notifs(client, demo(PCF_M2), "RENFORT_SANS_REPONSE")) == 1
     assert len(_notifs(client, demo(PCF_PC), "RENFORT_SANS_REPONSE")) == 1
-    assert len(_notifs(client, demo(PCO_M2), "RELANCE_RENFORT")) == RELANCES_MAX
+    assert len(_notifs(client, demo(PCF_M2), "RELANCE_RENFORT")) == RELANCES_MAX
     assert _journal(db, aid, "RENFORT_RELANCE", "RENFORT_SANS_REPONSE") == [
         "RENFORT_RELANCE", "RENFORT_RELANCE", "RENFORT_SANS_REPONSE", "RENFORT_RELANCE",
     ]
@@ -174,21 +177,22 @@ def test_refus_porte_aux_deux_pcf(client, demo, db):
     iid = _intervention(client, demo)
     aid = _demander(client, demo, iid)
     motif = "Toutes nos patrouilles sont engagées sur un accident de la RN 26."
-    res = client.post(f"/api/demandes-renfort/{aid}/refuser", headers=auth(demo(PCO_M2)), json={"motif": motif})
+    # L4 : c'est le PCF du module 2 qui refuse ; il n'est pas prévenu de son propre refus.
+    res = refuser_renfort(client, demo(PCF_M2), aid, "moyens_engages_ailleurs", motif)
     assert res.status_code == 200, res.text
-    for compte in (PCF_M2, PCF_PC):
-        notes = _notifs(client, demo(compte), "RENFORT_REFUSE")
-        assert len(notes) == 1 and motif in notes[0]["message"] and "module 2" in notes[0]["message"], compte
+    notes = _notifs(client, demo(PCF_PC), "RENFORT_REFUSE")
+    assert len(notes) == 1 and motif in notes[0]["message"] and "module 2" in notes[0]["message"]
+    assert _notifs(client, demo(PCF_M2), "RENFORT_REFUSE") == []
     assert _notifs(client, demo("pcf.m3.elkseur"), "RENFORT_REFUSE") == []
     # La Protection civile reçoit toujours la réponse du module (OC-11).
     assert any(motif in n["message"] for n in _notifs(client, demo("resp.m1.elkseur"), "RENFORT_REPONSE"))
     db.expire_all()
     refus = db.scalar(select(Journal).where(Journal.action == "RENFORT_REFUSE").order_by(Journal.id.desc()))
-    assert refus.details["pcf"] == sorted([_id(client, demo(PCF_M2)), _id(client, demo(PCF_PC))])
+    assert refus.details["pcf"] == [_id(client, demo(PCF_PC))]
     # Une demande refusée n'est ni relancée ni remontée.
     t0 = _depart(db, aid)
     assert RelanceRenfortService(db).rappeler(now=t0 + timedelta(minutes=30)) == []
-    assert _notifs(client, demo(PCO_M2), "RELANCE_RENFORT") == []
+    assert _notifs(client, demo(PCF_M2), "RELANCE_RENFORT") == []
 
 
 def test_reponse_arrivee_entre_temps(client, demo, db):
@@ -196,16 +200,16 @@ def test_reponse_arrivee_entre_temps(client, demo, db):
     t0 = _depart(db, aid)
     service = RelanceRenfortService(db)
     assert service.rappeler(now=t0 + timedelta(minutes=5)) == [(aid, "relance")]
-    res = client.post(f"/api/demandes-renfort/{aid}/accepter", headers=auth(demo(PCO_M2)),
-                      json={"agents": [_id(client, demo("agent.m2.elkseur"))]})
+    res = envoyer_renfort(client, demo(PCF_M2), aid, [_id(client, demo("agent.m2.elkseur"))])
     assert res.status_code == 200, res.text
     db.expire_all()
     assert service.rappeler(now=t0 + timedelta(minutes=10)) == []
     assert service.rappeler(now=t0 + timedelta(minutes=60)) == []
-    assert len(_notifs(client, demo(PCO_M2), "RELANCE_RENFORT")) == 1
-    # Accepté avant la remontée : les PCF n'ont rien à apprendre.
+    assert len(_notifs(client, demo(PCF_M2), "RELANCE_RENFORT")) == 1
+    # Accepté avant la remontée : pas de « sans réponse » ; le PCF de la Protection civile apprend l'envoi (L4).
     assert _notifs(client, demo(PCF_M2), "RENFORT_SANS_REPONSE") == []
-    assert _notifs(client, demo(PCF_PC), "RENFORT_REPONSE") == []
+    notes = _notifs(client, demo(PCF_PC), "RENFORT_REPONSE")
+    assert len(notes) == 1 and "accepté par le PCF" in notes[0]["message"]
 
 
 def test_acceptation_apres_remontee_annoncee_aux_pcf(client, demo, db):
@@ -213,12 +217,12 @@ def test_acceptation_apres_remontee_annoncee_aux_pcf(client, demo, db):
     t0 = _depart(db, aid)
     RelanceRenfortService(db).rappeler(now=t0 + timedelta(minutes=10))
     assert len(_notifs(client, demo(PCF_PC), "RENFORT_SANS_REPONSE")) == 1
-    res = client.post(f"/api/demandes-renfort/{aid}/accepter", headers=auth(demo(PCO_M2)),
-                      json={"agents": [_id(client, demo("agent.m2.elkseur"))]})
+    res = envoyer_renfort(client, demo(PCF_M2), aid, [_id(client, demo("agent.m2.elkseur"))])
     assert res.status_code == 200, res.text
-    for compte in (PCF_M2, PCF_PC):
-        notes = _notifs(client, demo(compte), "RENFORT_REPONSE")
-        assert len(notes) == 1 and "finalement accepté" in notes[0]["message"], compte
+    # Le PCF de la Protection civile l'apprend une fois ; le PCF du module, qui accepte, n'est pas prévenu.
+    notes = _notifs(client, demo(PCF_PC), "RENFORT_REPONSE")
+    assert len(notes) == 1 and "finalement accepté" in notes[0]["message"]
+    assert _notifs(client, demo(PCF_M2), "RENFORT_REPONSE") == []
 
 
 def test_intervention_close_plus_de_relance(client, demo, db):
@@ -250,19 +254,17 @@ def test_renfort_signale_puis_annule_annonce_aux_pcf(client, demo, db):
 
 
 def test_rien_compte_sans_destinataire(client, demo, db):
-    """Plus aucun PCO du module 2 joignable : pas de relance comptée ; la remontée part quand même (elle dit que le
-    PCO n'a pas pu être relancé). Sans aucun PCF joignable, rien n'est noté, et on réessaie au passage suivant."""
+    """L4 : plus aucun PCF du module 2 joignable (commune et wilaya) après la transmission : pas de relance comptée ;
+    la remontée part quand même (elle dit que le responsable n'a pas pu être relancé). Sans aucun PCF joignable, rien
+    n'est noté, et on réessaie au passage suivant."""
     aid = _demander(client, demo, _intervention(client, demo))
     t0 = _depart(db, aid)
     service = RelanceRenfortService(db)
-    pco_m2 = [u.email.removesuffix("@cadm.dz") for u in db.scalars(select(User).where(
-        User.module_id == db.scalar(select(Module.id).where(Module.numero == 2)),
-        User.role_code == "responsable_module", User.actif.is_(True)))]
-    _desactiver(db, *pco_m2)
+    _desactiver(db, PCF_M2, "directeur.m2")
     assert service.rappeler(now=t0 + timedelta(minutes=5)) == []
     assert db.get(DemandeAppui, aid).relances == 0 and db.get(DemandeAppui, aid).derniere_relance_le is None
 
-    _desactiver(db, PCF_M2, PCF_PC, "directeur.m1", "directeur.m2")
+    _desactiver(db, PCF_PC, "directeur.m1")
     assert service.rappeler(now=t0 + timedelta(minutes=10)) == []
     assert db.get(DemandeAppui, aid).remontee_le is None
     assert _journal(db, aid, "RENFORT_RELANCE", "RENFORT_SANS_REPONSE") == []
@@ -275,26 +277,26 @@ def test_rien_compte_sans_destinataire(client, demo, db):
 
 
 def test_reponse_pendant_la_tache_aucune_relance(client, demo, db, monkeypatch):
-    """La demande est acceptée par le PCO pendant que la tâche la traite : la mise à jour conditionnelle échoue, rien
-    ne part ni n'est compté."""
+    """La demande est acceptée (L4 : par le PCF du module) pendant que la tâche la traite : la mise à jour
+    conditionnelle échoue, rien ne part ni n'est compté."""
     aid = _demander(client, demo, _intervention(client, demo))
     t0 = _depart(db, aid)
-    original = relance.pco_du_module
+    original = relance.RelanceRenfortService.pcf_du_module
     appels = []
 
-    def pendant_la_tache(*args, **kwargs):
+    def pendant_la_tache(self, *args, **kwargs):
         appels.append(1)
         with database.new_session() as autre:
             autre.get(DemandeAppui, aid).etat = "acceptee"
             autre.commit()
-        return original(*args, **kwargs)
+        return original(self, *args, **kwargs)
 
-    monkeypatch.setattr(relance, "pco_du_module", pendant_la_tache)
+    monkeypatch.setattr(relance.RelanceRenfortService, "pcf_du_module", pendant_la_tache)
     assert RelanceRenfortService(db).rappeler(now=t0 + timedelta(minutes=5)) == []
     assert appels == [1]  # la demande a bien été lue sans réponse, puis acceptée avant la mise à jour
     db.expire_all()
     assert db.get(DemandeAppui, aid).relances == 0
-    assert _notifs(client, demo(PCO_M2), "RELANCE_RENFORT") == []
+    assert _notifs(client, demo(PCF_M2), "RELANCE_RENFORT") == []
     assert _journal(db, aid, "RENFORT_RELANCE") == []
 
 
@@ -305,7 +307,7 @@ def test_deux_planificateurs_une_seule_relance(client, demo, db):
         assert RelanceRenfortService(autre).rappeler(now=t0 + timedelta(minutes=10)) != []
     # Le second planificateur a lu la demande avant la mise à jour du premier.
     assert RelanceRenfortService(db).rappeler(now=t0 + timedelta(minutes=10)) == []
-    assert len(_notifs(client, demo(PCO_M2), "RELANCE_RENFORT")) == 1
+    assert len(_notifs(client, demo(PCF_M2), "RELANCE_RENFORT")) == 1
     assert len(_notifs(client, demo(PCF_PC), "RENFORT_SANS_REPONSE")) == 1
 
 
@@ -316,13 +318,14 @@ def _remontee_par_la_tache(aid, t0):
 
 
 def test_acceptation_pendant_la_remontee_annoncee_aux_pcf(client, demo, db, monkeypatch):
-    """Course : le PCO ouvre l'acceptation (la demande est chargée sans remontée), la tâche signale alors le renfort
-    sans réponse aux PCF, puis l'acceptation se poursuit. Les PCF doivent apprendre que le renfort est accepté."""
+    """Course : le PCF du module ouvre l'acceptation (la demande est chargée sans remontée), la tâche signale alors le
+    renfort sans réponse aux PCF, puis l'acceptation se poursuit. Le PCF de la Protection civile doit apprendre que le
+    renfort est accepté (une seule fois)."""
     from app.modules.renforts.service import RenfortService
 
     aid = _demander(client, demo, _intervention(client, demo))
     t0 = _depart(db, aid)
-    original = RenfortService._a_repondre
+    original = RenfortService._a_decider
     appels = []
 
     def pendant_l_acceptation(self, renfort_id, user):
@@ -332,15 +335,14 @@ def test_acceptation_pendant_la_remontee_annoncee_aux_pcf(client, demo, db, monk
         _remontee_par_la_tache(aid, t0)
         return appui
 
-    monkeypatch.setattr(RenfortService, "_a_repondre", pendant_l_acceptation)
-    res = client.post(f"/api/demandes-renfort/{aid}/accepter", headers=auth(demo(PCO_M2)),
-                      json={"agents": [_id(client, demo("agent.m2.elkseur"))]})
+    monkeypatch.setattr(RenfortService, "_a_decider", pendant_l_acceptation)
+    res = envoyer_renfort(client, demo(PCF_M2), aid, [_id(client, demo("agent.m2.elkseur"))])
     assert res.status_code == 200, res.text
     assert appels == [1]
     for compte in (PCF_M2, PCF_PC):
         assert len(_notifs(client, demo(compte), "RENFORT_SANS_REPONSE")) == 1, compte
-        notes = _notifs(client, demo(compte), "RENFORT_REPONSE")
-        assert len(notes) == 1 and "finalement accepté" in notes[0]["message"], compte
+    notes = _notifs(client, demo(PCF_PC), "RENFORT_REPONSE")
+    assert len(notes) == 1 and "finalement accepté" in notes[0]["message"]
     db.expire_all()
     appui = db.get(DemandeAppui, aid)
     assert appui.etat == "acceptee" and appui.remontee_le is not None
@@ -398,25 +400,26 @@ def test_relances_et_remontees_sonnent_cote_front():
 # ------------------------------------------------------------------ circuit de l'OC-11 inchangé
 
 
-def test_circuit_oc11_inchange(client, demo, db):
-    """La demande reste de PCO à PCO : le PCF n'est ni destinataire de la demande ni de la relance, et ne peut pas y
-    répondre à la place du PCO ; seul le PCO du module demandé peut accepter ou refuser."""
+def test_circuit_de_pcf_a_pcf(client, demo, db):
+    """L4 (11/12) : la demande transmise va au PCF du module demandé, qui décide ; ni le PCO de ce module ni le PCF de
+    la Protection civile ne reçoivent la demande ou sa relance, et ils ne peuvent pas y répondre à sa place."""
     aid = _demander(client, demo, _intervention(client, demo))
     t0 = _depart(db, aid)
     RelanceRenfortService(db).rappeler(now=t0 + timedelta(minutes=10))
-    for compte in (PCF_M2, PCF_PC):
+    for compte in (PCO_M2, PCF_PC):
         token = demo(compte)
-        for evenement in ("DEMANDE_APPUI", "RENFORT_IMMEDIAT", "RELANCE_RENFORT"):
+        for evenement in ("DEMANDE_APPUI", "RENFORT_IMMEDIAT", "RELANCE_RENFORT", "RENFORT_A_DECIDER"):
             assert _notifs(client, token, evenement) == [], (compte, evenement)
         assert client.get("/api/demandes-renfort/recus", headers=auth(token)).json() == []
         assert client.post(f"/api/demandes-renfort/{aid}/refuser", headers=auth(token),
-                           json={"motif": "Je refuse à la place du PCO."}).status_code in (403, 404)
-    assert [r["id"] for r in client.get("/api/demandes-renfort/recus", headers=auth(demo(PCO_M2))).json()] == [aid]
+                           json={"motif": "Je refuse à la place du PCF."}).status_code in (403, 404, 409)
+    assert [r["id"] for r in client.get("/api/demandes-renfort/a-decider", headers=auth(demo(PCF_M2))).json()] == [aid]
     db.expire_all()
     assert db.get(DemandeAppui, aid).etat == "envoyee"
-    # La relance ne va qu'au PCO demandé, pas à la Protection civile ni à un autre module.
+    # La relance ne va qu'au PCF du module demandé, pas à la Protection civile ni à un autre module.
+    assert len(_notifs(client, demo(PCF_M2), "RELANCE_RENFORT")) == 1
     assert _notifs(client, demo("resp.m1.elkseur"), "RELANCE_RENFORT") == []
-    assert _notifs(client, demo("resp.m3.elkseur"), "RELANCE_RENFORT") == []
+    assert _notifs(client, demo("pcf.m3.elkseur"), "RELANCE_RENFORT") == []
 
 
 # ------------------------------------------------------------------ réglage par l'administrateur

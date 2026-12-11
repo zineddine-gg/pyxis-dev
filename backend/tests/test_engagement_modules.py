@@ -11,7 +11,7 @@ from app.modules.journal.models import Journal
 from app.modules.organismes.models import Module
 from tests.conftest import auth, territoire_id
 from tests.levee import remettre_comptes_rendus
-from tests.renfort_validation import valider_renforts
+from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
 FEU = [1, 2, 3, 4, 7, 8, 10, 12, 13]
 BERCHICHE = "Cité des Martyrs (Berchiche)"
@@ -269,9 +269,9 @@ def test_accepter_un_renfort_valide_engage_le_module(client, demo):
     assert res.status_code == 200, res.text
     assert _module(_lire(client, demo("apc.elkseur"), pid), 3)["etat"] == "attente"
     valider_renforts(client, demo("pcf.elkseur"), iid)
-    rid = client.get("/api/demandes-renfort/recus", headers=auth(demo("resp.m3.elkseur"))).json()[0]["id"]
-    res = client.post(f"/api/demandes-renfort/{rid}/accepter", headers=auth(demo("resp.m3.elkseur")),
-                      json={"agents": [_id(client, demo("agent.m3.elkseur"))]})
+    # L4 : le PCF du module 3 accepte en envoyant ses agents.
+    rid = renforts_a_decider(client, demo("pcf.m3.elkseur"))[0]["id"]
+    res = envoyer_renfort(client, demo("pcf.m3.elkseur"), rid, [_id(client, demo("agent.m3.elkseur"))])
     assert res.status_code == 200, res.text
     m3_plan = _module(_lire(client, demo("apc.elkseur"), pid), 3)
     assert m3_plan["etat"] == "engage" and m3_plan["etat_motif_code"] == "renfort_accepte"

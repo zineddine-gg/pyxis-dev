@@ -161,6 +161,24 @@ class Evenement(StrEnum):
     # L1 (11/12) : l'autorité change la gravité du plan (normale, critique) : les PCO et PCF des modules mobilisés
     # apprennent le nouveau rythme des points de situation.
     GRAVITE_PLAN = "GRAVITE_PLAN"
+    # L4 (EQ02-454, décret 19-59, art. 31 et 38) : tente du PCO installée, déplacée ou fermée par la Protection
+    # civile ; un PCO rejoint ou quitte la tente ; position du poste fixe (PCF) déclarée ou changée.
+    TENTE_PCO_INSTALLEE = "TENTE_PCO_INSTALLEE"
+    TENTE_PCO_DEPLACEE = "TENTE_PCO_DEPLACEE"
+    TENTE_PCO_FERMEE = "TENTE_PCO_FERMEE"
+    PCO_REJOINT_TENTE = "PCO_REJOINT_TENTE"
+    PCO_QUITTE_TENTE = "PCO_QUITTE_TENTE"
+    POSTE_FIXE_POSITION = "POSTE_FIXE_POSITION"
+    # L4 (tâche A) : renfort à décider par le PCF du module demandé, PCO prévenu qu'il dirige les agents envoyés,
+    # demande interne du PCO à son PCF (reçue, réponse, relance), message entre PCF du plan.
+    RENFORT_A_DECIDER = "RENFORT_A_DECIDER"
+    RENFORT_A_DIRIGER = "RENFORT_A_DIRIGER"
+    DEMANDE_INTERNE = "DEMANDE_INTERNE"
+    DEMANDE_INTERNE_REPONSE = "DEMANDE_INTERNE_REPONSE"
+    RELANCE_DEMANDE_INTERNE = "RELANCE_DEMANDE_INTERNE"
+    MESSAGE_PCF = "MESSAGE_PCF"
+    # L4 (tâche C) : moyens de l'inventaire à contrôler (décret 19-59, art. 46 al. 3), rappel au directeur du module.
+    RAPPEL_CONTROLE_MOYENS = "RAPPEL_CONTROLE_MOYENS"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -210,6 +228,12 @@ EVENEMENTS_AUTORITES |= {Evenement.MODULE_ENGAGE, Evenement.MODULE_EN_ATTENTE}
 
 # L1 : gravité du plan changée (l'autorité représentée l'apprend aussi par ACTE_REPRESENTANT).
 EVENEMENTS_AUTORITES |= {Evenement.GRAVITE_PLAN}
+
+# L4 : l'autorité du plan apprend où sont la tente du PCO et le poste fixe.
+EVENEMENTS_AUTORITES |= {
+    Evenement.TENTE_PCO_INSTALLEE, Evenement.TENTE_PCO_DEPLACEE, Evenement.TENTE_PCO_FERMEE,
+    Evenement.POSTE_FIXE_POSITION,
+}
 
 PREFIXE_EXERCICE = "[EXERCICE] "
 

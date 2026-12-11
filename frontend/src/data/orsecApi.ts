@@ -162,4 +162,6 @@ export const moyensApi = {
   list: (etat?: EtatMoyen) => request<Moyen[]>("/api/moyens", { query: { etat }, timeoutMs: 15_000 }),
   create: (input: { designation: string; type: TypeMoyen; etat?: EtatMoyen; quantite?: number }) => post<Moyen>("/api/moyens", input),
   update: (id: number, changes: { designation?: string; etat?: EtatMoyen }) => patch<Moyen>(`/api/moyens/${id}`, changes),
+  /** L4 (tâche C) : date du contrôle (vide : aujourd'hui) et état constaté. */
+  controler: (id: number, input: { controle_le?: string; etat?: EtatMoyen }) => post<Moyen>(`/api/moyens/${id}/controle`, input),
 };

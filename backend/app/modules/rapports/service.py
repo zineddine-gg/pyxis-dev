@@ -472,6 +472,9 @@ class RapportService:
                 for a in self.repo.alertes(plan.id)
             ],
             "points_situation": self._points_situation(plan),
+            # L4 (tâche C) : registre des réquisitions de l'autorité (décret 19-59, art. 42 ; loi 24-04, art. 70), mis
+            # à jour par une restitution faite après la levée.
+            "requisitions": self._requisitions(plan),
             # Format lu par le PDF : date, action (titre), acteur (nom) ; « detail » donne la phrase de la main courante.
             "chronologie": [
                 {
@@ -483,6 +486,11 @@ class RapportService:
                 for e in chronologie
             ],
         }
+
+    def _requisitions(self, plan: Plan) -> list[dict]:
+        from app.modules.requisitions.service import RequisitionService
+
+        return RequisitionService(self.db).section_rapport(plan)
 
     def _points_situation(self, plan: Plan) -> dict:
         """Points de situation reçus pendant le plan (OC-13 C1) : leur nombre, les rappels et les retards signalés, et

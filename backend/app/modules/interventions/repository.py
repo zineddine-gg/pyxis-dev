@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.interventions.models import ACTIVES, AffectationAgent, DemandeAppui, Intervention
@@ -83,6 +83,8 @@ class InterventionRepository:
     # ------------------------------------------------------------------ appuis
 
     def appuis_for(self, signalement_id: int, module_id: int) -> list[DemandeAppui]:
+        """Renforts transmis au module et sans réponse, auxquels son PCO répond. L4 : sauf ceux que décide le PCF du
+        module (circuit « pcf ») : le PCO n'y répond pas."""
         return list(
             self.db.scalars(
                 select(DemandeAppui)
@@ -91,6 +93,7 @@ class InterventionRepository:
                     Intervention.signalement_id == signalement_id,
                     DemandeAppui.module_sollicite_id == module_id,
                     DemandeAppui.etat == "envoyee",
+                    or_(DemandeAppui.circuit.is_(None), DemandeAppui.circuit != "pcf"),
                 )
             )
         )

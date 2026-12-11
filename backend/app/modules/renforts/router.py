@@ -11,6 +11,7 @@ from app.core.access.dependencies import require_permission
 from app.core.access.permissions import Perm
 from app.core.database import get_db
 from app.modules.auth.models import User
+from app.modules.demandes_pcf.models import MOTIFS_REFUS_PCF
 from app.modules.interventions.models import MOTIFS_REJET_RENFORT
 from app.modules.interventions.schemas import (
     EnvoiAgent,
@@ -89,6 +90,27 @@ class MissionMajIn(EnvoiAgent):
     etat: Literal["en_cours", "faite"]
 
 
+class MoyenChoisiIn(BaseModel):
+    """L4 : moyen de l'inventaire et quantité."""
+
+    moyen_id: int
+    quantite: int = Field(ge=1, le=9999)
+
+
+class EnvoiPcfIn(BaseModel):
+    """L4 : le PCF envoie ses agents (choisis par leur nom) et, s'il le veut, des moyens de son inventaire."""
+
+    agents: list[int] = Field(default_factory=list, max_length=100)
+    moyens: list[MoyenChoisiIn] = Field(default_factory=list, max_length=50)
+
+
+class RefusPcfIn(BaseModel):
+    """L4 : refus motivé du PCF (motif prédéfini ; précision obligatoire pour « autre »)."""
+
+    motif_code: Literal[tuple(MOTIFS_REFUS_PCF)]  # type: ignore[valid-type]
+    precision: str = Field(default="", max_length=500)
+
+
 class RejetRenfortIn(BaseModel):
     """L1 : le PCF refuse de transmettre la demande de son PCO (motif prédéfini ; précision obligatoire pour « autre »)."""
 
@@ -158,6 +180,27 @@ def accept(renfort_id: int, data: ReponseIn, db: Session = Depends(get_db), user
 @router.post("/api/demandes-renfort/{renfort_id}/refuser", response_model=RenfortRecuOut)
 def refuse(renfort_id: int, data: MotifIn, db: Session = Depends(get_db), user: User = Depends(_gerer)) -> RenfortRecuOut:
     return RenfortRecuOut.of(RenfortService(db).refuser(renfort_id, user, data.motif))
+
+
+@router.get("/api/demandes-renfort/a-decider", response_model=list[RenfortRecuOut])
+def to_decide(db: Session = Depends(get_db), user: User = Depends(_lire)) -> list[RenfortRecuOut]:
+    """L4 : renforts transmis au module de ce PCF, qui attendent sa décision (vide pour les autres comptes)."""
+    return [RenfortRecuOut.of(a) for a in RenfortService(db).a_decider(user)]
+
+
+@router.post("/api/demandes-renfort/{renfort_id}/envoyer", response_model=RenfortRecuOut)
+def send_by_pcf(renfort_id: int, data: EnvoiPcfIn, db: Session = Depends(get_db), user: User = Depends(_lire)) -> RenfortRecuOut:
+    """L4 : le PCF du module demandé accepte et envoie ses agents et ses moyens ; son module est engagé, son PCO
+    dirige les agents sur place (et rejoint la tente du PCO s'il y en a une)."""
+    moyens = [m.model_dump() for m in data.moyens]
+    return RenfortRecuOut.of(RenfortService(db).envoyer_par_pcf(renfort_id, user, data.agents, moyens))
+
+
+@router.post("/api/demandes-renfort/{renfort_id}/refus-pcf", response_model=RenfortRecuOut)
+def refuse_by_pcf(renfort_id: int, data: RefusPcfIn, db: Session = Depends(get_db), user: User = Depends(_lire)) -> RenfortRecuOut:
+    """L4 : le PCF du module demandé refuse avec un motif prédéfini (le PCO et le PCF de la Protection civile le
+    savent)."""
+    return RenfortRecuOut.of(RenfortService(db).refuser_par_pcf(renfort_id, user, data.motif_code, data.precision))
 
 
 @router.patch("/api/missions-renfort/{mission_id}", response_model=TacheOut)

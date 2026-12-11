@@ -1,6 +1,7 @@
 // Chaîne du plan ORSEC (OC-04) : référentiel, interventions, demandes, plans, alertes, appels, notifications.
 // Miroir des modules de l'API (backend/app/modules).
 
+import type { DemandeInterne, LigneMoyenPcf, MotifRefusPcf } from "./demandesPcf";
 import type { NiveauTerritoire } from "./auth";
 import type { Gravite } from "./signalement";
 
@@ -74,6 +75,8 @@ export type Parametres = {
   point_situation_releve_minutes?: number;
   point_superieur_critique_minutes?: number;
   point_superieur_releve_minutes?: number;
+  // L4 (tâche C) : délai entre deux contrôles d'un moyen de l'inventaire, en mois (1 à 36 ; 6 par défaut).
+  controle_moyens_mois?: number;
 };
 
 /* ---------- Historique des signalements (administrateur) ---------- */
@@ -103,7 +106,9 @@ export type LigneHistorique = {
 
 /* ---------- Moyens matériels ---------- */
 
-export type TypeMoyen = "vehicule" | "engin" | "materiel" | "equipe" | "medical";
+/** L4 (tâche C) : « reserve » = réserve de la wilaya (loi 24-04, art. 77 à 79), nom et quantité libres, saisie par un
+ * compte de la wilaya seulement, sans nomenclature officielle. */
+export type TypeMoyen = "vehicule" | "engin" | "materiel" | "equipe" | "medical" | "reserve";
 export type EtatMoyen = "disponible" | "engage" | "indisponible";
 
 export const TYPES_MOYEN: Record<TypeMoyen, string> = {
@@ -112,7 +117,10 @@ export const TYPES_MOYEN: Record<TypeMoyen, string> = {
   materiel: "Matériel",
   equipe: "Équipe",
   medical: "Moyen médical",
+  reserve: "Réserve de la wilaya",
 };
+/** Types qu'une fiche du plan ORSEC reprend : une réserve de la wilaya n'est pas un moyen de module. */
+export const TYPES_MOYEN_FICHE = (Object.keys(TYPES_MOYEN) as TypeMoyen[]).filter((t) => t !== "reserve");
 export const ETATS_MOYEN: Record<EtatMoyen, string> = {
   disponible: "Disponible",
   engage: "Engagé",
@@ -132,6 +140,10 @@ export type Moyen = {
   /** Nombre d'unités identiques (ex. 50 tentes). */
   quantite: number;
   modifie_le: string;
+  /** L4 (tâche C) : date du dernier contrôle (décret 19-59, art. 46 al. 3), échéance, « à contrôler ». */
+  controle_le?: string | null;
+  controle_echeance?: string | null;
+  a_controler?: boolean;
 };
 
 /* ---------- Interventions ---------- */
@@ -210,6 +222,8 @@ export type Intervention = {
   /** Demandes de renfort auxquelles cette intervention répond. */
   renforts_recus: Renfort[];
   retour_commentaire: string | null;
+  /** L4 : demandes d'agents et de moyens du PCO à son PCF. */
+  demandes_internes?: DemandeInterne[];
 };
 
 /* ---------- Renforts de la Protection civile (OC-11) ---------- */
@@ -277,6 +291,13 @@ export type Renfort = {
   motif_rejet?: string | null;
   transmise_le?: string | null;
   relances_pcf?: number;
+  /** Relances du module demandé (D39) ; L4 : de son PCF quand il décide. */
+  relances?: number;
+  /** L4 : « pcf » = décidé par le PCF du module demandé (vide : son PCO répond, circuit de l'OC-11). */
+  circuit?: "pcf" | null;
+  refus_code?: MotifRefusPcf | null;
+  /** L4 : moyens envoyés avec les agents par le PCF du module demandé. */
+  moyens_envoyes?: LigneMoyenPcf[];
 };
 
 export type RenfortRecu = Renfort & {
@@ -407,6 +428,8 @@ export type Plan = {
   }[];
   demande_origine_id: number | null;
   peut_gerer: boolean;
+  /** L4 : le compte lit le fil des messages entre PCF de ce plan (règle du serveur). */
+  peut_lire_messages_pcf?: boolean;
   /** Contrôle de la levée : comptes rendus attendus des deux phases, avec leur état. */
   comptes_rendus: CompteRenduAttendu[];
   /** Vrai une fois remis tous les comptes rendus (plan en relèvement) ; sinon `levee_raison` dit ce qui manque. */
@@ -658,6 +681,10 @@ export const EVENEMENTS_SIRENE = [
   "RELANCE_RENFORT", // PCO : un renfort demandé est toujours sans réponse (OC-13 C3, D39)
   "RENFORT_A_VALIDER", // PCF : son PCO demande un renfort, à valider ou refuser (L1)
   "RELANCE_VALIDATION_RENFORT", // PCF : un renfort de son PCO attend toujours sa validation (L1)
+  "RENFORT_A_DECIDER", // PCF du module demandé : renfort à accepter (en envoyant ses agents) ou refuser (L4)
+  "RENFORT_A_DIRIGER", // PCO du module demandé : son PCF envoie ses agents, il les dirige sur place (L4)
+  "DEMANDE_INTERNE", // PCF : son PCO demande des agents et des moyens en plus (L4)
+  "RELANCE_DEMANDE_INTERNE", // PCF : demande de son PCO toujours sans réponse ; PCO : demande restée sans réponse (L4)
   "INTERDICTION_A_FAIRE_RESPECTER", // PCO du module 2 : zone interdite à faire respecter (OC-12 C4, D30)
   "RELANCE_INTERDICTION", // PCO du module 2 : zone interdite toujours sans prise en charge (OC-12 C4, D30)
   "RAPPEL_APPEL", // agent : appel du plan resté sans réponse (OC-13 C7, D43)
@@ -698,5 +725,13 @@ export const EVENEMENTS_BIP = [
   "MODULE_ENGAGE", // autorité, PCO du module, Protection civile : module engagé sur le terrain (L1)
   "MODULE_EN_ATTENTE", // autorité, PCO du module, Protection civile : module remis en attente (L1)
   "GRAVITE_PLAN", // PCO et PCF des modules mobilisés, autorité : gravité du plan changée, nouveau rythme (L1)
+  "TENTE_PCO_INSTALLEE", // PCF de la Protection civile, autorité, PCO des modules mobilisés : tente installée (L4)
+  "TENTE_PCO_DEPLACEE", // mêmes comptes et PCO présents : la tente change de place (L4)
+  "TENTE_PCO_FERMEE", // PCO présents, PCF de la Protection civile, autorité : tente fermée (L4)
+  "PCO_REJOINT_TENTE", // PCO de la Protection civile, PCF du module : un PCO rejoint la tente (L4)
+  "PCO_QUITTE_TENTE", // PCO de la Protection civile, PCF du module : un PCO quitte la tente (L4)
+  "POSTE_FIXE_POSITION", // PCF des modules mobilisés, PCO de la Protection civile, autorité : poste fixe (L4)
+  "DEMANDE_INTERNE_REPONSE", // PCO : son PCF envoie les agents et moyens demandés, ou refuse (L4)
+  "MESSAGE_PCF", // PCF des modules mobilisés : message d'un autre PCF du plan (L4)
 ];
 

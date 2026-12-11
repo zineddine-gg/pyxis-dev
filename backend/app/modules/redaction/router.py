@@ -505,6 +505,23 @@ class CommissionDocOut(BaseModel):
     convoques: int
 
 
+class MoyenSignaleOut(BaseModel):
+    """L4 (tâche C) : moyen de l'inventaire à signaler à la fiche 09 (décret 19-59, art. 46 al. 3). Raison :
+    « indisponible », « jamais_controle » ou « controle_depasse » (contrôle plus ancien que le délai réglé par
+    l'administrateur) ; choix de l'application."""
+
+    moyen_id: int
+    module_numero: int
+    designation: str
+    type: str
+    quantite: int
+    commune: str
+    etat: str
+    raison: str
+    controle_le: date | None
+    controle_echeance: date | None
+
+
 class DocumentPlanOut(BaseModel):
     """D48 (OC-13, C10) : le plan entier dans l'ordre du canevas, en un appel, pour l'écran de consultation."""
 
@@ -515,6 +532,12 @@ class DocumentPlanOut(BaseModel):
     bascules: list[BasculeDocOut] = []
     commission: CommissionDocOut | None
     secretaires_generaux: list[str]
+    # L4 (tâche C) : fiche 09, moyens indisponibles ou non contrôlés à temps des modules dont la fiche est lisible.
+    moyens_a_signaler: list[MoyenSignaleOut] = []
+    controle_moyens_mois: int = 6
+    # Date du calcul (heure d'Algérie) : la liste suit l'inventaire du jour. None : liste non calculée, parce que le plan
+    # n'est ni en rédaction ni en vigueur (approuvé pour plus tard, archivé) : son contenu ne doit pas changer.
+    moyens_calcules_le: date | None = None
 
 
 @router.get("/{plan_id}/document", response_model=DocumentPlanOut)
@@ -562,9 +585,47 @@ def document(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_
             pv_clos_par=r.pv_clos_par.nom_complet if r.pv_clos_par else None,
             presents=sum(1 for c in r.convocations if c.present_le is not None), convoques=len(r.convocations))
     sgs = [u.nom_complet for u in service.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={plan.territoire_id})]
+    mois, signales, calcule_le = _moyens_a_signaler(db, plan, {f.module_id for f in fiches})
     return DocumentPlanOut(
         plan=PlanOrsecOut.of(plan, user, service), fiches=[FicheOut.of(f, user, service) for f in fiches],
-        designations=designations, bascules=bascules, commission=commission, secretaires_generaux=sgs)
+        designations=designations, bascules=bascules, commission=commission, secretaires_generaux=sgs,
+        moyens_a_signaler=signales, controle_moyens_mois=mois, moyens_calcules_le=calcule_le)
+
+
+# Choix de l'application (L4) : la liste des moyens à signaler (inventaire du jour) n'est calculée que pour un plan en
+# rédaction ou en vigueur. Un plan approuvé pour le semestre suivant ou archivé est figé : un tableau qui changerait
+# chaque jour ne doit pas y apparaître.
+ETATS_MOYENS_SIGNALES = ("en_redaction", "soumis", "vise_attente", "en_vigueur")
+
+
+def _moyens_a_signaler(db: Session, plan, module_ids: set[int]) -> tuple[int, list[MoyenSignaleOut], date | None]:
+    """Inventaire actuel des modules du plan sur son territoire (et ses communes pour un plan de wilaya) : les moyens
+    indisponibles, jamais contrôlés ou contrôlés depuis plus longtemps que le délai. Les réserves de la wilaya (loi
+    24-04, art. 77 à 79) ne sont pas des moyens d'un module : elles n'y figurent pas (choix de l'application)."""
+    from app.modules.moyens.controle import RESERVE, aujourd_hui_algerie, delai_mois, echeance, raison_signalement
+    from app.modules.moyens.repository import MoyenRepository
+    from app.modules.territoires.repository import TerritoireRepository
+
+    mois = delai_mois(db)
+    if plan.etat not in ETATS_MOYENS_SIGNALES:
+        return mois, [], None
+    aujourd_hui = aujourd_hui_algerie()
+    if not module_ids:
+        return mois, [], aujourd_hui
+    lignes = []
+    for m in MoyenRepository(db).list(TerritoireRepository(db).descendant_ids(plan.territoire)):
+        module = m.organisme.module_ref
+        if module is None or m.organisme.module_id not in module_ids or m.type == RESERVE:
+            continue
+        raison = raison_signalement(m, mois, aujourd_hui)
+        if raison is None:
+            continue
+        lignes.append(MoyenSignaleOut(
+            moyen_id=m.id, module_numero=module.numero, designation=m.designation, type=m.type, quantite=m.quantite or 1,
+            commune=m.territoire.nom if m.territoire else m.commune, etat=m.etat, raison=raison,
+            controle_le=m.controle_le, controle_echeance=echeance(m.controle_le, mois)))
+    lignes.sort(key=lambda x: (x.module_numero, x.raison != "indisponible", x.designation))
+    return mois, lignes, aujourd_hui
 
 
 @router.get("/{plan_id}/export.json")

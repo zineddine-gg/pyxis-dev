@@ -32,6 +32,14 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     "PLAN_DEMANDE_PAR_PCF",
     # L1 : renfort validé ou refusé par le PCF du module demandeur ; module engagé ou remis en attente
     "RENFORT_VALIDE", "RENFORT_REJETE", "MODULE_ENGAGE", "MODULE_EN_ATTENTE", "RENFORT_TRANSMIS_D_OFFICE",
+    # L4 : postes de commandement (tente du PCO, poste fixe du PCF)
+    "TENTE_PCO_INSTALLEE", "TENTE_PCO_DEPLACEE", "TENTE_PCO_FERMEE", "PCO_REJOINT_TENTE", "PCO_QUITTE_TENTE",
+    "POSTE_FIXE_POSITION", "POSTES_FERMES_LEVEE",
+    # L4 (tâche A) : demandes internes du PCO à son PCF, messages entre PCF
+    "DEMANDE_INTERNE_CREEE", "DEMANDE_INTERNE_SERVIE", "DEMANDE_INTERNE_REFUSEE", "MESSAGE_PCF",
+    "DEMANDE_INTERNE_ANNULEE",
+    # L4 (tâche C) : registre des réquisitions de l'autorité du plan
+    "REQUISITION_ENREGISTREE", "REQUISITION_RESTITUEE",
     # Chronologie du rapport de levée seulement
     "DEMANDE_CREEE", "DEMANDE_RELANCEE", "DEMANDE_ACCEPTEE", "DEMANDE_SATISFAITE", "PARTICIPATION_CONFIRME",
     "PARTICIPATION_INDISPONIBLE",

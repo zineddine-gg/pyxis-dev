@@ -150,6 +150,14 @@ class DemandeAppui(Base):
     # Relances du PCF tant qu'il n'a pas validé (même délai que les relances du module demandé).
     relances_pcf: Mapped[int] = mapped_column(Integer, default=0)
     derniere_relance_pcf_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # L4 (11/12, décision de l'utilisateur : les PCF parlent aux PCF et déploient les agents) : « pcf » = la demande
+    # transmise va au PCF du module demandé, qui accepte en envoyant ses agents ou refuse ; vide = circuit de l'OC-11
+    # (le PCO du module demandé répond) : demandes d'avant L4, ou module demandé sans PCF joignable (repli, choix de
+    # l'application : la chaîne ne s'arrête jamais). Les colonnes `relances` et `derniere_relance_le` comptent alors les
+    # relances du PCF du module demandé.
+    circuit: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    # Refus du PCF du module demandé : motif prédéfini (demandes_pcf.models.MOTIFS_REFUS_PCF), texte dans motif_refus.
+    refus_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
 
     @property
     def depart_le(self) -> datetime:

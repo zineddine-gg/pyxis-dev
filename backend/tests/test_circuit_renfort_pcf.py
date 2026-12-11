@@ -2,7 +2,8 @@
 
 Feu de forêt à El Kseur : le PCO de la Protection civile (resp.m1.elkseur) demande au module 2 de fermer la route ; son
 PCF (pcf.elkseur, directeur de la Protection civile de la commune) valide ou refuse avec un motif prédéfini ; validée,
-la demande est transmise au module 2 (son PCO et son PCF sont prévenus) et le circuit de l'OC-11 continue."""
+la demande est transmise au module 2. Depuis L4 (11/12), elle va au PCF du module 2, qui envoie ses agents ou refuse
+(circuit de PCF à PCF : test_circuit_pcf_a_pcf.py)."""
 
 import re
 from datetime import UTC, timedelta
@@ -18,6 +19,7 @@ from app.modules.journal.models import Journal
 from app.modules.organismes.models import Module
 from app.modules.renforts.relance import RELANCES_MAX, RelanceRenfortService
 from tests.conftest import auth, territoire_id
+from tests.renfort_validation import envoyer_renfort, renforts_a_decider
 
 PCO_PC, PCF_PC, PCO_M2, PCF_M2 = "resp.m1.elkseur", "pcf.elkseur", "resp.m2.elkseur", "pcf.m2.elkseur"
 ROUTE = [{"texte": "Fermez la route et déviez la circulation."}]
@@ -102,12 +104,13 @@ def test_validation_transmet_au_module_et_previent_son_pcf(client, demo):
     corps = res.json()
     assert corps["etat"] == "envoyee" and corps["validation"] == "pcf" and corps["transmise_le"]
     assert corps["valide_par"]["id"] == _id(client, demo(PCF_PC))
-    # Le PCO du module 2 reçoit la demande (validée par le PCF), son PCF en est informé, la Protection civile aussi.
-    recu = client.get("/api/demandes-renfort/recus", headers=auth(demo(PCO_M2))).json()
-    assert [r["id"] for r in recu] == [aid]
-    alerte = _notifs(client, demo(PCO_M2), "RENFORT_IMMEDIAT")
+    # L4 : le PCF du module 2 reçoit la demande (validée par le PCF) et décide ; son PCO n'en voit rien encore ; la
+    # Protection civile le sait.
+    assert [r["id"] for r in renforts_a_decider(client, demo(PCF_M2))] == [aid]
+    assert client.get("/api/demandes-renfort/recus", headers=auth(demo(PCO_M2))).json() == []
+    alerte = _notifs(client, demo(PCF_M2), "RENFORT_A_DECIDER")
     assert len(alerte) == 1 and "validé par son PCF" in alerte[0]["message"]
-    assert len(_notifs(client, demo(PCF_M2), "RENFORT_TRANSMIS")) == 1
+    assert _notifs(client, demo(PCO_M2), "RENFORT_IMMEDIAT") == []
     assert "transmis au module 2" in _notifs(client, demo(PCO_PC), "RENFORT_TRANSMIS")[0]["message"]
     assert _a_valider(client, demo(PCF_PC)) == []
     assert [j.details["renfort"] for j in _journal("RENFORT_VALIDE")] == [aid]
@@ -115,9 +118,8 @@ def test_validation_transmet_au_module_et_previent_son_pcf(client, demo):
     assert client.post(f"/api/demandes-renfort/{aid}/valider", headers=auth(demo(PCF_PC))).status_code == 409
     assert client.post(f"/api/demandes-renfort/{aid}/rejeter", headers=auth(demo(PCF_PC)),
                        json={"motif_code": "moyens_suffisants"}).status_code == 409
-    # La suite du circuit ne change pas : le module 2 accepte et envoie ses agents.
-    res = client.post(f"/api/demandes-renfort/{aid}/accepter", headers=auth(demo(PCO_M2)),
-                      json={"agents": [_id(client, demo("agent.m2.elkseur"))]})
+    # La suite : le PCF du module 2 accepte et envoie ses agents.
+    res = envoyer_renfort(client, demo(PCF_M2), aid, [_id(client, demo("agent.m2.elkseur"))])
     assert res.status_code == 200 and res.json()["etat"] == "acceptee", res.text
 
 
@@ -169,7 +171,7 @@ def test_le_pcf_qui_demande_lui_meme_valide_implicitement(client, demo):
     appui = _appui(_demander(client, demo, iid, compte=PCF_PC))
     assert appui["etat"] == "envoyee" and appui["validation"] == "implicite"
     assert appui["demandeur"]["id"] == _id(client, demo(PCF_PC))
-    assert [r["id"] for r in client.get("/api/demandes-renfort/recus", headers=auth(demo(PCO_M2))).json()] == [appui["id"]]
+    assert [r["id"] for r in renforts_a_decider(client, demo(PCF_M2))] == [appui["id"]]
     # Le PCF de la wilaya n'est pas celui de cette commune : il ne demande pas à sa place.
     assert _demander(client, demo, iid, compte="directeur.m1", numero=3).status_code == 403
 
@@ -182,7 +184,7 @@ def test_sans_pcf_joignable_la_demande_part_directement(client, demo):
     iid = _intervention(client, demo)
     appui = _appui(_demander(client, demo, iid))
     assert appui["etat"] == "envoyee" and appui["validation"] == "sans_pcf"
-    assert len(_notifs(client, demo(PCO_M2), "RENFORT_IMMEDIAT")) == 1
+    assert len(_notifs(client, demo(PCF_M2), "RENFORT_A_DECIDER")) == 1
 
 
 # ------------------------------------------------------------------ relances (D39 adapté)
@@ -209,14 +211,14 @@ def test_demande_a_valider_relancee_au_pcf_puis_transmise_relancee_au_module(cli
     db.expire_all()
     assert db.get(DemandeAppui, aid).relances_pcf == RELANCES_MAX
     assert len(_journal("RENFORT_RELANCE_PCF")) == RELANCES_MAX
-    # Validée : les délais repartent de la transmission, c'est le PCO du module 2 qui est relancé.
+    # Validée : les délais repartent de la transmission, c'est le PCF du module 2 qui est relancé (L4).
     assert client.post(f"/api/demandes-renfort/{aid}/valider", headers=auth(demo(PCF_PC))).status_code == 200
     db.expire_all()
     depart = db.get(DemandeAppui, aid).transmise_le
     depart = depart if depart.tzinfo else depart.replace(tzinfo=UTC)
     assert service.rappeler(now=depart + timedelta(minutes=4)) == []
     assert service.rappeler(now=depart + timedelta(minutes=5)) == [(aid, "relance")]
-    assert len(_notifs(client, demo(PCO_M2), "RELANCE_RENFORT")) == 1
+    assert len(_notifs(client, demo(PCF_M2), "RELANCE_RENFORT")) == 1
 
 
 def test_pcf_muet_apres_ses_relances_la_demande_part_d_office(client, demo, db):
@@ -238,11 +240,10 @@ def test_pcf_muet_apres_ses_relances_la_demande_part_d_office(client, demo, db):
     assert (appui.etat, appui.validation, appui.valide_par_id) == ("envoyee", "sans_reponse", None)
     transmise = appui.transmise_le if appui.transmise_le.tzinfo else appui.transmise_le.replace(tzinfo=UTC)
     assert transmise == fin
-    # Le module 2 la reçoit, son PCF est informé ; le PCO qui a demandé et le PCF muet le savent.
-    assert [r["id"] for r in client.get("/api/demandes-renfort/recus", headers=auth(demo(PCO_M2))).json()] == [aid]
-    alerte = _notifs(client, demo(PCO_M2), "RENFORT_IMMEDIAT")
+    # Le PCF du module 2 la reçoit (L4) ; le PCO qui a demandé et le PCF muet le savent.
+    assert [r["id"] for r in renforts_a_decider(client, demo(PCF_M2))] == [aid]
+    alerte = _notifs(client, demo(PCF_M2), "RENFORT_A_DECIDER")
     assert len(alerte) == 1 and "son PCF n'a pas répondu" in alerte[0]["message"]
-    assert len(_notifs(client, demo(PCF_M2), "RENFORT_TRANSMIS")) == 1
     assert any("d'office" in n["message"] for n in _notifs(client, demo(PCO_PC), "RENFORT_TRANSMIS"))
     assert any("sans votre validation" in n["message"] for n in _notifs(client, demo(PCF_PC), "RENFORT_TRANSMIS"))
     (ligne,) = _journal("RENFORT_TRANSMIS_D_OFFICE")
@@ -250,16 +251,15 @@ def test_pcf_muet_apres_ses_relances_la_demande_part_d_office(client, demo, db):
     # Le PCF ne peut plus la valider ni la refuser après coup ; le PCO n'est plus bloqué par un 409 « à valider ».
     assert client.post(f"/api/demandes-renfort/{aid}/valider", headers=auth(demo(PCF_PC))).status_code == 409
     assert _a_valider(client, demo(PCF_PC)) == []
-    # La suite suit les règles D39, comptées depuis la transmission : le PCO du module 2 est relancé.
+    # La suite suit les règles D39, comptées depuis la transmission : le PCF du module 2 est relancé.
     assert service.rappeler(now=fin + timedelta(minutes=4)) == []
     assert service.rappeler(now=fin + timedelta(minutes=5)) == [(aid, "relance")]
     # La main courante a un titre pour cette action de la plateforme.
     from app.modules.plans.main_courante import TITRES
 
     assert "RENFORT_TRANSMIS_D_OFFICE" in TITRES
-    # Le module 2 accepte : circuit normal.
-    res = client.post(f"/api/demandes-renfort/{aid}/accepter", headers=auth(demo(PCO_M2)),
-                      json={"agents": [_id(client, demo("agent.m2.elkseur"))]})
+    # Le PCF du module 2 accepte : circuit normal.
+    res = envoyer_renfort(client, demo(PCF_M2), aid, [_id(client, demo("agent.m2.elkseur"))])
     assert res.status_code == 200 and res.json()["etat"] == "acceptee", res.text
 
 
@@ -280,7 +280,7 @@ def test_pcf_devenu_injoignable_la_demande_part_au_premier_delai(client, demo, d
     db.expire_all()
     appui = db.get(DemandeAppui, aid)
     assert (appui.etat, appui.validation) == ("envoyee", "sans_pcf")
-    assert len(_notifs(client, demo(PCO_M2), "RENFORT_IMMEDIAT")) == 1
+    assert len(_notifs(client, demo(PCF_M2), "RENFORT_A_DECIDER")) == 1
     (ligne,) = _journal("RENFORT_TRANSMIS_D_OFFICE")
     assert ligne.details["validation"] == "sans_pcf" and ligne.details["pcf"] == []
 

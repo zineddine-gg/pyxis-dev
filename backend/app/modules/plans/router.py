@@ -88,11 +88,15 @@ _autorite = require_permission(Perm.PLAN_DECLENCHER)
 
 
 def _plan_out(service: PlanService, user: User, plan) -> PlanOut:
+    from app.modules.demandes_pcf.messages import MessagePcfService
+
     return PlanOut.of(
         plan, service.peut_gerer(user, plan), RapportService(service.db).suivi_levee(plan),
         pilotables=EngagementService(service.db).modules_pilotables(user, plan),
         # L1 : délais des points de situation de ce plan (rythme : gravité et phase).
         params=service.repo.parametres(),
+        # L4 : l'onglet « Messages des PCF » n'est montré qu'à ceux que le serveur laisse lire le fil.
+        peut_lire_messages_pcf=MessagePcfService(service.db).peut_lire(user, plan),
     )
 
 

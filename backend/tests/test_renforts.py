@@ -13,7 +13,7 @@ from app.modules.renforts.referentiel import par_code, suggestions
 from app.modules.signalements.models import Routage, Signalement
 from app.seed import TYPES, seed
 from tests.conftest import auth, territoire_id
-from tests.renfort_validation import demander_et_valider
+from tests.renfort_validation import demander_et_valider, envoyer_renfort, refuser_renfort, renforts_a_decider
 
 FEU = [2, 3, 4, 7, 8, 10, 12, 13]  # case « Intervention » des feux de forêts, sans la Protection civile
 
@@ -56,6 +56,11 @@ def _options(client, demo, iid) -> dict[int, dict]:
     res = client.get(f"/api/interventions/{iid}/renforts/options", headers=auth(demo("resp.m1.elkseur")))
     assert res.status_code == 200, res.text
     return {o["module"]["numero"]: o for o in res.json()["modules"]}
+
+
+def _a_decider(client, demo, numero=2) -> list[dict]:
+    """L4 : renforts transmis au PCF du module demandé (pcf.mN.elkseur), qui décide et envoie ses agents."""
+    return renforts_a_decider(client, demo(f"pcf.m{numero}.elkseur"))
 
 
 def _demander(client, demo, iid, modules: dict[int, list[dict]], compte="resp.m1.elkseur", **extra):
@@ -179,13 +184,15 @@ def test_several_modules_at_once_with_chosen_edited_and_free_missions(client, de
     assert [(m["origine"], m["modifiee"]) for m in appuis[2]["missions"]] == [("dpc", True), ("libre", False)]
     assert [(m["origine"], m["modifiee"]) for m in appuis[8]["missions"]] == [("dpc", False)]
 
-    recu = client.get("/api/demandes-renfort/recus", headers=auth(demo("resp.m2.elkseur"))).json()
+    # L4 : la demande va au PCF du module demandé (son PCO n'en voit rien tant qu'elle n'est pas acceptée).
+    recu = _a_decider(client, demo, 2)
     assert len(recu) == 1 and recu[0]["signalement"]["id"] == sid
     assert (recu[0]["urgence"], recu[0]["perimetre_rayon_m"], recu[0]["rdv_texte"]) == ("immediat", 500, "Entrée de la piste")
-    notif = _notifs(client, demo("resp.m2.elkseur"))[0]
-    assert notif["evenement"] == "RENFORT_IMMEDIAT" and "RN26" in notif["message"] and notif["objet_id"] == sid
+    assert client.get("/api/demandes-renfort/recus", headers=auth(demo("resp.m2.elkseur"))).json() == []
+    notif = next(n for n in _notifs(client, demo("pcf.m2.elkseur")) if n["evenement"] == "RENFORT_A_DECIDER")
+    assert "RN26" in notif["message"] and "IMMÉDIAT" in notif["message"]
     # L'autre module ne voit pas la demande de son voisin ; une deuxième demande attend la réponse à la première.
-    assert client.get("/api/demandes-renfort/recus", headers=auth(demo("resp.m3.elkseur"))).json() == []
+    assert _a_decider(client, demo, 3) == []
     assert _demander(client, demo, iid, {2: [{"texte": "Encore une mission."}]}).status_code == 409
 
 
@@ -202,9 +209,9 @@ def test_bad_requests_are_refused(client, demo):
 def test_only_civil_protection_asks(client, demo):
     sid, iid = _intervention(client, demo)
     assert _demander(client, demo, iid, {2: [{"texte": "Fermez la route."}]}).status_code == 200
-    rid = client.get("/api/demandes-renfort/recus", headers=auth(demo("resp.m2.elkseur"))).json()[0]["id"]
+    rid = _a_decider(client, demo)[0]["id"]
     agent = _agent_id(client, demo("agent.m2.elkseur"))
-    recu = client.post(f"/api/demandes-renfort/{rid}/accepter", headers=auth(demo("resp.m2.elkseur")), json={"agents": [agent]}).json()
+    recu = envoyer_renfort(client, demo("pcf.m2.elkseur"), rid, [agent]).json()
     # La police, engagée, ne peut pas demander un autre module à son tour.
     res = _demander(client, demo, recu["intervention_renfort_id"], {8: [{"texte": "Envoyez un engin."}]}, compte="resp.m2.elkseur")
     assert res.status_code == 403
@@ -216,19 +223,23 @@ def test_only_civil_protection_asks(client, demo):
 def test_refusal_needs_a_reason_and_reaches_civil_protection(client, demo):
     _, iid = _intervention(client, demo)
     _demander(client, demo, iid, {2: [{"texte": "Fermez la route."}]})
-    m2 = auth(demo("resp.m2.elkseur"))
-    rid = client.get("/api/demandes-renfort/recus", headers=m2).json()[0]["id"]
-    assert client.post(f"/api/demandes-renfort/{rid}/refuser", headers=m2, json={"motif": ""}).status_code == 400
-    assert client.post(f"/api/demandes-renfort/{rid}/refuser", headers=auth(demo("resp.m3.elkseur")), json={"motif": "Non merci."}).status_code == 404
-    assert client.post(f"/api/demandes-renfort/{rid}/accepter", headers=auth(demo("resp.m2.bejaia")), json={"agents": []}).status_code == 404
-    res = client.post(f"/api/demandes-renfort/{rid}/refuser", headers=m2, json={"motif": "Tous nos agents sont sur un accident."})
+    # L4 : le PCF du module 2 refuse avec un motif prédéfini (« autre » exige une précision).
+    pcf2 = demo("pcf.m2.elkseur")
+    rid = _a_decider(client, demo)[0]["id"]
+    assert refuser_renfort(client, pcf2, rid, "autre", "").status_code == 400
+    assert refuser_renfort(client, demo("pcf.m3.elkseur"), rid).status_code == 404
+    assert envoyer_renfort(client, demo("pcf.m2.bejaia"), rid).status_code == 404
+    # Son PCO ne répond pas à sa place.
+    assert client.post(f"/api/demandes-renfort/{rid}/refuser", headers=auth(demo("resp.m2.elkseur")),
+                       json={"motif": "Non merci."}).status_code == 409
+    res = refuser_renfort(client, pcf2, rid, "autre", "Tous nos agents sont sur un accident.")
     assert res.status_code == 200 and res.json()["etat"] == "refusee"
-    assert client.post(f"/api/demandes-renfort/{rid}/accepter", headers=m2, json={"agents": []}).status_code == 409
+    assert envoyer_renfort(client, pcf2, rid).status_code == 409
     pc = demo("resp.m1.elkseur")
     notif = _notifs(client, pc)[0]
     assert notif["evenement"] == "RENFORT_REPONSE" and "accident" in notif["message"]
     appui = client.get(f"/api/interventions/{iid}", headers=auth(pc)).json()["appuis"][0]
-    assert appui["motif_refus"] == "Tous nos agents sont sur un accident." and appui["repondu_par"]["telephone"]
+    assert "Tous nos agents sont sur un accident." in appui["motif_refus"] and appui["repondu_par"]["telephone"]
     # Après un refus, la Protection civile peut redemander.
     assert _demander(client, demo, iid, {2: [{"texte": "Fermez la route dès que possible."}]}).status_code == 200
 
@@ -237,9 +248,10 @@ def test_agents_tick_missions_and_civil_protection_follows(client, demo):
     sid, iid = _intervention(client, demo)
     _demander(client, demo, iid, {2: [{"texte": "Fermez la route."}, {"texte": "Éloignez les curieux."}]})
     m2, agent = auth(demo("resp.m2.elkseur")), demo("agent.m2.elkseur")
-    rid = client.get("/api/demandes-renfort/recus", headers=m2).json()[0]["id"]
-    assert client.post(f"/api/demandes-renfort/{rid}/accepter", headers=m2, json={"agents": []}).status_code == 422  # personne d'envoyé
-    res = client.post(f"/api/demandes-renfort/{rid}/accepter", headers=m2, json={"agents": [_agent_id(client, agent)]})
+    pcf2 = demo("pcf.m2.elkseur")
+    rid = _a_decider(client, demo)[0]["id"]
+    assert envoyer_renfort(client, pcf2, rid).status_code == 422  # personne d'envoyé
+    res = envoyer_renfort(client, pcf2, rid, [_agent_id(client, agent)])
     assert res.status_code == 200 and res.json()["etat"] == "acceptee", res.text
 
     tache = client.get("/api/agents/moi/taches", headers=auth(agent)).json()[0]
@@ -267,12 +279,13 @@ def test_second_request_completes_the_running_intervention(client, demo):
     """Le module déjà sur place reçoit d'autres missions : pas de deuxième intervention."""
     _, iid = _intervention(client, demo)
     _demander(client, demo, iid, {2: [{"texte": "Fermez la route."}]})
-    m2, agent = auth(demo("resp.m2.elkseur")), demo("agent.m2.elkseur")
-    premier = client.get("/api/demandes-renfort/recus", headers=m2).json()[0]["id"]
-    client.post(f"/api/demandes-renfort/{premier}/accepter", headers=m2, json={"agents": [_agent_id(client, agent)]})
+    agent = demo("agent.m2.elkseur")
+    pcf2 = demo("pcf.m2.elkseur")
+    premier = _a_decider(client, demo)[0]["id"]
+    assert envoyer_renfort(client, pcf2, premier, [_agent_id(client, agent)]).status_code == 200
     assert _demander(client, demo, iid, {2: [{"texte": "Évacuez les maisons du haut."}]}).status_code == 200
-    second = client.get("/api/demandes-renfort/recus", headers=m2).json()[0]["id"]
-    res = client.post(f"/api/demandes-renfort/{second}/accepter", headers=m2, json={"agents": []})
+    second = _a_decider(client, demo)[0]["id"]
+    res = envoyer_renfort(client, pcf2, second)
     assert res.status_code == 200, res.text
     taches = client.get("/api/agents/moi/taches", headers=auth(agent)).json()
     assert len(taches) == 1 and [r["missions"][0]["texte"] for r in taches[0]["renforts"]] == ["Fermez la route.", "Évacuez les maisons du haut."]
@@ -284,9 +297,10 @@ def test_second_request_completes_the_running_intervention(client, demo):
 def test_closing_keeps_feedback_and_cancels_unanswered_requests(client, demo):
     _, iid = _intervention(client, demo)
     _demander(client, demo, iid, {2: [{"code": "M2-X-002", "texte": "Fermez la route et déviez la circulation."}], 8: [{"texte": "Envoyez un engin."}]})
-    m2, pc = auth(demo("resp.m2.elkseur")), auth(demo("resp.m1.elkseur"))
-    rid = client.get("/api/demandes-renfort/recus", headers=m2).json()[0]["id"]
-    client.post(f"/api/demandes-renfort/{rid}/accepter", headers=m2, json={"agents": [_agent_id(client, demo("agent.m2.elkseur"))]})
+    pc = auth(demo("resp.m1.elkseur"))
+    rid = _a_decider(client, demo)[0]["id"]
+    rid8 = _a_decider(client, demo, 8)[0]["id"]
+    assert envoyer_renfort(client, demo("pcf.m2.elkseur"), rid, [_agent_id(client, demo("agent.m2.elkseur"))]).status_code == 200
     missions = {a["module"]["numero"]: a["missions"] for a in client.get(f"/api/interventions/{iid}", headers=pc).json()["appuis"]}
     url = f"/api/interventions/{iid}/cloturer"
     assert client.post(url, headers=pc, json={"avis": [{"mission_id": 99999, "utile": True}]}).status_code == 422
@@ -295,9 +309,9 @@ def test_closing_keeps_feedback_and_cancels_unanswered_requests(client, demo):
     assert res.json()["retour_commentaire"] == "Route fermée à temps."
     appuis = {a["module"]["numero"]: a for a in res.json()["appuis"]}
     assert appuis[2]["missions"][0]["utile"] is True and appuis[8]["etat"] == "annulee"
-    assert "annulé" in _notifs(client, demo("resp.m8.elkseur"))[0]["message"]
-    rid8 = client.get("/api/demandes-renfort/recus", headers=auth(demo("resp.m8.elkseur"))).json()[0]["id"]
-    assert client.post(f"/api/demandes-renfort/{rid8}/accepter", headers=auth(demo("resp.m8.elkseur")), json={"agents": []}).status_code == 409
+    # L4 : c'est le PCF du module 8 (qui devait décider) qui apprend l'annulation.
+    assert "annulé" in _notifs(client, demo("pcf.m8.elkseur"))[0]["message"]
+    assert envoyer_renfort(client, demo("pcf.m8.elkseur"), rid8).status_code == 409
     # Ce que l'apprentissage futur lira : code, modifiée, état, utile, et toutes les suggestions montrées.
     with database.new_session() as db:
         mission = db.scalar(select(MissionRenfort).where(MissionRenfort.code == "M2-X-002"))

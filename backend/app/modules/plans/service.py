@@ -579,6 +579,10 @@ class PlanService:
             for mm in self.repo.active_modules(plan.id):
                 mm.libere_le = _now()
             agents = self._liberer(plan)
+            # L4 : les tentes du PCO et le poste fixe du plan sont fermés (présences terminées, journal).
+            from app.modules.postes_commandement.service import fermer_postes_du_plan
+
+            fermer_postes_du_plan(self.db, plan, autorite)
             self.db.flush()
 
             quoi = f"{plan.libelle} levé"

@@ -164,7 +164,7 @@ export const SUIVI_FR: Record<string, string> = {
   "ren.motif.deja_sur_place": "Le module est déjà sur place",
   "ren.motif.situation_maitrisee": "Situation en voie d'être maîtrisée",
   "ren.motif.autre": "Autre",
-  "ren.valide": "Renfort transmis au module {n} : son PCO et son PCF sont prévenus.",
+  "ren.valide": "Renfort transmis au module {n} : son PCF décide et envoie ses agents.",
   "ren.refuse": "Renfort refusé : votre PCO est prévenu.",
 
   // Zones surveillées
@@ -586,7 +586,7 @@ export const SUIVI_AR: Record<string, string> = {
   "ren.motif.deja_sur_place": "الوحدة موجودة في المكان",
   "ren.motif.situation_maitrisee": "الوضع في طريقه إلى السيطرة",
   "ren.motif.autre": "أخرى",
-  "ren.valide": "أُرسل التعزيز إلى الوحدة {n}: تم إشعار PCO و PCF الخاصين بها.",
+  "ren.valide": "أُرسل التعزيز إلى الوحدة {n}: يقرر PCF الخاص بها ويرسل أعوانه.",
   "ren.refuse": "رُفض التعزيز: تم إشعار PCO وحدتكم.",
 
   "zs.title": "المناطق المراقبة",
