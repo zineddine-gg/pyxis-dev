@@ -3,6 +3,10 @@
 
 export type StatutExercice = "prevu" | "lance" | "annule";
 export type MotifAnnulation = "crise_reelle" | "meteo" | "moyens" | "report" | "autre";
+/** Correction L6 (art. 47, « en concertation avec la protection civile ») : avis du PCF du module 1 (choix de
+ *  l'application : deux avis possibles ; des réserves exigent une précision). */
+export type AvisPc = "favorable" | "reserves";
+export const AVIS_PC: AvisPc[] = ["favorable", "reserves"];
 
 export type Exercice = {
   id: number;
@@ -27,6 +31,16 @@ export type Exercice = {
   motif_annulation_libelle: string | null;
   precision_annulation: string;
   rappel_le: string | null;
+  avis_pc: AvisPc | null;
+  avis_libelle: string | null;
+  avis_precision: string;
+  avis_par: string | null;
+  avis_le: string | null;
+  arrete_le: string | null;
+  arrete_par: string | null;
+  /** Art. 48 : rapport de levée du plan déclenché en exercice (créé à la levée du plan). */
+  rapport_id: number | null;
+  rapport_reference: string | null;
 };
 
 export const MOTIFS_ANNULATION: MotifAnnulation[] = ["crise_reelle", "meteo", "moyens", "report", "autre"];
@@ -61,6 +75,8 @@ export type Bulletin = {
   precision: string;
   commune_ids: number[];
   zones: ZoneCitee[];
+  /** Correction L6 (11/12) : zones citées que ce bulletin a mises sous surveillance (elles étaient à l'état normal). */
+  zones_surveillance: number[];
   debut: string;
   fin: string;
   cree_le: string;
@@ -78,13 +94,15 @@ export type BulletinIn = {
   precision: string;
   commune_ids: number[];
   zone_ids: number[];
+  /** Zones citées à mettre sous surveillance (sous-ensemble de `zone_ids`). */
+  zones_surveillance: number[];
   duree_heures: number;
 };
 
 export type ChoixVeille = {
   wilaya: { id: number; nom: string };
   communes: { id: number; nom: string }[];
-  zones: { id: number; libelle: string; type_code: string; territoire_id: number }[];
+  zones: { id: number; libelle: string; type_code: string; territoire_id: number; etat_surveillance: string }[];
   durees_heures: number[];
 };
 

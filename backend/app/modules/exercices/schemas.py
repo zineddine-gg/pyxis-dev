@@ -6,8 +6,12 @@ from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import object_session
 
-from app.modules.exercices.models import MOTIFS_ANNULATION, PRECISION_MAX, STATUTS_EXERCICE, ExerciceProgramme
+from app.modules.exercices.models import (
+    AVIS_PC, MOTIFS_ANNULATION, PRECISION_MAX, STATUTS_EXERCICE, ExerciceProgramme,
+)
 
 MotifAnnulation = Literal["crise_reelle", "meteo", "moyens", "report", "autre"]
 
@@ -19,6 +23,13 @@ class ExerciceIn(BaseModel):
 
 class AnnulationIn(BaseModel):
     motif: MotifAnnulation
+    precision: str = Field(default="", max_length=PRECISION_MAX)
+
+
+class AvisIn(BaseModel):
+    """Correction L6 (art. 47) : avis du PCF de la Protection civile ; la précision est exigée pour des réserves."""
+
+    avis: Literal["favorable", "reserves"]
     precision: str = Field(default="", max_length=PRECISION_MAX)
 
 
@@ -49,6 +60,17 @@ class ExerciceOut(BaseModel):
     motif_annulation_libelle: str | None
     precision_annulation: str
     rappel_le: datetime | None
+    # Correction L6 (art. 47) : avis de la Protection civile (PCF du module 1), puis arrêt par l'autorité.
+    avis_pc: Literal["favorable", "reserves"] | None = None
+    avis_libelle: str | None = None
+    avis_precision: str = ""
+    avis_par: str | None = None
+    avis_le: datetime | None = None
+    arrete_le: datetime | None = None
+    arrete_par: str | None = None
+    # Art. 48 : rapport détaillé établi à la levée du plan déclenché en exercice (rapport de levée existant).
+    rapport_id: int | None = None
+    rapport_reference: str | None = None
 
     @classmethod
     def of(cls, e: ExerciceProgramme) -> "ExerciceOut":
@@ -75,4 +97,23 @@ class ExerciceOut(BaseModel):
             motif_annulation_libelle=MOTIFS_ANNULATION.get(e.motif_annulation or "") if e.motif_annulation else None,
             precision_annulation=e.precision_annulation or "",
             rappel_le=e.rappel_le,
+            avis_pc=e.avis_pc,
+            avis_libelle=AVIS_PC.get(e.avis_pc) if e.avis_pc else None,
+            avis_precision=e.avis_precision or "",
+            avis_par=e.avis_par.nom_complet if e.avis_par else None,
+            avis_le=e.avis_le,
+            arrete_le=e.arrete_le,
+            arrete_par=e.arrete_par.nom_complet if e.arrete_par else None,
+            **_rapport(e),
         )
+
+
+def _rapport(e: ExerciceProgramme) -> dict:
+    """Rapport de levée du plan lancé depuis le programme (un par plan, créé à la levée : art. 48)."""
+    session = object_session(e)
+    if e.plan_id is None or session is None:
+        return {}
+    from app.modules.rapports.models import RapportLevee
+
+    rapport = session.scalar(select(RapportLevee).where(RapportLevee.plan_id == e.plan_id))
+    return {"rapport_id": rapport.id, "rapport_reference": rapport.reference} if rapport else {}

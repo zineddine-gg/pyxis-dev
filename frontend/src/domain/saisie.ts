@@ -32,6 +32,10 @@ export const GROUPES_PHRASES = {
   // L6 : précision de l'annulation d'un exercice et d'un bulletin de veille
   annulationExercice: 4,
   bulletinVeille: 4,
+  // L6 (correction du 11/12, art. 47) : réserves de la Protection civile sur un exercice programmé
+  avisExercice: 4,
+  // L6 : précision de la levée d'un bulletin de veille
+  leveeVeille: 3,
 } as const;
 
 export type GroupePhrases = keyof typeof GROUPES_PHRASES;

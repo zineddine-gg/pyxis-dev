@@ -9,7 +9,7 @@ import { errorMessage } from "../../../application/useAsync";
 import { rapportsApi, type SyntheseIaRapport } from "../../../data/sprint3Api";
 import { CHAMPS_COMPTE_RENDU, dureeLisible, type CompteRendu, type ContenuRapport, type RapportResume } from "../../../domain/redaction";
 import TexteTraduisible from "../../components/TexteTraduisible";
-import { formatDateTime } from "../../format";
+import { formatDate, formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
@@ -215,7 +215,12 @@ function ContenuRapportVue({ contenu: c, destinataire }: { contenu: ContenuRappo
   const p = c.plan;
   return (
     <div className="s3-rapport">
-      {c.exercice && <p className="pro-banner tone-info is-compact">[EXERCICE]</p>}
+      {c.exercice && (
+        <p className="pro-banner tone-info is-compact">
+          [EXERCICE]
+          {c.exercice_programme && ` ${t("ex.rapportDe", { date: formatDate(c.exercice_programme.date_prevue, lang) })}`}
+        </p>
+      )}
       <h3>{t("s3.rap.plan")}</h3>
       <Dl
         items={[

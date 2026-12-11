@@ -615,11 +615,22 @@ class ModuleBesoinOptionOut(BaseModel):
     missions: list[MissionProposeeOut]
 
 
+class OccupationHebergementOut(BaseModel):
+    """L6 (partie OC) : totaux des sites d'hébergement provisoire ouverts pour le plan, tels que saisis par le module 7."""
+
+    sites_ouverts: int
+    capacite: int
+    occupation: int
+    maj_le: datetime | None = None
+
+
 class OptionsPointOut(BaseModel):
     """Listes du formulaire de point de situation : moyens recensés du module du PCO, autres modules et leurs missions
-    prédéfinies (selon le type de catastrophe du plan)."""
+    prédéfinies (selon le type de catastrophe du plan). L6 : pour le PCO du module 7, occupation des sites ouverts de
+    son territoire (à reprendre dans « hébergés »)."""
 
     type_code: str
+    hebergement: OccupationHebergementOut | None = None
     moyens: list[MoyenRecenseOut]
     modules: list[ModuleBesoinOptionOut]
 
@@ -682,6 +693,8 @@ class BilanOut(BaseModel):
     # Minutes écoulées au-delà de l'intervalle depuis le dernier point de la Protection civile (ou depuis le
     # déclenchement s'il n'y en a aucun). 0 si elle est à jour ; None pour un plan levé. L1 : aussi en relèvement.
     retard_minutes: int | None
+    # L6 (partie OC) : occupation des sites d'hébergement provisoire ouverts pour le plan (None : aucun site ouvert).
+    hebergement: OccupationHebergementOut | None = None
 
 
 # ---------------------------------------------------------------------- OC-13 C4 (D40) : main courante du plan

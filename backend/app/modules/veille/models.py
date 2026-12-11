@@ -18,7 +18,10 @@ from app.modules.auth.models import User
 from app.modules.organismes.models import TypeCatastrophe
 from app.modules.territoires.models import Territoire
 
-# Choix de l'application (L6) : trois niveaux, du plus faible au plus fort.
+# Choix de l'application (L6) : trois niveaux de GRAVITÉ, du plus faible au plus fort. Ce ne sont pas les niveaux de la
+# loi : le décret 19-59 (art. 21) institue la cellule de veille de wilaya sans fixer de niveaux, et les trois niveaux de
+# la loi 24-04 (art. 21, dispositif national d'alerte) sont géographiques (national ; local : zone, ville, village ;
+# par site). La cellule de veille de l'application est celle de la wilaya.
 NIVEAUX_VEILLE: dict[str, str] = {
     "vigilance": "Vigilance",
     "vigilance_renforcee": "Vigilance renforcée",
@@ -69,6 +72,8 @@ class BulletinVeille(Base):
     commune_ids: Mapped[list] = mapped_column(JSON, default=list)
     # Zones à risque du référentiel citées par le bulletin (la Protection civile décide de leur surveillance).
     zone_ids: Mapped[list] = mapped_column(JSON, default=list)
+    # Correction L6 (11/12) : zones citées que le bulletin a mises sous surveillance (elles étaient « normales »).
+    zones_surveillance: Mapped[list] = mapped_column(JSON, default=list)
     debut: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     fin: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

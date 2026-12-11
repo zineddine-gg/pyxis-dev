@@ -345,13 +345,18 @@ export const PRO_MENU: ProMenuItem[] = [
     perms: ["veille:lire", "veille:emettre"],
     module: 1,
   },
-  // L6 (art. 47) : programme annuel des exercices (l'autorité programme et lance, le SG lit).
+  // L6 (art. 47) : programme annuel des exercices (l'autorité programme, arrête et lance, le SG lit). Correction du
+  // 11/12 : le PCF de la Protection civile (module 1) donne son avis (« en concertation avec la protection civile »).
   {
     path: "exercices",
     label: "Exercices",
     description: "Programme annuel des exercices : programmer, lancer, annuler",
     icon: "target",
-    perms: ["exercice:lire"],
+    perms: ["exercice:lire", "exercice:avis"],
+    module: 1,
+    variants: {
+      directeur_module: { label: "Exercices", description: "Avis de la Protection civile sur les exercices programmés" },
+    },
   },
   // L6, partie soumise à un ordre de changement : sites d'hébergement provisoire du module 7 (art. 16).
   {

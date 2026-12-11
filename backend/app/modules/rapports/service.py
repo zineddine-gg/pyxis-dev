@@ -426,6 +426,9 @@ class RapportService:
 
         return {
             "exercice": plan.exercice,
+            # L6 (art. 47 et 48) : plan lancé depuis le programme annuel des exercices ; le rapport de levée est le
+            # rapport détaillé « à l'issue de la simulation », relié à l'exercice programmé.
+            "exercice_programme": self._exercice_programme(plan),
             "plan": {
                 "reference": plan.reference,
                 "libelle": plan.libelle,
@@ -545,6 +548,22 @@ class RapportService:
         # Dans la transaction de levée, la relation leve_par n'est pas encore rechargée : on lit le compte.
         user = self.db.get(User, user_id) if user_id else None
         return user.nom_complet if user else None
+
+    def _exercice_programme(self, plan: Plan) -> dict | None:
+        if not plan.exercice:
+            return None
+        from app.modules.exercices.models import AVIS_PC, ExerciceProgramme
+
+        ex = self.db.scalar(select(ExerciceProgramme).where(ExerciceProgramme.plan_id == plan.id))
+        if ex is None:
+            return None
+        return {
+            "id": ex.id,
+            "date_prevue": ex.date_prevue.isoformat(),
+            "avis_pc": AVIS_PC.get(ex.avis_pc) if ex.avis_pc else None,
+            "avis_precision": ex.avis_precision or None,
+            "arrete_le": _iso(ex.arrete_le),
+        }
 
     def _origine(self, plan: Plan) -> str | None:
         if not plan.demande_origine_id:

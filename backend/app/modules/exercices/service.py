@@ -6,7 +6,15 @@ Choix de l'application (L6, à valider) :
 - lancer un exercice déclenche le plan du territoire en exercice (`plans.exercice`, même circuit qu'un plan réel,
   notifications préfixées « [EXERCICE] ») ; le lancement suit les règles du déclenchement (autorité ou son
   représentant, un plan par type et par territoire) et n'est permis qu'à partir de la date prévue ;
-- un rappel est envoyé une fois, `RAPPEL_JOURS` jours avant la date, à l'autorité et au secrétaire général.
+- un rappel est envoyé une fois, `RAPPEL_JOURS` jours avant la date, à l'autorité et au secrétaire général ;
+- correction du 11/12 (art. 47 : programme établi « en concertation avec la protection civile ») : l'exercice
+  programmé est soumis au PCF du module 1 (Protection civile) du territoire, qui donne un avis (favorable, ou
+  favorable avec réserves et une précision dictée) ; l'autorité n'arrête l'exercice qu'après cet avis, et seul un
+  exercice arrêté se lance ;
+- relecture L6 (choix de l'application) : tant que l'avis manque, l'autorité peut redemander l'avis (route
+  « relancer »), et le rappel automatique avant la date le redemande aussi (exercices programmés avant la correction,
+  ou quand aucun PCF du module 1 n'était désigné) ; l'annulation prévient aussi le PCF du module 1, sollicité pour
+  l'avis.
 """
 
 from __future__ import annotations
@@ -23,7 +31,7 @@ from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
 from app.modules.designations import horloge
 from app.modules.exercices.models import (
-    MOTIFS_ANNULATION, PRECISION_MAX, RAPPEL_JOURS, ExerciceProgramme,
+    AVIS_PC, MOTIFS_ANNULATION, PRECISION_MAX, RAPPEL_JOURS, ExerciceProgramme,
 )
 from app.modules.journal.service import journaliser
 from app.modules.notifications.service import Evenement, notifier
@@ -32,6 +40,10 @@ from app.modules.plans.destinataires import autorites_crise, est_autorite
 from app.modules.plans.service import PlanService
 from app.modules.territoires.models import Territoire
 from app.modules.territoires.repository import TerritoireRepository
+
+
+# Protection civile : module 1 du référentiel (fiche 06).
+MODULE_SECOURS = 1
 
 
 def _now() -> datetime:
@@ -63,14 +75,27 @@ class ExerciceService:
     def territoires_lisibles(self, user: User) -> set[int]:
         """L'autorité et le secrétaire général : leur territoire ; le wali et le SG de wilaya : aussi ses communes."""
         territoire = user.territoire
-        if territoire is None or user.role_code not in (
-            RoleCode.PRESIDENT_APC, RoleCode.WALI, RoleCode.SECRETAIRE_GENERAL,
+        if territoire is None or not (
+            user.role_code in (RoleCode.PRESIDENT_APC, RoleCode.WALI, RoleCode.SECRETAIRE_GENERAL)
+            or self._pcf_secours(user)
         ):
-            raise PermissionDeniedError("Le programme des exercices se lit par l'autorité et le secrétaire général.")
+            raise PermissionDeniedError(
+                "Le programme des exercices se lit par l'autorité, le secrétaire général et le PCF de la Protection civile."
+            )
         ids = {territoire.id}
         if territoire.type == "wilaya":
             ids |= {c.id for c in self.territoires.children(territoire.id)}
         return ids
+
+    def _pcf_secours(self, user: User) -> bool:
+        return user.role_code == RoleCode.DIRECTEUR_MODULE and user.module is not None \
+            and user.module.numero == MODULE_SECOURS
+
+    def _pcf_du_territoire(self, territoire: Territoire) -> list[User]:
+        secours = self.modules.by_numero(MODULE_SECOURS)
+        if secours is None:
+            return []
+        return self.users.active({RoleCode.DIRECTEUR_MODULE}, {secours.id}, {territoire.id})
 
     def _sg(self, territoire: Territoire) -> list[User]:
         return self.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={territoire.id})
@@ -129,8 +154,11 @@ class ExerciceService:
                 self.db, user, "EXERCICE_PROGRAMME", "exercice", exercice.id, territoire=territoire.nom,
                 type=type_.code, date=date_prevue.isoformat(), exercice=True,
             )
-            # Programmé à moins de RAPPEL_JOURS jours : le rappel part tout de suite (une fois).
-            self._rappeler(exercice, aujourdhui)
+            # Art. 47 : concertation avec la Protection civile, dont l'avis est demandé avant l'arrêt de l'exercice.
+            self._demander_avis(exercice)
+            # Programmé à moins de RAPPEL_JOURS jours : le rappel part tout de suite (une fois) ; l'avis vient
+            # d'être demandé, il n'est pas redemandé.
+            self._rappeler(exercice, aujourdhui, redemander_avis=False)
         self.db.refresh(exercice)
         return exercice
 
@@ -155,14 +183,118 @@ class ExerciceService:
             exercice.motif_annulation = motif
             exercice.precision_annulation = texte
             self.db.flush()
+            # Le PCF du module 1 a été sollicité pour l'avis (et prévenu de l'arrêt) : il apprend aussi l'annulation.
             notifier(
-                self.db, self._sg(territoire), Evenement.EXERCICE_ANNULE,
+                self.db, [*self._sg(territoire), *self._pcf_du_territoire(territoire)], Evenement.EXERCICE_ANNULE,
                 f"Exercice du {_jour(exercice.date_prevue)} sur {territoire.nom} annulé. Motif : "
                 f"{MOTIFS_ANNULATION[motif]}{' — ' + texte if texte else ''}.",
                 "exercice", exercice.id, exercice=True,
             )
             journaliser(self.db, user, "EXERCICE_ANNULE", "exercice", exercice.id, territoire=territoire.nom,
                         motif=motif, precision=texte or None, exercice=True)
+        self.db.refresh(exercice)
+        return exercice
+
+    # ------------------------------------------------------------------ avis et arrêt (art. 47)
+
+    def donner_avis(self, exercice_id: int, user: User, avis: str, precision: str = "") -> ExerciceProgramme:
+        """PCF du module 1 du territoire de l'exercice : avis favorable, ou avec réserves (précision obligatoire).
+        Il peut le changer tant que l'autorité n'a pas arrêté l'exercice."""
+        if not self._pcf_secours(user):
+            raise PermissionDeniedError("Seul le PCF de la Protection civile (module 1) donne son avis sur un exercice.")
+        exercice = self.db.get(ExerciceProgramme, exercice_id)
+        if exercice is None or exercice.territoire_id != user.territoire_id:
+            raise NotFoundError("Exercice introuvable.")
+        if exercice.statut != "prevu":
+            raise ConflictError("Cet exercice est déjà lancé ou annulé.")
+        if exercice.arrete_le is not None:
+            raise ConflictError("L'autorité a déjà arrêté cet exercice.")
+        if avis not in AVIS_PC:
+            raise BusinessRuleError("Avis inconnu.")
+        texte = (precision or "").strip()
+        if len(texte) > PRECISION_MAX:
+            raise BusinessRuleError(f"La précision ne doit pas dépasser {PRECISION_MAX} caractères.")
+        if avis == "reserves" and len(texte) < 5:
+            raise BusinessRuleError("Précisez vos réserves (5 caractères au moins).")
+        territoire = exercice.territoire
+        with atomic(self.db):
+            exercice.avis_pc = avis
+            exercice.avis_precision = texte
+            exercice.avis_par_id = user.id
+            exercice.avis_le = _now()
+            self.db.flush()
+            notifier(
+                self.db, autorites_crise(self.db, territoire), Evenement.EXERCICE_AVIS_DONNE,
+                f"Protection civile : {AVIS_PC[avis].lower()} sur l'exercice du {_jour(exercice.date_prevue)} "
+                f"({territoire.nom}){' — ' + texte if texte else ''}. Vous pouvez arrêter l'exercice.",
+                "exercice", exercice.id, exercice=True,
+            )
+            journaliser(self.db, user, "EXERCICE_AVIS", "exercice", exercice.id, territoire=territoire.nom,
+                        avis=avis, precision=texte or None, exercice=True)
+        self.db.refresh(exercice)
+        return exercice
+
+    def _demander_avis(self, exercice: ExerciceProgramme, relance: bool = False) -> list[User]:
+        """Art. 47 : concertation avec la Protection civile ; avis demandé au PCF du module 1 du territoire."""
+        territoire = exercice.territoire
+        pcf = self._pcf_du_territoire(territoire)
+        notifier(
+            self.db, pcf, Evenement.EXERCICE_AVIS_DEMANDE,
+            f"{'Avis toujours attendu' if relance else 'Avis demandé'} : exercice "
+            f"{exercice.type_ref.libelle.lower()} programmé sur {territoire.nom} le {_jour(exercice.date_prevue)} "
+            "(décret 19-59, art. 47).",
+            "exercice", exercice.id, exercice=True,
+        )
+        return pcf
+
+    def relancer_avis(self, exercice_id: int, user: User) -> ExerciceProgramme:
+        """L'autorité redemande l'avis de la Protection civile tant qu'il manque (exercice programmé avant la
+        correction, PCF désigné après la programmation, ou demande restée sans suite)."""
+        territoire = self._territoire_autorite(user)
+        exercice = self.db.get(ExerciceProgramme, exercice_id)
+        if exercice is None or exercice.territoire_id != territoire.id:
+            raise NotFoundError("Exercice introuvable.")
+        if exercice.statut != "prevu":
+            raise ConflictError("Cet exercice est déjà lancé ou annulé.")
+        if exercice.arrete_le is not None:
+            raise ConflictError("Cet exercice est déjà arrêté.")
+        if exercice.avis_pc is not None:
+            raise ConflictError("La Protection civile a déjà donné son avis.")
+        if not self._pcf_du_territoire(territoire):
+            raise ConflictError(
+                "Aucun PCF de la Protection civile (module 1) n'est désigné sur ce territoire : désignez-le d'abord."
+            )
+        with atomic(self.db):
+            pcf = self._demander_avis(exercice, relance=True)
+            journaliser(self.db, user, "EXERCICE_AVIS_RELANCE", "exercice", exercice.id, territoire=territoire.nom,
+                        destinataires=[u.id for u in pcf], exercice=True)
+        self.db.refresh(exercice)
+        return exercice
+
+    def arreter(self, exercice_id: int, user: User) -> ExerciceProgramme:
+        """L'autorité arrête l'exercice au programme, après l'avis de la Protection civile."""
+        territoire = self._territoire_autorite(user)
+        exercice = self.db.get(ExerciceProgramme, exercice_id)
+        if exercice is None or exercice.territoire_id != territoire.id:
+            raise NotFoundError("Exercice introuvable.")
+        if exercice.statut != "prevu":
+            raise ConflictError("Cet exercice est déjà lancé ou annulé.")
+        if exercice.arrete_le is not None:
+            raise ConflictError("Cet exercice est déjà arrêté.")
+        if exercice.avis_pc is None:
+            raise ConflictError("L'avis de la Protection civile (PCF du module 1) est attendu avant d'arrêter l'exercice.")
+        with atomic(self.db):
+            exercice.arrete_le = _now()
+            exercice.arrete_par_id = user.id
+            self.db.flush()
+            notifier(
+                self.db, [*self._sg(territoire), *self._pcf_du_territoire(territoire)], Evenement.EXERCICE_ARRETE,
+                f"Exercice du {_jour(exercice.date_prevue)} sur {territoire.nom} arrêté au programme "
+                f"({exercice.type_ref.libelle.lower()}).",
+                "exercice", exercice.id, exercice=True,
+            )
+            journaliser(self.db, user, "EXERCICE_ARRETE", "exercice", exercice.id, territoire=territoire.nom,
+                        avis=exercice.avis_pc, exercice=True)
         self.db.refresh(exercice)
         return exercice
 
@@ -177,6 +309,8 @@ class ExerciceService:
         territoire = exercice.territoire
         if exercice.statut != "prevu":
             raise ConflictError("Cet exercice est déjà lancé ou annulé.")
+        if exercice.arrete_le is None:
+            raise ConflictError("Arrêtez d'abord l'exercice, après l'avis de la Protection civile (art. 47).")
         if exercice.date_prevue > horloge.aujourdhui(self.db):
             raise BusinessRuleError(f"L'exercice se lance à partir du {_jour(exercice.date_prevue)}.")
         with atomic(self.db):
@@ -196,7 +330,7 @@ class ExerciceService:
 
     # ------------------------------------------------------------------ rappel
 
-    def _rappeler(self, exercice: ExerciceProgramme, aujourdhui: date) -> bool:
+    def _rappeler(self, exercice: ExerciceProgramme, aujourdhui: date, redemander_avis: bool = True) -> bool:
         if exercice.statut != "prevu" or exercice.rappel_le is not None:
             return False
         if exercice.date_prevue - aujourdhui > timedelta(days=RAPPEL_JOURS):
@@ -210,6 +344,9 @@ class ExerciceService:
             f"({_jour(exercice.date_prevue)}).",
             "exercice", exercice.id, exercice=True,
         )
+        # Avis toujours manquant à l'approche de la date : redemandé au PCF du module 1 avec le rappel (une fois).
+        if redemander_avis and exercice.avis_pc is None and exercice.arrete_le is None:
+            self._demander_avis(exercice, relance=True)
         exercice.rappel_le = _now()
         self.db.flush()
         return True

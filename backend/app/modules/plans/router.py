@@ -42,6 +42,7 @@ from app.modules.plans.schemas import (
     ModuleBesoinOptionOut,
     MotifIn,
     MoyenRecenseOut,
+    OccupationHebergementOut,
     OptionsPointOut,
     ParametresIn,
     ParametresOut,
@@ -310,6 +311,7 @@ def situation_point_options(plan_id: int, db: Session = Depends(get_db), user: U
     options = PointSituationService(db).options(plan_id, user)
     return OptionsPointOut(
         type_code=options["type_code"],
+        hebergement=OccupationHebergementOut(**options["hebergement"]) if options["hebergement"] else None,
         moyens=[
             MoyenRecenseOut(id=m.id, designation=m.designation, type=m.type, etat=m.etat, quantite=m.quantite or 1,
                             commune=m.commune or "")
@@ -349,6 +351,7 @@ def plan_assessment(plan_id: int, db: Session = Depends(get_db), user: User = De
         protection_civile=PointSituationOut.of(secours) if secours else None,
         derniers_points=[PointSituationOut.of(p) for p in bilan["derniers_points"]],
         retard_minutes=bilan["retard_minutes"],
+        hebergement=OccupationHebergementOut(**bilan["hebergement"]) if bilan["hebergement"] else None,
     )
 
 

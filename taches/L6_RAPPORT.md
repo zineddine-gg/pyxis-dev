@@ -126,3 +126,61 @@ Elle est dans son propre commit. Si l'OC est refusé : `git revert` de ce commit
 lignes marquées « OC » dans `main.py`, `permissions.py`, `App.tsx`, `menu.ts`, `i18n/index.ts` et `test_users.py`
 (`hebergement:lire` du SG). Les tables `sites_hebergement` et `occupations_sites_hebergement` restent vides tant que
 personne ne saisit de document.
+
+## Corrections du 11/12 (relecture avec le décret 19-59 et la loi 24-04)
+
+1. **Bulletin et surveillance** : un bulletin peut mettre sous surveillance des zones qu'il cite (`zones_surveillance`,
+   colonne JSON de `bulletins_veille`), par le circuit de la surveillance des zones (D29 : état, historique,
+   Protection civile prévenue, journal `ZONE_ETAT_MODIFIE`). Seules les zones à l'état normal passent sous
+   surveillance ; la levée du bulletin ne lève pas la surveillance (la Protection civile garde la main). Écran : cases
+   « Mettre sous surveillance » parmi les zones citées ; `/api/veille/choix` donne l'état de chaque zone. Remplace le
+   choix n° 5 ci-dessus.
+2. **Niveaux du bulletin** : écrits comme un choix de l'application (modèle et écran fr/ar). Le décret 19-59 (art. 21)
+   ne fixe pas de niveaux ; les trois niveaux de la loi 24-04 (art. 21) sont géographiques (national, local, par site).
+3. **Avis de la Protection civile** (art. 47, « en concertation avec les services de la protection civile ») :
+   `POST /api/exercices/{id}/avis` {avis: favorable | reserves, precision} par le seul PCF du module 1 du territoire de
+   l'exercice (précision de 5 caractères au moins pour des réserves ; l'avis peut changer jusqu'à l'arrêt) ;
+   `POST /api/exercices/{id}/arreter` par l'autorité, après l'avis ; seul un exercice arrêté se lance (409 sinon).
+   Le PCF du module 1 lit le programme de son territoire. Permission `exercice:avis`. Colonnes `avis_pc`,
+   `avis_precision`, `avis_par_id`, `avis_le`, `arrete_le`, `arrete_par_id` (`exercices_programmes`, dans
+   `_ADDED_COLUMNS`). Événements `EXERCICE_AVIS_DEMANDE` (PCF du module 1), `EXERCICE_AVIS_DONNE` (autorité),
+   `EXERCICE_ARRETE` (SG, PCF du module 1) ; journal `EXERCICE_AVIS`, `EXERCICE_ARRETE`. Écran « Exercices » : avis en
+   puces + choix rapides + dictée pour le PCF du module 1 (menu ouvert au PCF du module 1), « Arrêter l'exercice » puis
+   « Lancer » pour l'autorité.
+4. **Rapport après l'exercice** (art. 48) : la levée du plan d'exercice produit déjà le rapport de levée. Il est
+   maintenant relié à l'exercice programmé : `ExerciceOut.rapport_id` / `rapport_reference` (lien « Rapport » sur
+   l'écran), bloc `exercice_programme` (date, avis de la Protection civile, arrêt) dans le contenu du rapport, à l'écran
+   des rapports et dans le PDF.
+5. **Rôle veille** : déjà créé (`veille`, `veille:emettre` + `veille:lire`, wilaya, attribué par l'administrateur, aucun
+   compte prérempli). **Occupation des sites** (partie OC) : reprise dans le point de situation — formulaire du PCO du
+   module 7 (occupation des sites ouverts de son territoire, bouton pour la reprendre dans « hébergés »), message au
+   PCF et journal du point, bilan du plan (`BilanOut.hebergement` : sites ouverts, places, occupation). Le chiffre
+   « hébergés » reste saisi par le PCO (des sinistrés peuvent être hébergés hors des sites recensés). Code dans
+   `hebergement/occupation.py`, appelé sans dépendance dure depuis `plans/points_situation.py` (rien si la partie OC
+   est retirée).
+
+Tests : `test_exercices_veille_l6.py` (5 tests) et `test_hebergement_l6.py` (2 tests) : 7 passed ; voisins
+(`test_users`, `test_access`, `test_comptes_sans_role`, `test_points_situation`, `test_surveillance_zones`,
+`test_module_supplementaire`, `test_points_superieurs`, `test_designations`) : 93 passed. Front : `tsc -b --noEmit` et
+`npm run lint` sans erreur (aucun avertissement dans les fichiers touchés).
+
+## Relecture des corrections (11/12)
+
+1. **Zones d'un bulletin limité à des communes** : le serveur n'accepte que des zones de ces communes (422 « Zone hors
+   des communes du bulletin ») ; avant, une zone d'une autre commune pouvait passer sous surveillance sans que ses
+   autorités reçoivent ni lisent le bulletin. Bulletin sans commune (toute la wilaya) : inchangé.
+2. **Bulletin à venir** : la mise sous surveillance est refusée (422) pour un bulletin dont le début est plus tard ; elle
+   se fait quand le bulletin commence (choix de l'application). Le bulletin à venir sans zone à surveiller reste permis.
+3. **Exercices déjà programmés sans avis** (avant la correction, ou quand aucun PCF du module 1 n'était désigné) :
+   ils attendent un avis et ne se lancent pas tant qu'ils ne sont pas arrêtés. Nouvelle route
+   `POST /api/exercices/{id}/avis/relancer` (autorité du territoire ; 409 si l'avis est déjà donné, l'exercice arrêté,
+   lancé ou annulé, ou si aucun PCF du module 1 n'est désigné) : nouvel `EXERCICE_AVIS_DEMANDE` (« Avis toujours
+   attendu »), journal `EXERCICE_AVIS_RELANCE`. Le rappel automatique (7 jours avant) redemande aussi l'avis s'il manque.
+   Écran « Exercices » : bouton « Redemander l'avis » (fr/ar) pour l'autorité.
+4. **Annulation** : le PCF du module 1 du territoire reçoit aussi `EXERCICE_ANNULE`.
+5. **Droit `exercice:avis`** : accordé au rôle de directeur de module (le module n'est pas dans le rôle) ; la description
+   dit qu'il ne sert qu'au PCF du module 1, ce que le serveur contrôle.
+
+Aucune colonne ni événement nouveau. Tests : `test_exercices_veille_l6.py` (10 tests) et `test_hebergement_l6.py`
+(2 tests) : 12 passed ; voisins (`test_users`, `test_access`, `test_comptes_sans_role`, `test_surveillance_zones`,
+`test_points_situation`) : 52 passed. Front : `tsc -b --noEmit` et `npm run lint` sans erreur.

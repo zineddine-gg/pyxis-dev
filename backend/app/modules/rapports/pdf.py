@@ -101,6 +101,13 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
     pdf.cell(0, 6, latin1(f"Destinataire : {contenu.get('destinataire', '-')} (décret n° 19-59, art. 48)"), new_x="LMARGIN", new_y="NEXT")
 
     _section(pdf, "1. Le plan")
+    programme = contenu.get("exercice_programme")
+    if programme:
+        # L6 (art. 47 et 48) : rapport établi à l'issue d'une simulation du programme annuel.
+        _ligne(pdf, "Exercice programmé", f"le {'/'.join(reversed(programme.get('date_prevue', '').split('-')))}"
+               f" (décret n° 19-59, art. 47)")
+        _ligne(pdf, "Avis de la Protection civile",
+               f"{programme.get('avis_pc') or '-'}{' - ' + programme['avis_precision'] if programme.get('avis_precision') else ''}")
     _ligne(pdf, "Référence", plan.get("reference"))
     _ligne(pdf, "Type de catastrophe", f"{plan.get('type_code', '')} - {plan.get('type_nom', '')}")
     _ligne(pdf, "Origine", plan.get("origine"))

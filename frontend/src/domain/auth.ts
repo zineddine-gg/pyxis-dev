@@ -65,6 +65,7 @@ export type Permission =
   // L6 : programme des exercices (art. 47), bulletins de veille (art. 21), hébergement provisoire du module 7 (OC).
   | "exercice:programmer"
   | "exercice:lire"
+  | "exercice:avis"
   | "veille:emettre"
   | "veille:lire"
   | "hebergement:gerer"

@@ -23,6 +23,8 @@ class BulletinIn(BaseModel):
     # Vide : toute la wilaya.
     commune_ids: list[int] = Field(default_factory=list, max_length=100)
     zone_ids: list[int] = Field(default_factory=list, max_length=50)
+    # Correction L6 (11/12) : zones citées à mettre sous surveillance (sous-ensemble de `zone_ids`).
+    zones_surveillance: list[int] = Field(default_factory=list, max_length=50)
     duree_heures: int
     # Absent : tout de suite.
     debut: datetime | None = None
@@ -59,6 +61,7 @@ class BulletinOut(BaseModel):
     precision: str
     commune_ids: list[int]
     zones: list[ZoneCiteeOut]
+    zones_surveillance: list[int]
     debut: datetime
     fin: datetime
     cree_le: datetime
@@ -85,6 +88,7 @@ class BulletinOut(BaseModel):
             precision=b.precision or "",
             commune_ids=list(b.commune_ids or []),
             zones=[ZoneCiteeOut.of(z) for z in zones],
+            zones_surveillance=list(b.zones_surveillance or []),
             debut=b.debut,
             fin=b.fin,
             cree_le=b.cree_le,

@@ -29,6 +29,12 @@ MOTIFS_ANNULATION: dict[str, str] = {
     "autre": "Autre motif",
 }
 PRECISION_MAX = 300
+# Correction L6 (11/12) : art. 47, programme « en concertation avec la protection civile ». Le PCF du module 1 du
+# territoire donne un avis avant que l'autorité arrête l'exercice (choix de l'application : deux avis possibles).
+AVIS_PC: dict[str, str] = {
+    "favorable": "Avis favorable",
+    "reserves": "Avis favorable avec réserves",
+}
 # Choix de l'application (L6) : rappel envoyé une fois, 7 jours avant la date (ou dès la programmation si elle est plus
 # proche).
 RAPPEL_JOURS = 7
@@ -59,9 +65,18 @@ class ExerciceProgramme(Base):
     motif_annulation: Mapped[str | None] = mapped_column(String(20), nullable=True)
     precision_annulation: Mapped[str] = mapped_column(String(PRECISION_MAX), default="")
     rappel_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Correction L6 (11/12, art. 47) : avis de la Protection civile (PCF du module 1), puis arrêt par l'autorité.
+    avis_pc: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    avis_precision: Mapped[str] = mapped_column(String(PRECISION_MAX), default="")
+    avis_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    avis_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    arrete_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    arrete_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
 
     territoire: Mapped[Territoire] = relationship(lazy="joined")
     type_ref: Mapped[TypeCatastrophe] = relationship(lazy="joined")
     cree_par: Mapped[User] = relationship(foreign_keys=[cree_par_id], lazy="joined")
     annule_par: Mapped[User | None] = relationship(foreign_keys=[annule_par_id], lazy="joined")
+    avis_par: Mapped[User | None] = relationship(foreign_keys=[avis_par_id], lazy="joined")
+    arrete_par: Mapped[User | None] = relationship(foreign_keys=[arrete_par_id], lazy="joined")
     plan: Mapped[Plan | None] = relationship(lazy="joined")

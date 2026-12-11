@@ -38,7 +38,7 @@ def create_bulletin(data: BulletinIn, db: Session = Depends(get_db), user: User 
     service = VeilleService(db)
     bulletin = service.emettre(
         user, data.type_code, data.niveau, data.source, data.precision, data.commune_ids, data.zone_ids,
-        data.duree_heures, data.debut,
+        data.duree_heures, data.debut, zones_surveillance=data.zones_surveillance,
     )
     return _out(service, bulletin)
 

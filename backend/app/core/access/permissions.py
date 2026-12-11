@@ -110,6 +110,8 @@ class Perm(StrEnum):
     # et sites d'hébergement provisoire du module 7 (art. 16 ; loi 24-04, art. 68 ; partie à faire passer par un OC).
     EXERCICE_PROGRAMMER = "exercice:programmer"
     EXERCICE_LIRE = "exercice:lire"
+    # Correction L6 (11/12, art. 47) : avis de la Protection civile sur un exercice (PCF du module 1).
+    EXERCICE_AVIS = "exercice:avis"
     VEILLE_EMETTRE = "veille:emettre"
     VEILLE_LIRE = "veille:lire"
     HEBERGEMENT_GERER = "hebergement:gerer"
@@ -182,6 +184,10 @@ PERMISSIONS: dict[Perm, str] = {
     Perm.KPI_LIRE: "Accéder au tableau de bord des indicateurs clés (KPI)",
     Perm.EXERCICE_PROGRAMMER: "Programmer les exercices de l'année de son territoire, les lancer (plan déclenché en exercice) ou les annuler",
     Perm.EXERCICE_LIRE: "Consulter le programme annuel des exercices de son territoire",
+    Perm.EXERCICE_AVIS: (
+        "Avis de la Protection civile sur les exercices de son territoire : droit accordé au rôle de directeur de "
+        "module, utilisable par le seul PCF du module 1 (contrôlé par le serveur ; les 12 autres PCF sont refusés)"
+    ),
     Perm.VEILLE_EMETTRE: "Émettre et lever les bulletins de veille de sa wilaya",
     Perm.VEILLE_LIRE: "Consulter les bulletins de veille qui concernent son territoire",
     Perm.HEBERGEMENT_GERER: "Module 7 : recenser les sites d'hébergement provisoire (d'après les documents de la Protection civile), les ouvrir pendant un plan et tenir leur occupation",
@@ -266,6 +272,11 @@ ROLE_PERMISSIONS: dict[RoleCode, set[Perm]] = {
 for _code in (RoleCode.PRESIDENT_APC, RoleCode.WALI):
     ROLE_PERMISSIONS[_code] |= {Perm.EXERCICE_PROGRAMMER, Perm.EXERCICE_LIRE}
 ROLE_PERMISSIONS[RoleCode.SECRETAIRE_GENERAL].add(Perm.EXERCICE_LIRE)
+# Correction L6 (art. 47) : le module n'est pas dans le rôle, donc le droit est accordé à tous les directeurs de module ;
+# le service (`ExerciceService._pcf_secours`) ne laisse lire le programme et donner l'avis qu'au PCF du module 1
+# (Protection civile), et le menu ne montre l'écran qu'à lui. La matrice des droits ne filtre pas par module : la
+# description le dit.
+ROLE_PERMISSIONS[RoleCode.DIRECTEUR_MODULE].add(Perm.EXERCICE_AVIS)
 for _code in (RoleCode.PRESIDENT_APC, RoleCode.WALI, RoleCode.MINISTRE, RoleCode.SECRETAIRE_GENERAL,
               RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE):
     ROLE_PERMISSIONS[_code].add(Perm.VEILLE_LIRE)

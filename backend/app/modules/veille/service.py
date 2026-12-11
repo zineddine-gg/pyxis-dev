@@ -6,8 +6,14 @@ Choix de l'application (L6, à valider) :
 - un bulletin prévient les autorités concernées (le wali et, pour chaque commune concernée, son président de l'APC, et
   leur représentant en cours), les secrétaires généraux de ces territoires et la Protection civile (PCO et PCF du
   module 1) de ces territoires ;
-- un bulletin peut citer des zones à risque du référentiel : il ne change pas leur état. La mise sous surveillance
-  reste au PCO de la Protection civile (`risques/surveillance.py`, OC-12 C3) : il est prévenu et décide ;
+- un bulletin peut citer des zones à risque du référentiel. Décision du 11/12 (relecture des textes) : il PEUT mettre
+  des zones citées sous surveillance (`zones_surveillance`), par le circuit existant de la surveillance des zones
+  (`risques/surveillance.py`, OC-12 C3, D29) : état « surveillée », historique, Protection civile prévenue (PCO et PCF
+  du module 1), journal « ZONE_ETAT_MODIFIE ». Seules les zones « normales » passent sous surveillance ; une zone déjà
+  surveillée ou interdite garde son état. La Protection civile garde la main : c'est elle qui lève la surveillance ;
+  la levée du bulletin ne la lève pas ;
+- un bulletin limité à des communes ne cite que des zones de ces communes (422 sinon) ; la mise sous surveillance
+  n'est permise que pour un bulletin qui commence tout de suite, pas pour un bulletin « à venir » (422) ;
 - la mise en alerte du territoire par l'autorité (L3, branche lot-L3) peut suivre un bulletin : lien à faire quand L3
   sera fusionné (rien ici n'en dépend).
 """
@@ -120,6 +126,7 @@ class VeilleService:
     def emettre(
         self, user: User, type_code: str, niveau: str, source: str, precision: str | None, commune_ids: list[int],
         zone_ids: list[int], duree_heures: int, debut: datetime | None = None, now: datetime | None = None,
+        zones_surveillance: list[int] | None = None,
     ) -> BulletinVeille:
         now = _aware(now or _now()).astimezone(UTC)
         wilaya = self.wilaya_de_la_cellule(user)
@@ -140,12 +147,28 @@ class VeilleService:
             trouvees = list(self.db.scalars(select(ZoneRisque).where(ZoneRisque.id.in_(zones), ZoneRisque.actif.is_(True))))
             if len(trouvees) != len(zones) or any(z.territoire_id not in communes_wilaya | {wilaya.id} for z in trouvees):
                 raise BusinessRuleError("Les zones citées doivent être des zones à risque de votre wilaya.")
+            # Choix de l'application (relecture L6) : un bulletin limité à des communes ne cite que des zones de ces
+            # communes. Sinon une zone d'une autre commune changerait d'état sans que ses autorités, son SG et sa
+            # Protection civile reçoivent ni puissent lire le bulletin (lecture limitée aux communes citées).
+            if communes and any(z.territoire_id not in communes for z in trouvees):
+                raise BusinessRuleError("Zone hors des communes du bulletin : citez sa commune, ou toute la wilaya.")
+        a_surveiller = sorted(set(zones_surveillance or []))
+        if any(z not in zones for z in a_surveiller):
+            raise BusinessRuleError("Seule une zone citée par le bulletin peut être mise sous surveillance.")
         debut = _aware(debut).astimezone(UTC) if debut is not None else now
         if debut < now - _MARGE_DEBUT:
             raise BusinessRuleError("Le début du bulletin ne peut pas être dans le passé.")
         if debut > now + _AVANCE_MAX:
             raise BusinessRuleError("Un bulletin s'émet 72 heures d'avance au plus.")
         debut = max(debut, now)
+        # Choix de l'application (relecture L6) : la mise sous surveillance se fait quand le bulletin commence. Un
+        # bulletin émis d'avance (« à venir ») prévient seulement ; la cellule émet un bulletin en cours, ou la
+        # Protection civile décide de la surveillance (écran « Zones surveillées »).
+        if a_surveiller and debut > now:
+            raise BusinessRuleError(
+                "La mise sous surveillance se fait quand le bulletin commence : pas de zone à surveiller pour un "
+                "bulletin à venir."
+            )
         fin = debut + timedelta(hours=duree_heures)
         with atomic(self.db):
             bulletin = BulletinVeille(
@@ -163,20 +186,45 @@ class VeilleService:
                 f"« {NIVEAUX_VEILLE[niveau]} », {ou}, du {_date(debut)} au {_date(fin)}. Source : "
                 f"{SOURCES_VEILLE[source]}{' — ' + texte if texte else ''}."
             )
-            if zones:
+            mises = self._mettre_sous_surveillance(bulletin, a_surveiller, user, now) if a_surveiller else []
+            bulletin.zones_surveillance = [z.id for z in mises]
+            if mises:
                 message += (
-                    f" {len(zones)} zone(s) à risque citée(s) : la Protection civile décide de leur mise sous "
-                    "surveillance."
+                    f" Mise sous surveillance de : {', '.join(z.libelle for z in mises)} ; la Protection civile "
+                    "garde la main pour la lever."
                 )
+            if len(zones) > len(mises):
+                message += f" {len(zones) - len(mises)} autre(s) zone(s) à risque citée(s) sans changement d'état."
             notifier(self.db, self._destinataires(bulletin, user), Evenement.BULLETIN_VEILLE, message,
                      "bulletin_veille", bulletin.id)
             journaliser(
                 self.db, user, "BULLETIN_VEILLE_EMIS", "bulletin_veille", bulletin.id, wilaya=wilaya.nom,
                 type=type_.code, niveau=niveau, source=source, precision=texte or None, communes=communes,
-                zones=zones, debut=debut.isoformat(), fin=fin.isoformat(),
+                zones=zones, zones_surveillance=[z.id for z in mises], debut=debut.isoformat(), fin=fin.isoformat(),
             )
         self.db.refresh(bulletin)
         return bulletin
+
+    def _mettre_sous_surveillance(
+        self, bulletin: BulletinVeille, zone_ids: list[int], user: User, now: datetime,
+    ) -> list[ZoneRisque]:
+        """Zones citées passées de « normale » à « surveillée » par le circuit de la surveillance (D29), dans la
+        transaction du bulletin. Motif prédéfini : vigilance météo pour une source météo, sinon risque d'aggravation,
+        précisé par la référence du bulletin."""
+        from app.modules.risques.models import ETAT_NORMALE, ETAT_SURVEILLEE
+        from app.modules.risques.surveillance import SurveillanceZoneService, motif_etat
+
+        surveillance = SurveillanceZoneService(self.db)
+        code = "vigilance_meteo" if bulletin.source == "meteo" else "risque_aggravation"
+        texte, detail = motif_etat(ETAT_SURVEILLEE, code, f"Bulletin de veille {bulletin.reference}")
+        mises = []
+        for zone in self.db.scalars(select(ZoneRisque).where(ZoneRisque.id.in_(zone_ids)).order_by(ZoneRisque.libelle)):
+            if (zone.etat_surveillance or ETAT_NORMALE) != ETAT_NORMALE:
+                continue
+            surveillance.appliquer(zone, user, ETAT_NORMALE, ETAT_SURVEILLEE, texte, code, detail, now,
+                                   par=f"la cellule de veille ({bulletin.reference})")
+            mises.append(zone)
+        return mises
 
     # ------------------------------------------------------------------ levée
 
@@ -243,6 +291,8 @@ class VeilleService:
         return {
             "wilaya": {"id": wilaya.id, "nom": wilaya.nom},
             "communes": [{"id": c.id, "nom": c.nom} for c in sorted(communes, key=lambda c: c.nom)],
-            "zones": [{"id": z.id, "libelle": z.libelle, "type_code": z.type_code, "territoire_id": z.territoire_id} for z in zones],
+            # État de surveillance : seules les zones « normales » peuvent être mises sous surveillance par le bulletin.
+            "zones": [{"id": z.id, "libelle": z.libelle, "type_code": z.type_code, "territoire_id": z.territoire_id,
+                       "etat_surveillance": z.etat_surveillance or "normale"} for z in zones],
             "durees_heures": list(DUREES_HEURES),
         }

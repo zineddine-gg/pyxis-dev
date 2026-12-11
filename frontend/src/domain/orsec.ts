@@ -700,8 +700,11 @@ export const EVENEMENTS_BIP = [
   "GRAVITE_PLAN", // PCO et PCF des modules mobilisés, autorité : gravité du plan changée, nouveau rythme (L1)
   "EXERCICE_PROGRAMME", // SG : exercice programmé par l'autorité (L6, art. 47)
   "EXERCICE_RAPPEL", // autorité, SG : exercice dans 7 jours ou moins (L6)
-  "EXERCICE_ANNULE", // SG : exercice annulé (L6)
+  "EXERCICE_ANNULE", // SG, PCF du module 1 (sollicité pour l'avis) : exercice annulé (L6)
   "BULLETIN_VEILLE", // autorités, SG, Protection civile : bulletin de la cellule de veille (L6, art. 21)
   "BULLETIN_VEILLE_LEVE", // mêmes destinataires : bulletin levé (L6)
+  "EXERCICE_AVIS_DEMANDE", // PCF du module 1 : avis demandé sur un exercice programmé (L6, art. 47)
+  "EXERCICE_AVIS_DONNE", // autorité : avis de la Protection civile donné, l'exercice peut être arrêté (L6)
+  "EXERCICE_ARRETE", // SG, PCF du module 1 : exercice arrêté au programme par l'autorité (L6)
 ];
 

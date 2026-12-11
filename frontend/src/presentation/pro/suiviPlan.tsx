@@ -165,6 +165,22 @@ function BilanVue({ plan }: { plan: Plan }) {
         <Empty>{t("sp.bilan.pcNone")}</Empty>
       )}
 
+      {b.hebergement && (
+        // L6 (partie OC) : occupation tenue par le module 7 sur les sites ouverts pour ce plan.
+        <>
+          <h4>{t("sp.heb.title")}</h4>
+          <p className="pro-sub">
+            {t("sp.heb.lead")}
+            {b.hebergement.maj_le && ` ${t("sp.heb.maj", { date: formatDateTime(b.hebergement.maj_le, lang) })}`}
+          </p>
+          <KpiRow>
+            <Kpi label={t("sp.heb.sites")} value={b.hebergement.sites_ouverts} tone="neutral" />
+            <Kpi label={t("sp.heb.occupation")} value={b.hebergement.occupation} tone="neutral" />
+            <Kpi label={t("sp.heb.capacite")} value={b.hebergement.capacite} tone="neutral" />
+          </KpiRow>
+        </>
+      )}
+
       <h4>{t("sp.bilan.modules")}</h4>
       <p className="pro-sub">{t("sp.bilan.noSum")}</p>
       {b.derniers_points.length === 0 ? (
@@ -451,6 +467,16 @@ function PointDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
               aria-invalid={!chiffreValide(chiffres[c])}
               onChange={(e) => setChiffres((v) => ({ ...v, [c]: e.target.value }))}
             />
+            {c === "heberges" && o?.hebergement && (
+              // L6 (partie OC) : occupation des sites ouverts tenue par le module 7, reprise sur demande du PCO.
+              <p className="pro-sub">
+                {t("sp.heb.form", { occ: o.hebergement.occupation, cap: o.hebergement.capacite, n: o.hebergement.sites_ouverts })}{" "}
+                <button type="button" className={btn(space, "soft", true)}
+                  onClick={() => setChiffres((v) => ({ ...v, heberges: String(o.hebergement?.occupation ?? 0) }))}>
+                  {t("sp.heb.reprendre")}
+                </button>
+              </p>
+            )}
           </Field>
         ))}
 

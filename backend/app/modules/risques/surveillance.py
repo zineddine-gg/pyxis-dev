@@ -479,7 +479,7 @@ class SurveillanceZoneService:
 
     def appliquer(
         self, zone: ZoneRisque, user: User, ancien: str, etat: str, texte: str, motif_code: str | None,
-        detail: str | None, maintenant: datetime, interdiction=None,
+        detail: str | None, maintenant: datetime, interdiction=None, par: str | None = None,
     ) -> ChangementEtatZone:
         """Écrit le changement d'état dans la transaction en cours (droits déjà vérifiés) : état, historique,
         notifications, missions annulées, charges du module 2 et citoyens prévenus (`interdiction.py`)."""
@@ -516,7 +516,8 @@ class SurveillanceZoneService:
             charges = {u.id for u in interdiction.pco_prevenus(zone, ancien, etat)}
             destinataires = [u for u in destinataires if u.id not in charges]
             territoire = zone.territoire
-            par = "le module 2 (sécurité et ordre public)" if ETAT_INTERDITE in {ancien, etat} else "la Protection civile"
+            # L6 : `par` donné par l'appelant (bulletin de la cellule de veille de la wilaya).
+            par = par or ("le module 2 (sécurité et ordre public)" if ETAT_INTERDITE in {ancien, etat} else "la Protection civile")
             notifier(
                 self.db, destinataires, Evenement.ZONE_ETAT_CHANGE,
                 f"Zone « {zone.libelle} » ({territoire.nom}) : {ETATS_SURVEILLANCE[ancien].lower()} → "

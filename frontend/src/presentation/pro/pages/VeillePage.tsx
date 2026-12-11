@@ -2,8 +2,10 @@
 // - La cellule émet un bulletin : type de risque, niveau, source, communes et zones à risque citées, durée, tout en
 //   puces (listes du serveur) ; précision en choix rapides et dictée. Le serveur prévient le wali, le président de
 //   l'APC des communes citées, le secrétaire général et la Protection civile (PCO et PCF du module 1).
-// - Le bulletin ne change pas l'état des zones citées : la Protection civile décide de leur mise sous surveillance
-//   (écran « Zones surveillées »). Lien avec la mise en alerte (L3) : à brancher quand L3 sera fusionnée.
+// - Correction du 11/12 : le bulletin PEUT mettre sous surveillance des zones citées qui étaient à l'état normal
+//   (cases « Mettre sous surveillance ») ; la Protection civile lève ensuite la surveillance (écran « Zones
+//   surveillées »). Les trois niveaux du bulletin sont un choix de l'application, pas ceux de la loi.
+//   Lien avec la mise en alerte (L3) : à brancher quand L3 sera fusionnée.
 // - Les autorités, le SG et la Protection civile lisent les bulletins qui concernent leur territoire.
 
 import { useState, type FormEvent } from "react";
@@ -111,6 +113,7 @@ function Emettre({ onDone }: { onDone: () => void }) {
   const [source, setSource] = useState<SourceVeille | "">("");
   const [communes, setCommunes] = useState<number[]>([]);
   const [zones, setZones] = useState<number[]>([]);
+  const [surveiller, setSurveiller] = useState<number[]>([]);
   const [duree, setDuree] = useState("");
   const [precision, setPrecision] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -121,6 +124,9 @@ function Emettre({ onDone }: { onDone: () => void }) {
   const c = choix.data;
   // Zones proposées : celles des communes cochées, ou toute la wilaya si aucune commune n'est cochée.
   const zonesProposees = c.zones.filter((z) => (communes.length === 0 || communes.includes(z.territoire_id)) && (!type || z.type_code === type));
+  const citees = zones.filter((id) => zonesProposees.some((z) => z.id === id));
+  // Mise sous surveillance : seulement des zones citées, à l'état normal (le serveur ignore les autres).
+  const surveillables = zonesProposees.filter((z) => citees.includes(z.id) && z.etat_surveillance === "normale");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -137,7 +143,8 @@ function Emettre({ onDone }: { onDone: () => void }) {
     try {
       await veilleActions.emettre({
         type_code: type, niveau, source, precision: precision.trim(), commune_ids: communes,
-        zone_ids: zones.filter((id) => zonesProposees.some((z) => z.id === id)), duree_heures: Number(duree),
+        zone_ids: citees, zones_surveillance: surveiller.filter((id) => surveillables.some((z) => z.id === id)),
+        duree_heures: Number(duree),
       });
       notify(t("bv.ok"));
       onDone();
@@ -154,7 +161,7 @@ function Emettre({ onDone }: { onDone: () => void }) {
         <Chips<string> label={t("bv.type")} value={type} onChange={setType}
           options={TYPES_RISQUE.map((code) => ({ value: code, label: t(`zr.type.${code}`) }))} />
       </Field>
-      <Field label={t("bv.niveau")} wide>
+      <Field label={t("bv.niveau")} hint={t("bv.niveauHint")} wide>
         <Chips<NiveauVeille | ""> label={t("bv.niveau")} value={niveau} onChange={setNiveau}
           options={NIVEAUX_VEILLE.map((n) => ({ value: n, label: t(`bv.niveau.${n}`) }))} />
       </Field>
@@ -170,6 +177,12 @@ function Emettre({ onDone }: { onDone: () => void }) {
         <Field label={t("bv.zones")} hint={t("bv.zonesHint")} wide>
           <Multi label={t("bv.zones")} value={zones} onChange={setZones}
             options={zonesProposees.map((z) => ({ id: z.id, label: z.libelle }))} />
+        </Field>
+      )}
+      {surveillables.length > 0 && (
+        <Field label={t("bv.surveiller")} hint={t("bv.surveillerHint")} wide>
+          <Multi label={t("bv.surveiller")} value={surveiller} onChange={setSurveiller}
+            options={surveillables.map((z) => ({ id: z.id, label: z.libelle }))} />
         </Field>
       )}
       <Field label={t("bv.duree")} wide>
@@ -210,6 +223,11 @@ function LigneBulletin({ b, levable }: { b: Bulletin; levable: boolean }) {
       {b.zones.length > 0 && (
         <p className="pro-sub">
           {t("bv.zonesCitees")} {b.zones.map((z) => z.libelle).join(", ")} · <Link to="/pro/zones-surveillees">{t("bv.voirZones")}</Link>
+        </p>
+      )}
+      {b.zones_surveillance.length > 0 && (
+        <p className="pro-sub">
+          {t("bv.misesSurveillance")} {b.zones.filter((z) => b.zones_surveillance.includes(z.id)).map((z) => z.libelle).join(", ")}
         </p>
       )}
       {b.motif_levee && <p className="pro-sub">{t("bv.leveePar", { nom: b.leve_par ?? "", motif: t(`bv.levee.${b.motif_levee}`) })}</p>}
@@ -258,6 +276,7 @@ function Lever({ b, onDone }: { b: Bulletin; onDone: () => void }) {
           options={MOTIFS_LEVEE_VEILLE.map((m) => ({ value: m, label: t(`bv.levee.${m}`) }))} />
       </Field>
       <Field label={t("bv.precision")} wide>
+        <PhrasesRapides groupe="leveeVeille" value={precision} onChange={setPrecision} maxLength={PRECISION_MAX} />
         <TexteDictable rows={2} maxLength={PRECISION_MAX} value={precision} onChange={setPrecision} />
       </Field>
       {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
