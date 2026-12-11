@@ -1,6 +1,6 @@
 // L5 : page citoyenne « Risques de ma commune » (route publique, sans compte, sans donnée personnelle).
 
-export type PorteeZone = "commune" | "wilaya" | "partagee";
+export type PorteeZone = "commune" | "wilaya" | "partagee" | "cercle";
 
 export type ZoneRisqueCommune = {
   id: number;
@@ -15,7 +15,8 @@ export type ZoneRisqueCommune = {
   longitude: number | null;
   rayon_m: number | null;
   territoire: string;
-  /** commune : sur la commune ; wilaya : toute la wilaya ; partagee : zone d'une commune voisine qui la cite. */
+  /** commune : sur la commune ; wilaya : toute la wilaya ; partagee : zone d'une commune voisine qui la cite ;
+   *  cercle : zone de la wilaya dont le cercle touche la commune. */
   portee: PorteeZone;
   sources: { titre: string; url: string }[];
 };

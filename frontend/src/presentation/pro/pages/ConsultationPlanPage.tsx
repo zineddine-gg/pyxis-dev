@@ -15,7 +15,7 @@ import { useAsync } from "../../../application/useAsync";
 import { redactionApi } from "../../../data/sprint3Api";
 import type { Module, ModuleParType, TypeCatastrophe } from "../../../domain/orsec";
 import { NIVEAUX } from "../../../domain/orsec";
-import { estVide, type BilanHistorique, type BasculeDoc, type CommissionDoc, type DesignationDoc, type Fiche, type Personne, type PlanOrsec } from "../../../domain/redaction";
+import { estVide, MOTIFS_RETRAIT_HISTORIQUE, type BilanHistorique, type MotifRetraitHistorique, type BasculeDoc, type CommissionDoc, type DesignationDoc, type Fiche, type Personne, type PlanOrsec } from "../../../domain/redaction";
 import type { ZoneRisque } from "../../../domain/risques";
 import { btn, useSpace } from "../space";
 import TexteDictable from "../../components/TexteDictable";
@@ -864,6 +864,15 @@ const CHIFFRES_LIBELLES: Record<(typeof CHIFFRES_BILAN)[number], [string, string
 
 /** Catastrophes passées du territoire : plans levés de l'application (rapports de levée, automatique) et événements
  *  d'avant l'application, saisis par le secrétaire général (date, type, gravité, bilan, précision dictée). */
+/** Libellés (arabe, français) des motifs de retrait, comme MOTIFS_RETRAIT côté serveur. */
+const MOTIFS_RETRAIT_LIBELLES: Record<MotifRetraitHistorique, [string, string]> = {
+  doublon: ["حدث مسجل مرتين", "Événement saisi en double"],
+  erreur_saisie: ["خطأ في الإدخال (التاريخ أو النوع أو الحصيلة)", "Erreur de saisie (date, type ou bilan)"],
+  hors_territoire: ["حدث وقع خارج الإقليم", "Événement survenu hors du territoire"],
+  non_confirme: ["حدث غير مؤكد من مصدر رسمي", "Événement non confirmé par une source officielle"],
+  autre: ["سبب آخر", "Autre motif"],
+};
+
 function HistoriqueCatastrophesFiche({ plan, types, impression }: {
   plan: PlanOrsec; types: { code: string; libelle: string }[]; impression: boolean;
 }) {
@@ -879,6 +888,11 @@ function HistoriqueCatastrophesFiche({ plan, types, impression }: {
   const [precision, setPrecision] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [aujourdhui] = useState(() => new Date().toISOString().slice(0, 10));
+  // Correction L5-2 : retrait par motif prédéfini et précision dictée, plus de texte libre seul.
+  const [retrait, setRetrait] = useState<number | null>(null);
+  const [motifRetrait, setMotifRetrait] = useState<MotifRetraitHistorique>("doublon");
+  const [precisionRetrait, setPrecisionRetrait] = useState("");
+  const [erreurRetrait, setErreurRetrait] = useState<string | null>(null);
   const lignes = etat.data?.lignes ?? [];
 
   const resumeBilan = (b: BilanHistorique | null) =>
@@ -903,14 +917,16 @@ function HistoriqueCatastrophesFiche({ plan, types, impression }: {
     }
   }
 
-  async function retirer(id: number) {
-    const motif = window.prompt(tr("سبب السحب :", "Motif du retrait :"));
-    if (!motif) return;
+  async function retirer(e: React.FormEvent) {
+    e.preventDefault();
+    if (!retrait) return;
+    setErreurRetrait(null);
     try {
-      await redactionApi.retirerHistorique(plan.id, id, motif);
+      await redactionApi.retirerHistorique(plan.id, retrait, motifRetrait, precisionRetrait.trim());
+      setRetrait(null); setMotifRetrait("doublon"); setPrecisionRetrait("");
       setVersion((v) => v + 1);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : String(err));
+      setErreurRetrait(err instanceof Error ? err.message : String(err));
     }
   }
 
@@ -943,7 +959,7 @@ function HistoriqueCatastrophesFiche({ plan, types, impression }: {
                 {!impression && (
                   <td>
                     {l.peut_retirer && (
-                      <button type="button" className={btn(space, "soft", true)} onClick={() => void retirer(l.id)}>{tr("سحب", "Retirer")}</button>
+                      <button type="button" className={btn(space, "soft", true)} onClick={() => { setRetrait(l.id); setErreurRetrait(null); }}>{tr("سحب", "Retirer")}</button>
                     )}
                   </td>
                 )}
@@ -952,6 +968,27 @@ function HistoriqueCatastrophesFiche({ plan, types, impression }: {
           </tbody>
         </table>
       </div>
+      {!impression && retrait !== null && (
+        <form className="pro-form" onSubmit={(e) => void retirer(e)} dir={ar ? "rtl" : "ltr"}>
+          <label className="pro-field">
+            <span className="pro-field__label">{tr("سبب السحب", "Motif du retrait")}</span>
+            <select className="pro-input" value={motifRetrait} onChange={(e) => setMotifRetrait(e.target.value as MotifRetraitHistorique)}>
+              {MOTIFS_RETRAIT_HISTORIQUE.map((m) => <option key={m} value={m}>{tr(...MOTIFS_RETRAIT_LIBELLES[m])}</option>)}
+            </select>
+          </label>
+          <label className="pro-field is-wide">
+            <span className="pro-field__label">
+              {motifRetrait === "autre" ? tr("توضيح (إملاء، إلزامي)", "Précision (dictée, obligatoire)") : tr("توضيح (إملاء)", "Précision (dictée)")}
+            </span>
+            <TexteDictable rows={2} maxLength={1000} value={precisionRetrait} onChange={setPrecisionRetrait} required={motifRetrait === "autre"} />
+          </label>
+          {erreurRetrait && <p className="pro-banner tone-danger is-compact is-wide">{erreurRetrait}</p>}
+          <div className={`${space}-actions`}>
+            <button type="button" className={btn(space)} onClick={() => setRetrait(null)}>{tr("إلغاء", "Annuler")}</button>
+            <button type="submit" className={btn(space, "danger")}>{tr("سحب الحدث", "Retirer l'événement")}</button>
+          </div>
+        </form>
+      )}
       {!impression && etat.data?.peut_saisir && !ouvert && (
         <button type="button" className={btn(space, "soft", true)} onClick={() => setOuvert(true)}>
           + {tr("تسجيل حدث سابق", "Saisir un événement antérieur")}

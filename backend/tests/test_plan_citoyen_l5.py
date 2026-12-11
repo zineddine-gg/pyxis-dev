@@ -158,7 +158,7 @@ def test_historique_reprend_les_plans_leves_et_les_evenements_saisis(client, dem
     assert any(x["source"] == "saisie" for x in client.get(url, headers=auth(demo("apc.elkseur"))).json()["lignes"])
     retrait = f"{url}/{saisie['id']}/retirer"
     assert client.post(retrait, headers=sg, json={"motif": ""}).status_code in (400, 422)
-    res = client.post(retrait, headers=sg, json={"motif": "Saisie en double."})
+    res = client.post(retrait, headers=sg, json={"motif": "doublon"})
     assert res.status_code == 200 and not any(x["source"] == "saisie" for x in res.json()["lignes"])
     actions = {j.action for j in db.scalars(select(Journal).where(Journal.objet_type == "historique_catastrophe"))}
     assert {"HISTORIQUE_CATASTROPHE_AJOUTE", "HISTORIQUE_CATASTROPHE_RETIRE"} <= actions
@@ -212,7 +212,7 @@ def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     assert client.post(f"/api/plans/{pid}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     lu = client.get(url, headers=auth(apc)).json()
     # Feux de forêt (C4) : relèvement 4, 7, 8, 12, 13 ; pas de réseaux (6, 9, 11 non mobilisés).
-    assert [m["code"] for m in lu["mesures"]] == ["hebergement", "voirie", "dommages"]
+    assert [m["code"] for m in lu["mesures"]] == ["hebergement", "sante", "voirie", "dommages"]
     assert all(s["etat"] == "non_commence" and not s["peut_modifier"] for m in lu["mesures"] for s in m["modules"])
     mien = client.get(url, headers=pcf7).json()
     assert next(m for m in mien["mesures"] if m["code"] == "hebergement")["modules"][0]["peut_modifier"] is True
@@ -291,3 +291,46 @@ def test_risques_de_ma_commune_route_publique(client, demo, db):
     # Une wilaya ou un identifiant inconnu : 404.
     assert client.get(f"/api/public/risques-commune/{elkseur.parent_id}").status_code == 404
     assert client.get("/api/public/risques-commune/999999").status_code == 404
+
+
+# ---------------------------------------------------------------------- corrections après relecture (loi 24-04)
+
+
+def test_zone_de_wilaya_en_cercle_touche_les_communes(client, demo, db):
+    """Correction L5-1 (art. 10) : une zone de wilaya en cercle apparaît pour chaque commune dont le centre est dedans."""
+    elkseur = db.scalar(select(Territoire).where(Territoire.nom == "El Kseur", Territoire.type == "commune"))
+    loin = db.scalar(select(Territoire).where(Territoire.parent_id == elkseur.parent_id, Territoire.type == "commune",
+                                              Territoire.nom != "El Kseur", Territoire.latitude.is_not(None)))
+    assert elkseur.latitude is not None and loin is not None
+    proche = ZoneRisque(territoire_id=elkseur.parent_id, type_code="C4", libelle="Cercle de test autour d'El Kseur",
+                        niveau="eleve", latitude=elkseur.latitude + 0.005, longitude=elkseur.longitude, rayon_m=2000)
+    ailleurs = ZoneRisque(territoire_id=elkseur.parent_id, type_code="C4", libelle="Cercle de test ailleurs",
+                          niveau="faible", latitude=loin.latitude, longitude=loin.longitude, rayon_m=300)
+    db.add_all([proche, ailleurs])
+    db.commit()
+    zones = client.get(f"/api/public/risques-commune/{elkseur.id}").json()["zones"]
+    assert any(z["id"] == proche.id and z["portee"] == "cercle" for z in zones)
+    assert ailleurs.id not in {z["id"] for z in zones}
+    # L'autre commune voit le cercle posé sur son centre.
+    assert ailleurs.id in {z["id"] for z in client.get(f"/api/public/risques-commune/{loin.id}").json()["zones"]}
+
+
+def test_retrait_historique_motifs_predefinis(client, demo, db):
+    """Correction L5-2 : plus de texte libre seul ; motif de la liste, précision dictée (obligatoire pour « autre »)."""
+    from app.modules.redaction.models import EvenementHistorique
+
+    plan = _plan_elkseur(client, demo)
+    sg = auth(demo("sg.elkseur"))
+    url = f"/api/plans-orsec/{plan['id']}/historique"
+    corps = {"date_evenement": "2003-05-21", "type_code": "C1", "gravite": "critique", "precision": "Séisme de Boumerdès."}
+    saisie = next(x for x in client.post(url, headers=sg, json=corps).json()["lignes"] if x["source"] == "saisie")
+    retrait = f"{url}/{saisie['id']}/retirer"
+    assert client.post(retrait, headers=sg, json={"motif": "Saisie en double."}).status_code == 422
+    assert client.post(retrait, headers=sg, json={"motif": "autre"}).status_code in (400, 422)
+    res = client.post(retrait, headers=sg, json={"motif": "autre", "precision": "Date à vérifier aux archives."})
+    assert res.status_code == 200, res.text
+    evenement = db.get(EvenementHistorique, saisie["id"])
+    db.refresh(evenement)
+    assert evenement.motif_retrait == "Autre motif : Date à vérifier aux archives."
+    trace = db.scalar(select(Journal).where(Journal.action == "HISTORIQUE_CATASTROPHE_RETIRE", Journal.objet_id == saisie["id"]))
+    assert trace.details["motif"] == "autre" and trace.details["precision"] == "Date à vérifier aux archives."

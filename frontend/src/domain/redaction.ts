@@ -376,6 +376,10 @@ export type EvenementHistoriqueSaisi = {
 };
 
 /** L5 : suivi des mesures de relèvement d'un plan déclenché. */
+/** Correction L5-2 : motifs prédéfinis du retrait d'un événement saisi (précision obligatoire pour « autre »). */
+export const MOTIFS_RETRAIT_HISTORIQUE = ["doublon", "erreur_saisie", "hors_territoire", "non_confirme", "autre"] as const;
+export type MotifRetraitHistorique = (typeof MOTIFS_RETRAIT_HISTORIQUE)[number];
+
 export type EtatMesureReleve = "non_commence" | "en_cours" | "fait";
 export type SuiviModuleReleve = {
   numero: number;

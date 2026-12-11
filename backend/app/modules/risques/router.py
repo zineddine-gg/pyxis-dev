@@ -546,7 +546,7 @@ class ZoneCommuneOut(BaseModel):
     longitude: float | None
     rayon_m: int | None
     territoire: str
-    portee: Literal["commune", "wilaya", "partagee"]
+    portee: Literal["commune", "wilaya", "partagee", "cercle"]
     sources: list[SourcePublique]
 
 

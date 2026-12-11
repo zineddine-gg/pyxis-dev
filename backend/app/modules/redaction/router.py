@@ -523,7 +523,9 @@ class EvenementHistoriqueIn(BaseModel):
 
 
 class RetraitIn(BaseModel):
-    motif: str = Field(max_length=1000)
+    """Correction L5-2 : motif prédéfini (MOTIFS_RETRAIT) et précision dictée, obligatoire pour « autre »."""
+    motif: Literal["doublon", "erreur_saisie", "hors_territoire", "non_confirme", "autre"]
+    precision: str | None = Field(default=None, max_length=1000)
 
 
 def _historique(db: Session, plan: PlanOrsec, user: User) -> HistoriqueOut:
@@ -564,7 +566,7 @@ def remove_history_event(plan_id: int, evenement_id: int, data: RetraitIn, db: S
     from app.modules.redaction.historique_catastrophes import HistoriqueService
 
     plan = RedactionService(db).get_for(plan_id, user)
-    HistoriqueService(db).retirer(user, plan, evenement_id, data.motif)
+    HistoriqueService(db).retirer(user, plan, evenement_id, data.motif, data.precision)
     return _historique(db, plan, user)
 
 

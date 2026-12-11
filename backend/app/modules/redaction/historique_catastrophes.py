@@ -35,6 +35,16 @@ GRAVITES = ("normale", "critique")
 CHIFFRE_MAX = 1_000_000
 PRECISION_MAX = 1000
 DATE_MIN = date(1900, 1, 1)
+PRECISION_MAX = 1000
+# Correction L5-2 (CONSIGNES : jamais de texte libre seul) : motifs prédéfinis du retrait d'un événement saisi, plus une
+# précision dictée (obligatoire pour « autre »). Liste choisie par l'application.
+MOTIFS_RETRAIT = {
+    "doublon": "Événement saisi en double",
+    "erreur_saisie": "Erreur de saisie (date, type ou bilan)",
+    "hors_territoire": "Événement survenu hors du territoire",
+    "non_confirme": "Événement non confirmé par une source officielle",
+    "autre": "Autre motif",
+}
 MODULE_SECOURS = 1
 
 
@@ -144,7 +154,8 @@ class HistoriqueService:
         self.db.refresh(evenement)
         return evenement
 
-    def retirer(self, user: User, plan: PlanOrsec, evenement_id: int, motif: str | None) -> EvenementHistorique:
+    def retirer(self, user: User, plan: PlanOrsec, evenement_id: int, motif: str | None,
+                precision: str | None = None) -> EvenementHistorique:
         evenement = self.db.get(EvenementHistorique, evenement_id)
         if evenement is None or evenement.territoire_id not in self.territoires.descendant_ids(plan.territoire):
             raise NotFoundError("Événement introuvable.")
@@ -152,11 +163,19 @@ class HistoriqueService:
             raise PermissionDeniedError("Seul le secrétaire général du territoire retire un événement de l'historique.")
         if not evenement.actif:
             raise ConflictError("Cet événement est déjà retiré.")
-        texte = exiger_motif(motif)
+        if motif not in MOTIFS_RETRAIT:
+            raise BusinessRuleError("Choisissez le motif du retrait dans la liste.")
+        detail = (precision or "").strip()
+        if len(detail) > PRECISION_MAX:
+            raise BusinessRuleError(f"La précision ne dépasse pas {PRECISION_MAX} caractères.")
+        if motif == "autre":
+            detail = exiger_motif(detail)
+        texte = MOTIFS_RETRAIT[motif] + (f" : {detail}" if detail else "")
         with atomic(self.db):
             evenement.actif = False
             evenement.motif_retrait = texte
             evenement.retire_par_id = user.id
             evenement.retire_le = _now()
-            journaliser(self.db, user, "HISTORIQUE_CATASTROPHE_RETIRE", "historique_catastrophe", evenement.id, motif=texte)
+            journaliser(self.db, user, "HISTORIQUE_CATASTROPHE_RETIRE", "historique_catastrophe", evenement.id,
+                        motif=motif, motif_libelle=MOTIFS_RETRAIT[motif], precision=detail or None)
         return evenement

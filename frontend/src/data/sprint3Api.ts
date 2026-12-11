@@ -18,7 +18,8 @@ import type {
   PlanOrsec,
   Rapport,
   RapportResume, DocumentPlan,
-  EtatMesureReleve, EvenementHistoriqueSaisi, HistoriqueCatastrophes, SuiviReleve } from "../domain/redaction";
+  EtatMesureReleve, EvenementHistoriqueSaisi,
+  MotifRetraitHistorique, HistoriqueCatastrophes, SuiviReleve } from "../domain/redaction";
 import type { InondationPublic, PlanInondationRef, ReferentielInondation, SuiviInondation } from "../domain/inondation";
 import type { TerritoireGere, ZoneRisque, ZoneRisqueIn } from "../domain/risques";
 import { download, request, upload } from "./http";
@@ -86,8 +87,8 @@ export const redactionApi = {
   historique: (id: number) => request<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique`),
   ajouterHistorique: (id: number, evenement: EvenementHistoriqueSaisi) =>
     post<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique`, evenement),
-  retirerHistorique: (id: number, evenementId: number, motif: string) =>
-    post<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique/${evenementId}/retirer`, { motif }),
+  retirerHistorique: (id: number, evenementId: number, motif: MotifRetraitHistorique, precision: string) =>
+    post<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique/${evenementId}/retirer`, { motif, precision: precision || null }),
   // Le wali vise, il ne refuse pas (décret 19-59, art. 10 ; OC-15).
   viser: (id: number) => post<PlanOrsec>(`/api/plans-orsec/${id}/visa`, { viser: true }),
   exportPdf: (plan: PlanOrsec) => download(`/api/plans-orsec/${plan.id}/export.pdf`, `${plan.reference}.pdf`),
