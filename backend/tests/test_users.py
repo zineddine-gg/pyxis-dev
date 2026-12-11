@@ -149,8 +149,8 @@ def test_roles_and_permissions_matrix(client, admin_token):
         "plan_orsec:coordonner", "fiche:lire", "rapport:lire", "zone_risque:lire", "zone_risque:gerer",
         "assistant:interroger", "assistant:documents_gerer", "historique:lire",
         "kpi:lire",
-        # L6 : il lit le programme des exercices, et les bulletins de veille.
-        "exercice:lire", "veille:lire",
+        # L6 : il lit le programme des exercices, les bulletins de veille et les sites d'hébergement (module 7).
+        "exercice:lire", "veille:lire", "hebergement:lire",
     }
     # Tableau de bord KPI (EQ02-104) : autorités, secrétaire général et administrateur ; jamais les modules ni les citoyens.
     assert sorted(c for c, p in roles.items() if "kpi:lire" in p) == ["admin", "ministre", "president_apc", "secretaire_general", "wali"]

@@ -112,6 +112,8 @@ class Perm(StrEnum):
     EXERCICE_LIRE = "exercice:lire"
     VEILLE_EMETTRE = "veille:emettre"
     VEILLE_LIRE = "veille:lire"
+    HEBERGEMENT_GERER = "hebergement:gerer"
+    HEBERGEMENT_LIRE = "hebergement:lire"
 
 
 # code -> (libellé, groupe, description)
@@ -182,6 +184,8 @@ PERMISSIONS: dict[Perm, str] = {
     Perm.EXERCICE_LIRE: "Consulter le programme annuel des exercices de son territoire",
     Perm.VEILLE_EMETTRE: "Émettre et lever les bulletins de veille de sa wilaya",
     Perm.VEILLE_LIRE: "Consulter les bulletins de veille qui concernent son territoire",
+    Perm.HEBERGEMENT_GERER: "Module 7 : recenser les sites d'hébergement provisoire (d'après les documents de la Protection civile), les ouvrir pendant un plan et tenir leur occupation",
+    Perm.HEBERGEMENT_LIRE: "Consulter les sites d'hébergement provisoire de son territoire et leur occupation",
 }
 
 _AUTORITE = {
@@ -265,6 +269,10 @@ ROLE_PERMISSIONS[RoleCode.SECRETAIRE_GENERAL].add(Perm.EXERCICE_LIRE)
 for _code in (RoleCode.PRESIDENT_APC, RoleCode.WALI, RoleCode.MINISTRE, RoleCode.SECRETAIRE_GENERAL,
               RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE):
     ROLE_PERMISSIONS[_code].add(Perm.VEILLE_LIRE)
+for _code in (RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE):
+    ROLE_PERMISSIONS[_code] |= {Perm.HEBERGEMENT_GERER, Perm.HEBERGEMENT_LIRE}
+for _code in (RoleCode.PRESIDENT_APC, RoleCode.WALI, RoleCode.SECRETAIRE_GENERAL):
+    ROLE_PERMISSIONS[_code].add(Perm.HEBERGEMENT_LIRE)
 # Tous les comptes consultent les zones à risque de leur wilaya (information de prévention), sauf le compte sans rôle.
 for _code, _perms in ROLE_PERMISSIONS.items():
     if _code != RoleCode.SANS_ROLE:

@@ -353,6 +353,16 @@ export const PRO_MENU: ProMenuItem[] = [
     icon: "target",
     perms: ["exercice:lire"],
   },
+  // L6, partie soumise à un ordre de changement : sites d'hébergement provisoire du module 7 (art. 16).
+  {
+    path: "hebergement",
+    label: "Hébergement provisoire",
+    court: "Hébergement",
+    description: "Sites d'hébergement du module 7 et leur occupation",
+    icon: "home",
+    perms: ["hebergement:lire"],
+    module: 7,
+  },
   // Tableau de bord des indicateurs clés (KPI)
   {
     path: "kpi",
@@ -486,7 +496,7 @@ export type ProGroupe = { cle: string; label: string; description: string; icon:
 /** Écrans de consultation et de préparation, rangés en trois groupes dépliables. */
 export const PRO_GROUPES: ProGroupe[] = [
   { cle: "suivi", label: "Suivi", description: "Carte de la situation, tableau, interventions, effectifs et moyens", icon: "map",
-    chemins: ["situation", "tableau-situation", "interventions", "coordination-securite", "evacuations", "points-superieurs", "agents", "moyens"] },
+    chemins: ["situation", "tableau-situation", "interventions", "coordination-securite", "evacuations", "points-superieurs", "agents", "moyens", "hebergement"] },
   { cle: "risques", label: "Risques", description: "Zones à risque et plan inondation de la Protection civile", icon: "shield",
     chemins: ["zones-risque", "zones-surveillees", "zones-interdites", "inondation", "veille"] },
   { cle: "plans-rapports", label: "Plans et rapports", description: "Plan ORSEC rédigé, fiche du module, comptes rendus, rapports",

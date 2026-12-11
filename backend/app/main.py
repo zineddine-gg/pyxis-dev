@@ -27,6 +27,7 @@ from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
 from app.modules.evacuations.router import evacuations_router, plan_evacuations_router
 from app.modules.exercices.router import router as exercices_router
+from app.modules.hebergement.router import router as hebergement_router
 from app.modules.inondation.router import router as inondation_router
 from app.modules.interventions.router import affectations_router
 from app.modules.interventions.router import router as interventions_router
@@ -179,6 +180,7 @@ def create_app() -> FastAPI:
         # provisoire du module 7 (art. 16 ; partie à faire passer par un OC : une ligne à retirer ici).
         exercices_router,
         veille_router,
+        hebergement_router,
     ):
         app.include_router(router)
 
