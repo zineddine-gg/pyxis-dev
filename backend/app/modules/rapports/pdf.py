@@ -238,6 +238,21 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
                 if r.get("etat_retour_precision"):
                     etat = f"{etat} ({r['etat_retour_precision']})"
                 _ligne(pdf, "État au retour", f"{qui} - {etat}")
+    # L5 : suivi des mesures de relèvement (absent si le plan n'est pas passé en relèvement).
+    releve = contenu.get("releve")
+    if releve:
+        _section(pdf, f"{numero}. Mesures de relèvement")
+        numero += 1
+        _tableau(
+            pdf, ["Mesure", "Module", "État", "Mise à jour"],
+            [[m["libelle"], f"M{s['numero']} {s['nom']}", s["etat_libelle"], _date(s.get("maj_le"))]
+             for m in releve for s in m["modules"]],
+            [70, 52, 26, 32],
+        )
+        for m in releve:
+            for s in m["modules"]:
+                if s.get("commentaire"):
+                    _ligne(pdf, f"M{s['numero']} - {m['libelle']}", s["commentaire"])
 
     # Rapport général : comptes rendus des PCF des modules engagés, phase par phase (urgence, relèvement).
     if comptes_rendus:

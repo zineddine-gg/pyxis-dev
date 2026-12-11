@@ -410,3 +410,77 @@
     transform: none;
   }
 }
+
+/* ================= L5 : risques de ma commune ================= */
+
+.risques-commune-choix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-weight: 600;
+}
+
+.risques-commune-choix select {
+  min-width: 220px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+
+.risques-commune {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.risques-commune h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.risques-commune-vide {
+  margin: 0;
+  color: var(--color-muted, #64748b);
+}
+
+.risques-commune-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.risques-commune-liste li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.risques-commune-liste li > i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.risques-commune-liste span {
+  display: block;
+  color: var(--color-muted, #64748b);
+  font-size: 0.92rem;
+}
+
+.risques-commune-liste p {
+  margin: 4px 0 0;
+}
+
+.consigne-card:disabled {
+  cursor: default;
+  opacity: 0.7;
+}

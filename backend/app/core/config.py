@@ -45,6 +45,8 @@ class Settings(BaseSettings):
 
     upload_dir: Path = BACKEND_DIR / "uploads"
     max_photo_mb: int = 5
+    # L5 : taille maximale d'un scan signé du plan ORSEC ou du visa du wali (PDF ou image), choix de l'application.
+    max_scan_mb: int = 10
 
     # Comptes créés au premier démarrage.
     seed_admin_email: str = "admin@cadm.dz"

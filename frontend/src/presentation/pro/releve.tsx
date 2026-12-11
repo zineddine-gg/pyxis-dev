@@ -1,0 +1,130 @@
+// L5 : suivi des mesures de relèvement (hébergement des sinistrés, rétablissement des réseaux, réouverture de la
+// voirie, évaluation des dommages). Chaque module concerné indique l'état de sa mesure (non commencée, en cours,
+// faite) et un commentaire dicté ; l'autorité lit l'ensemble sur la console du plan. Le suivi figure au rapport de levée.
+// Le PCF ou le PCO d'un module mobilisé modifie sa ligne pendant la phase de relèvement ; le serveur vérifie ses droits.
+
+import { useState } from "react";
+import { useI18n } from "../../application/i18n";
+import { errorMessage, useAsync } from "../../application/useAsync";
+import { releveApi } from "../../data/sprint3Api";
+import type { EtatMesureReleve, MesureReleve, SuiviModuleReleve } from "../../domain/redaction";
+import TexteDictable from "../components/TexteDictable";
+import { formatDateTime } from "../format";
+import { btn, useSpace } from "./space";
+import { useToast } from "./useToast";
+import { Badge, Chips, type Tone } from "./ui";
+
+const ETATS: EtatMesureReleve[] = ["non_commence", "en_cours", "fait"];
+const TON: Record<EtatMesureReleve, Tone> = { non_commence: "neutral", en_cours: "warning", fait: "success" };
+
+/** Suivi des mesures de relèvement d'un plan. `module` : n'afficher que les lignes de ce module (écran du PCF). */
+export function SuiviReleveMesures({ planId, module }: { planId: number; module?: number }) {
+  const { t } = useI18n();
+  const suivi = useAsync(() => releveApi.lire(planId), [planId]);
+  if (suivi.error) return <p className="pro-banner tone-danger is-compact">{suivi.error}</p>;
+  if (!suivi.data) return null;
+  const mesures = suivi.data.mesures
+    .map((m) => ({ ...m, modules: module ? m.modules.filter((l) => l.numero === module) : m.modules }))
+    .filter((m) => m.modules.length > 0);
+  if (!suivi.data.en_releve || mesures.length === 0) return null;
+  const faits = mesures.reduce((n, m) => n + m.modules.filter((l) => l.etat === "fait").length, 0);
+  const total = mesures.reduce((n, m) => n + m.modules.length, 0);
+
+  return (
+    <details className="pro-plus" open={mesures.some((m) => m.modules.some((l) => l.peut_modifier))}>
+      <summary>{t("l5.releve.title", { faits, total })}</summary>
+      <p className="pro-sub">{t("l5.releve.lead")}</p>
+      {mesures.map((m) => (
+        <Mesure
+          key={m.code}
+          planId={planId}
+          mesure={m}
+          actif={suivi.data!.actif}
+          onSaved={(data) => suivi.setData(() => data)}
+        />
+      ))}
+    </details>
+  );
+}
+
+function Mesure({
+  planId, mesure, actif, onSaved,
+}: {
+  planId: number;
+  mesure: MesureReleve;
+  actif: boolean;
+  onSaved: (data: Awaited<ReturnType<typeof releveApi.lire>>) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <section>
+      <h3 className="op-h3">{t(`l5.releve.mesure.${mesure.code}`)}</h3>
+      <ul className="pro-list">
+        {mesure.modules.map((l) => (
+          <LigneModule key={l.numero} planId={planId} code={mesure.code} ligne={l} actif={actif} onSaved={onSaved} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LigneModule({
+  planId, code, ligne, actif, onSaved,
+}: {
+  planId: number;
+  code: string;
+  ligne: SuiviModuleReleve;
+  actif: boolean;
+  onSaved: (data: Awaited<ReturnType<typeof releveApi.lire>>) => void;
+}) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const { notify, fail } = useToast();
+  const [etat, setEtat] = useState<EtatMesureReleve>(ligne.etat);
+  const [commentaire, setCommentaire] = useState(ligne.commentaire ?? "");
+  const [pending, setPending] = useState(false);
+  const modifiable = actif && ligne.peut_modifier && ligne.mobilise;
+  const change = etat !== ligne.etat || commentaire.trim() !== (ligne.commentaire ?? "");
+
+  async function enregistrer() {
+    setPending(true);
+    try {
+      onSaved(await releveApi.modifier(planId, code, etat, commentaire.trim()));
+      notify(t("l5.releve.saved"));
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <li>
+      <strong>M{ligne.numero} · {ligne.nom}</strong>{" "}
+      <Badge tone={TON[ligne.etat]}>{t(`l5.releve.etat.${ligne.etat}`)}</Badge>
+      {ligne.maj_le && <span className="pro-sub"> · {t("l5.releve.majLe", { date: formatDateTime(ligne.maj_le, lang) })}</span>}
+      {!modifiable && ligne.commentaire && <p className="pro-sub">{ligne.commentaire}</p>}
+      {modifiable && (
+        <div>
+          <Chips<EtatMesureReleve>
+            label={t("l5.releve.etatLabel")}
+            value={etat}
+            onChange={setEtat}
+            options={ETATS.map((e) => ({ value: e, label: t(`l5.releve.etat.${e}`) }))}
+          />
+          <TexteDictable
+            value={commentaire}
+            onChange={setCommentaire}
+            maxLength={1000}
+            rows={2}
+            placeholder={t("l5.releve.commentaire")}
+            aria-label={t("l5.releve.commentaire")}
+          />
+          <button type="button" className={btn(space, "primary", true)} disabled={pending || !change} onClick={() => void enregistrer()}>
+            {t("l5.releve.save")}
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}

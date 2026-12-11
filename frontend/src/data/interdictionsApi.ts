@@ -2,6 +2,7 @@
 // interdites confiées au module 2 (lecture, prise en charge avec ses mesures).
 
 import type { ChargeInterdiction, CommunePublique, MesureInterdiction, ZoneInterditePublique } from "../domain/interdiction";
+import type { RisquesCommune } from "../domain/risquesCommune";
 import { request } from "./http";
 
 const base = "/api/zones-risque/interdictions";
@@ -12,6 +13,8 @@ export const interdictionsApi = {
   /** Communes (route publique) : leur centre sert à repérer la commune du citoyen, dans son navigateur. */
   communes: () =>
     request<CommunePublique[]>("/api/territoires", { query: { type: "commune" } }),
+  /** L5 : zones à risque et consignes réelles d'une commune (route publique). */
+  risquesCommune: (communeId: number) => request<RisquesCommune>(`/api/public/risques-commune/${communeId}`),
   charges: (ouvertes: boolean) => request<ChargeInterdiction[]>(base, { query: { ouvertes } }),
   charge: (id: number) => request<ChargeInterdiction>(`${base}/${id}`),
   prendre: (id: number, mesures: MesureInterdiction[], precision: string) =>

@@ -13,6 +13,7 @@ Répartition stricte des rôles :
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from typing import BinaryIO
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -33,12 +34,14 @@ from app.modules.redaction import controles as cc
 from app.modules.redaction import csv_import
 from app.modules.redaction import verrou
 from app.modules.redaction.models import ETATS_OUVERTS, FichePlan, ImportCsv, PlanOrsec
+from app.modules.redaction.scans import ScanStorage
 from app.modules.redaction.referentiel import (
     MISSIONS_TYPE,
     MOYENS_MAX,
     SUPPLEANTS,
     categorie_valide,
     fonction_valide,
+    missions_par_phase,
     missions_valides,
     moyen_valide,
 )
@@ -77,10 +80,27 @@ def categorie_par_defaut(user: User) -> str:
     return "cadre" if user.role_code in ROLES_RESPONSABLE else "execution"
 
 
+DELIBERATION_MAX = 40
+
+
+def scan_storage() -> ScanStorage:
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    return ScanStorage(settings.upload_dir, settings.max_scan_mb)
+
+
 class RedactionService:
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, scans: ScanStorage | None = None):
         self.db = db
         self.users = UserRepository(db)
+        self._scans = scans
+
+    @property
+    def scans(self) -> ScanStorage:
+        if self._scans is None:
+            self._scans = scan_storage()
+        return self._scans
 
     # ------------------------------------------------------------------ droits
 
@@ -297,6 +317,9 @@ class RedactionService:
                     suppleants=list(base.suppleants) if base else [],
                     membres=list(base.membres) if base else [],
                     missions=list(base.missions) if base else list(MISSIONS_TYPE.get(module.numero, [])),
+                    # L5 : missions de relèvement reprises de la version en vigueur (aucune mission type n'est classée
+                    # en relèvement d'office : choix de l'application, le PCF les classe).
+                    missions_releve=list(base.missions_releve or []) if base else [],
                     moyens=list(base.moyens) if base else [],
                 ))
             self.db.flush()
@@ -551,8 +574,12 @@ class RedactionService:
         with atomic(self.db):
             if {"responsable", "suppleants", "membres"} & changes.keys():
                 self._ecrire_personnes(fiche, changes)
-            if "missions" in changes:
-                fiche.missions = missions_valides(changes["missions"])
+            if "missions" in changes or "missions_releve" in changes:
+                # L5 : missions groupées par phase (urgence puis relèvement) ; une mission n'est que dans une phase.
+                fiche.missions, fiche.missions_releve = missions_par_phase(
+                    changes["missions"] if "missions" in changes else fiche.missions,
+                    changes["missions_releve"] if "missions_releve" in changes else fiche.missions_releve,
+                )
             if "moyens" in changes:
                 fiche.moyens = self._moyens(fiche, changes["moyens"])
             journaliser(self.db, user, "FICHE_MODIFIEE", "fiche", fiche.id, champs=sorted(changes))
@@ -751,7 +778,83 @@ class RedactionService:
 
     # ------------------------------------------------------------------ approbation (autorité)
 
-    def decider(self, autorite: User, plan_id: int, approuver: bool, arrete: str | None = None, motif: str | None = None) -> PlanOrsec:
+    # ------------------------------------------------------------------ L5 : scans signés (plan, visa du wali)
+
+    def peut_deposer_scan_plan(self, user: User, plan: PlanOrsec) -> bool:
+        """L'autorité du territoire (P/APC ou wali) dépose le scan du plan imprimé, signé et cacheté, avant de
+        l'approuver ; seulement tant que le plan lui est soumis."""
+        return plan.etat == "soumis" and est_autorite(user, plan.territoire)
+
+    def deposer_scan_plan(self, user: User, plan_id: int, flux: BinaryIO, type_media: str | None) -> PlanOrsec:
+        plan = self.get_for(plan_id, user)
+        if not est_autorite(user, plan.territoire):
+            raise PermissionDeniedError("Seule l'autorité du territoire dépose le scan signé du plan.")
+        if plan.etat != "soumis":
+            raise ConflictError("Le scan du plan se dépose quand le plan est soumis à l'approbation.")
+        nom = self.scans.save(flux, type_media)
+        ancien = plan.scan_plan
+        try:
+            with atomic(self.db):
+                verrou.verrouiller(self.db, plan, "soumis")
+                plan.scan_plan = nom
+                plan.scan_plan_le = _now()
+                journaliser(self.db, user, "PLAN_ORSEC_SCAN_DEPOSE", "plan_orsec", plan.id, remplace=bool(ancien))
+        except BaseException:
+            self.scans.delete(nom)
+            raise
+        if ancien:
+            self.scans.delete(ancien)
+        self.db.refresh(plan)
+        return plan
+
+    def deposer_scan_visa(self, wali: User, plan_id: int, flux: BinaryIO, type_media: str | None) -> PlanOrsec:
+        """Le wali dépose le scan du plan communal visé (signé et cacheté) ; il vise ensuite (`viser`)."""
+        plan = self.get_for(plan_id, wali)
+        if plan.niveau != "commune" or wali.role_code != RoleCode.WALI or plan.territoire.parent_id != wali.territoire_id:
+            raise PermissionDeniedError("Seul le wali de la wilaya dépose le scan du visa du plan communal.")
+        if plan.etat != "vise_attente":
+            raise ConflictError("Le plan n'attend pas le visa du wali.")
+        nom = self.scans.save(flux, type_media)
+        ancien = plan.scan_visa
+        try:
+            with atomic(self.db):
+                verrou.verrouiller(self.db, plan, "vise_attente")
+                plan.scan_visa = nom
+                plan.scan_visa_le = _now()
+                journaliser(self.db, wali, "PLAN_ORSEC_SCAN_VISA_DEPOSE", "plan_orsec", plan.id, remplace=bool(ancien))
+        except BaseException:
+            self.scans.delete(nom)
+            raise
+        if ancien:
+            self.scans.delete(ancien)
+        self.db.refresh(plan)
+        return plan
+
+    def fichier_scan(self, user: User, plan_id: int, quoi: str):
+        """Chemin du scan (plan ou visa) : mêmes droits que la lecture du plan entier (fiche 10)."""
+        plan = self.get_entier_for(plan_id, user)
+        nom = plan.scan_plan if quoi == "plan" else plan.scan_visa
+        chemin = self.scans.path(nom)
+        if chemin is None:
+            raise NotFoundError("Aucun scan déposé.")
+        return chemin, self.scans.media_type(nom), f"{plan.reference}-{'visa' if quoi == 'visa' else 'plan'}{chemin.suffix}"
+
+    @staticmethod
+    def _deliberation(numero: str | None, jour: date | None, plan: PlanOrsec) -> tuple[str, date]:
+        assemblee = "l'APC" if plan.niveau == "commune" else "l'APW"
+        texte = " ".join((numero or "").split())
+        if not texte:
+            raise BusinessRuleError(f"Indiquez le numéro de la délibération de {assemblee}.")
+        if len(texte) > DELIBERATION_MAX:
+            raise BusinessRuleError(f"Numéro de délibération : {DELIBERATION_MAX} caractères au plus.")
+        if jour is None:
+            raise BusinessRuleError(f"Indiquez la date de la délibération de {assemblee}.")
+        if jour > _now().date():
+            raise BusinessRuleError("La date de la délibération ne peut pas être dans le futur.")
+        return texte, jour
+
+    def decider(self, autorite: User, plan_id: int, approuver: bool, arrete: str | None = None, motif: str | None = None,
+                deliberation_numero: str | None = None, deliberation_date: date | None = None) -> PlanOrsec:
         """Décision de l'autorité du territoire sur le plan soumis. Plan de wilaya : le wali l'approuve, il entre en
         vigueur (ou est approuvé pour le prochain semestre). Plan communal : l'approbation du P/APC le fait passer
         « en attente du visa du wali » (décret 19-59, art. 10) ; c'est le visa qui le met en vigueur (`viser`)."""
@@ -762,7 +865,14 @@ class RedactionService:
             raise ConflictError("Le plan n'est pas soumis à l'approbation.")
         if approuver and not (arrete or "").strip():
             raise BusinessRuleError("Indiquez le numéro de l'arrêté d'approbation.")
+        deliberation = None
+        if approuver:
+            # L5 : délibération de l'APC / APW (numéro et date) et scan signé du plan, obligatoires pour approuver.
+            deliberation = self._deliberation(deliberation_numero, deliberation_date, plan)
+            if self.scans.path(plan.scan_plan) is None:
+                raise BusinessRuleError("Déposez d'abord le scan du plan imprimé, signé et cacheté (PDF ou image).")
         texte = None if approuver else exiger_motif(motif)
+        scan_renvoye = None
         sgs = self.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={plan.territoire_id})
         a_viser = approuver and plan.niveau == "commune" and plan.territoire.parent is not None
         with atomic(self.db):
@@ -776,6 +886,8 @@ class RedactionService:
             plan.decide_le = _now()
             plan.vise_par_id = None
             plan.vise_le = None
+            if deliberation is not None:
+                plan.deliberation_numero, plan.deliberation_date = deliberation
             if a_viser:
                 plan.arrete_numero = arrete.strip()[:40]
                 walis = autorites_de(self.db, plan.territoire.parent)
@@ -785,14 +897,19 @@ class RedactionService:
                 notifier(self.db, sgs, Evenement.PLAN_APPROUVE,
                          f"{plan.libelle} approuvé par le président de l'APC (arrêté n° {plan.arrete_numero}) : "
                          f"en attente du visa du wali.", "plan_orsec", plan.id)
-                journaliser(self.db, autorite, "PLAN_ORSEC_APPROUVE_APC", "plan_orsec", plan.id, arrete=plan.arrete_numero)
+                journaliser(self.db, autorite, "PLAN_ORSEC_APPROUVE_APC", "plan_orsec", plan.id, arrete=plan.arrete_numero,
+                            deliberation=plan.deliberation_numero, deliberation_le=plan.deliberation_date.isoformat())
             elif approuver:
                 plan.arrete_numero = arrete.strip()[:40]
                 self._entrer_en_vigueur(plan, autorite, sgs, "PLAN_ORSEC_APPROUVE")
             else:
                 plan.motif_renvoi = texte
+                # Le scan signé valait pour la version soumise : renvoyée, elle sera modifiée puis signée de nouveau.
+                scan_renvoye, plan.scan_plan, plan.scan_plan_le = plan.scan_plan, None, None
                 notifier(self.db, sgs, Evenement.PLAN_RENVOYE, f"{plan.libelle} renvoyé : {texte}", "plan_orsec", plan.id)
                 journaliser(self.db, autorite, "PLAN_ORSEC_RENVOYE", "plan_orsec", plan.id, motif=texte)
+        if scan_renvoye:
+            self.scans.delete(scan_renvoye)
         self.db.refresh(plan)
         return plan
 
@@ -810,6 +927,8 @@ class RedactionService:
             raise PermissionDeniedError("Seul le wali de la wilaya vise le plan ORSEC communal.")
         if plan.etat != "vise_attente":
             raise ConflictError("Le plan n'attend pas le visa du wali.")
+        if self.scans.path(plan.scan_visa) is None:
+            raise BusinessRuleError("Déposez d'abord le scan du plan visé, signé et cacheté (PDF ou image).")
         sgs = self.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={plan.territoire_id})
         apcs = autorites_de(self.db, plan.territoire)
         with atomic(self.db):
@@ -833,7 +952,8 @@ class RedactionService:
             quand = f"il entrera en vigueur le {semestre.debut.strftime('%d/%m/%Y')} ({semestre.libelle})"
             notifier(self.db, destinataires + redacteurs, Evenement.PLAN_APPROUVE, f"{quoi} : {quand}.", "plan_orsec", plan.id)
             journaliser(self.db, acteur, action, "plan_orsec", plan.id, arrete=plan.arrete_numero,
-                        periode=semestre.libelle, en_vigueur_le=semestre.debut.isoformat())
+                        deliberation=plan.deliberation_numero, periode=semestre.libelle,
+                        en_vigueur_le=semestre.debut.isoformat())
             return
         ancien = self._en_vigueur(plan.territoire_id)
         if ancien is not None and ancien.id != plan.id:
@@ -845,7 +965,8 @@ class RedactionService:
         notifier(self.db, destinataires + redacteurs, Evenement.PLAN_APPROUVE,
                  f"{quoi} : il est en vigueur et n'est plus modifiable.", "plan_orsec", plan.id)
         journaliser(self.db, acteur, action, "plan_orsec", plan.id, arrete=plan.arrete_numero,
-                    archive=ancien.id if ancien else None, moyens_inscrits=moyens_inscrits)
+                    deliberation=plan.deliberation_numero, archive=ancien.id if ancien else None,
+                    moyens_inscrits=moyens_inscrits)
         # OC-10 : un plan non remis à l'échéance et approuvé ensuite régularise le retard signalé.
         from app.modules.designations.bascule import CycleService
 

@@ -66,6 +66,16 @@ class PlanOrsec(Base):
     decide_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
     decide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     arrete_numero: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # L5 (EQ02-454) : délibération de l'APC (plan communal) ou de l'APW (plan de wilaya) qui précède l'approbation
+    # (décret 19-59, art. 10 : « approuvés [...] après délibération de l'APW [...] ou de l'APC »), numéro et date
+    # obligatoires, et scan du plan imprimé, signé et cacheté (PDF ou image). Colonnes ajoutées (database.py).
+    deliberation_numero: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    deliberation_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    scan_plan: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    scan_plan_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Scan du plan communal visé par le wali (signé et cacheté), déposé par le wali avant son visa.
+    scan_visa: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    scan_visa_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Visa du wali sur le plan communal approuvé par le P/APC (décret 19-59, art. 10). Colonnes ajoutées (database.py).
     vise_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
     vise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -114,7 +124,9 @@ class FichePlan(Base):
     responsable: Mapped[dict] = mapped_column(JSON, default=dict)
     suppleants: Mapped[list] = mapped_column(JSON, default=list)
     membres: Mapped[list] = mapped_column(JSON, default=list)
+    # Missions de la phase d'urgence (les missions d'avant L5 y restent) puis, L5, missions de la phase de relèvement.
     missions: Mapped[list] = mapped_column(JSON, default=list)
+    missions_releve: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)
     moyens: Mapped[list] = mapped_column(JSON, default=list)
     commentaire: Mapped[str | None] = mapped_column(Text, nullable=True)
     remise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -280,3 +292,33 @@ class RemarqueCommission(Base):
     module: Mapped[Module] = relationship(lazy="joined")
     auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
     fiche: Mapped[FichePlan | None] = relationship(lazy="joined")
+
+
+# ---------------------------------------------------------------------- L5 (EQ02-454) : historique des catastrophes
+#
+# Fiche 01 du plan : catastrophes passées du territoire. Les plans levés de l'application y figurent d'office (leur
+# rapport de levée : date, type, gravité, bilan) ; ce tableau-ci ne garde que les événements saisis à la main par le
+# secrétaire général, pour ceux d'avant l'application. Une ligne n'est jamais supprimée : elle est retirée avec un
+# motif (comme une zone à risque). Choix de l'application (OC-…) : bilan en chiffres (les mêmes que les points de
+# situation), gravité « normale » ou « critique » comme un plan, précision dictée facultative.
+
+class EvenementHistorique(Base):
+    __tablename__ = "historique_catastrophes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    territoire_id: Mapped[int] = mapped_column(ForeignKey("territoires.id"), index=True)
+    date_evenement: Mapped[date] = mapped_column(Date)
+    type_code: Mapped[str] = mapped_column(String(4))
+    gravite: Mapped[str] = mapped_column(String(10), default="normale")
+    # Bilan : {deces, blesses, disparus, sinistres, heberges}, chiffres connus seulement.
+    bilan: Mapped[dict] = mapped_column(JSON, default=dict)
+    precision: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cree_par_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    actif: Mapped[bool] = mapped_column(Boolean, default=True)
+    motif_retrait: Mapped[str | None] = mapped_column(Text, nullable=True)
+    retire_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    retire_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    territoire: Mapped[Territoire] = relationship(lazy="joined")
+    cree_par: Mapped[User] = relationship(foreign_keys=[cree_par_id], lazy="joined")

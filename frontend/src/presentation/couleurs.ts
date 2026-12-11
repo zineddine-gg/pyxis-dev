@@ -5,3 +5,6 @@
 export const COULEUR_INTERDITE = "#a21caf";
 /** Position partagée par le citoyen (dans son navigateur seulement). */
 export const COULEUR_POSITION = "#2563eb";
+
+/** L5 : niveau d'une zone à risque sur la carte du citoyen (choix de l'application : rouge, orange, jaune foncé). */
+export const COULEUR_NIVEAU: Record<string, string> = { eleve: "#dc2626", moyen: "#ea580c", faible: "#ca8a04" };

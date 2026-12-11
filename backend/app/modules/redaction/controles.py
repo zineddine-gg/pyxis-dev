@@ -1,6 +1,7 @@
-"""Contrôles de cohérence d'un plan ORSEC rédigé (CC-01 à CC-11).
+"""Contrôles de cohérence d'un plan ORSEC rédigé (CC-01 à CC-12).
 
-CC-01 à CC-10 sont bloquants pour la soumission ; CC-11 (moyens matériels recensés) est un avertissement.
+CC-01 à CC-10 sont bloquants pour la soumission ; CC-11 (moyens matériels recensés) et CC-12 (missions rangées
+par phase, correction L5 du 11/12) sont des avertissements.
 Les contrôles propres à une fiche (CC-02 à CC-05, CC-07 à CC-11) sont aussi passés à la remise par le PCF et à
 la validation par le secrétaire général : une fiche incomplète ne peut être ni remise ni validée.
 """
@@ -35,8 +36,11 @@ LIBELLES = {
     "CC-09": "Chaque personne est un compte actif du module, avec son e-mail",
     "CC-10": "Une personne ne figure qu'une fois dans la fiche de son module",
     "CC-11": "Chaque module recense ses moyens matériels",
+    # Correction L5 (11/12) : loi 24-04, art. 89 (missions de chaque intervenant pour chaque étape). Choix de
+    # l'application : avertissement seulement, un module peut n'avoir aucune mission en relèvement.
+    "CC-12": "Chaque module range ses missions entre la phase d'urgence et la phase de relèvement",
 }
-NON_BLOQUANTS = {"CC-11"}
+NON_BLOQUANTS = {"CC-11", "CC-12"}
 CODES_FICHE = ("CC-02", "CC-03", "CC-04", "CC-05", "CC-07", "CC-08", "CC-09", "CC-10")
 
 
@@ -100,7 +104,7 @@ def identite(p: dict) -> str:
 
 def problemes_fiche(fiche: FichePlan, comptes: dict[int, User]) -> dict[str, list[str]]:
     """Contrôles propres à une fiche (tout sauf CC-01 et CC-06)."""
-    res: dict[str, list[str]] = {code: [] for code in (*CODES_FICHE, "CC-11")}
+    res: dict[str, list[str]] = {code: [] for code in (*CODES_FICHE, "CC-11", "CC-12")}
     m = f"M{fiche.module.numero}"
     r = fiche.responsable or {}
     if not r.get("nom"):
@@ -108,12 +112,17 @@ def problemes_fiche(fiche: FichePlan, comptes: dict[int, User]) -> dict[str, lis
     nb_supp = len([p for p in fiche.suppleants or [] if p])
     if nb_supp < SUPPLEANTS:
         res["CC-03"].append(f"{m} : {nb_supp} suppléant(s) sur {SUPPLEANTS}")
-    if not [x for x in fiche.missions or [] if str(x).strip()]:
+    if not [x for x in [*(fiche.missions or []), *(fiche.missions_releve or [])] if str(x).strip()]:
         res["CC-07"].append(f"{m} : aucune mission")
     if not [p for p in fiche.membres or [] if p]:
         res["CC-08"].append(f"{m} : aucun agent")
     if not fiche.moyens:
         res["CC-11"].append(f"{m} : aucun moyen matériel")
+    # Missions toutes laissées en urgence : le module ne les a pas rangées entre les deux phases.
+    urgence = [x for x in fiche.missions or [] if str(x).strip()]
+    releve = [x for x in fiche.missions_releve or [] if str(x).strip()]
+    if urgence and not releve:
+        res["CC-12"].append(f"{m} : missions non rangées par phase (aucune en relèvement)")
     vus: set[str] = set()
     for role, p in personnes(fiche):
         t1, t2 = numero(p.get("telephone")), numero(p.get("telephone2"))

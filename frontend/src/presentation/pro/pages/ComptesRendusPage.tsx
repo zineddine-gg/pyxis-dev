@@ -16,6 +16,7 @@ import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDateTime } from "../../format";
 import { lignePcf } from "../autorite";
+import { SuiviReleveMesures } from "../releve";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Empty, Field, PageHead, Panel } from "../ui";
@@ -205,6 +206,10 @@ function CompteRenduPopup({ compte, onClose }: { compte: CompteRendu; onClose: (
       </p>
       {aiGenerated && <p className="pro-banner tone-info is-compact">{t("s3.cr.aiNotice")}</p>}
       {erreur && <p className="pro-banner tone-danger is-compact">{erreur}</p>}
+      {/* L5 : en relèvement, le PCF indique aussi où en sont les mesures de relèvement de son module. */}
+      {compte.phase === "rehabilitation" && compte.plan_actif && (
+        <SuiviReleveMesures planId={compte.plan_id} module={compte.module_numero} />
+      )}
       <div className="pro-form">
         {CHAMPS_COMPTE_RENDU.map((c) =>
           CHAMPS_PRINCIPAUX.includes(c) ? champ(c) : (

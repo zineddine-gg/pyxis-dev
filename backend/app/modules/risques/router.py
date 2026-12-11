@@ -19,6 +19,7 @@ from app.core.access.dependencies import require_permission
 from app.core.access.permissions import Perm
 from app.core.database import get_db
 from app.modules.auth.models import User
+from app.modules.risques.commune import risques_de_la_commune
 from app.modules.risques.interdiction import InterdictionService, zones_publiques
 from app.modules.risques.missions import LIMITE_MISSIONS, MissionZoneService, libelle_mission
 from app.modules.risques.models import (
@@ -526,6 +527,54 @@ class PriseIn(BaseModel):
 
     mesures: list[MesureCode] = Field(min_length=1, max_length=len(MESURES_INTERDICTION))
     precision: str = Field(default="", max_length=PRECISION_CHARGE_MAX)
+
+
+class SourcePublique(BaseModel):
+    titre: str
+    url: str
+
+
+class ZoneCommuneOut(BaseModel):
+    id: int
+    libelle: str
+    type_code: str
+    type_libelle: str
+    niveau: str
+    niveau_libelle: str
+    description: str
+    latitude: float | None
+    longitude: float | None
+    rayon_m: int | None
+    territoire: str
+    portee: Literal["commune", "wilaya", "partagee", "cercle"]
+    sources: list[SourcePublique]
+
+
+class TypeConsignesOut(BaseModel):
+    code: str
+    libelle: str
+    consignes: str
+
+
+class CommunePubliqueOut(BaseModel):
+    id: int
+    nom: str
+    wilaya: str | None
+    latitude: float | None
+    longitude: float | None
+
+
+class RisquesCommuneOut(BaseModel):
+    commune: CommunePubliqueOut
+    zones: list[ZoneCommuneOut]
+    types: list[TypeConsignesOut]
+
+
+@public_router.get("/risques-commune/{commune_id}", response_model=RisquesCommuneOut)
+def public_commune_risks(commune_id: int, db: Session = Depends(get_db)) -> RisquesCommuneOut:
+    """L5 : « Risques de ma commune » (route publique, lecture seule) : zones à risque actives qui concernent la
+    commune et consignes réelles de chaque type, saisies par l'administrateur. Aucune donnée personnelle."""
+    return RisquesCommuneOut(**risques_de_la_commune(db, commune_id))
 
 
 @public_router.get("/zones-interdites", response_model=list[ZoneInterditePublique])

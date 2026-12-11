@@ -42,6 +42,8 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     "DEMANDE_INTERNE_ANNULEE",
     # L4 (tâche C) : registre des réquisitions de l'autorité du plan
     "REQUISITION_ENREGISTREE", "REQUISITION_RESTITUEE",
+    # L5 : mesure de relèvement suivie par un module
+    "RELEVE_MESURE",
     # Chronologie du rapport de levée seulement
     "DEMANDE_CREEE", "DEMANDE_RELANCEE", "DEMANDE_ACCEPTEE", "DEMANDE_SATISFAITE", "PARTICIPATION_CONFIRME",
     "PARTICIPATION_INDISPONIBLE",

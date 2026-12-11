@@ -30,6 +30,7 @@ from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
 from app.modules.evacuations.router import evacuations_router, plan_evacuations_router
 from app.modules.inondation.router import router as inondation_router
+from app.modules.releve.router import router as releve_router
 from app.modules.interventions.router import affectations_router
 from app.modules.interventions.router import router as interventions_router
 from app.modules.journal.router import router as journal_router
@@ -169,6 +170,8 @@ def create_app() -> FastAPI:
         missions_zone_router,
         echanges_information_router,
         inondation_router,
+        # L5 : suivi des mesures de relèvement d'un plan.
+        releve_router,
         dictee_router,
         traduction_router,
         assistant_router,

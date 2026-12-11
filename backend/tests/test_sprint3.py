@@ -1,5 +1,5 @@
 """Sprint 3 : rapport de levée (EQ02-140, 141), rédaction du plan ORSEC par le secrétaire général et les PCF
-(D16 à D19, EQ02-147 à 149), contrôles CC-01 à CC-11, personnes = comptes du module, deux numéros d'urgence, droits."""
+(D16 à D19, EQ02-147 à 149), contrôles CC-01 à CC-12, personnes = comptes du module, deux numéros d'urgence, droits."""
 
 from datetime import datetime
 
@@ -18,6 +18,7 @@ from app.modules.territoires.repository import TerritoireRepository
 from tests.commission import tenir_commission
 from tests.conftest import auth
 from tests.levee import remettre_comptes_rendus
+from tests.plan_orsec_l5 import approuver, viser
 
 # ---------------------------------------------------------------------- outils
 
@@ -189,6 +190,8 @@ def _remplir(db, fiche, etat: str = "validee") -> None:
     fiche.suppleants = [service.personne_du_compte(pco, fiche), service.personne_du_compte(agents[0], fiche)]
     fiche.membres = [service.personne_du_compte(a, fiche) for a in agents[1:]]
     fiche.missions = ["Mission de test du module"]
+    # Correction L5 (CC-12) : missions rangées entre les deux phases.
+    fiche.missions_releve = ["Mission de relèvement de test du module"]
     fiche.moyens = [{"designation": "Lot de matériel", "nature": "materiel", "quantite": 1, "etat": "disponible", "localisation": ""}]
     fiche.etat = etat
 
@@ -357,7 +360,7 @@ def test_sg_reviews_reminds_and_sends_back(client, demo):
     assert client.post(f"/api/plans-orsec/{plan['id']}/relancer", headers=auth(demo("apc.elkseur")), json={"message": "x" * 5}).status_code == 403
 
 
-def test_coherence_checks_cc01_to_cc11(client, demo, db):
+def test_coherence_checks_cc01_to_cc12(client, demo, db):
     sg = UserRepository(db).get_by_email("sg.bejaia@cadm.dz")
     plan = RedactionService(db).ouvrir(sg)
     for fiche in plan.fiches:
@@ -383,11 +386,13 @@ def test_coherence_checks_cc01_to_cc11(client, demo, db):
     casse("CC-04", lambda f: setattr(f, "membres", [{**f.membres[0], "telephone2": ""}]))
     casse("CC-05", lambda f: setattr(f, "membres", [{**f.membres[0], "telephone2": f.membres[0]["telephone"]}]))
     casse("CC-06", lambda f: setattr(f, "membres", [{**f.membres[0], "telephone": f.responsable["telephone"]}]))
-    casse("CC-07", lambda f: setattr(f, "missions", []))
+    casse("CC-07", lambda f: (setattr(f, "missions", []), setattr(f, "missions_releve", [])))
     casse("CC-08", lambda f: setattr(f, "membres", []))
     casse("CC-09", lambda f: setattr(f, "membres", [{**f.membres[0], "compte_id": None, "nom": "Inventé"}]))
     casse("CC-10", lambda f: setattr(f, "membres", [*f.membres, f.responsable]))
     casse("CC-11", lambda f: setattr(f, "moyens", []), bloquant=False)
+    # Correction L5 (loi 24-04, art. 89) : missions toutes laissées en urgence = avertissement, pas un blocage.
+    casse("CC-12", lambda f: setattr(f, "missions_releve", []), bloquant=False)
 
 
 def test_submission_is_blocked_until_checks_pass(client, demo):
@@ -396,9 +401,9 @@ def test_submission_is_blocked_until_checks_pass(client, demo):
     res = client.post(f"/api/plans-orsec/{plan['id']}/soumettre", headers=auth(sg))
     assert res.status_code == 422 and "CC-01" in res.json()["detail"]
     controles = client.get(f"/api/plans-orsec/{plan['id']}/controles", headers=auth(sg)).json()
-    assert [c["code"] for c in controles] == [f"CC-{i:02d}" for i in range(1, 12)]
+    assert [c["code"] for c in controles] == [f"CC-{i:02d}" for i in range(1, 13)]
     assert next(c for c in controles if c["code"] == "CC-01")["ok"] is False
-    assert [c["code"] for c in controles if not c["bloquant"]] == ["CC-11"]
+    assert [c["code"] for c in controles if not c["bloquant"]] == ["CC-11", "CC-12"]
 
 
 def test_full_circuit_until_the_plan_is_in_force(client, demo, db):
@@ -425,11 +430,13 @@ def test_full_circuit_until_the_plan_is_in_force(client, demo, db):
     assert client.post(url, headers=auth(apc), json={"approuver": True}).status_code == 422  # arrêté exigé
     assert client.post(url, headers=auth(demo("apc.bejaia")), json={"approuver": True, "arrete_numero": "1"}).status_code == 404
     assert client.post(url, headers=auth(sg), json={"approuver": True, "arrete_numero": "1"}).status_code == 403
-    ok = client.post(url, headers=auth(apc), json={"approuver": True, "arrete_numero": "07/2026"})
+    # L5 : délibération de l'APC et scan signé du plan exigés.
+    assert client.post(url, headers=auth(apc), json={"approuver": True, "arrete_numero": "07/2026"}).status_code == 422
+    ok = approuver(client, apc, plan["id"], "07/2026")
     # Décret 19-59, art. 10 : approuvé par le P/APC, le plan communal attend le visa du wali.
     assert ok.status_code == 200 and ok.json()["etat"] == "vise_attente" and ok.json()["arrete_numero"] == "07/2026"
     assert "PLAN_A_VISER" in _events(client, demo("wali"))
-    ok = client.post(f"/api/plans-orsec/{plan['id']}/visa", headers=auth(demo("wali")), json={"viser": True})
+    ok = viser(client, demo("wali"), plan["id"])
     assert ok.status_code == 200 and ok.json()["etat"] == "en_vigueur" and ok.json()["vise_le"] and ok.json()["verrouille"]
     etats = {p["version"]: p["etat"] for p in client.get("/api/plans-orsec", headers=auth(sg)).json()}
     assert etats == {1: "archive", 2: "en_vigueur"}
@@ -755,9 +762,9 @@ def test_sheet_takes_means_from_the_module_inventory_and_approval_records_new_on
     tenir_commission(plan.id)  # OC-12 C1 : PV de la commission exigé avant la soumission
     assert client.post(f"/api/plans-orsec/{plan.id}/soumettre", headers=auth(sg)).status_code == 200
     avant = len(client.get("/api/moyens", headers=auth(demo("resp.m1.bejaia"))).json())
-    ok = client.post(f"/api/plans-orsec/{plan.id}/decision", headers=auth(demo("apc.bejaia")), json={"approuver": True, "arrete_numero": "3/2026"})
+    ok = approuver(client, demo("apc.bejaia"), plan.id, "3/2026")
     assert ok.status_code == 200 and ok.json()["etat"] == "vise_attente"
-    ok = client.post(f"/api/plans-orsec/{plan.id}/visa", headers=auth(demo("wali")), json={"viser": True})
+    ok = viser(client, demo("wali"), plan.id)
     assert ok.status_code == 200 and ok.json()["etat"] == "en_vigueur"
     # Le drone saisi à la main est inscrit une seule fois dans l'inventaire du module 1 de Béjaïa.
     apres = client.get("/api/moyens", headers=auth(demo("resp.m1.bejaia"))).json()

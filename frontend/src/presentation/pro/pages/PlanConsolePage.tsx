@@ -29,6 +29,7 @@ import { ongletSuivi, type OngletSuivi } from "../../../domain/suiviPlan";
 import { ModulesMobilises, SuiviPlan } from "../suiviPlan";
 import { PostesCommandement } from "../postesCommandement";
 import { RegistreRequisitions } from "../requisitions";
+import { SuiviReleveMesures } from "../releve";
 import { ChangerGravite, ChoixGravite, RythmePlan } from "../gravite";
 import { ReasonDialog } from "../dialogs";
 import { EffectifsTable } from "../orsecBits";
@@ -368,6 +369,8 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
       </details>
 
       <ComptesRendusAttendus plan={p} />
+      {/* L5 : où en sont les mesures de relèvement, module par module. */}
+      {!enIntervention && <SuiviReleveMesures key={p.id} planId={p.id} />}
       {releve.length > 0 && (
         <section className="pro-callout tone-warning" aria-label="Suggestions fondées sur les règles métier">
           <strong>À suivre pendant le relèvement</strong>
