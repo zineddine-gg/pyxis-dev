@@ -1,5 +1,5 @@
 """Sprint 3 : rapport de levée (EQ02-140, 141), rédaction du plan ORSEC par le secrétaire général et les PCF
-(D16 à D19, EQ02-147 à 149), contrôles CC-01 à CC-11, personnes = comptes du module, deux numéros d'urgence, droits."""
+(D16 à D19, EQ02-147 à 149), contrôles CC-01 à CC-12, personnes = comptes du module, deux numéros d'urgence, droits."""
 
 from datetime import datetime
 
@@ -190,6 +190,8 @@ def _remplir(db, fiche, etat: str = "validee") -> None:
     fiche.suppleants = [service.personne_du_compte(pco, fiche), service.personne_du_compte(agents[0], fiche)]
     fiche.membres = [service.personne_du_compte(a, fiche) for a in agents[1:]]
     fiche.missions = ["Mission de test du module"]
+    # Correction L5 (CC-12) : missions rangées entre les deux phases.
+    fiche.missions_releve = ["Mission de relèvement de test du module"]
     fiche.moyens = [{"designation": "Lot de matériel", "nature": "materiel", "quantite": 1, "etat": "disponible", "localisation": ""}]
     fiche.etat = etat
 
@@ -358,7 +360,7 @@ def test_sg_reviews_reminds_and_sends_back(client, demo):
     assert client.post(f"/api/plans-orsec/{plan['id']}/relancer", headers=auth(demo("apc.elkseur")), json={"message": "x" * 5}).status_code == 403
 
 
-def test_coherence_checks_cc01_to_cc11(client, demo, db):
+def test_coherence_checks_cc01_to_cc12(client, demo, db):
     sg = UserRepository(db).get_by_email("sg.bejaia@cadm.dz")
     plan = RedactionService(db).ouvrir(sg)
     for fiche in plan.fiches:
@@ -384,11 +386,13 @@ def test_coherence_checks_cc01_to_cc11(client, demo, db):
     casse("CC-04", lambda f: setattr(f, "membres", [{**f.membres[0], "telephone2": ""}]))
     casse("CC-05", lambda f: setattr(f, "membres", [{**f.membres[0], "telephone2": f.membres[0]["telephone"]}]))
     casse("CC-06", lambda f: setattr(f, "membres", [{**f.membres[0], "telephone": f.responsable["telephone"]}]))
-    casse("CC-07", lambda f: setattr(f, "missions", []))
+    casse("CC-07", lambda f: (setattr(f, "missions", []), setattr(f, "missions_releve", [])))
     casse("CC-08", lambda f: setattr(f, "membres", []))
     casse("CC-09", lambda f: setattr(f, "membres", [{**f.membres[0], "compte_id": None, "nom": "Inventé"}]))
     casse("CC-10", lambda f: setattr(f, "membres", [*f.membres, f.responsable]))
     casse("CC-11", lambda f: setattr(f, "moyens", []), bloquant=False)
+    # Correction L5 (loi 24-04, art. 89) : missions toutes laissées en urgence = avertissement, pas un blocage.
+    casse("CC-12", lambda f: setattr(f, "missions_releve", []), bloquant=False)
 
 
 def test_submission_is_blocked_until_checks_pass(client, demo):
@@ -397,9 +401,9 @@ def test_submission_is_blocked_until_checks_pass(client, demo):
     res = client.post(f"/api/plans-orsec/{plan['id']}/soumettre", headers=auth(sg))
     assert res.status_code == 422 and "CC-01" in res.json()["detail"]
     controles = client.get(f"/api/plans-orsec/{plan['id']}/controles", headers=auth(sg)).json()
-    assert [c["code"] for c in controles] == [f"CC-{i:02d}" for i in range(1, 12)]
+    assert [c["code"] for c in controles] == [f"CC-{i:02d}" for i in range(1, 13)]
     assert next(c for c in controles if c["code"] == "CC-01")["ok"] is False
-    assert [c["code"] for c in controles if not c["bloquant"]] == ["CC-11"]
+    assert [c["code"] for c in controles if not c["bloquant"]] == ["CC-11", "CC-12"]
 
 
 def test_full_circuit_until_the_plan_is_in_force(client, demo, db):
