@@ -161,6 +161,13 @@ class Evenement(StrEnum):
     # L1 (11/12) : l'autorité change la gravité du plan (normale, critique) : les PCO et PCF des modules mobilisés
     # apprennent le nouveau rythme des points de situation.
     GRAVITE_PLAN = "GRAVITE_PLAN"
+    # L6 (EQ02-455) : programme annuel des exercices (décret 19-59, art. 47) : exercice programmé, rappel avant la date,
+    # exercice annulé. Cellule de veille (art. 21) : bulletin émis, bulletin levé.
+    EXERCICE_PROGRAMME = "EXERCICE_PROGRAMME"
+    EXERCICE_RAPPEL = "EXERCICE_RAPPEL"
+    EXERCICE_ANNULE = "EXERCICE_ANNULE"
+    BULLETIN_VEILLE = "BULLETIN_VEILLE"
+    BULLETIN_VEILLE_LEVE = "BULLETIN_VEILLE_LEVE"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -210,6 +217,13 @@ EVENEMENTS_AUTORITES |= {Evenement.MODULE_ENGAGE, Evenement.MODULE_EN_ATTENTE}
 
 # L1 : gravité du plan changée (l'autorité représentée l'apprend aussi par ACTE_REPRESENTANT).
 EVENEMENTS_AUTORITES |= {Evenement.GRAVITE_PLAN}
+
+# L6 : l'autorité programme ses exercices (et en reçoit le rappel) ; elle est prévenue des bulletins de veille de son
+# territoire.
+EVENEMENTS_AUTORITES |= {
+    Evenement.EXERCICE_PROGRAMME, Evenement.EXERCICE_RAPPEL, Evenement.EXERCICE_ANNULE,
+    Evenement.BULLETIN_VEILLE, Evenement.BULLETIN_VEILLE_LEVE,
+}
 
 PREFIXE_EXERCICE = "[EXERCICE] "
 

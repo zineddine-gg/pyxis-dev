@@ -104,6 +104,18 @@ def appliquer_periode() -> dict:
     return rapport
 
 
+def rappeler_exercices() -> int:
+    """L6 (décret 19-59, art. 47) : rappel des exercices programmés qui approchent, à l'autorité et au secrétaire
+    général (une fois par exercice)."""
+    from app.modules.exercices.service import ExerciceService
+
+    with database.new_session() as db:
+        envoyes = ExerciceService(db).rappeler()
+    if envoyes:
+        log.info("%d rappel(s) d'exercice programmé envoyé(s).", len(envoyes))
+    return len(envoyes)
+
+
 async def boucle_taches() -> None:
     intervalle = max(10, get_settings().intervalle_taches_secondes)
     while True:
@@ -140,6 +152,10 @@ async def boucle_taches() -> None:
             await asyncio.to_thread(envoyer_points_superieurs)
         except Exception:
             log.exception("Échec de l'envoi des points de situation au niveau supérieur.")
+        try:
+            await asyncio.to_thread(rappeler_exercices)
+        except Exception:
+            log.exception("Échec du rappel des exercices programmés.")
 
 
 if __name__ == "__main__":
@@ -154,3 +170,4 @@ if __name__ == "__main__":
     print(f"{rappeler_interdictions()} relance(s) ou retard(s) de zone interdite envoyé(s).")
     print(f"{rappeler_comptes_rendus_et_appels()} rappel(s) de compte rendu ou d'appel sans réponse envoyé(s).")
     print(f"{envoyer_points_superieurs()} point(s) de situation envoyé(s) au niveau supérieur.")
+    print(f"{rappeler_exercices()} rappel(s) d'exercice programmé envoyé(s).")

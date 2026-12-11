@@ -21,6 +21,9 @@ class RoleCode(StrEnum):
     # Sprint 6 (D9) : compte créé par l'administrateur, en attente de désignation (directeur, suppléant ou agent
     # d'un module). Aucune permission : il se connecte et lit son profil, rien d'autre.
     SANS_ROLE = "sans_role"
+    # L6 (décret 19-59, art. 21) : cellule de veille de la wilaya. Elle émet les bulletins de veille (type de risque,
+    # niveau, zone, durée) ; le bulletin prévient les autorités concernées. Rattachée à la wilaya.
+    VEILLE = "veille"
 
 
 class AncienRole(StrEnum):
@@ -103,6 +106,12 @@ class Perm(StrEnum):
     DESIGNATION_EQUIPE = "designation:equipe"
     HISTORIQUE_LIRE = "historique:lire"
     HORLOGE_DEMO = "horloge:demo"
+    # L6 (EQ02-455) : programme annuel des exercices (décret 19-59, art. 47), cellule de veille de la wilaya (art. 21)
+    # et sites d'hébergement provisoire du module 7 (art. 16 ; loi 24-04, art. 68 ; partie à faire passer par un OC).
+    EXERCICE_PROGRAMMER = "exercice:programmer"
+    EXERCICE_LIRE = "exercice:lire"
+    VEILLE_EMETTRE = "veille:emettre"
+    VEILLE_LIRE = "veille:lire"
 
 
 # code -> (libellé, groupe, description)
@@ -124,6 +133,11 @@ ROLES: dict[RoleCode, tuple[str, str, str]] = {
         "Compte sans rôle",
         "En attente de désignation",
         "Compte créé par l'administrateur : il recevra ses droits à sa désignation (directeur, suppléant ou agent d'un module).",
+    ),
+    RoleCode.VEILLE: (
+        "Cellule de veille",
+        "Autorité",
+        "Émet les bulletins de veille de la wilaya (type de risque, niveau, zone, durée) ; les autorités concernées sont prévenues.",
     ),
 }
 
@@ -164,6 +178,10 @@ PERMISSIONS: dict[Perm, str] = {
     Perm.HISTORIQUE_LIRE: "Consulter l'historique des désignations par semestre, les anciens plans et les plans non remis à temps",
     Perm.HORLOGE_DEMO: "Avancer l'horloge au semestre suivant (mode démonstration seulement)",
     Perm.KPI_LIRE: "Accéder au tableau de bord des indicateurs clés (KPI)",
+    Perm.EXERCICE_PROGRAMMER: "Programmer les exercices de l'année de son territoire, les lancer (plan déclenché en exercice) ou les annuler",
+    Perm.EXERCICE_LIRE: "Consulter le programme annuel des exercices de son territoire",
+    Perm.VEILLE_EMETTRE: "Émettre et lever les bulletins de veille de sa wilaya",
+    Perm.VEILLE_LIRE: "Consulter les bulletins de veille qui concernent son territoire",
 }
 
 _AUTORITE = {
@@ -236,7 +254,17 @@ ROLE_PERMISSIONS: dict[RoleCode, set[Perm]] = {
     },
     # En attente de désignation : aucune permission (D9).
     RoleCode.SANS_ROLE: set(),
+    # L6 : la cellule de veille émet et lit les bulletins ; rien d'autre (ni plan, ni zones à modifier).
+    RoleCode.VEILLE: {Perm.VEILLE_EMETTRE, Perm.VEILLE_LIRE},
 }
+# L6 : exercices (l'autorité programme, le secrétaire général lit), bulletins de veille (autorités, SG, PCO et PCF lisent)
+# et hébergement provisoire (PCO et PCF : le service n'ouvre la gestion qu'au module 7 ; autorités et SG lisent).
+for _code in (RoleCode.PRESIDENT_APC, RoleCode.WALI):
+    ROLE_PERMISSIONS[_code] |= {Perm.EXERCICE_PROGRAMMER, Perm.EXERCICE_LIRE}
+ROLE_PERMISSIONS[RoleCode.SECRETAIRE_GENERAL].add(Perm.EXERCICE_LIRE)
+for _code in (RoleCode.PRESIDENT_APC, RoleCode.WALI, RoleCode.MINISTRE, RoleCode.SECRETAIRE_GENERAL,
+              RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE):
+    ROLE_PERMISSIONS[_code].add(Perm.VEILLE_LIRE)
 # Tous les comptes consultent les zones à risque de leur wilaya (information de prévention), sauf le compte sans rôle.
 for _code, _perms in ROLE_PERMISSIONS.items():
     if _code != RoleCode.SANS_ROLE:
@@ -284,6 +312,8 @@ REQUIRES_TERRITOIRE: dict[RoleCode, set[str]] = {
     RoleCode.ADMIN: {"wilaya"},
     # D9 : le compte sans rôle est rattaché à la wilaya ou à une de ses communes (pas de module avant la désignation).
     RoleCode.SANS_ROLE: {"commune", "wilaya"},
+    # L6 : la cellule de veille est celle de la wilaya (art. 21).
+    RoleCode.VEILLE: {"wilaya"},
 }
 # Le citoyen peut indiquer sa commune pour recevoir les consignes ; ce n'est pas obligatoire.
 OPTIONAL_TERRITOIRE: dict[RoleCode, set[str]] = {RoleCode.CITOYEN: {"commune"}}

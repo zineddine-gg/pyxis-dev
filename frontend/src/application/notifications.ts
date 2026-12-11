@@ -225,6 +225,11 @@ export function targetOf(notification: Notification, user: User): string | null 
     // L2 : délégation donnée ou révoquée (le représentant et le secrétaire général) : « Mes numéros », où elle figure.
     case "delegation":
       return "/pro/profil";
+    // L6 : exercice programmé, rappelé ou annulé ; bulletin de la cellule de veille.
+    case "exercice":
+      return "/pro/exercices";
+    case "bulletin_veille":
+      return "/pro/veille";
     // Semestre : rappel de préparation et équipes reconduites (secrétaire général → désignations), plan en retard
     // (secrétaire général → rédaction), signalements des autorités et de l'administrateur (semestres).
     case "periode":

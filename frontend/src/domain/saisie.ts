@@ -29,6 +29,9 @@ export const GROUPES_PHRASES = {
   pointSuperieur: 4,
   // L2 : précision du motif d'une délégation au représentant du wali ou du président de l'APC
   delegation: 4,
+  // L6 : précision de l'annulation d'un exercice et d'un bulletin de veille
+  annulationExercice: 4,
+  bulletinVeille: 4,
 } as const;
 
 export type GroupePhrases = keyof typeof GROUPES_PHRASES;

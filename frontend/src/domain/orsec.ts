@@ -698,5 +698,10 @@ export const EVENEMENTS_BIP = [
   "MODULE_ENGAGE", // autorité, PCO du module, Protection civile : module engagé sur le terrain (L1)
   "MODULE_EN_ATTENTE", // autorité, PCO du module, Protection civile : module remis en attente (L1)
   "GRAVITE_PLAN", // PCO et PCF des modules mobilisés, autorité : gravité du plan changée, nouveau rythme (L1)
+  "EXERCICE_PROGRAMME", // SG : exercice programmé par l'autorité (L6, art. 47)
+  "EXERCICE_RAPPEL", // autorité, SG : exercice dans 7 jours ou moins (L6)
+  "EXERCICE_ANNULE", // SG : exercice annulé (L6)
+  "BULLETIN_VEILLE", // autorités, SG, Protection civile : bulletin de la cellule de veille (L6, art. 21)
+  "BULLETIN_VEILLE_LEVE", // mêmes destinataires : bulletin levé (L6)
 ];
 

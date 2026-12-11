@@ -136,10 +136,10 @@ def test_roles_and_permissions_matrix(client, admin_token):
     assert res.status_code == 200
     roles = {r["code"]: {p["code"] for p in r["permissions"]} for r in res.json()}
     # OC-04 : huit rôles ; sprint 3 : le secrétaire général (rédaction du plan ORSEC) ; sprint 6 (D9) : le compte
-    # sans rôle, en attente de désignation.
+    # sans rôle, en attente de désignation ; L6 (décret 19-59, art. 21) : la cellule de veille de la wilaya.
     assert set(roles) == {
         "citoyen", "agent_module", "responsable_module", "directeur_module", "president_apc", "wali", "ministre", "admin",
-        "secretaire_general", "sans_role",
+        "secretaire_general", "sans_role", "veille",
     }
     # Le secrétaire général ne remplit pas les fiches (pas de « fiche:rediger ») ; il tient à jour les zones à risque.
     # Depuis le sprint 6 (D16), ce n'est plus lui qui dit au PCF du module 4 quoi annoncer à la population.
@@ -149,6 +149,8 @@ def test_roles_and_permissions_matrix(client, admin_token):
         "plan_orsec:coordonner", "fiche:lire", "rapport:lire", "zone_risque:lire", "zone_risque:gerer",
         "assistant:interroger", "assistant:documents_gerer", "historique:lire",
         "kpi:lire",
+        # L6 : il lit le programme des exercices, et les bulletins de veille.
+        "exercice:lire", "veille:lire",
     }
     # Tableau de bord KPI (EQ02-104) : autorités, secrétaire général et administrateur ; jamais les modules ni les citoyens.
     assert sorted(c for c, p in roles.items() if "kpi:lire" in p) == ["admin", "ministre", "president_apc", "secretaire_general", "wali"]

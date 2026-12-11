@@ -15,6 +15,7 @@ from app.tasks import (
     appliquer_periode,
     envoyer_points_superieurs,
     rappeler_comptes_rendus_et_appels,
+    rappeler_exercices,
     rappeler_interdictions,
     rappeler_points_situation,
     rappeler_renforts,
@@ -51,6 +52,8 @@ celery_app.conf.update(
         "envoyer-points-superieurs": {
             "task": "cadm.envoyer_points_superieurs", "schedule": max(10, settings.intervalle_taches_secondes),
         },
+        # L6 (art. 47) : rappel des exercices programmés (une fois par exercice ; une vérification par heure suffit).
+        "rappeler-exercices": {"task": "cadm.rappeler_exercices", "schedule": 3600},
     },
 )
 
@@ -93,3 +96,8 @@ def comptes_rendus_et_appels() -> int:
 @celery_app.task(name="cadm.envoyer_points_superieurs")
 def points_superieurs() -> int:
     return envoyer_points_superieurs()
+
+
+@celery_app.task(name="cadm.rappeler_exercices")
+def exercices() -> int:
+    return rappeler_exercices()

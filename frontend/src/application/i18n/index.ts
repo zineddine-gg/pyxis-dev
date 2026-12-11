@@ -15,6 +15,7 @@ import { PSUP_AR, PSUP_FR } from "./pointsSuperieurs";
 import { RP_AR, RP_FR } from "./rappels";
 import { SUIVI_AR, SUIVI_FR } from "./suivi";
 import { GRAV_AR, GRAV_FR } from "./gravite";
+import { L6_AR, L6_FR } from "./exercices";
 
 export type Lang = "fr" | "ar";
 
@@ -2287,8 +2288,8 @@ const ar: Record<string, string> = {
 };
 
 const dictionaries: Record<Lang, Record<string, string>> = {
-  fr: { ...fr, ...ADMIN_FR, ...S3_FR, ...ECH_FR, ...DES_FR, ...KPI_FR, ...CARTES_FR, ...COM_FR, ...SUIVI_FR, ...PH_FR, ...ZI_FR, ...RP_FR, ...EV_FR, ...PSUP_FR, ...DEL_FR, ...GRAV_FR },
-  ar: { ...ar, ...ADMIN_AR, ...S3_AR, ...ECH_AR, ...DES_AR, ...KPI_AR, ...CARTES_AR, ...COM_AR, ...SUIVI_AR, ...PH_AR, ...ZI_AR, ...RP_AR, ...EV_AR, ...PSUP_AR, ...DEL_AR, ...GRAV_AR },
+  fr: { ...fr, ...ADMIN_FR, ...S3_FR, ...ECH_FR, ...DES_FR, ...KPI_FR, ...CARTES_FR, ...COM_FR, ...SUIVI_FR, ...PH_FR, ...ZI_FR, ...RP_FR, ...EV_FR, ...PSUP_FR, ...DEL_FR, ...GRAV_FR, ...L6_FR },
+  ar: { ...ar, ...ADMIN_AR, ...S3_AR, ...ECH_AR, ...DES_AR, ...KPI_AR, ...CARTES_AR, ...COM_AR, ...SUIVI_AR, ...PH_AR, ...ZI_AR, ...RP_AR, ...EV_AR, ...PSUP_AR, ...DEL_AR, ...GRAV_AR, ...L6_AR },
 };
 
 function interpolate(text: string, vars?: Vars): string {

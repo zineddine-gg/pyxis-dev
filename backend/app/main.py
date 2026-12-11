@@ -26,6 +26,7 @@ from app.modules.dictee import service as dictee_service
 from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
 from app.modules.evacuations.router import evacuations_router, plan_evacuations_router
+from app.modules.exercices.router import router as exercices_router
 from app.modules.inondation.router import router as inondation_router
 from app.modules.interventions.router import affectations_router
 from app.modules.interventions.router import router as interventions_router
@@ -61,6 +62,7 @@ from app.modules.rag.models import BaseConnaissanceRag  # noqa: F401 - Sprint 4 
 from app.modules.traduction import service as traduction_service
 from app.modules.traduction.router import router as traduction_router
 from app.modules.kpi.router import router as kpi_router
+from app.modules.veille.router import router as veille_router
 from app.seed import seed
 from app.tasks import boucle_taches
 
@@ -173,6 +175,10 @@ def create_app() -> FastAPI:
         horloge_router,
         # L2 (11/12) : représentant du wali ou du président de l'APC (décret 19-59, art. 29 et 36).
         delegations_router,
+        # L6 (EQ02-455) : programme annuel des exercices (art. 47), cellule de veille (art. 21) et sites d'hébergement
+        # provisoire du module 7 (art. 16 ; partie à faire passer par un OC : une ligne à retirer ici).
+        exercices_router,
+        veille_router,
     ):
         app.include_router(router)
 
