@@ -1,18 +1,22 @@
 # Suite du travail après la réunion des lots L1 à L6 (12/12/2026)
 
-`main` contient maintenant les 6 lots réunis (L1 à L6) ; 417 tests ciblés passent sur le PC. Une relecture de L3 et L5 est
-en cours de correction sur le PC (alertes d'exercice, évacuation exigée par le serveur pour C1, C2, C4, C5, C6, C9,
-suivi du relèvement, page citoyenne, textes arabes) : elle arrivera sur `main` plus tard.
+`main` contient les 6 lots réunis (L1 à L6) ET les corrections de la relecture de L3 et L5 (12/12, commit a5ee663) :
+alertes d'exercice sans diffusion au public, zone d'évacuation exigée par le serveur pour C1, C2, C4, C5, C6, C9, anomalies
+réservées à l'autorité et à la Protection civile, 4 mesures du relèvement (art. 18 ; loi art. 80), page citoyenne, textes
+arabes. Les 6 tâches ci-dessous peuvent toutes être faites.
 
-**Ce soir : tâches 1, 2, 3 et 6 seulement.** Les tâches 4 et 5 touchent les mêmes fichiers que ces corrections :
-ne les commencer que quand l'utilisateur le dira (après la mise à jour de `main`).
+Choix validés par l'utilisateur (12/12), à garder : la reprise des activités économiques (mesure du relèvement) est suivie
+par le module 13 ; une alerte d'EXERCICE est refusée s'il existe déjà un plan ou une alerte (réel ou exercice) du même type
+sur le territoire, alors qu'une alerte RÉELLE n'est refusée que par un plan ou une alerte réels du même type.
+
 Lire d'abord `CONSIGNES.md` (règles du projet). Les rapports des lots sont dans `taches/L3_RAPPORT.md`, `L5_RAPPORT.md`,
 `L6_RAPPORT.md`.
 
 Règles pour ces tâches :
 - **Une branche par tâche, partie de `main`** : `suite-1-scenario`, `suite-2-relecture`, `suite-3-wali`, `suite-4-ci`,
   `suite-5-traductions`, `suite-6-documentation`. Ne jamais pousser sur `main`, jamais de force push.
-- Faire les tâches dans l'ordre ci-dessous, une à la fois, et pousser chaque branche quand elle est finie.
+- Faire les tâches dans l'ordre 4, 1, 2, 3, 5, 6, une à la fois, et pousser chaque branche quand elle est finie
+  (la 4 d'abord : une base où toute la suite passe sert aux autres).
 - Chaque correction de code a son test. Rien d'inventé : aucune donnée des autorités (zones, abris, consignes, numéros),
   aucune règle présentée comme « la loi dit » si ce n'est pas écrit dans le décret 19-59 ou la loi 24-04.
 - Ne pas toucher à l'IA (`assistant_ia`, rag, AssistantPage) ni aux 13 modules et aux 2 phases.
