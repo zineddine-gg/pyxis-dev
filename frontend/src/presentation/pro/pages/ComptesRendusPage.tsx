@@ -206,8 +206,10 @@ function CompteRenduPopup({ compte, onClose }: { compte: CompteRendu; onClose: (
       </p>
       {aiGenerated && <p className="pro-banner tone-info is-compact">{t("s3.cr.aiNotice")}</p>}
       {erreur && <p className="pro-banner tone-danger is-compact">{erreur}</p>}
-      {/* L5 : en relèvement, le PCF indique aussi où en sont les mesures de relèvement de son module. */}
-      {compte.phase === "rehabilitation" && compte.plan_actif && (
+      {/* L5 : en relèvement, le PCF indique aussi où en sont les mesures de relèvement de son module. Relecture L5 : aussi
+          depuis le compte rendu de l'urgence, pour un module libéré au relèvement qui suit sa mesure (santé, module 3) ;
+          le composant ne montre rien hors du relèvement ou sans ligne pour ce module. */}
+      {compte.plan_actif && (
         <SuiviReleveMesures planId={compte.plan_id} module={compte.module_numero} />
       )}
       <div className="pro-form">

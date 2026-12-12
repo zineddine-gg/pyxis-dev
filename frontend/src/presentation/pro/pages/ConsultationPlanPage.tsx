@@ -779,6 +779,7 @@ function sommaire(plan: PlanOrsec, ar: boolean): SommaireLigne[] {
       { key: "01", label: `1.a. Carte de ${entite}`, page: 3, sub: true },
       { key: "01", label: "1.b. Cartes thématiques de répartition des risques", page: 3, sub: true },
       { key: "01", label: "1.c. Autres cartes", page: 3, sub: true },
+      { key: "01", label: "1.d. Historique des catastrophes du territoire", page: 3, sub: true },
       { key: "02", label: "Fiche n° 02 : Tableau de répartition des modules selon la nature de la catastrophe", page: 4 },
       { key: "02", label: "2.a. Phase d'urgence", page: 4, sub: true },
       { key: "02", label: "2.b. Phase de relèvement (réhabilitation et/ou reconstruction)", page: 5, sub: true },
@@ -802,6 +803,7 @@ function sommaire(plan: PlanOrsec, ar: boolean): SommaireLigne[] {
     { key: "01", label: `1.أ. خريطة ${entite}`, page: 3, sub: true },
     { key: "01", label: "1.ب. خرائط موضوعية لتوزيع الأخطار", page: 3, sub: true },
     { key: "01", label: "1.ج. خرائط أخرى", page: 3, sub: true },
+    { key: "01", label: "1.د. تاريخ الكوارث في الإقليم", page: 3, sub: true },
     { key: "02", label: "بطاقة رقم 02 : جدول توزيع المقاييس حسب طبيعة الكارثة", page: 4 },
     { key: "02", label: "2.أ. مرحلة الطوارئ", page: 4, sub: true },
     { key: "02", label: "2.ب. مرحلة التعافي (إعادة التأهيل و/أو البناء)", page: 5, sub: true },
@@ -951,7 +953,7 @@ function HistoriqueCatastrophesFiche({ plan, types, impression }: {
 
   return (
     <>
-      <H3>{tr("1.ج. تاريخ الكوارث في الإقليم :", "1.c. Historique des catastrophes du territoire :")}</H3>
+      <H3>{tr("1.د. تاريخ الكوارث في الإقليم :", "1.d. Historique des catastrophes du territoire :")}</H3>
       <div className="canv-table-wrap">
         <table className="canv-table">
           <thead>
@@ -971,7 +973,7 @@ function HistoriqueCatastrophesFiche({ plan, types, impression }: {
             {lignes.map((l) => (
               <tr key={`${l.source}-${l.id}`}>
                 <td>{dateDoc(l.date, ar)}</td>
-                <td>{tc(l.type_libelle)}{l.territoire !== plan.territoire ? ` (${tc(l.territoire)})` : ""}</td>
+                <td>{(ar ? TYPES_AR : TYPES_FR)[l.type_code] ?? tc(l.type_libelle)}{l.territoire !== plan.territoire ? ` (${tc(l.territoire)})` : ""}</td>
                 <td>{l.gravite === "critique" ? tr("حرجة", "critique") : tr("عادية", "normale")}</td>
                 <td>{resumeBilan(l.bilan)}{l.precision ? <><br />{l.precision}</> : null}</td>
                 <td>{l.source === "rapport" ? `${tr("تقرير الرفع", "Rapport de levée")} ${l.reference ?? ""}` : tr("حدث سابق مسجل", "Événement antérieur saisi")}</td>
@@ -1091,7 +1093,6 @@ function FicheCartographie({ plan, zones, types, impression }: {
       </p>
       <Liste items={ar ? CARTES_RISQUES_AR : CARTES_RISQUES_FR} />
       <CarteZones plan={plan} zones={zones} />
-      <HistoriqueCatastrophesFiche plan={plan} types={types} impression={impression} />
       <H3>{tr("1.ج. خرائط أخرى :", "1.c. Autres cartes :")}</H3>
       <Liste items={ar ? CARTES_AUTRES_AR : CARTES_AUTRES_FR} />
       <p className="canv-note">
@@ -1131,6 +1132,9 @@ function FicheCartographie({ plan, zones, types, impression }: {
           </table>
         </div>
       )}
+      {/* L5 (décret 19-59, art. 9 : historicité des risques) : ajout de l'application après les rubriques du canevas,
+          numéroté 1.د pour ne pas renuméroter le canevas. */}
+      <HistoriqueCatastrophesFiche plan={plan} types={types} impression={impression} />
     </Sheet>
   );
 }

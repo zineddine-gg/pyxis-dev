@@ -62,7 +62,7 @@ export default function CarteRisquesCommune({ risques }: { risques: RisquesCommu
               <Tooltip>
                 <strong>{z.libelle}</strong>
                 <br />
-                {z.type_libelle} · {t(`l5.cit.niveau.${z.niveau}`)}
+                {t(`zr.type.${z.type_code}`)} · {t(`l5.cit.niveau.${z.niveau}`)}
               </Tooltip>
             </Circle>
           ))}

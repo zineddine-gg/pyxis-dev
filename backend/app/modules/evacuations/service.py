@@ -224,6 +224,13 @@ class EvacuationService:
             return True
         return evacuation.etat in (DECIDEE, LEVEE) and self._module_prevenu(user, evacuation)
 
+    def peut_lire_anomalies(self, user: User, plan: Plan) -> bool:
+        """L3 (relecture du 12/12) : les anomalies « évacuation non faite » (précision dictée, position) sont réservées à
+        l'autorité du plan (ou d'un niveau supérieur) et à la Protection civile concernée, comme dans la main courante
+        (`main_courante._droits_des_routes`). Les autres modules prévenus de l'évacuation ne les voient pas. Choix de
+        l'application, à faire valider."""
+        return self._autorite_lectrice(user, plan) or self._secours_du_plan(user, plan)
+
     def peut_proposer(self, user: User, plan: Plan) -> bool:
         """L3 : la proposition par le PCO de la Protection civile est retirée ; plus personne ne propose."""
         return False
@@ -763,8 +770,11 @@ class EvacuationService:
         return anomalie
 
     def anomalies_plan(self, plan_id: int, user: User, ouvertes: bool = False) -> list[AnomalieEvacuation]:
-        """Anomalies des évacuations du plan lisibles par le compte (les ouvertes d'abord)."""
-        self._plan_lisible(plan_id, user)
+        """Anomalies des évacuations du plan lisibles par le compte (les ouvertes d'abord) : liste vide pour un compte
+        qui n'est ni l'autorité ni la Protection civile concernée (`peut_lire_anomalies`)."""
+        plan = self._plan_lisible(plan_id, user)
+        if not self.peut_lire_anomalies(user, plan):
+            return []
         stmt = select(AnomalieEvacuation).where(AnomalieEvacuation.plan_id == plan_id)
         if ouvertes:
             stmt = stmt.where(AnomalieEvacuation.traitee_le.is_(None))

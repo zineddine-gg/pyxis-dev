@@ -24,7 +24,8 @@ class PlanIn(BaseModel):
     # L1 : gravité choisie par l'autorité ; vide : « critique » si le signalement d'origine l'est, sinon « normale ».
     gravite: GravitePlan | None = None
     # L3 : zone d'évacuation décidée au déclenchement (types C1, C2, C4, C5, C6, C9 ; refusée pour les autres).
-    # Facultative pour l'API (choix de l'application, voir taches/L3_RAPPORT.md), demandée par l'écran.
+    # Relecture du 12/12 : OBLIGATOIRE pour ces types (422 si elle manque), hors niveau national ; contrôlé par
+    # `PlanService.declencher(evacuation_exigee=True)`.
     evacuation: EvacuationIn | None = None
 
 
@@ -494,8 +495,11 @@ class TypeAlerteOptionOut(BaseModel):
     libelle: str
     # Consignes du type saisies par l'administrateur (envoyées aux citoyens) : présentes ou non.
     consignes: bool
+    # Ce qui bloque une alerte RÉELLE : plan réel déclenché, alerte réelle en cours (un exercice ne la bloque pas).
     plan_actif: bool
     en_alerte: bool
+    # Ce qui bloque une alerte d'EXERCICE : tout plan du type déclenché ou toute alerte du type en cours.
+    bloque_exercice: bool = False
 
 
 class OptionsAlerteOut(BaseModel):

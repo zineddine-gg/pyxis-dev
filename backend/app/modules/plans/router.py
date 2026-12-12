@@ -130,7 +130,8 @@ def trigger(data: PlanIn, db: Session = Depends(get_db), user: User = Depends(_a
     service = PlanService(db)
     evacuation = data.evacuation.model_dump() if data.evacuation is not None else None
     return _plan_out(service, user, service.declencher(user, data.type_code, data.motif, data.exercice,
-                                                      gravite=data.gravite, evacuation=evacuation))
+                                                      gravite=data.gravite, evacuation=evacuation,
+                                                      evacuation_exigee=True))
 
 
 @plans_router.get("/{plan_id}", response_model=PlanOut)
@@ -599,7 +600,7 @@ def process_demande(
     service = DemandeService(db)
     demande, plan = service.traiter(
         demande_id, user, data.accepter, data.motif, data.type_code, gravite=data.gravite,
-        evacuation=data.evacuation.model_dump() if data.evacuation is not None else None,
+        evacuation=data.evacuation.model_dump() if data.evacuation is not None else None, evacuation_exigee=True,
     )
     return TraitementOut(
         demande=_demande_out(service, user, demande),

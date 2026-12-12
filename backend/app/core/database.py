@@ -450,11 +450,30 @@ def _plusieurs_plans_par_territoire(engine: Engine) -> None:
             ))
 
 
+def _alerte_autorite_par_nature(engine: Engine) -> None:
+    """L3 (relecture du 12/12) : une alerte de l'autorité en cours par territoire, par type et par NATURE (réelle ou
+    exercice). L'ancien index unique sans la nature est retiré des bases existantes et remplacé (create_all ne crée pas
+    d'index sur une table qui existe déjà). Les données ne changent pas : l'ancienne règle était plus stricte."""
+    inspector = inspect(engine)
+    if not inspector.has_table("alertes_autorite"):
+        return
+    index = {i["name"] for i in inspector.get_indexes("alertes_autorite")}
+    with engine.begin() as conn:
+        if "uq_alerte_autorite_active" in index:
+            conn.execute(text("DROP INDEX uq_alerte_autorite_active"))
+        if "uq_alerte_autorite_active_nature" not in index:
+            conn.execute(text(
+                "CREATE UNIQUE INDEX uq_alerte_autorite_active_nature ON alertes_autorite "
+                "(territoire_id, type_code, exercice) WHERE levee_le IS NULL"
+            ))
+
+
 def init_db() -> None:
     """Crée les tables manquantes. Les modèles doivent être importés avant l'appel."""
     engine = get_engine()
     _upgrade_schema(engine)
     Base.metadata.create_all(engine)
     _plusieurs_plans_par_territoire(engine)
+    _alerte_autorite_par_nature(engine)
     _protect_journal(engine)
     _corriger_missions_decalees(engine)

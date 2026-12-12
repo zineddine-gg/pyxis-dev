@@ -10,7 +10,7 @@ from app.modules.echanges_information.models import MessageInformation
 from app.modules.journal.models import Journal
 from app.modules.notifications.models import Notification
 from app.modules.territoires.models import Territoire
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 
 URL = "/api/echanges-information"
 
@@ -20,7 +20,7 @@ def _envoyer(client, token, texte="Annoncez la fermeture de la RN26 et l'ouvertu
 
 
 def _plan(client, demo, apc="apc.elkseur") -> int:
-    res = client.post("/api/plans", headers=auth(demo(apc)), json={"type_code": "C2", "motif": "Crue de la Soummam."})
+    res = client.post("/api/plans", headers=auth(demo(apc)), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

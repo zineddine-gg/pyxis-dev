@@ -3,7 +3,7 @@ loi 24-04, art. 68). Fichier à part pour pouvoir retirer cette partie sans touc
 
 import pytest
 
-from tests.conftest import auth
+from tests.conftest import auth, evac_decl
 
 SITES = "/api/hebergement/sites"
 
@@ -17,7 +17,7 @@ def _date_fixe(jour):
 
 
 def _declencher(client, token: str, type_code: str) -> dict:
-    res = client.post("/api/plans", headers=auth(token), json={"type_code": type_code, "motif": "Crue de l'oued Soummam."})
+    res = client.post("/api/plans", headers=auth(token), json={**evac_decl(type_code), "type_code": type_code, "motif": "Crue de l'oued Soummam."})
     assert res.status_code == 201, res.text
     return res.json()
 

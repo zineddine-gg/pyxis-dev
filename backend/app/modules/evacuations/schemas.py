@@ -174,6 +174,8 @@ class EvacuationOut(BaseModel):
     @classmethod
     def of(cls, e, service, user, modules_par_numero: dict) -> "EvacuationOut":
         decideur = service.peut_decider(user, e.plan)
+        # L3 (relecture du 12/12) : anomalies réservées à l'autorité et à la Protection civile concernée.
+        anomalies = list(e.anomalies) if service.peut_lire_anomalies(user, e.plan) else []
         return cls(
             id=e.id, reference=e.reference, plan=PlanRef.of(e.plan), territoire=TerritoireRef.of(e.territoire),
             territoire_latitude=e.territoire.latitude, territoire_longitude=e.territoire.longitude,
@@ -197,8 +199,8 @@ class EvacuationOut(BaseModel):
             levee_par=ActeurOut.of(e.levee_par), levee_le=e.levee_le, levee_motif_code=e.levee_motif_code,
             levee_precision=e.levee_precision or "", cree_le=e.cree_le,
             au_declenchement=bool(e.au_declenchement),
-            anomalies=[AnomalieOut.of(a, service, user) for a in e.anomalies],
-            anomalies_ouvertes=sum(1 for a in e.anomalies if a.ouverte),
+            anomalies=[AnomalieOut.of(a, service, user) for a in anomalies],
+            anomalies_ouvertes=sum(1 for a in anomalies if a.ouverte),
             peut_decider=decideur and e.etat == "proposee",
             peut_lever=decideur and e.etat == "decidee",
             peut_retirer=e.etat == "proposee" and e.proposee_par_id == user.id and e.plan.actif,

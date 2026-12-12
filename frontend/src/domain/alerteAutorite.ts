@@ -43,8 +43,11 @@ export type TypeAlerteOption = {
   libelle: string;
   /** Consignes du type saisies par l'administrateur (envoyées aux citoyens). */
   consignes: boolean;
+  /** Bloquent une alerte RÉELLE : plan réel déclenché, alerte réelle en cours (un exercice ne la bloque pas). */
   plan_actif: boolean;
   en_alerte: boolean;
+  /** Bloque une alerte d'EXERCICE : tout plan du type déclenché ou toute alerte du type en cours. */
+  bloque_exercice: boolean;
 };
 
 export type OptionsAlerte = {
@@ -72,5 +75,7 @@ export type AlerteCitoyen = {
   longitude: number | null;
 };
 
-/** Un type se met en alerte s'il n'a ni plan actif ni alerte en cours sur le territoire. */
-export const typeAlertable = (t: TypeAlerteOption) => !t.plan_actif && !t.en_alerte;
+/** Alerte réelle : ni plan réel actif ni alerte réelle en cours (un exercice ne la bloque pas). Alerte d'exercice : ni
+ * plan ni alerte du type en cours (relecture L3 du 12/12 ; le serveur reste juge). */
+export const typeAlertable = (t: TypeAlerteOption, exercice = false) =>
+  exercice ? !t.bloque_exercice : !t.plan_actif && !t.en_alerte;

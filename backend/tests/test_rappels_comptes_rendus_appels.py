@@ -13,12 +13,12 @@ from app.modules.organismes.models import Module
 from app.modules.plans.models import Participation, Plan
 from app.modules.plans.rappels import RappelService
 from app.modules.rapports.models import CompteRenduModule
-from tests.conftest import auth
+from tests.conftest import auth, evac_decl
 
 
 def _plan(client, demo, exercice=False, type_code="C4"):
     res = client.post("/api/plans", headers=auth(demo("apc.elkseur")),
-                      json={"type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={**evac_decl(type_code), "type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

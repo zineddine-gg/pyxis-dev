@@ -17,8 +17,9 @@ repris plus bas, à valider.
    secrétaire général du territoire, et un retrait motivé.
 3. **Missions par phase.** Chaque fiche module sépare les missions de la phase d'urgence et celles du relèvement
    (`missions_releve`). Les textes des missions ne sont pas modifiés : on les déplace d'une liste à l'autre.
-4. **Suivi du relèvement.** Quatre mesures (hébergement des sinistrés, rétablissement des réseaux, réouverture de la
-   voirie, évaluation des dommages), suivies par chaque module concerné : non commencée, en cours, faite, avec un
+4. **Suivi du relèvement.** Les quatre mesures des textes (décret 19-59, art. 18 ; loi 24-04, art. 80 : services
+   essentiels, retour des sinistrés à une vie normale, reprise des activités économiques, soutien psychologique et
+   santé ; relecture du 12/12), suivies par chaque module concerné : non commencée, en cours, faite, avec un
    commentaire dicté. Visible sur la console du plan (autorité) et dans le compte rendu de relèvement du PCF. Le suivi
    figure au rapport de levée (contenu et PDF). Chaque changement est journalisé et apparaît à la main courante.
 5. **Page citoyenne « Risques de ma commune ».** Remplace les consignes fictives de `ConsignesPage.tsx` : choix de la
@@ -90,12 +91,29 @@ La décision d'approbation existante (`POST /api/plans-orsec/{id}/decision`) pre
 2. Bilan d'un événement de l'historique : somme des derniers points de situation de la Protection civile du plan.
 3. L'historique couvre le territoire et ses communes, sans les exercices.
 4. Un renvoi du plan efface le scan déposé ; les scans sont limités à 10 Mo.
-5. Les quatre mesures et leurs modules : hébergement (M7), réseaux (M6, M9, M11), voirie (M8, M12), dommages (M13).
-   Une mesure sans module mobilisé n'apparaît pas.
+5. (Relecture du 12/12) La liste des quatre mesures vient des textes ; seule leur répartition est un choix (OC-15) :
+   services essentiels (M6, M8, M9, M11, M12), vie normale (M5, M7), reprise des activités économiques (M13, **à
+   trancher**), soutien psychologique et santé (M3). Une mesure sans module qui puisse la suivre n'apparaît pas.
 6. Un état par module, par mesure et par plan (pas par commune).
 7. La levée n'est pas bloquée par une mesure non faite (seuls les comptes rendus la bloquent, comme avant).
 8. Le commentaire du suivi n'est pas repris à la main courante, mais il figure au rapport de levée.
-9. Page citoyenne : une zone de wilaya en cercle qui ne cite pas la commune n'est pas reprise ; la route est publique ;
+9. Page citoyenne : une zone de wilaya en cercle est reprise pour les communes qu'elle concerne (voir la relecture) ; la route est publique ;
    la commune choisie est gardée dans le navigateur (son numéro seulement), sinon celle du compte connecté.
-10. Le motif de retrait d'un événement de l'historique est saisi librement.
+10. Le motif de retrait d'un événement de l'historique se choisit dans une liste (précision dictée, obligatoire pour « autre »).
 11. Le contenu fictif des consignes (`application/citizen/content.ts`) n'est plus affiché mais n'a pas été supprimé.
+
+## Relecture du 12/12 (corrections)
+
+- Mesures de relèvement remplacées par les 4 mesures de l'art. 18 / art. 80 (codes `services_essentiels`,
+  `vie_normale`, `reprise_economique`, `soutien_psy_sante`) ; textes fr et ar (arabe des trois premières repris de la
+  fiche 05 du document du plan ; « الدعم النفسي والخدمات الصحية » à vérifier sur le texte arabe de la loi). Les rapports
+  levés avant gardent leurs anciens codes : l'écran affiche alors le libellé du serveur.
+- Module libéré au relèvement (santé M3, solidarité M5 : absents de toute table du relèvement, OC-11) : il suit sa mesure
+  s'il a été engagé sur le plan ; sinon pas de ligne (le total ne compte que des lignes remplissables). Choix à valider.
+- Un module « en attente » (L1) ne déclare pas une mesure « en cours » ni « faite » (409) : son PCF l'engage d'abord.
+- Page citoyenne : un cercle de la wilaya apparaît pour les communes de `SurveillanceZoneService.communes_de_la_zone`
+  (citées, centre dans le cercle, commune la plus proche) : une seule règle dans l'application.
+- Écran : type de risque traduit sur la page citoyenne et sur sa carte ; historique de la fiche 01 numéroté 1.د
+  (après les rubriques du canevas, ajouté au sommaire) avec le type en arabe ; relèvement = « التعافي » partout dans L5 ;
+  section « Mesures de relèvement » à l'écran du rapport de levée (comme le PDF) ; nom arabe des modules dans le suivi.
+- Tests : `backend/tests/test_l5_relecture.py` (5) et `test_plan_citoyen_l5.py` mis à jour.

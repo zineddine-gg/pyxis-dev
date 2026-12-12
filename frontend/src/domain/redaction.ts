@@ -270,6 +270,44 @@ export type ContenuRapport = {
   chronologie: { date: string | null; action: string; acteur: string }[];
   /** L4 (tâche C) : registre des réquisitions (absent des rapports levés avant). */
   requisitions?: RequisitionRapport[];
+  /** L3 : évacuations signalées « non faites » par la Protection civile et leur traitement (absent des rapports levés
+   * avant L3). Jamais les précisions dictées. */
+  anomalies_evacuation?: AnomalieEvacuationRapport[];
+  /** L5 : suivi des mesures de relèvement à la levée (null si le plan n'est jamais passé en relèvement ; absent des
+   * rapports levés avant L5). Les rapports levés avant la relecture du 12/12 portent les anciens codes de mesure : on
+   * affiche alors le libellé (français) du serveur. */
+  releve?: MesureReleveRapport[] | null;
+};
+
+export type MesureReleveRapport = {
+  code: string;
+  libelle: string;
+  modules: {
+    numero: number;
+    nom: string;
+    nom_arabe?: string;
+    etat: EtatMesureReleve;
+    etat_libelle: string;
+    commentaire: string | null;
+    maj_le: string | null;
+  }[];
+};
+
+/** L3 : une « évacuation non faite » dans le rapport de levée. Les codes manquent dans les rapports d'avant la relecture
+ * du 12/12 : on affiche alors les libellés (français) du serveur. */
+export type AnomalieEvacuationRapport = {
+  reference: string;
+  evacuation: string;
+  nature: string;
+  motif: string;
+  territoire: string;
+  signalee_par: string;
+  signalee_le: string | null;
+  traitee_le: string | null;
+  traitement: string;
+  nature_code?: string;
+  motif_code?: string;
+  traitement_code?: string;
 };
 
 /** L4 (tâche C) : une réquisition dans le rapport de levée (décret 19-59, art. 42 ; loi 24-04, art. 70). */
@@ -427,6 +465,8 @@ export type SuiviModuleReleve = {
   numero: number;
   nom: string;
   mobilise: boolean;
+  peut_avancer: boolean;
+  nom_arabe?: string;
   etat: EtatMesureReleve;
   etat_libelle: string;
   commentaire: string | null;

@@ -12,7 +12,7 @@ from app.modules.organismes.repository import ModuleRepository
 from app.modules.renforts.referentiel import par_code, suggestions
 from app.modules.signalements.models import Routage, Signalement
 from app.seed import TYPES, seed
-from tests.conftest import auth, territoire_id
+from tests.conftest import EVAC_DECL, auth, territoire_id
 from tests.renfort_validation import demander_et_valider, envoyer_renfort, refuser_renfort, renforts_a_decider
 
 FEU = [2, 3, 4, 7, 8, 10, 12, 13]  # case « Intervention » des feux de forêts, sans la Protection civile
@@ -326,7 +326,7 @@ def test_closing_without_feedback_still_works(client, demo):
 
 def test_reinforcements_continue_during_an_orsec_plan(client, demo):
     _, iid = _intervention(client, demo)
-    plan = client.post("/api/plans", headers=auth(demo("apc.elkseur")), json={"type_code": "C4", "motif": "Le feu menace le village."})
+    plan = client.post("/api/plans", headers=auth(demo("apc.elkseur")), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Le feu menace le village."})
     assert plan.status_code == 201, plan.text
     assert [m["numero"] for m in plan.json()["modules"]] == [1, *FEU]
     assert _demander(client, demo, iid, {12: [{"texte": "Tenez des bus prêts."}]}).status_code == 200

@@ -517,6 +517,10 @@ class RapportService:
                 "signalee_le": _iso(a.signalee_le),
                 "traitee_le": _iso(a.traitee_le),
                 "traitement": MOTIFS_TRAITEMENT_ANOMALIE.get(a.traitement_motif_code or "", "") if a.traitee_le else "",
+                # Codes pour l'écran (libellés en français et en arabe) ; le PDF lit les libellés ci-dessus.
+                "nature_code": a.nature,
+                "motif_code": a.motif_code,
+                "traitement_code": (a.traitement_motif_code or "") if a.traitee_le else "",
             }
             for a in anomalies
         ]

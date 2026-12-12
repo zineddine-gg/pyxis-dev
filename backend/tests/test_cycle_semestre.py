@@ -25,7 +25,7 @@ from app.modules.designations.bascule import CycleService
 from app.modules.designations.models import AvisPeriode, CycleOrsec, Designation, Periode
 from app.modules.journal.models import Journal
 from app.modules.redaction.models import FichePlan, PlanOrsec
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.plan_orsec_l5 import approuver, viser
 from tests.oc10 import S1_2027, S2_2026, Scene, amizour, appliquer, designations
 
@@ -226,7 +226,7 @@ def test_bascule_reportee_pendant_un_plan_declenche_puis_faite_apres_la_levee(cl
     s = amizour(client, admin_token)
     s.designer_ok("apc", "karim", "directeur_module", module=3)
     s.designer_ok("apc", "nadia", "directeur_module", "prochaine", module=3)
-    plan = client.post("/api/plans", headers=s.h("apc"), json={"type_code": "C2", "motif": "Crue de l'oued."}).json()
+    plan = client.post("/api/plans", headers=s.h("apc"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de l'oued."}).json()
     jour(date(2027, 1, 1))
     rapport = appliquer()
     # La chaîne de commandement ne change pas en pleine crise : Karim reste directeur, Nadia attend.
@@ -556,7 +556,7 @@ def test_territoire_bloque_sans_equipe_son_retard_est_signale_apres_la_levee(cli
     s = Scene(client, admin_token)
     s.creer("sg", "SG d'Amizour", "secretaire_general")
     s.creer("apc", "P/APC d'Amizour", "president_apc")
-    plan = client.post("/api/plans", headers=s.h("apc"), json={"type_code": "C2", "motif": "Crue de l'oued."}).json()
+    plan = client.post("/api/plans", headers=s.h("apc"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de l'oued."}).json()
     jour(date(2027, 1, 1))
     rapport = appliquer()
     # Pas de retard en pleine crise, mais la bascule reportée est signalée (SG, autorité, administrateur).
@@ -574,7 +574,7 @@ def test_territoire_bloque_sans_equipe_son_retard_est_signale_apres_la_levee(cli
 def test_directeur_prevu_seul_bascule_reportee_signalee_puis_retard(client, admin_token, jour):
     s = amizour(client, admin_token)
     s.designer_ok("apc", "nadia", "directeur_module", "prochaine", module=3)
-    plan = client.post("/api/plans", headers=s.h("apc"), json={"type_code": "C2", "motif": "Crue de l'oued."}).json()
+    plan = client.post("/api/plans", headers=s.h("apc"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de l'oued."}).json()
     jour(date(2027, 1, 1))
     assert appliquer()["bascules_reportees"] == ["Amizour"]
     assert designations(s.id("nadia")) == [(S1_2027, "directeur_module", "prevue")]
@@ -589,7 +589,7 @@ def test_bascule_apres_la_levee_dates_de_l_historique_sans_trou(client, admin_to
     s = amizour(client, admin_token)
     s.designer_ok("apc", "karim", "directeur_module", module=3)
     s.designer_ok("apc", "nadia", "directeur_module", "prochaine", module=3)
-    plan = client.post("/api/plans", headers=s.h("apc"), json={"type_code": "C2", "motif": "Crue."}).json()
+    plan = client.post("/api/plans", headers=s.h("apc"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue."}).json()
     jour(date(2027, 1, 1))
     appliquer()
     jour(date(2027, 1, 10))
@@ -639,7 +639,7 @@ def test_agent_de_l_equipe_de_wilaya_garde_son_role_pendant_le_plan_de_sa_commun
     s.designer_ok("dirw", "x", "agent_module")
     s.designer_ok("wali", "dirw", "directeur_module", "prochaine", module=1)
     s.designer_ok("dirw", "y", "agent_module", "prochaine")
-    plan = client.post("/api/plans", headers=s.h("apck"), json={"type_code": "C2", "motif": "Crue."})
+    plan = client.post("/api/plans", headers=s.h("apck"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue."})
     assert plan.status_code == 201, plan.text
     jour(date(2027, 1, 1))
     rapport = appliquer()

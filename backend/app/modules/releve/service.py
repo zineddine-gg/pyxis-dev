@@ -4,7 +4,14 @@ Règles (vérifiées par le serveur, choix de l'application OC-L5) :
 - lecture : mêmes lecteurs que les points de situation (l'autorité du territoire du plan ou d'un niveau supérieur, le
   PCF et le PCO d'un module mobilisé sur le plan) ; le suivi d'un plan levé reste lisible ;
 - modification : pendant la phase de relèvement d'un plan déclenché, par le PCF ou le PCO d'un module chargé de la
-  mesure, mobilisé sur le plan, d'un territoire concerné par le plan ; un module ne change que sa propre ligne ;
+  mesure, d'un territoire concerné par le plan ; un module ne change que sa propre ligne ;
+- relecture L5 (choix le plus strict, OC-15, à faire valider) :
+  * un module mobilisé pour le relèvement ne déclare une mesure « en cours » ou « faite » qu'une fois ENGAGÉ par son PCF
+    (L1 : un module « en attente » n'a pas d'agents sur le terrain) ; « non commencée » reste possible ;
+  * un module chargé d'une mesure mais absent de la table du relèvement du type (OC-11 : la santé, module 3, et la
+    solidarité, module 5, ne figurent dans aucune liste du relèvement) est libéré au passage en relèvement ; il suit
+    quand même sa mesure (loi 24-04, art. 80 : soutien psychologique et santé) s'il a été ENGAGÉ sur le plan pendant
+    l'urgence. Un module jamais engagé n'a pas de ligne : une ligne que personne ne peut remplir n'est pas comptée ;
 - l'état se choisit dans la liste (non commencée, en cours, faite) ; la précision dictée l'accompagne, jamais seule ;
 - chaque changement est journalisé (main courante du plan) ; le rapport de levée reprend le suivi.
 """
@@ -22,6 +29,7 @@ from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError,
 from app.modules.auth.models import User
 from app.modules.journal.service import journaliser
 from app.modules.organismes.models import Module
+from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.models import Plan
 from app.modules.plans.points_situation import PointSituationService
 from app.modules.releve.models import SuiviReleve
@@ -42,6 +50,7 @@ class ReleveService:
     def __init__(self, db: Session):
         self.db = db
         self.points = PointSituationService(db)
+        self._releve_par_type: dict[str, set[int]] = {}
 
     # ------------------------------------------------------------------ données
 
@@ -56,6 +65,29 @@ class ReleveService:
     def _mobilises(plan: Plan, actifs: bool) -> set[int]:
         return {mm.module.numero for mm in plan.modules if mm.libere_le is None or not actifs}
 
+    def _numeros_releve(self, plan: Plan) -> set[int]:
+        """Modules de la table du relèvement pour le type du plan (OC-11, ModuleParType)."""
+        if plan.type_code not in self._releve_par_type:
+            self._releve_par_type[plan.type_code] = {
+                m.numero for m in ModuleRepository(self.db).modules_for(plan.type_code, "rehabilitation")}
+        return self._releve_par_type[plan.type_code]
+
+    def _situation(self, plan: Plan, numero: int) -> tuple[bool, bool]:
+        """(suivable, peut_avancer) d'un module chargé d'une mesure sur ce plan.
+
+        Mobilisé pour le relèvement (table du type, ou ancienne ligne supplémentaire) : suivable ; il avance (« en
+        cours », « faite ») seulement s'il est engagé maintenant. Absent de la table du relèvement (libéré au passage) :
+        suivable et peut avancer s'il a été engagé sur le plan. Jamais mobilisé, ou libéré sans avoir été engagé : pas
+        de ligne. Après la levée, les mêmes lignes restent (le rapport de levée)."""
+        lignes = [mm for mm in plan.modules if mm.module.numero == numero]
+        if not lignes:
+            return False, False
+        actives = [mm for mm in lignes if mm.libere_le is None]
+        if numero in self._numeros_releve(plan) or any(mm.supplementaire for mm in lignes):
+            return True, any(mm.engage for mm in actives)
+        a_ete_engage = any(mm.engage_le is not None or mm.engage for mm in lignes)
+        return a_ete_engage, a_ete_engage
+
     def _peut_modifier(self, user: User, plan: Plan, numero: int) -> bool:
         return (
             plan.actif
@@ -64,29 +96,33 @@ class ReleveService:
             and user.module is not None
             and user.module.numero == numero
             and user.territoire_id in self.points._territoires_module(plan)
-            and numero in self._mobilises(plan, actifs=True)
+            and self._situation(plan, numero)[0]
         )
 
     def mesures(self, plan: Plan, user: User | None = None) -> list[dict]:
-        """Les mesures et, pour chacune, les modules qui en ont la charge et qui sont (ou ont été) mobilisés sur le
-        plan. Une mesure dont aucun module n'est mobilisé n'apparaît pas."""
+        """Les mesures et, pour chacune, les modules qui en ont la charge et qui peuvent la suivre sur ce plan
+        (`_situation`). Une mesure sans module qui puisse la suivre n'apparaît pas."""
         modules = self._modules()
         lignes = self._lignes(plan)
-        mobilises = self._mobilises(plan, actifs=False)
         actifs = self._mobilises(plan, actifs=True)
         resultat = []
         for code, mesure in MESURES.items():
             suivis = []
             for numero in mesure["modules"]:
                 module = modules.get(numero)
-                if module is None or numero not in mobilises:
+                if module is None:
                     continue
+                suivable, peut_avancer = self._situation(plan, numero)
                 ligne = lignes.get((code, module.id))
+                if not suivable and ligne is None:
+                    continue
                 etat = ligne.etat if ligne else "non_commence"
                 suivis.append({
                     "numero": numero,
                     "nom": module.nom,
+                    "nom_arabe": module.nom_arabe or "",
                     "mobilise": numero in actifs,
+                    "peut_avancer": peut_avancer,
                     "etat": etat,
                     "etat_libelle": ETATS[etat],
                     "commentaire": ligne.commentaire if ligne else None,
@@ -139,8 +175,14 @@ class ReleveService:
             raise ConflictError("Le plan est levé : le suivi du relèvement ne se modifie plus.")
         if plan.phase != "rehabilitation":
             raise ConflictError("Le suivi des mesures commence avec la phase de relèvement.")
-        if numero not in self._mobilises(plan, actifs=True):
-            raise ConflictError("Votre module n'est pas mobilisé sur ce plan.")
+        suivable, peut_avancer = self._situation(plan, numero)
+        if not suivable:
+            raise ConflictError("Votre module n'a pas été engagé sur ce plan : il ne suit pas cette mesure.")
+        if etat != "non_commence" and not peut_avancer:
+            raise ConflictError(
+                "Votre module est en attente : son PCF doit d'abord l'engager (« Engager mon module ») avant de "
+                "déclarer une mesure en cours ou faite."
+            )
         ligne = self.db.scalar(select(SuiviReleve).where(
             SuiviReleve.plan_id == plan.id, SuiviReleve.mesure == mesure, SuiviReleve.module_id == user.module_id))
         with atomic(self.db):
@@ -165,7 +207,7 @@ class ReleveService:
             return None
         return [
             {"code": m["code"], "libelle": m["libelle"],
-             "modules": [{k: s[k] for k in ("numero", "nom", "etat", "etat_libelle", "commentaire", "maj_le")}
+             "modules": [{k: s[k] for k in ("numero", "nom", "nom_arabe", "etat", "etat_libelle", "commentaire", "maj_le")}
                          for s in m["modules"]]}
             for m in self.mesures(plan)
         ]

@@ -4,7 +4,7 @@
 from sqlalchemy import select
 
 from app.modules.journal.models import Journal
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.levee import remettre_comptes_rendus
 
 URL = "/api/inondation"
@@ -39,7 +39,7 @@ def test_the_dpc_plan_is_served_to_accounts_and_shelters_to_the_public(client, d
 def test_pcf_and_pco_tick_the_steps_of_their_module_during_a_flood_plan(client, demo, db):
     apc, pcf, pco = demo("apc.elkseur"), demo("pcf.elkseur"), demo("resp.m1.elkseur")
     assert client.get(f"{URL}/plans", headers=auth(pcf)).json() == []
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C2", "motif": "Crue de la Soummam."}).json()
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."}).json()
     assert [p["id"] for p in client.get(f"{URL}/plans", headers=auth(pcf)).json()] == [plan["id"]]
 
     def cocher(token, module=1, code="a1_alerte", fait=True, plan_id=plan["id"]):
@@ -76,7 +76,7 @@ def test_pcf_and_pco_tick_the_steps_of_their_module_during_a_flood_plan(client, 
     actions = [j.action for j in db.scalars(select(Journal).where(Journal.action.like("INONDATION_%")))]
     assert actions.count("INONDATION_ACTION_FAITE") == 2 and actions.count("INONDATION_ACTION_ANNULEE") == 1
     # Un plan « feux de forêts » n'a pas de démarches inondation ; un plan levé ne se modifie plus.
-    feu = client.post("/api/plans", headers=auth(demo("apc.bejaia")), json={"type_code": "C4", "motif": "Feu sur Gouraya."}).json()
+    feu = client.post("/api/plans", headers=auth(demo("apc.bejaia")), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feu sur Gouraya."}).json()
     assert client.get(f"{URL}/plans/{feu['id']}", headers=auth(demo("pcf.bejaia"))).status_code == 422
     assert client.post(f"/api/plans/{plan['id']}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     remettre_comptes_rendus(plan["id"])

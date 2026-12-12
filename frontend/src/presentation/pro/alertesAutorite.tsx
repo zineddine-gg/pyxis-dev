@@ -147,9 +147,15 @@ function MettreEnAlerteForm({ onDone }: { onDone: () => void }) {
         <select className="pro-input" value={type} onChange={(ev) => setType(ev.target.value)}>
           <option value="">{t("l3.al.typeChoose")}</option>
           {options.data?.types.map((ty) => (
-            <option key={ty.code} value={ty.code} disabled={!typeAlertable(ty)}>
+            <option key={ty.code} value={ty.code} disabled={!typeAlertable(ty, exercice)}>
               {ty.code} — {ty.libelle}
-              {ty.plan_actif ? ` (${t("l3.al.typePlan")})` : ty.en_alerte ? ` (${t("l3.al.typeAlerte")})` : ""}
+              {ty.plan_actif
+                ? ` (${t("l3.al.typePlan")})`
+                : ty.en_alerte
+                  ? ` (${t("l3.al.typeAlerte")})`
+                  : exercice && ty.bloque_exercice
+                    ? ` (${t("l3.al.typeExercice")})`
+                    : ""}
             </option>
           ))}
         </select>
@@ -167,7 +173,15 @@ function MettreEnAlerteForm({ onDone }: { onDone: () => void }) {
         <TexteDictable rows={2} maxLength={PRECISION_MAX} value={precision} onChange={setPrecision} />
       </Field>
       <label className="pro-check is-wide">
-        <input type="checkbox" checked={exercice} onChange={(ev) => setExercice(ev.target.checked)} />
+        <input
+          type="checkbox"
+          checked={exercice}
+          onChange={(ev) => {
+            setExercice(ev.target.checked);
+            // Le type choisi peut ne plus être permis pour cette nature d'alerte : on le retire.
+            if (choisi && !typeAlertable(choisi, ev.target.checked)) setType("");
+          }}
+        />
         <i aria-hidden="true" />
         <span>{t("ev.exercise")}</span>
       </label>

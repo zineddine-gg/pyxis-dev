@@ -4,7 +4,8 @@
    signature, taille, droits), montrés à la fiche 10.
 2. Historique des catastrophes du territoire (fiche 01) : plans levés de l'application et événements saisis à la main.
 3. Missions de la fiche groupées par phase (urgence, relèvement), textes inchangés.
-4. Suivi des quatre mesures de relèvement par les modules qui en ont la charge, repris par le rapport de levée.
+4. Suivi des quatre mesures de relèvement (décret 19-59, art. 18 ; loi 24-04, art. 80) par les modules qui en ont la
+   charge (répartition : choix de l'application), repris par le rapport de levée.
 5. Page citoyenne « Risques de ma commune » : zones de la commune et consignes réelles des types.
 """
 
@@ -19,7 +20,7 @@ from app.modules.redaction.models import PlanOrsec
 from app.modules.releve.models import SuiviReleve
 from app.modules.risques.models import ZoneRisque
 from app.modules.territoires.models import Territoire
-from tests.conftest import PNG, auth
+from tests.conftest import EVAC_DECL, PNG, auth
 from tests.levee import remettre_comptes_rendus
 from tests.plan_orsec_l5 import DELIBERATION, PDF, approuver, deposer_scan, viser
 
@@ -123,7 +124,7 @@ def test_le_renvoi_efface_le_scan_du_plan(client, demo, db):
 
 def _lever_feu(client, demo) -> int:
     apc = demo("apc.elkseur")
-    pid = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."}).json()["id"]
+    pid = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."}).json()["id"]
     assert client.post(f"/api/plans/{pid}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     remettre_comptes_rendus(pid)
     assert client.post(f"/api/plans/{pid}/lever", headers=auth(apc), json={"motif": "Feu éteint."}).status_code == 200
@@ -202,32 +203,39 @@ def test_missions_groupees_par_phase(client, demo, db):
 
 def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     apc = demo("apc.elkseur")
-    pid = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."}).json()["id"]
+    pid = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."}).json()["id"]
     url = f"/api/plans/{pid}/releve"
     pcf7 = auth(demo("pcf.m7.elkseur"))
     # En urgence : lisible, pas modifiable.
     lu = client.get(url, headers=auth(apc)).json()
     assert lu["en_releve"] is False
-    assert client.put(f"{url}/hebergement", headers=pcf7, json={"etat": "en_cours"}).status_code == 409
+    assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "en_cours"}).status_code == 409
     assert client.post(f"/api/plans/{pid}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     lu = client.get(url, headers=auth(apc)).json()
-    # Feux de forêt (C4) : relèvement 4, 7, 8, 12, 13 ; pas de réseaux (6, 9, 11 non mobilisés).
-    assert [m["code"] for m in lu["mesures"]] == ["hebergement", "sante", "voirie", "dommages"]
+    # Feux de forêt (C4) : relèvement 4, 7, 8, 12, 13. Services essentiels par 8 et 12 (6, 9, 11 non mobilisés) ;
+    # la santé (module 3, libéré, jamais engagé) n'a pas de ligne.
+    assert [m["code"] for m in lu["mesures"]] == ["services_essentiels", "vie_normale", "reprise_economique"]
     assert all(s["etat"] == "non_commence" and not s["peut_modifier"] for m in lu["mesures"] for s in m["modules"])
     mien = client.get(url, headers=pcf7).json()
-    assert next(m for m in mien["mesures"] if m["code"] == "hebergement")["modules"][0]["peut_modifier"] is True
-    # Le PCF du module 7 suit l'hébergement, avec une précision dictée ; pas la voirie.
-    res = client.put(f"{url}/hebergement", headers=pcf7, json={"etat": "en_cours", "commentaire": "Trente familles relogées."})
+    ligne7 = next(m for m in mien["mesures"] if m["code"] == "vie_normale")["modules"][0]
+    assert ligne7["peut_modifier"] is True and ligne7["peut_avancer"] is False and ligne7["nom_arabe"]
+    # Relecture L5 : en attente, le module ne déclare rien « en cours » ; son PCF l'engage d'abord.
+    assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "en_cours"}).status_code == 409
+    assert client.post(f"/api/plans/{pid}/modules/7/engager", headers=pcf7, json={"motif_code": "besoin_pc"}).status_code == 200
+    # Le PCF du module 7 suit le retour à une vie normale, avec une précision dictée ; pas les services essentiels.
+    res = client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "en_cours", "commentaire": "Trente familles relogées."})
     assert res.status_code == 200, res.text
-    heb = next(m for m in res.json()["mesures"] if m["code"] == "hebergement")["modules"][0]
+    heb = next(m for m in res.json()["mesures"] if m["code"] == "vie_normale")["modules"][0]
     assert heb["etat"] == "en_cours" and heb["commentaire"] == "Trente familles relogées." and heb["maj_le"]
-    assert client.put(f"{url}/voirie", headers=pcf7, json={"etat": "fait"}).status_code == 403
-    assert client.put(f"{url}/reseaux", headers=pcf7, json={"etat": "fait"}).status_code == 403
+    assert client.put(f"{url}/services_essentiels", headers=pcf7, json={"etat": "fait"}).status_code == 403
+    assert client.put(f"{url}/soutien_psy_sante", headers=pcf7, json={"etat": "fait"}).status_code == 403
     assert client.put(f"{url}/inconnue", headers=pcf7, json={"etat": "fait"}).status_code == 404
-    assert client.put(f"{url}/hebergement", headers=pcf7, json={"etat": "termine"}).status_code == 422
-    # Le PCO du module 8 suit la voirie ; l'autorité ne modifie pas.
-    assert client.put(f"{url}/voirie", headers=auth(demo("resp.m8.elkseur")), json={"etat": "fait"}).status_code == 200
-    assert client.put(f"{url}/voirie", headers=auth(apc), json={"etat": "fait"}).status_code == 403
+    assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "termine"}).status_code == 422
+    # Le PCO du module 8 suit les services essentiels une fois son module engagé ; l'autorité ne modifie pas.
+    assert client.post(f"/api/plans/{pid}/modules/8/engager", headers=auth(demo("pcf.m8.elkseur")),
+                       json={"motif_code": "besoin_pc"}).status_code == 200
+    assert client.put(f"{url}/services_essentiels", headers=auth(demo("resp.m8.elkseur")), json={"etat": "fait"}).status_code == 200
+    assert client.put(f"{url}/services_essentiels", headers=auth(apc), json={"etat": "fait"}).status_code == 403
     # Lecture refusée hors de l'autorité et des modules mobilisés ; plan d'ailleurs invisible.
     assert client.get(url, headers=auth(demo("citoyen.bejaia"))).status_code in (403, 404)
     assert client.get(url, headers=auth(demo("pcf.m6.elkseur"))).status_code == 403
@@ -242,13 +250,13 @@ def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     rapport = next(r for r in client.get("/api/rapports", headers=auth(demo("wali"))).json() if r["plan_id"] == pid)
     contenu = client.get(f"/api/rapports/{rapport['id']}", headers=auth(demo("wali"))).json()["contenu"]
     releve = {m["code"]: m for m in contenu["releve"]}
-    assert releve["hebergement"]["modules"][0]["etat"] == "en_cours"
-    assert releve["hebergement"]["modules"][0]["commentaire"] == "Trente familles relogées."
-    assert {s["numero"]: s["etat"] for s in releve["voirie"]["modules"]} == {8: "fait", 12: "non_commence"}
+    assert releve["vie_normale"]["modules"][0]["etat"] == "en_cours"
+    assert releve["vie_normale"]["modules"][0]["commentaire"] == "Trente familles relogées."
+    assert {s["numero"]: s["etat"] for s in releve["services_essentiels"]["modules"]} == {8: "fait", 12: "non_commence"}
     brut = rapport_pdf(contenu, compression=False)
     assert b"Mesures de rel" in brut
-    assert client.put(f"{url}/hebergement", headers=pcf7, json={"etat": "fait"}).status_code == 409
-    assert db.scalar(select(SuiviReleve).where(SuiviReleve.plan_id == pid, SuiviReleve.mesure == "hebergement")).etat == "en_cours"
+    assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "fait"}).status_code == 409
+    assert db.scalar(select(SuiviReleve).where(SuiviReleve.plan_id == pid, SuiviReleve.mesure == "vie_normale")).etat == "en_cours"
 
 
 def test_rapport_sans_releve_n_a_pas_la_section(client, demo, db):

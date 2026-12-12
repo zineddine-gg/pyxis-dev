@@ -15,7 +15,7 @@ from app.modules.journal.models import Journal
 from app.modules.plans.models import Plan
 from app.modules.postes_commandement.models import PositionPoste, PresenceTente
 from app.modules.postes_commandement.service import rejoindre_tente
-from tests.conftest import auth
+from tests.conftest import auth, evac_decl
 from tests.levee import remettre_comptes_rendus
 
 # El Kseur (centre de la commune dans le jeu de démonstration : 36.6833, 4.85).
@@ -26,7 +26,7 @@ GPS = {"latitude": 36.685, "longitude": 4.852, "source": "gps", "precision_m": 1
 
 def _plan(client, demo, apc="apc.elkseur", type_code="C4", exercice=False):
     res = client.post("/api/plans", headers=auth(demo(apc)),
-                      json={"type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={**evac_decl(type_code), "type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

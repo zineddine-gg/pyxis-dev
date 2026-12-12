@@ -1,7 +1,8 @@
-// L5 : suivi des mesures de relèvement (hébergement des sinistrés, rétablissement des réseaux, réouverture de la
-// voirie, évaluation des dommages). Chaque module concerné indique l'état de sa mesure (non commencée, en cours,
-// faite) et un commentaire dicté ; l'autorité lit l'ensemble sur la console du plan. Le suivi figure au rapport de levée.
-// Le PCF ou le PCO d'un module mobilisé modifie sa ligne pendant la phase de relèvement ; le serveur vérifie ses droits.
+// L5 : suivi des 4 mesures de relèvement (décret 19-59, art. 18 ; loi 24-04, art. 80) : services essentiels, retour des
+// sinistrés à une vie normale, reprise des activités économiques, soutien psychologique et santé. Chaque module concerné
+// indique l'état de sa mesure (non commencée, en cours, faite) et un commentaire dicté ; l'autorité lit l'ensemble sur
+// la console du plan. Le suivi figure au rapport de levée. Le PCF ou le PCO du module modifie sa ligne pendant la phase
+// de relèvement ; un module en attente ne déclare rien « en cours » ni « faite » (le serveur vérifie ses droits).
 
 import { useState } from "react";
 import { useI18n } from "../../application/i18n";
@@ -83,7 +84,8 @@ function LigneModule({
   const [etat, setEtat] = useState<EtatMesureReleve>(ligne.etat);
   const [commentaire, setCommentaire] = useState(ligne.commentaire ?? "");
   const [pending, setPending] = useState(false);
-  const modifiable = actif && ligne.peut_modifier && ligne.mobilise;
+  const modifiable = actif && ligne.peut_modifier;
+  const etats = ligne.peut_avancer ? ETATS : ETATS.filter((e) => e === "non_commence");
   const change = etat !== ligne.etat || commentaire.trim() !== (ligne.commentaire ?? "");
 
   async function enregistrer() {
@@ -100,7 +102,8 @@ function LigneModule({
 
   return (
     <li>
-      <strong>M{ligne.numero} · {ligne.nom}</strong>{" "}
+      <strong>M{ligne.numero} · {lang === "ar" && ligne.nom_arabe ? ligne.nom_arabe : ligne.nom}</strong>{" "}
+      {!ligne.mobilise && <span className="pro-sub">({t("l5.releve.libere")}) </span>}
       <Badge tone={TON[ligne.etat]}>{t(`l5.releve.etat.${ligne.etat}`)}</Badge>
       {ligne.maj_le && <span className="pro-sub"> · {t("l5.releve.majLe", { date: formatDateTime(ligne.maj_le, lang) })}</span>}
       {!modifiable && ligne.commentaire && <p className="pro-sub">{ligne.commentaire}</p>}
@@ -110,8 +113,9 @@ function LigneModule({
             label={t("l5.releve.etatLabel")}
             value={etat}
             onChange={setEtat}
-            options={ETATS.map((e) => ({ value: e, label: t(`l5.releve.etat.${e}`) }))}
+            options={etats.map((e) => ({ value: e, label: t(`l5.releve.etat.${e}`) }))}
           />
+          {!ligne.peut_avancer && <p className="pro-sub">{t("l5.releve.attente")}</p>}
           <TexteDictable
             value={commentaire}
             onChange={setCommentaire}

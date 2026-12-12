@@ -19,8 +19,10 @@ Ce que fait l'application (le reste relève de ses CHOIX, à faire valider) :
   SMS) ;
 - l'autorité lève l'alerte à la main (motif prédéfini) ; déclencher ensuite le plan du même type reste possible et
   clôt l'alerte (`clore_par_plan`, appelé par `PlanService.declencher`) ;
-- une seule alerte en cours par territoire et par type ; pas d'alerte pour un type dont le plan est déjà actif sur le
-  territoire (409) ;
+- une seule alerte en cours par territoire, par type et par nature (réelle ou exercice) ; pas d'alerte réelle pour un
+  type dont le plan réel est déjà actif sur le territoire (409) ; un exercice ne bloque jamais une alerte réelle, mais
+  pas d'alerte d'exercice par-dessus un plan ou une alerte du même type (relecture du 12/12, choix de l'application) ;
+- alerte d'exercice : rien au public (ni notification aux citoyens, ni bandeau, ni page publique) ;
 - chaque action est journalisée (objet « alerte ») avec le marqueur d'exercice ; l'autorité représentée apprend ce que
   son représentant a fait en son nom.
 
@@ -148,13 +150,19 @@ class AlerteAutoriteService:
     def options(self, user: User) -> dict:
         """Formulaire : territoire, types (C1 à C10) avec l'indication de ceux déjà en plan ou en alerte, motifs."""
         territoire = self.territoire_de(user)
-        en_plan = {p.type_code for p in self.repo.actives({territoire.id})}
-        en_alerte = {a.type_code for a in self.actives({territoire.id})}
+        plans = self.repo.actives({territoire.id})
+        alertes = self.actives({territoire.id})
+        # `plan_actif` / `en_alerte` : ce qui bloque une alerte réelle (plan ou alerte RÉELS) ; `bloque_exercice` : ce
+        # qui bloque une alerte d'exercice (tout plan ou toute alerte du type). Voir `mettre`.
+        en_plan = {p.type_code for p in plans if not p.exercice}
+        en_alerte = {a.type_code for a in alertes if not a.exercice}
+        occupes = {p.type_code for p in plans} | {a.type_code for a in alertes}
         return {
             "territoire": territoire,
             "types": [
                 {"code": t.code, "libelle": t.libelle, "consignes": bool((t.consignes or "").strip()),
-                 "plan_actif": t.code in en_plan, "en_alerte": t.code in en_alerte}
+                 "plan_actif": t.code in en_plan, "en_alerte": t.code in en_alerte,
+                 "bloque_exercice": t.code in occupes}
                 for t in self.modules.list_types()
             ],
             # Motifs des art. 27 (wilaya) ou 34 (commune) selon le territoire.
@@ -172,13 +180,20 @@ class AlerteAutoriteService:
         if type_ is None:
             raise NotFoundError("Type de catastrophe inconnu.")
         texte = _precision(motif_code, precision, MOTIFS_ALERTE_PAR_NIVEAU[territoire.type], "Motif")
+        # Relecture L3 du 12/12 (choix de l'application, à faire valider) : un exercice ne bloque jamais une alerte
+        # réelle. Alerte réelle : refusée seulement si le plan RÉEL du type est déclenché ou si une alerte RÉELLE du
+        # type est en cours. Alerte d'exercice : refusée si un plan du type est déclenché (réel ou exercice) ou si une
+        # alerte du type est en cours (réelle ou exercice) : pas d'exercice par-dessus une vraie crise du même type.
         plan = self.repo.actif_du_type(territoire.id, type_.code)
-        if plan is not None:
+        if plan is not None and (exercice or not plan.exercice):
             raise ConflictError(
                 f"Le plan « {type_.libelle.lower()} » est déjà déclenché sur {territoire.nom} ({plan.reference}) : "
                 "la mise en alerte n'a plus lieu d'être."
             )
-        deja = next((a for a in self.actives({territoire.id}) if a.type_code == type_.code), None)
+        deja = next(
+            (a for a in self.actives({territoire.id}) if a.type_code == type_.code and (exercice or not a.exercice)),
+            None,
+        )
         if deja is not None:
             raise ConflictError(
                 f"{territoire.nom} est déjà en alerte pour « {type_.libelle.lower()} » ({deja.reference})."
@@ -268,7 +283,11 @@ class AlerteAutoriteService:
 
     def _informer_citoyens(self, alerte: AlerteAutorite, levee: bool) -> None:
         """Loi 24-04, art. 2 et 21 : citoyens du territoire (communes de la wilaya pour une alerte de wilaya), dans
-        l'application, avec les consignes du type saisies par l'administrateur (rien d'inventé). Pas de SMS."""
+        l'application, avec les consignes du type saisies par l'administrateur (rien d'inventé). Pas de SMS.
+        Alerte d'EXERCICE : rien au public (ni notification, ni bandeau, ni page publique), à la mise en alerte comme à
+        la levée (relecture L3 du 12/12 ; choix de l'application, à faire valider)."""
+        if alerte.exercice:
+            return
         type_ = alerte.type_ref
         consignes = (type_.consignes or "").strip()
         if levee:
@@ -329,19 +348,32 @@ class AlerteAutoriteService:
     def clore_par_plan(self, plan: Plan, autorite: User) -> list[AlerteAutorite]:
         """Appelé dans la transaction du déclenchement : l'alerte du même type sur le même territoire est close (le plan
         prend le relais : modules et citoyens sont déjà prévenus par le déclenchement). Une alerte d'exercice n'est
-        close que par un plan d'exercice, une alerte réelle par un plan réel (choix de l'application)."""
+        close que par un plan d'exercice, une alerte réelle par un plan réel (choix de l'application).
+        Plan de wilaya : les alertes du même type et de même nature mises par les P/APC de ses communes sont closes
+        aussi (relecture L3 du 12/12, choix de l'application : le plan de wilaya couvre ces communes)."""
         closes = []
-        for alerte in self.actives({plan.territoire_id}):
+        territoires = (
+            self.territoires.descendant_ids(plan.territoire) if plan.territoire.type == "wilaya" else {plan.territoire_id}
+        )
+        for alerte in self.actives(territoires):
             if alerte.type_code != plan.type_code or alerte.exercice != plan.exercice:
                 continue
             alerte.levee_le, alerte.levee_par_id = _now(), autorite.id
             alerte.levee_motif_code, alerte.plan_id = ALERTE_CLOSE_PAR_PLAN, plan.id
             closes.append(alerte)
             journaliser(
-                self.db, autorite, "ALERTE_AUTORITE_LEVEE", "alerte", alerte.id, territoire=plan.territoire.nom,
+                self.db, autorite, "ALERTE_AUTORITE_LEVEE", "alerte", alerte.id, territoire=alerte.territoire.nom,
                 type=alerte.type_code, motif=ALERTE_CLOSE_PAR_PLAN, plan=plan.id, exercice=alerte.exercice,
                 **au_nom_de(autorite, plan.territoire, self.db),
             )
+            if alerte.territoire_id != plan.territoire_id:
+                # L'autorité de la commune apprend que son alerte est close par le plan de wilaya.
+                notifier(
+                    self.db, autorites_crise(self.db, alerte.territoire), Evenement.ALERTE_LEVEE,
+                    f"Votre alerte {alerte.reference} ({alerte.type_ref.libelle.lower()}) est close : le "
+                    f"{plan.libelle[:1].lower() + plan.libelle[1:]} est déclenché et couvre {alerte.territoire.nom}.",
+                    "alerte", alerte.id, exercice=alerte.exercice,
+                )
         self.db.flush()
         return closes
 

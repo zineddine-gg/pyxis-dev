@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.modules.interventions.models import EnvoiDiffere
 from app.modules.interventions.models import AffectationAgent
 from app.modules.journal.models import Journal
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.levee import remettre_comptes_rendus
 from tests.test_interventions_completes import _intervention
 
@@ -175,7 +175,7 @@ def test_deferred_field_alert_keeps_real_time(client, demo, db):
 
 def test_answer_to_a_call_after_the_plan_is_lifted_is_refused(client, demo, db):
     apc = demo("apc.elkseur")
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."})
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."})
     assert plan.status_code == 201, plan.text
     agent3, agent7 = demo("agent.m3.elkseur"), demo("agent.m7.elkseur")
     appel3 = client.get("/api/agents/moi/appels", headers=auth(agent3)).json()[0]
@@ -203,7 +203,7 @@ def test_concurrent_duplicate_gets_the_winner_answer_not_a_refusal(client, demo,
     from app.modules.hors_ligne.service import HorsLigneService
 
     apc = demo("apc.elkseur")
-    assert client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêt."}).status_code == 201
+    assert client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt."}).status_code == 201
     agent = demo("agent.m3.elkseur")
     appel = client.get("/api/agents/moi/appels", headers=auth(agent)).json()[0]
     corps = {"action_id": str(uuid.uuid4())}

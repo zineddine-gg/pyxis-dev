@@ -348,6 +348,73 @@ function ContenuRapportVue({ contenu: c, destinataire }: { contenu: ContenuRappo
         </details>
       )}
 
+      {/* L5 : suivi des mesures de relèvement (décret 19-59, art. 18 ; loi 24-04, art. 80), comme la section du PDF. */}
+      {c.releve && (
+        <details className="pro-plus">
+          <summary>{t("l5.rap.title")}</summary>
+          {c.releve.length === 0 ? (
+            <p className="pro-sub">{t("l5.rap.none")}</p>
+          ) : (
+            c.releve.map((m) => {
+              const cle = `l5.releve.mesure.${m.code}`;
+              const titre = t(cle) === cle ? m.libelle : t(cle);
+              return (
+                <section key={m.code}>
+                  <h4>{titre}</h4>
+                  <ul className="pro-list">
+                    {m.modules.map((s) => (
+                      <li key={s.numero}>
+                        <strong>M{s.numero} · {lang === "ar" && s.nom_arabe ? s.nom_arabe : s.nom}</strong> ·{" "}
+                        {t(`l5.releve.etat.${s.etat}`)}
+                        {s.maj_le ? ` · ${d(s.maj_le, lang)}` : ""}
+                        {s.commentaire && (
+                          <>
+                            <br />
+                            <small>{s.commentaire}</small>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })
+          )}
+        </details>
+      )}
+
+      {/* L3 : évacuations signalées « non faites » par la Protection civile (comme la section du PDF). */}
+      {c.anomalies_evacuation && (
+        <details className="pro-plus">
+          <summary>{t("l3.rap.title", { n: c.anomalies_evacuation.length })}</summary>
+          {c.anomalies_evacuation.length === 0 ? (
+            <p className="pro-sub">{t("l3.ano.none")}</p>
+          ) : (
+            <ul className="pro-list">
+              {c.anomalies_evacuation.map((a) => (
+                <li key={a.reference}>
+                  <strong>
+                    {a.reference} · {a.nature_code ? t(`l3.ano.nature.${a.nature_code}`) : a.nature}
+                  </strong>{" "}
+                  · {a.evacuation}
+                  {a.territoire ? ` · ${a.territoire}` : ""}
+                  <br />
+                  <small>
+                    {a.motif_code ? t(`l3.ano.motif.${a.motif_code}`) : a.motif} · {d(a.signalee_le, lang)} ·{" "}
+                    {a.traitee_le
+                      ? t("l3.rap.traitee", {
+                          date: d(a.traitee_le, lang),
+                          motif: a.traitement_code ? t(`l3.ano.traitement.${a.traitement_code}`) : a.traitement,
+                        })
+                      : t("l3.rap.nonTraitee")}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
+
       <details className="pro-plus">
         <summary>{t("s3.rap.timeline")}</summary>
         <ol className="s3-timeline">

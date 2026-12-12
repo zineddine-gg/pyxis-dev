@@ -1,6 +1,6 @@
 """D38 : tableau de situation du PCF, ouvert à l'autorité et au PCF des modules mobilisés (D44 le rafraîchit)."""
 
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 
 MOBILISES_C4 = {1, 2, 3, 4, 7, 8, 10, 12, 13}  # fiche 02 de la DPC pour les feux de forêts
 
@@ -9,7 +9,7 @@ def _plan(client, demo) -> dict:
     res = client.post(
         "/api/plans",
         headers=auth(demo("apc.elkseur")),
-        json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."},
+        json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."},
     )
     assert res.status_code == 201, res.text
     return res.json()

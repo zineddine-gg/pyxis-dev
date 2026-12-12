@@ -9,7 +9,7 @@ from app.modules.journal.models import Journal
 from app.modules.redaction.models import PlanOrsec
 from app.modules.redaction.revision import RevisionService, echeance_legale, prochain_rappel
 from app.tasks import rappeler_revisions
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.levee import remettre_comptes_rendus
 
 
@@ -72,7 +72,7 @@ def test_last_reminder_one_month_before_the_legal_deadline_then_overdue(client, 
 def test_lift_report_is_attached_to_the_plan_in_force(client, demo, db):
     v1, _ = _plans_el_kseur(db)
     apc = demo("apc.elkseur")
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C2", "motif": "Crue de l'oued Soummam."})
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de l'oued Soummam."})
     assert plan.status_code == 201, plan.text
     assert client.post(f"/api/plans/{plan.json()['id']}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     remettre_comptes_rendus(plan.json()["id"])

@@ -5,8 +5,11 @@ la wilaya qui la citent parmi les communes concernées (risque partagé, fiche 1
 emprise (tout le territoire, ex. zone sismique). Pour chaque type de catastrophe présent, les consignes saisies par
 l'administrateur (TypeCatastrophe.consignes, RG11) : aucune consigne inventée.
 Correction L5 (loi 24-04, art. 10 : le citoyen est informé des risques de son lieu de résidence) : une zone de la wilaya
-tracée en cercle apparaît pour toute commune qu'elle touche, calculé par la carte. La base n'a pas les limites des
-communes : la commune est touchée quand son centre est dans le cercle (une commune sans centre connu ne l'est pas).
+tracée en cercle apparaît pour toute commune qu'elle touche, calculé par la carte. Relecture L5 : une seule règle dans
+l'application, celle de `SurveillanceZoneService.communes_de_la_zone` (communes citées, communes dont le centre est dans
+le cercle, et la commune dont le centre est le plus proche du centre du cercle : la zone est au moins dans celle-là).
+Choix de l'application (OC-15) : la base n'a pas les limites des communes, la « commune touchée » se calcule donc par
+les centres ; un cercle à cheval sur deux communes sans couvrir le centre de la seconde n'apparaît que dans la première.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import NotFoundError
 from app.modules.organismes.models import TypeCatastrophe
 from app.modules.risques.models import NIVEAUX_RISQUE, ZoneRisque
-from app.modules.risques.service import distance_km
+from app.modules.risques.surveillance import SurveillanceZoneService, _a_une_emprise
 from app.modules.territoires.models import Territoire
 
 _ORDRE_NIVEAU = {"eleve": 0, "moyen": 1, "faible": 2}
@@ -26,15 +29,6 @@ _ORDRE_NIVEAU = {"eleve": 0, "moyen": 1, "faible": 2}
 def _cite(zone: ZoneRisque, nom: str) -> bool:
     cible = nom.strip().casefold()
     return any(isinstance(c, str) and c.strip().casefold() == cible for c in zone.communes or [])
-
-
-def _touche(zone: ZoneRisque, commune: Territoire) -> bool:
-    """Le cercle de la zone contient le centre de la commune (faute de limites des communes dans la base)."""
-    if zone.latitude is None or zone.longitude is None or not zone.rayon_m:
-        return False
-    if commune.latitude is None or commune.longitude is None:
-        return False
-    return distance_km(zone.latitude, zone.longitude, commune.latitude, commune.longitude) * 1000 <= zone.rayon_m
 
 
 def risques_de_la_commune(db: Session, commune_id: int) -> dict:
@@ -46,13 +40,14 @@ def risques_de_la_commune(db: Session, commune_id: int) -> dict:
     if wilaya is not None:
         voisins |= set(db.scalars(select(Territoire.id).where(Territoire.parent_id == wilaya.id)))
     zones = []
+    surveillance = SurveillanceZoneService(db)
     for zone in db.scalars(select(ZoneRisque).where(ZoneRisque.actif.is_(True), ZoneRisque.territoire_id.in_(voisins))):
         sur_la_commune = zone.territoire_id == commune.id
         toute_la_wilaya = wilaya is not None and zone.territoire_id == wilaya.id and zone.latitude is None
         de_la_wilaya = wilaya is not None and zone.territoire_id == wilaya.id
         if sur_la_commune or toute_la_wilaya or _cite(zone, commune.nom):
             portee = "commune" if sur_la_commune else ("wilaya" if toute_la_wilaya else "partagee")
-        elif de_la_wilaya and _touche(zone, commune):
+        elif de_la_wilaya and _a_une_emprise(zone) and commune.id in surveillance.communes_de_la_zone(zone):
             portee = "cercle"
         else:
             continue

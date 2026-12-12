@@ -342,11 +342,14 @@ class AlerteAutorite(Base):
 
     __tablename__ = "alertes_autorite"
     __table_args__ = (
-        # Une alerte en cours au plus par territoire et par type de catastrophe.
+        # Une alerte en cours au plus par territoire, par type de catastrophe et par nature (réelle ou exercice) :
+        # un exercice ne bloque pas une alerte réelle (relecture L3 du 12/12). L'ancien index sans la nature
+        # (« uq_alerte_autorite_active ») est retiré des bases existantes au démarrage (core/database.py).
         Index(
-            "uq_alerte_autorite_active",
+            "uq_alerte_autorite_active_nature",
             "territoire_id",
             "type_code",
+            "exercice",
             unique=True,
             sqlite_where=text("levee_le IS NULL"),
             postgresql_where=text("levee_le IS NULL"),

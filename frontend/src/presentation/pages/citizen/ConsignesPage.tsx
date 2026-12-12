@@ -109,7 +109,7 @@ function RisquesDeLaCommune({ communeId }: { communeId: number }) {
                   <div>
                     <strong>{z.libelle}</strong>
                     <span>
-                      {z.type_libelle} · {t(`l5.cit.niveau.${z.niveau}`)} · {t(`l5.cit.portee.${z.portee}`, { t: z.territoire })}
+                      {t(`zr.type.${z.type_code}`)} · {t(`l5.cit.niveau.${z.niveau}`)} · {t(`l5.cit.portee.${z.portee}`, { t: z.territoire })}
                     </span>
                     {z.description && <p>{z.description}</p>}
                     {z.sources.length > 0 && (
@@ -145,7 +145,7 @@ function RisquesDeLaCommune({ communeId }: { communeId: number }) {
                   disabled={etapes.length === 0}
                   onClick={() => setOuvert(ty)}
                 >
-                  <span className="consigne-card__title">{ty.libelle}</span>
+                  <span className="consigne-card__title">{t(`zr.type.${ty.code}`)}</span>
                   <span className="consigne-card__meta">
                     {etapes.length > 0 ? t("consignes.steps", { count: etapes.length }) : t("l5.cit.noConsigne")}
                     {etapes.length > 0 && <span aria-hidden="true">→</span>}
@@ -158,7 +158,7 @@ function RisquesDeLaCommune({ communeId }: { communeId: number }) {
       )}
 
       {ouvert && (
-        <Modal title={ouvert.libelle} onClose={() => setOuvert(null)} className="consigne-modal">
+        <Modal title={t(`zr.type.${ouvert.code}`)} onClose={() => setOuvert(null)} className="consigne-modal">
           <ol className="consigne-steps">
             {etapesConsigne(ouvert.consignes).map((step, index) => (
               <li key={index}>{step}</li>

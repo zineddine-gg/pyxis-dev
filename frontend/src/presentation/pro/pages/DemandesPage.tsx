@@ -7,6 +7,7 @@ import { planActions, useDemandes } from "../../../application/orsec";
 import { useOptionsDeclenchement } from "../../../application/evacuations";
 import { evacuationAuDeclenchement, type EvacuationIn } from "../../../domain/evacuation";
 import { FormulaireEvacuation } from "../evacuations";
+import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import { ETATS_DEMANDE, NIVEAUX, type Demande, type GravitePlan } from "../../../domain/orsec";
 import { ChoixGravite } from "../gravite";
@@ -197,7 +198,7 @@ function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Dem
     }
     const { plan } = await planActions.traiterDemande(d.id, true, motif.trim(), gravite, evacuation);
     if (plan) navigate(`/pro/plans?id=${plan.id}`);
-    return `${plan?.libelle ?? "Plan"} déclenché. ${t("l3.trig.okEvacuation")}`;
+    return `${t("l3.trig.ok", { p: plan?.libelle ?? "" })} ${t("l3.trig.okEvacuation")}`;
   }
 
   return (
@@ -205,6 +206,7 @@ function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Dem
       <p className="pro-callout tone-warning is-wide">{t("l3.dem.lead")}</p>
       <label className="is-wide">
         <span>{t("l3.dem.motif")}</span>
+        <PhrasesRapides groupe="declenchement" value={motif} onChange={setMotif} maxLength={1000} />
         <TexteDictable rows={2} maxLength={1000} value={motif} onChange={setMotif} />
       </label>
       {options.error && <p className="pro-banner tone-danger is-compact is-wide">{options.error}</p>}
@@ -214,7 +216,7 @@ function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Dem
           niveau={d.niveau}
           titre={t("l3.trig.evacuationTitle")}
           libelleEnvoi={t("l3.dem.submit")}
-          enAttente="Déclenchement…"
+          enAttente={t("l3.trig.pending")}
           onEnvoyer={accepter}
           onDone={onClose}
         />

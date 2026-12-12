@@ -18,7 +18,7 @@ from app.modules.rapports.models import RapportLevee
 from app.modules.rapports.pdf import rapport_pdf
 from app.modules.redaction.service import RedactionService
 from app.modules.auth.repository import UserRepository
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.levee import remettre_comptes_rendus
 
 ALGERIE = 1  # heure d'Algérie = UTC+1
@@ -31,7 +31,7 @@ def _local(delta: timedelta = timedelta()) -> str:
 
 def _plan(client, demo, apc="apc.elkseur", exercice=False):
     res = client.post("/api/plans", headers=auth(demo(apc)),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

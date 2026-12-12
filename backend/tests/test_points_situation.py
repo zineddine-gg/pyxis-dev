@@ -20,7 +20,7 @@ from app.modules.plans.models import Plan, PointSituation
 from app.modules.plans.points_situation import PointSituationService
 from app.modules.territoires.models import Territoire
 from app.seed import WILAYA
-from tests.conftest import DEMO, auth
+from tests.conftest import DEMO, auth, evac_decl
 
 # Besoin envers le module 3 : une mission prédéfinie (phrase des renforts valable pour toutes les catastrophes) et une
 # précision dictée. Les moyens engagés dépendent du module de l'auteur : voir _moyen.
@@ -31,7 +31,7 @@ POINT = {"deces": 1, "blesses": 3, "disparus": 0, "sinistres": 12, "heberges": 8
 
 def _plan(client, demo, exercice=False, apc="apc.elkseur", type_code="C4"):
     res = client.post("/api/plans", headers=auth(demo(apc)),
-                      json={"type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={**evac_decl(type_code), "type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

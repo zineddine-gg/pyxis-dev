@@ -254,7 +254,7 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
         niveau={niveauCode}
         titre={t("l3.trig.evacuationTitle")}
         libelleEnvoi={t("l3.trig.submit", { n: niveau })}
-        enAttente="Déclenchement…"
+        enAttente={t("l3.trig.pending")}
         onEnvoyer={declencher}
       />
     )}

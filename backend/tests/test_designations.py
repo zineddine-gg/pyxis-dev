@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core import database
 from app.modules.designations.models import Designation
 from app.modules.journal.models import Journal
-from tests.conftest import auth, login, register
+from tests.conftest import EVAC_DECL, auth, login, register
 from tests.oc10 import Scene, amizour
 
 SANTE = "Directeur de la Santé et de la Population — PCF du module 3"
@@ -257,7 +257,7 @@ def test_retrait_avec_motif_et_effet_immediat(client, admin_token):
 def test_pas_de_changement_d_equipe_pendant_un_plan_declenche(client, admin_token):
     s = amizour(client, admin_token)
     karim = s.designer_ok("apc", "karim", "directeur_module", module=3)
-    plan = client.post("/api/plans", headers=s.h("apc"), json={"type_code": "C2", "motif": "Crue de l'oued."})
+    plan = client.post("/api/plans", headers=s.h("apc"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de l'oued."})
     assert plan.status_code == 201, plan.text
     # Remplacer ou retirer un directeur : toujours refusé (demande du 09/12), plan déclenché ou non.
     res = s.designer("apc", "nadia", "directeur_module", module=3)
@@ -524,7 +524,7 @@ def test_l_ancien_directeur_maintenu_ne_compose_pas_l_equipe_du_successeur(clien
     s.designer_ok("apc", "karim", "directeur_module", module=3)
     s.designer_ok("apc", "nadia", "directeur_module", "prochaine", module=3)
     lila = s.designer_ok("nadia", "lila", "responsable_module", "prochaine")
-    plan = client.post("/api/plans", headers=s.h("apc"), json={"type_code": "C2", "motif": "Crue de l'oued."}).json()
+    plan = client.post("/api/plans", headers=s.h("apc"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de l'oued."}).json()
     jour(date(2027, 1, 1))
     appliquer()
     assert designations(s.id("karim")) == [(S2_2026, "directeur_module", "en_vigueur")]

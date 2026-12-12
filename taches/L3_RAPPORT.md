@@ -90,16 +90,32 @@ levée (section dédiée).
 6. Les modules prévenus sont les PCO et PCF des modules prévus pour le type en phase urgence (`ModuleParType`).
 7. Citoyens : événement `ALERTE_AUTORITE` avec sirène, et non `CONSIGNES` dont le titre dit « plan déclenché ».
    Pas de diffusion au public pour une alerte d'exercice.
-8. Évacuation au déclenchement : facultative dans l'API (pour ne pas casser les appels existants), demandée à l'écran.
-   Une évacuation fournie pour C3, C7, C8 ou C10 est refusée (422) ; une évacuation invalide annule le déclenchement.
+8. Évacuation au déclenchement : obligatoire côté serveur pour C1, C2, C4, C5, C6, C9 depuis la relecture du 12/12
+   (422 sans zone, sur `POST /api/plans` et à l'acceptation d'une demande ; hors niveau national ; le lancement d'un
+   exercice programmé par L6 ne l'exige pas). Une évacuation fournie pour C3, C7, C8 ou C10 est refusée (422) ; une
+   évacuation invalide annule le déclenchement.
 9. Proposition par la PC retirée ; les anciennes propositions restent lisibles et l'autorité peut toujours les décider,
    refuser ou retirer.
-10. Traiter une anomalie demande un plan actif. Les lignes de journal des anomalies sont cachées aux modules autres que la PC.
+10. Traiter une anomalie demande un plan actif. Les anomalies (liste, détail de l'évacuation, main courante) sont
+    réservées à l'autorité du plan et à la Protection civile concernée (relecture du 12/12 : la liste et le détail les
+    donnaient aussi aux autres modules prévenus).
+
+## 6 bis. Corrections de la relecture adverse du 12/12 (choix de l'application, à faire valider)
+1. Alerte d'exercice : rien au public, ni bandeau ni page publique ni notification aux citoyens (mise en alerte et levée).
+   Les modules prévus et les autorités sont prévenus avec « [EXERCICE] ».
+2. Un exercice ne bloque jamais une alerte réelle : une alerte en cours par territoire, type et nature (index
+   `uq_alerte_autorite_active_nature`, l'ancien index est remplacé au démarrage). Pas d'alerte d'exercice par-dessus un
+   plan ou une alerte du même type. Reste de L1 : un plan d'exercice actif empêche encore de DÉCLENCHER le plan réel du
+   même type (un plan actif par territoire et par type) : à trancher.
+3. Plan de wilaya déclenché : les alertes du même type et de même nature des communes de la wilaya sont closes (motif
+   « plan déclenché ») et leur P/APC en est prévenu.
+4. Évacuation obligatoire au déclenchement côté serveur (voir choix 8).
+5. Écrans : phrases prédéfinies au motif de « Accepter et déclencher » (types à évacuer), textes « Déclenchement… » et
+   « … déclenché » en fr et ar, section « Évacuations non faites signalées » dans le rapport de levée à l'écran (comme
+   le PDF ; codes ajoutés au contenu du rapport pour les libellés fr/ar).
 
 ## 7. Points à valider
-1. Acceptation d'une demande de déclenchement (page Demandes, « Accepter et déclencher ») : le serveur accepte déjà
-   `evacuation`, mais l'écran ne demande pas encore la zone. Faut-il l'ajouter, ou garder l'évacuation décidée ensuite dans
-   l'onglet des évacuations ?
+1. Acceptation d'une demande de déclenchement : fait (l'écran demande la zone, le serveur l'exige depuis le 12/12).
 2. Plan national : la zone d'évacuation n'est pas demandée au déclenchement, car la tâche ne cite que le wali et le P/APC.
 3. Motifs prédéfinis (alerte, levée, anomalie, traitement) à relire par le métier.
 4. Alerte de wilaya : faut-il aussi prévenir les P/APC des communes ? (non fait, la tâche ne le demande pas).

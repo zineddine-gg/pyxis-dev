@@ -15,6 +15,7 @@ from sqlalchemy import select, update
 from app.core import database
 from app.modules.delegations.models import DelegationAutorite
 from app.modules.journal.models import Journal
+from tests.conftest import EVAC_DECL, evac_decl
 from tests.oc10 import Scene, amizour
 
 URL = "/api/delegations"
@@ -56,7 +57,7 @@ def _deleguer_ok(client, s: Scene, par: str, a: str, **extra) -> dict:
 
 
 def _declencher(client, s: Scene, cle: str, type_code: str = "C2"):
-    return client.post("/api/plans", headers=s.h(cle), json={"type_code": type_code, "motif": "Crue de l'oued Soummam."})
+    return client.post("/api/plans", headers=s.h(cle), json={**evac_decl(type_code), "type_code": type_code, "motif": "Crue de l'oued Soummam."})
 
 
 def _journal(action: str) -> list[Journal]:
@@ -227,7 +228,7 @@ def test_demandes_au_niveau_superieur_et_traitement_par_les_representants(client
     assert any(d["id"] == demande["id"] and d["peut_traiter"] for d in liste)
     # Le représentant d'une commune ne traite pas une demande adressée à la wilaya.
     assert client.post(f"/api/demandes/{demande['id']}/traiter", headers=s.h("sg"), json={"accepter": True}).status_code in (403, 404)
-    res = client.post(f"/api/demandes/{demande['id']}/traiter", headers=s.h("sgw"), json={"accepter": True})
+    res = client.post(f"/api/demandes/{demande['id']}/traiter", headers=s.h("sgw"), json={"accepter": True, "evacuation": EVAC_DECL})
     assert res.status_code == 200, res.text
     assert res.json()["plan"]["niveau"] == "wilaya"
     assert _journal("DEMANDE_ACCEPTEE")[-1].details["au_nom_de"] == "Wali de Béjaïa"

@@ -21,7 +21,7 @@ from app.modules.journal.models import Journal
 from app.modules.redaction.models import PlanOrsec
 from app.modules.redaction.service import RedactionService
 from app.modules.auth.repository import UserRepository
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.test_circuit_pcf_a_pcf import (
     PCO_PC,
     _demande_interne,
@@ -41,7 +41,7 @@ def _installer(client, token, pid, position=ICI):
 
 def _plan_wilaya(client, demo) -> int:
     res = client.post("/api/plans", headers=auth(demo("wali")),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur plusieurs communes."})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur plusieurs communes."})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 
@@ -51,7 +51,7 @@ def _plan_wilaya(client, demo) -> int:
 
 def test_carte_marque_les_postes_d_un_exercice(client, demo):
     res = client.post("/api/plans", headers=auth(demo("apc.elkseur")),
-                      json={"type_code": "C4", "motif": "Exercice feux de forêt.", "exercice": True})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Exercice feux de forêt.", "exercice": True})
     assert res.status_code == 201, res.text
     pid = res.json()["id"]
     assert _installer(client, demo("resp.m1.elkseur"), pid).status_code == 201

@@ -14,7 +14,7 @@ from sqlalchemy import select
 
 from app.modules.auth.models import User
 from app.modules.journal.models import Journal
-from tests.conftest import auth
+from tests.conftest import auth, evac_decl
 from tests.oc10 import amizour
 
 APC, WALI, PC, PCF_PC = "apc.elkseur", "wali", "resp.m1.elkseur", "pcf.elkseur"
@@ -37,7 +37,7 @@ def _journal(db, action):
 
 def _declencher(client, token, type_code="C2", **extra):
     return client.post("/api/plans", headers=auth(token),
-                       json={"type_code": type_code, "motif": "Crue de l'oued Soummam.", **extra})
+                       json={**evac_decl(type_code), "type_code": type_code, "motif": "Crue de l'oued Soummam.", **extra})
 
 
 # ---------------------------------------------------------------------- 1. mise en alerte par l'autorité
@@ -208,6 +208,11 @@ def test_alerte_d_exercice_pas_diffusee_au_public(client, demo):
     alerte = _alerter(client, demo(APC), exercice=True).json()
     assert alerte["exercice"] is True
     assert alerte["reference"] not in [a["reference"] for a in client.get("/api/situation/publique").json()["alertes_autorite"]]
+    # Relecture du 12/12 : aucune notification aux citoyens, ni à la mise en alerte ni à la levée.
+    citoyen = demo("citoyen.elkseur")
+    assert _notifs(client, citoyen, "ALERTE_AUTORITE") == []
+    client.post(f"/api/alertes-autorite/{alerte['id']}/lever", headers=auth(demo(APC)), json={"motif_code": "menace_ecartee"})
+    assert _notifs(client, citoyen, "ALERTE_AUTORITE_LEVEE") == []
 
 
 # ---------------------------------------------------------------------- 4. évacuation au déclenchement
@@ -233,7 +238,9 @@ def test_evacuation_decidee_au_declenchement(client, demo, db, type_code):
     assert len(_notifs(client, demo("resp.m2.elkseur"), "EVACUATION_DECIDEE")) == 1
     ligne = _journal(db, "EVACUATION_DECIDEE")[-1]
     assert ligne.details["au_declenchement"] is True and ligne.objet_id == pid
-    assert _journal(db, "PLAN_DECLENCHE")[-1].details["evacuation"] == e["id"]
+    # Le déclenchement est journalisé d'abord, l'évacuation juste après (relecture du 12/12 : ordre de la chronologie).
+    declenche = _journal(db, "PLAN_DECLENCHE")[-1]
+    assert declenche.details["evacuation"] is True and declenche.id < ligne.id and ligne.details["evacuation"] == e["id"]
 
 
 def test_pas_d_evacuation_d_office_pour_c3(client, demo):
@@ -272,7 +279,8 @@ def test_proposition_par_la_protection_civile_retiree(client, demo):
     # L'autorité décide toujours, la Protection civile lit.
     assert client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo(APC))).json()["role"] == "decider"
     assert client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json=EVACUATION).status_code == 201
-    assert len(client.get(f"/api/plans/{pid}/evacuations", headers=auth(demo(PC))).json()) == 1
+    # Celle décidée au déclenchement (C4, relecture du 12/12) et celle décidée ensuite.
+    assert len(client.get(f"/api/plans/{pid}/evacuations", headers=auth(demo(PC))).json()) == 2
 
 
 # ---------------------------------------------------------------------- 5. évacuation non faite

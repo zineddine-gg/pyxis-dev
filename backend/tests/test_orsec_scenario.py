@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from app.core import database
 from app.modules.plans.demandes import DemandeService
 from app.modules.plans.repository import PlanRepository
-from tests.conftest import auth, create_signalement, territoire_id
+from tests.conftest import EVAC_DECL, auth, create_signalement, territoire_id
 from tests.levee import remettre_comptes_rendus
 
 
@@ -51,7 +51,7 @@ def test_acceptance_scenario(client, demo):
         return sid, demande.json()["demande"]
 
     def accepter(name, demande_id):
-        res = client.post(f"/api/demandes/{demande_id}/traiter", headers=auth(demo(name)), json={"accepter": True})
+        res = client.post(f"/api/demandes/{demande_id}/traiter", headers=auth(demo(name)), json={"accepter": True, "evacuation": EVAC_DECL})
         assert res.status_code == 200, res.text
         return res.json()["plan"]
 
@@ -161,7 +161,7 @@ def test_acceptance_scenario(client, demo):
         reels_avant = len(PlanRepository(db).actives(exercice=False))
     statuts_avant = [s["statut"] for s in client.get("/api/signalements/mes", headers=auth(citoyen)).json()]
     exo = client.post("/api/plans", headers=auth(demo("apc.d")),
-                      json={"type_code": "C4", "motif": "Exercice feux de forêts.", "exercice": True})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Exercice feux de forêts.", "exercice": True})
     assert exo.status_code == 201 and exo.json()["exercice"] is True
     assert notifs("apc.c")[0]["message"].startswith("[EXERCICE] ")
     assert exo.json()["id"] not in [p["plan"]["id"] for p in client.get("/api/situation/publique").json()["plans"]]

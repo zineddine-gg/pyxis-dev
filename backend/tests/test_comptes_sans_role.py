@@ -11,7 +11,7 @@ from sqlalchemy import inspect, select, text
 from app.core.access.permissions import RoleCode
 from app.modules.auth.models import Role, User
 from app.modules.journal.models import Journal
-from tests.conftest import auth, login, register, territoire_id
+from tests.conftest import EVAC_DECL, auth, login, register, territoire_id
 
 URL = "/api/utilisateurs"
 MOT_DE_PASSE = "Motdepasse1"
@@ -154,7 +154,7 @@ def test_an_account_without_role_only_reads_its_own_profile(client, admin_token,
     assert moi.status_code == 200 and moi.json()["id"] == compte["id"]
     assert moi.json()["role_code"] == "sans_role" and moi.json()["permissions"] == []
 
-    plan = client.post("/api/plans", headers=auth(demo("apc.elkseur")), json={"type_code": "C2", "motif": "Crue."}).json()["id"]
+    plan = client.post("/api/plans", headers=auth(demo("apc.elkseur")), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue."}).json()["id"]
     refusees = [
         ("GET", "/api/zones-risque"),
         ("GET", "/api/referentiel"), ("GET", "/api/organismes"), ("GET", "/api/situation"), ("GET", "/api/plans"),

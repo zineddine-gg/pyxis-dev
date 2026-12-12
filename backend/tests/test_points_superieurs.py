@@ -15,7 +15,7 @@ from app.modules.auth.models import User
 from app.modules.journal.models import Journal
 from app.modules.plans.models import Plan, PointSuperieur
 from app.modules.plans.points_superieurs import PointSuperieurService
-from tests.conftest import auth
+from tests.conftest import auth, evac_decl
 
 POINT_PC = {"deces": 2, "blesses": 5, "disparus": 1, "sinistres": 40, "heberges": 25,
             "besoins_modules": [{"module_numero": 3, "missions": ["M3-X-001"], "precision": "Deux ambulances."}]}
@@ -23,7 +23,7 @@ POINT_PC = {"deces": 2, "blesses": 5, "disparus": 1, "sinistres": 40, "heberges"
 
 def _plan(client, token, exercice=False, type_code="C4"):
     res = client.post("/api/plans", headers=auth(token),
-                      json={"type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={**evac_decl(type_code), "type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

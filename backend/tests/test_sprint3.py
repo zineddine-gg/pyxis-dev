@@ -16,7 +16,7 @@ from app.modules.redaction.models import PlanOrsec
 from app.modules.redaction.service import RedactionService
 from app.modules.territoires.repository import TerritoireRepository
 from tests.commission import tenir_commission
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth, evac_decl
 from tests.levee import remettre_comptes_rendus
 from tests.plan_orsec_l5 import approuver, viser
 
@@ -29,7 +29,8 @@ def _events(client, token) -> list[str]:
 
 def _plan_leve(client, demo, autorite="apc.elkseur", agent="agent.m1.elkseur", phases=("rehabilitation",), type_code="C4"):
     token = demo(autorite)
-    res = client.post("/api/plans", headers=auth(token), json={"type_code": type_code, "motif": "Feu de forêt au-dessus de la ville."})
+    # Zone d'évacuation exigée pour C4 (relecture L3 du 12/12), sauf au niveau national (hors périmètre).
+    res = client.post("/api/plans", headers=auth(token), json={**(evac_decl(type_code) if autorite != "ministre" else {}), "type_code": type_code, "motif": "Feu de forêt au-dessus de la ville."})
     assert res.status_code == 201, res.text
     plan = res.json()
     if agent:
@@ -96,7 +97,7 @@ def test_wilaya_report_goes_to_the_minister_and_national_to_the_prime_minister(c
 def test_lifting_without_reason_is_refused_and_creates_no_report(client, demo, db):
     """CT-08."""
     apc = demo("apc.elkseur")
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C2", "motif": "Crue de la Soummam."}).json()
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."}).json()
     assert client.post(f"/api/plans/{plan['id']}/lever", headers=auth(apc), json={"motif": ""}).status_code == 400
     assert client.get(f"/api/plans/{plan['id']}", headers=auth(apc)).json()["etat"] == "declenche"
     assert db.scalar(select(RapportLevee).where(RapportLevee.plan_id == plan["id"])) is None
@@ -132,7 +133,7 @@ def test_report_pdf_is_valid_and_complete(client, demo, db):
 
 def test_exercise_report_is_marked(client, demo):
     apc = demo("apc.bejaia")
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Exercice feux.", "exercice": True}).json()
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Exercice feux.", "exercice": True}).json()
     assert client.post(f"/api/plans/{plan['id']}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     # Un exercice suit le même contrôle : pas de levée sans les comptes rendus.
     assert client.post(f"/api/plans/{plan['id']}/lever", headers=auth(apc), json={"motif": "Fin de l'exercice."}).status_code == 409
@@ -634,7 +635,7 @@ def test_each_pcf_writes_a_module_report_and_the_general_report_is_assembled(cli
     """Comptes rendus des deux phases demandés au passage en relèvement, rédigés et remis par les PCF avant la
     levée (elle les exige) : le rapport général est complet dès la levée."""
     apc = demo("apc.elkseur")
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C2", "motif": "Crue de la Soummam."}).json()
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."}).json()
     assert client.post(f"/api/plans/{plan['id']}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     crs = client.get(f"/api/plans/{plan['id']}", headers=auth(apc)).json()["comptes_rendus"]
     # Fiche 02 (inondation) : intervention 1, 2, 3, 5, 6, 7, 8, 9, 12 ; relèvement 6, 7, 8, 9, 12.
@@ -691,7 +692,7 @@ def test_report_names_who_lifted_and_counts_the_origin_intervention(client, demo
     iid = client.post("/api/interventions", headers=auth(pco), json={"signalement_id": sid, "agents": []}).json()["id"]
     client.post(f"/api/interventions/{iid}/hors-controle", headers=auth(pco), json={"motif": "Le feu gagne."})
     demande = client.post(f"/api/interventions/{iid}/demande-plan", headers=auth(demo("pcf.elkseur")), json={"motif": "PCO dépassé."}).json()["demande"]
-    plan = client.post(f"/api/demandes/{demande['id']}/traiter", headers=auth(demo("apc.elkseur")), json={"accepter": True}).json()["plan"]
+    plan = client.post(f"/api/demandes/{demande['id']}/traiter", headers=auth(demo("apc.elkseur")), json={"accepter": True, "evacuation": EVAC_DECL}).json()["plan"]
     client.post(f"/api/plans/{plan['id']}/phase", headers=auth(demo("apc.elkseur")), json={"phase": "rehabilitation"})
     remettre_comptes_rendus(plan["id"])
     assert client.post(f"/api/plans/{plan['id']}/lever", headers=auth(demo("apc.elkseur")), json={"motif": "Feu éteint."}).status_code == 200

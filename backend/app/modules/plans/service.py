@@ -140,10 +140,15 @@ class PlanService:
         territoire: Territoire | None = None,
         gravite: str | None = None,
         evacuation: dict | None = None,
+        evacuation_exigee: bool = False,
     ) -> Plan:
         """L3 : `evacuation` (zone, motif, consignes, modules) crée l'évacuation décidée dans la même transaction, pour
         les types où elle est décidée au déclenchement ; l'alerte de l'autorité du même type sur ce territoire est
-        close (le plan prend le relais)."""
+        close (le plan prend le relais).
+        `evacuation_exigee` (relecture du 12/12) : déclenchement par l'autorité (route du plan, acceptation d'une
+        demande) : pour C1, C2, C4, C5, C6, C9, la zone d'évacuation est obligatoire (décision de l'utilisateur du
+        10/12 : l'autorité évacue au déclenchement), hors niveau national (hors périmètre). Le lancement d'un exercice
+        programmé (L6) ne l'exige pas : l'autorité peut décider l'évacuation pendant l'exercice."""
         from app.modules.evacuations.models import TYPES_EVACUATION_DECLENCHEMENT
         from app.modules.evacuations.service import EvacuationService
         from app.modules.plans.alerte_autorite import AlerteAutoriteService
@@ -165,6 +170,12 @@ class PlanService:
                 "un seul plan par type de catastrophe et par territoire."
             )
         gravite, source_gravite = self._gravite_initiale(gravite, demande)
+        if (evacuation_exigee and evacuation is None and type_.code in TYPES_EVACUATION_DECLENCHEMENT
+                and territoire.type != "national"):
+            raise BusinessRuleError(
+                f"Pour « {type_.libelle.lower()} », l'évacuation est décidée au déclenchement : indiquez la zone "
+                "d'évacuation (zone du référentiel ou cercle sur la carte), son motif et ses consignes."
+            )
         if evacuation is not None and type_.code not in TYPES_EVACUATION_DECLENCHEMENT:
             raise BusinessRuleError(
                 f"Pour « {type_.libelle.lower()} », l'évacuation n'est pas décidée au déclenchement : décidez-la pendant "
@@ -194,11 +205,6 @@ class PlanService:
             self._notifier_declenchement(plan, mobilises)
             # L3 : l'alerte mise par l'autorité pour ce type est close par le plan.
             alertes_closes = AlerteAutoriteService(self.db).clore_par_plan(plan, autorite)
-            # L3 : évacuation décidée au déclenchement (après la mobilisation : modules par défaut, santé comprise).
-            evacuee = (
-                EvacuationService(self.db).decider_au_declenchement(plan, autorite, evacuation)
-                if evacuation is not None else None
-            )
             # OC-13 C5 (D41) : avant la cascade, qui ne met pas en alerte une wilaya déjà sous plan.
             englobant = self._informer_wali(plan)
             alertes = self._cascade(plan)
@@ -210,9 +216,15 @@ class PlanService:
                 englobes=[p.id for p in englobes],
                 alertes=[a.territoire.nom for a in alertes], demande=demande.id if demande else None,
                 englobant=englobant.id if englobant else None, gravite=gravite, gravite_source=source_gravite,
-                evacuation=evacuee.id if evacuee else None, alertes_autorite_closes=[a.id for a in alertes_closes],
+                # L3 : l'évacuation décidée au déclenchement est journalisée juste après (EVACUATION_DECIDEE,
+                # au_declenchement) : la chronologie et la main courante commencent par le déclenchement du plan.
+                evacuation=evacuation is not None, alertes_autorite_closes=[a.id for a in alertes_closes],
                 **au_nom_de(autorite, territoire, self.db),
             )
+            # L3 : évacuation décidée au déclenchement (après la mobilisation : modules par défaut, santé comprise), dans
+            # la même transaction : une zone invalide annule tout le déclenchement.
+            if evacuation is not None:
+                EvacuationService(self.db).decider_au_declenchement(plan, autorite, evacuation)
             informer_autorite_representee(
                 self.db, autorite, territoire,
                 f"{plan.libelle} déclenché ({type_.libelle.lower()}). Motif : {texte}", "plan", plan.id,

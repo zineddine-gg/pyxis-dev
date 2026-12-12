@@ -1,7 +1,7 @@
 """Tests d'API : permissions (rôle, module, territoire) et codes de réponse (403, 409, 400)."""
 
 from app.seed import agents_du_module
-from tests.conftest import auth, create_signalement, login, register, territoire_id
+from tests.conftest import EVAC_DECL, auth, create_signalement, login, register, territoire_id
 
 
 def _signalement(client, demo, lettre="A", categorie="incendie_foret"):
@@ -105,7 +105,7 @@ def test_field_agent_radio_alert_reaches_the_pco(client, demo):
 def test_el_kseur_plan_mobilises_every_service_not_only_rescue_and_police(client, demo):
     """Le plan ORSEC appelle les agents de tous les modules prévus : santé, énergie, eau, transport…"""
     apc = demo("apc.elkseur")
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."})
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."})
     assert plan.status_code == 201, plan.text
     assert [m["numero"] for m in plan.json()["modules"]] == [1, 2, 3, 4, 7, 8, 10, 12, 13]  # fiche 02 (DPC)
     for numero in (3, 7, 8, 12):  # santé, hébergement, travaux publics, transport
@@ -129,20 +129,20 @@ def test_apc_cannot_trigger_another_commune_nor_the_wilaya_plan(client, demo):
     assert client.get("/api/demandes", headers=auth(apc_a)).json() == []
     assert client.post(f"/api/demandes/{demande_b['id']}/traiter", headers=auth(apc_a), json={"accepter": True}).status_code == 403
     # Le président de l'APC déclenche le plan de sa commune, jamais celui de la wilaya.
-    plan_a = client.post("/api/plans", headers=auth(apc_a), json={"type_code": "C4", "motif": "Feu de forêt étendu."})
+    plan_a = client.post("/api/plans", headers=auth(apc_a), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feu de forêt étendu."})
     assert plan_a.status_code == 201 and plan_a.json()["niveau"] == "commune"
     assert plan_a.json()["territoire"]["nom"] == "Commune A (test)"
-    assert client.post("/api/plans", headers=auth(apc_a), json={"type_code": "C4", "motif": "Feu de forêt étendu."}).status_code == 409
+    assert client.post("/api/plans", headers=auth(apc_a), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feu de forêt étendu."}).status_code == 409
     wilaya_plan = client.get("/api/plans/actifs", headers=auth(demo("wali"))).json()
     assert all(p["niveau"] == "commune" for p in wilaya_plan)
     # Il ne peut pas lever le plan d'une autre commune.
-    accepted = client.post(f"/api/demandes/{demande_b['id']}/traiter", headers=auth(demo("apc.b")), json={"accepter": True})
+    accepted = client.post(f"/api/demandes/{demande_b['id']}/traiter", headers=auth(demo("apc.b")), json={"accepter": True, "evacuation": EVAC_DECL})
     plan_b = accepted.json()["plan"]["id"]
     assert client.post(f"/api/plans/{plan_b}/lever", headers=auth(apc_a), json={"motif": "Feu éteint."}).status_code == 403
     assert client.post(f"/api/plans/{plan_b}/lever", headers=auth(demo("apc.b")), json={"motif": ""}).status_code == 400
     # Les autres rôles n'ont pas accès au déclenchement.
     for name in ("resp.m1.a", "agent1.m1.a", "citoyen.a"):
-        assert client.post("/api/plans", headers=auth(demo(name)), json={"type_code": "C4", "motif": "Essai."}).status_code == 403
+        assert client.post("/api/plans", headers=auth(demo(name)), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Essai."}).status_code == 403
 
 
 def test_refusal_needs_a_reason(client, demo):
@@ -226,7 +226,7 @@ def test_citizen_of_the_commune_is_alerted_when_its_plan_is_triggered(client, ad
               "role_code": "president_apc", "territoire_id": kseur},
     )
     apc = login(client, "apc.kseur@t.dz", "Motdepasse1")
-    assert client.post("/api/plans", headers=auth(apc), json={"type_code": "C2", "motif": "Crue de la Soummam."}).status_code == 201
+    assert client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."}).status_code == 201
 
     notifs = client.get("/api/notifications", headers=auth(habitant)).json()
     assert [n["evenement"] for n in notifs] == ["CONSIGNES"]

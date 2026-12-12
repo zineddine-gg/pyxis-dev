@@ -4,7 +4,7 @@ bandeau (sans colorier la wilaya ni ses communes) et ne colorie que les communes
 
 Communes de test : A voisine de B et E ; C et D ne sont pas voisines de A. Toutes dans la wilaya de Béjaïa."""
 
-from tests.conftest import auth, territoire_id
+from tests.conftest import EVAC_DECL, auth, territoire_id
 
 
 def _alertes(client, token):
@@ -14,7 +14,7 @@ def _alertes(client, token):
 
 def test_l_alerte_de_la_wilaya_n_est_pas_propagee_aux_communes(client, demo):
     res = client.post("/api/plans", headers=auth(demo("apc.a")),
-                      json={"type_code": "C4", "motif": "Feux de forêt au-dessus du village."})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt au-dessus du village."})
     assert res.status_code == 201, res.text
     plan_a = res.json()["id"]
 

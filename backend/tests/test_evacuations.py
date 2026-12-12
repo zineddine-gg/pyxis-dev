@@ -16,7 +16,7 @@ from app.modules.journal.models import Journal
 from app.modules.journal.service import journaliser
 from app.modules.plans.main_courante import MainCouranteService
 from app.modules.plans.models import Plan
-from tests.conftest import auth
+from tests.conftest import auth, plan_sans_evacuation
 from tests.levee import remettre_comptes_rendus
 
 PC, PCF_PC, APC = "resp.m1.elkseur", "pcf.elkseur", "apc.elkseur"
@@ -26,10 +26,10 @@ PROPOSITION = {**CERCLE, "motif_code": "front_feu", "precision": "Le feu descend
 
 
 def _plan(client, demo, exercice=False):
-    res = client.post("/api/plans", headers=auth(demo(APC)),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
-    assert res.status_code == 201, res.text
-    return res.json()["id"]
+    """Plan C4 sans évacuation au déclenchement (créé par le service : la route exige la zone depuis la relecture L3
+    du 12/12) : ces tests comptent les évacuations décidées pendant le plan."""
+    demo(APC)
+    return plan_sans_evacuation(f"{APC}@cadm.dz", "C4", "Feux de forêt sur Djebel Arbalou.", exercice)
 
 
 def _proposer(client, demo, pid, compte=PC, **valeurs):
@@ -260,10 +260,8 @@ def test_lecture_par_plan(client, demo):
 
 
 def test_plan_de_wilaya_commune_la_plus_proche(client, demo):
-    res = client.post("/api/plans", headers=auth(demo("wali")),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur plusieurs communes."})
-    assert res.status_code == 201, res.text
-    pid = res.json()["id"]
+    demo("wali")
+    pid = plan_sans_evacuation("wali@cadm.dz", "C4", "Feux de forêt sur plusieurs communes.")
     communes = client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo("wali"))).json()["communes"]
     assert {"El Kseur", "Béjaïa"} <= {c["nom"] for c in communes}
     # Le président de l'APC ne décide pas sur le plan de wilaya ; le wali décide (cercle près d'El Kseur, sans commune
@@ -327,10 +325,8 @@ def test_main_courante_applique_les_droits_des_evacuations(client, demo):
 def test_plan_de_wilaya_zone_d_une_commune_et_commune_choisie(client, demo):
     """Plan de wilaya : une zone d'une commune fixe la commune évacuée ; une autre commune choisie est refusée (422),
     sinon les modules de la commune réellement évacuée ne seraient pas prévenus."""
-    res = client.post("/api/plans", headers=auth(demo("wali")),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur plusieurs communes."})
-    assert res.status_code == 201, res.text
-    pid = res.json()["id"]
+    demo("wali")
+    pid = plan_sans_evacuation("wali@cadm.dz", "C4", "Feux de forêt sur plusieurs communes.")
     options = client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo("wali"))).json()
     zone = next(z for z in options["zones"] if z["libelle"] == "Cité des Martyrs (Berchiche)")
     assert zone["territoire_type"] == "commune" and zone["communes"] == []

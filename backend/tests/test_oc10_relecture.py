@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.core import database
 from app.modules.auth.models import User
 from app.modules.organismes.models import Organisme
-from tests.conftest import auth, register
+from tests.conftest import EVAC_DECL, auth, register
 from tests.oc10 import Scene, amizour, appliquer
 
 
@@ -91,7 +91,7 @@ def test_un_agent_de_wilaya_d_une_commune_en_crise_garde_son_role(client, admin_
     assert refus.status_code == 422 and refus.json()["detail"] == (
         "Samir Saidi est rattaché(e) au module 1 : il ne peut être désigné(e) que dans ce module."), refus.text
     s.designer_ok("dirk", "x", "agent_module", "prochaine")
-    assert client.post("/api/plans", headers=s.h("apck"), json={"type_code": "C2", "motif": "Crue."}).status_code == 201
+    assert client.post("/api/plans", headers=s.h("apck"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue."}).status_code == 201
     jour(date(2027, 1, 1))
     rapport = appliquer()
     assert s.moi("x")["role_code"] == "agent_module"

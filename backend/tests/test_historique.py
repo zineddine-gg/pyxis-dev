@@ -10,7 +10,7 @@ from app.core import database
 from app.modules.auth.models import User
 from app.modules.designations import horloge
 from app.modules.redaction.models import PlanOrsec
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.oc10 import Scene, amizour, appliquer
 
 SANTE = "Directeur de la Santé et de la Population — PCF du module 3"
@@ -133,7 +133,7 @@ def test_anciens_plans_et_comptes_rendus_restent_lisibles_avec_leur_periode(clie
     s = amizour(client, admin_token)
     s.designer_ok("apc", "karim", "directeur_module", module=3)
     # Plan déclenché pendant S2 2026, levé ; compte rendu du module 3 rédigé par Karim.
-    plan = client.post("/api/plans", headers=s.h("apc"), json={"type_code": "C2", "motif": "Crue de l'oued."}).json()
+    plan = client.post("/api/plans", headers=s.h("apc"), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de l'oued."}).json()
     with database.new_session() as session:
         p = session.get(Plan, plan["id"])
         assert p.periode.libelle == "ORSEC S2 2026"

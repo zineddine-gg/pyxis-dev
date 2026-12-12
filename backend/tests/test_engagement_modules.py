@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.core import database
 from app.modules.journal.models import Journal
 from app.modules.organismes.models import Module
-from tests.conftest import auth, territoire_id
+from tests.conftest import auth, territoire_id, evac_decl
 from tests.levee import remettre_comptes_rendus
 from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
@@ -19,7 +19,7 @@ BERCHICHE = "Cité des Martyrs (Berchiche)"
 
 def _plan(client, demo, type_code="C4", exercice=False) -> dict:
     res = client.post("/api/plans", headers=auth(demo("apc.elkseur")),
-                      json={"type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={**evac_decl(type_code), "type_code": type_code, "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()
 

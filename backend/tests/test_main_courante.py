@@ -6,7 +6,7 @@ l'est pas)."""
 
 import re
 
-from tests.conftest import auth, territoire_id
+from tests.conftest import EVAC_DECL, auth, territoire_id
 from tests.levee import remettre_comptes_rendus
 from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
@@ -18,7 +18,7 @@ URL = "/api/plans/{}/main-courante"
 
 def _plan(client, demo, exercice=False, autorite="apc.elkseur"):
     res = client.post("/api/plans", headers=auth(demo(autorite)),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

@@ -21,7 +21,7 @@ from app.modules.journal.models import Journal
 from app.modules.organismes.models import Module
 from app.modules.postes_commandement.models import PresenceTente
 from app.modules.renforts.relance import RelanceRenfortService
-from tests.conftest import auth, territoire_id
+from tests.conftest import EVAC_DECL, auth, territoire_id
 from tests.levee import remettre_comptes_rendus
 
 PCO_PC, PCF_PC, PCO_M2, PCF_M2 = "resp.m1.elkseur", "pcf.elkseur", "resp.m2.elkseur", "pcf.m2.elkseur"
@@ -45,7 +45,7 @@ def _journal(*actions) -> list[Journal]:
 
 def _plan(client, demo) -> int:
     res = client.post("/api/plans", headers=auth(demo("apc.elkseur")),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": False})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": False})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

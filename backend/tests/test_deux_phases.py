@@ -8,7 +8,7 @@ passage en relèvement, ou à la mobilisation du module pendant la phase)."""
 from sqlalchemy import select
 
 from app.modules.organismes.models import ModuleParType
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 
 
 def _evenements(client, token):
@@ -35,7 +35,7 @@ def _remettre(client, demo, pid, phase=None, sauf=(), autorite="apc.elkseur", pc
 
 def test_two_phases_reports_at_the_end_of_each_phase_and_no_lift_from_intervention(client, demo, db):
     apc = demo("apc.elkseur")
-    plan = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."}).json()
+    plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."}).json()
     pid = plan["id"]
     assert plan["phase"] == "urgence"
     # La phase « évaluation et contrôle » n'existe plus ; on ne lève pas depuis l'intervention.
@@ -95,11 +95,11 @@ def test_existing_database_keeps_its_old_lift_reports(client, demo, db):
     from app.seed import _deux_phases
 
     apc = demo("apc.elkseur")
-    leve = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux (ancienne base)."}).json()
+    leve = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux (ancienne base)."}).json()
     assert client.post(f"/api/plans/{leve['id']}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     _remettre(client, demo, leve["id"])
     assert client.post(f"/api/plans/{leve['id']}/lever", headers=auth(apc), json={"motif": "Feu éteint."}).status_code == 200
-    en_cours = client.post("/api/plans", headers=auth(apc), json={"type_code": "C2", "motif": "Crue (ancienne base)."}).json()
+    en_cours = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue (ancienne base)."}).json()
     rapport_id = db.execute(text("SELECT id FROM rapports_levee WHERE plan_id = :p"), {"p": leve["id"]}).scalar_one()
     m1, m4 = (db.execute(text("SELECT id FROM modules WHERE numero = :n"), {"n": n}).scalar_one() for n in (1, 4))
     # État d'avant : pas de compte rendu par phase, l'ancienne table, un plan en « évaluation ».
@@ -145,7 +145,7 @@ def test_report_chronology_is_readable_and_complete_report_is_announced(client, 
     db.execute(delete(ModuleParType).where(ModuleParType.etape == "rehabilitation"))
     db.commit()
     apc = demo("apc.elkseur")
-    pid = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêts (essai)."}).json()["id"]
+    pid = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêts (essai)."}).json()["id"]
     # En urgence : un point de situation du module 2, puis rappel et retard de la Protection civile, qui n'a rien envoyé.
     point = client.post(f"/api/plans/{pid}/points-situation", headers=auth(demo("resp.m2.elkseur")),
                         json={"deces": 1, "blesses": 3, "sinistres": 12, "heberges": 8,
@@ -195,7 +195,7 @@ def test_report_chronology_is_readable_and_complete_report_is_announced(client, 
 
 def test_lift_is_refused_until_both_phases_reports_are_handed_in(client, demo):
     apc = demo("apc.elkseur")
-    pid = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux sur le Djebel Arbalou."}).json()["id"]
+    pid = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux sur le Djebel Arbalou."}).json()["id"]
     # En intervention : comptes rendus à venir (demandés au passage en relèvement), levée impossible.
     vue = _attendus(client, demo, pid)
     assert {(c["phase"], c["etat"]) for c in vue["comptes_rendus"]} == {("urgence", "a_venir")}
@@ -244,7 +244,7 @@ def test_module_mobilised_during_rehabilitation_gets_its_report(client, demo, db
     from app.seed import _comptes_rendus_rehabilitation
 
     apc = demo("apc.elkseur")
-    pid = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux de forêt (renfort)."}).json()["id"]
+    pid = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt (renfort)."}).json()["id"]
     assert client.post(f"/api/plans/{pid}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     _remettre(client, demo, pid)
     assert _attendus(client, demo, pid)["levee_possible"] is True
@@ -291,7 +291,7 @@ def test_module_without_pcf_blocks_the_lift_until_the_account_exists(client, dem
     pcf4.actif = False
     db.commit()
     apc = demo("apc.elkseur")
-    pid = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Feux (module sans PCF)."}).json()["id"]
+    pid = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux (module sans PCF)."}).json()["id"]
     assert client.post(f"/api/plans/{pid}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     _remettre(client, demo, pid, sauf=(4,))
     vue = _attendus(client, demo, pid)

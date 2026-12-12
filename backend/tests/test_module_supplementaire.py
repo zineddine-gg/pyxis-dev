@@ -16,7 +16,7 @@ from app.modules.journal.service import journaliser
 from app.modules.organismes.models import Module, ModuleParType
 from app.modules.plans.models import ModuleMobilise, Participation, Plan
 from app.modules.plans.service import PlanService
-from tests.conftest import auth
+from tests.conftest import EVAC_DECL, auth
 from tests.levee import remettre_comptes_rendus
 
 MOTIF = "Familles sinistrées à reloger et à ravitailler."
@@ -25,7 +25,7 @@ MOTIF_REPRISE = "Reprise du feu sur le versant est : le module reprend ses missi
 
 def _plan(client, demo, exercice=False):
     res = client.post("/api/plans", headers=auth(demo("apc.elkseur")),
-                      json={"type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
+                      json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou.", "exercice": exercice})
     assert res.status_code == 201, res.text
     return res.json()["id"]
 

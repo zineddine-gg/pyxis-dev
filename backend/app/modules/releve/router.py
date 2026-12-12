@@ -17,7 +17,9 @@ router = APIRouter(prefix="/api/plans", tags=["Relèvement"])
 class SuiviModuleOut(BaseModel):
     numero: int
     nom: str
+    nom_arabe: str = ""
     mobilise: bool
+    peut_avancer: bool = False
     etat: str
     etat_libelle: str
     commentaire: str | None

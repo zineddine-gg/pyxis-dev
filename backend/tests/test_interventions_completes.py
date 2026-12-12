@@ -1,7 +1,7 @@
 """Interventions et demandes : cas limites de la chaîne (affectation, appui, alerte du terrain, clôture,
 demande du niveau supérieur). Complète le scénario de bout en bout pour couvrir les modules critiques."""
 
-from tests.conftest import auth, create_signalement
+from tests.conftest import EVAC_DECL, auth, create_signalement
 from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
 
@@ -164,7 +164,7 @@ def test_request_for_the_upper_level_plan(client, demo):
     assert national.status_code == 201 and national.json()["niveau"] == "national" and national.json()["origine"] == "demande_wali"
     assert "DEMANDE_DECLENCHEMENT" in _events(client, demo("ministre"))
     # Plan de wilaya déjà actif : une nouvelle demande de plan de wilaya est sans objet.
-    assert client.post("/api/plans", headers=auth(wali), json={"type_code": "C2", "motif": "Crue de la Soummam."}).status_code == 201
+    assert client.post("/api/plans", headers=auth(wali), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."}).status_code == 201
     assert client.post("/api/demandes", headers=auth(apc), json={"motif": "Trop tard.", "type_code": "C2"}).status_code == 409
 
 

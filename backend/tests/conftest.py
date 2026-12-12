@@ -50,6 +50,32 @@ def auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
+# L3 (relecture du 12/12) : la zone d'évacuation est obligatoire au déclenchement des plans C1, C2, C4, C5, C6 et C9
+# (route du plan et acceptation d'une demande). Cercle d'essai, sans donnée des autorités.
+TYPES_EVACUATION_DECLENCHEMENT = ("C1", "C2", "C4", "C5", "C6", "C9")
+EVAC_DECL = {"latitude": 36.684, "longitude": 4.852, "rayon_m": 400, "motif_code": "autre",
+             "precision": "Zone d'essai évacuée au déclenchement."}
+
+
+def evac_decl(type_code: str | None) -> dict:
+    """Champ `evacuation` à joindre au corps d'un déclenchement : la zone d'essai pour un type « à évacuer », rien
+    sinon (la zone est refusée pour les autres types)."""
+    return {"evacuation": EVAC_DECL} if type_code in TYPES_EVACUATION_DECLENCHEMENT else {}
+
+
+def plan_sans_evacuation(email: str, type_code: str, motif: str, exercice: bool = False) -> int:
+    """Plan déclenché par le service, SANS la zone d'évacuation exigée par les routes (comme le lancement d'un exercice
+    programmé, L6) : pour les tests des évacuations décidées à la main pendant le plan, qui comptent les évacuations."""
+    from app.modules.auth.repository import UserRepository
+    from app.modules.plans.service import PlanService
+
+    with database.new_session() as session:
+        autorite = UserRepository(session).get_by_email(email)
+        plan = PlanService(session).declencher(autorite, type_code, motif, exercice)
+        session.commit()
+        return plan.id
+
+
 def register(client, email: str, role: str = "citoyen", password: str = "MotDePasse1", **extra) -> str:
     res = client.post(
         "/api/auth/register",

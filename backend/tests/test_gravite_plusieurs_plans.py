@@ -15,7 +15,7 @@ from app.modules.journal.models import Journal
 from app.modules.plans.models import Plan
 from app.modules.plans.points_situation import PointSituationService
 from app.modules.plans.points_superieurs import PointSuperieurService
-from tests.conftest import auth, create_signalement
+from tests.conftest import EVAC_DECL, auth, create_signalement, evac_decl
 
 POINT = {"deces": 0, "blesses": 1, "disparus": 0, "sinistres": 2, "heberges": 0,
          "precision_moyens": "Deux engins.", "besoins_modules": []}
@@ -26,7 +26,7 @@ def _aware(value):
 
 
 def _plan(client, demo, type_code="C4", gravite=None, apc="apc.elkseur"):
-    corps = {"type_code": type_code, "motif": "Situation grave sur la commune."}
+    corps = {**evac_decl(type_code), "type_code": type_code, "motif": "Situation grave sur la commune."}
     if gravite:
         corps["gravite"] = gravite
     res = client.post("/api/plans", headers=auth(demo(apc)), json=corps)
@@ -117,7 +117,7 @@ def test_gravite_du_signalement_reprise_au_declenchement(client, demo):
     res = client.post(f"/api/interventions/{iid}/demande-plan", headers=auth(demo("pcf.elkseur")), json={"motif": "PCO dépassé."})
     assert res.status_code == 200, res.text
     demande = res.json()["demande"]
-    res = client.post(f"/api/demandes/{demande['id']}/traiter", headers=auth(demo("apc.elkseur")), json={"accepter": True})
+    res = client.post(f"/api/demandes/{demande['id']}/traiter", headers=auth(demo("apc.elkseur")), json={"accepter": True, "evacuation": EVAC_DECL})
     assert res.status_code == 200, res.text
     assert res.json()["plan"]["id"]
     plan = client.get(f"/api/plans/{res.json()['plan']['id']}", headers=auth(demo("apc.elkseur"))).json()
@@ -147,7 +147,7 @@ def test_deux_plans_de_types_differents_et_doublon_refuse(client, demo):
     crue = _plan(client, demo, "C2")
     assert feu["territoire"]["id"] == crue["territoire"]["id"] and feu["id"] != crue["id"]
     # Même type sur le même territoire : doublon refusé.
-    doublon = client.post("/api/plans", headers=auth(apc), json={"type_code": "C4", "motif": "Encore un feu."})
+    doublon = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Encore un feu."})
     assert doublon.status_code == 409 and "un seul plan par type" in doublon.json()["detail"]
     actifs = client.get("/api/plans/actifs", headers=auth(apc)).json()
     assert {p["type"]["code"] for p in actifs if p["territoire"]["nom"] == "El Kseur"} == {"C2", "C4"}
@@ -162,7 +162,7 @@ def test_deux_plans_de_types_differents_et_doublon_refuse(client, demo):
     assert client.post("/api/demandes", headers=auth(apc), json={"motif": "Encore.", "type_code": "C2"}).status_code == 409
     assert client.post("/api/demandes", headers=auth(apc), json={"motif": "Le feu aussi.", "type_code": "C4"}).status_code == 201
     # Le wali déclenche le plan de wilaya « inondation » : il englobe le plan communal du même type seulement.
-    wilaya = client.post("/api/plans", headers=auth(demo("wali")), json={"type_code": "C2", "motif": "Crue de la Soummam."})
+    wilaya = client.post("/api/plans", headers=auth(demo("wali")), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."})
     assert wilaya.status_code == 201, wilaya.text
     assert {p["id"] for p in wilaya.json()["plans_englobes"]} == {crue["id"]}
     assert client.get(f"/api/plans/{feu['id']}", headers=auth(apc)).json()["plan_englobant"] is None
@@ -179,7 +179,7 @@ def test_les_donnees_des_deux_plans_ne_se_melangent_pas(client, demo):
     res = client.post(f"/api/interventions/{iid}/demande-plan", headers=auth(demo("pcf.elkseur")), json={"motif": "Crue."})
     assert res.status_code == 200, res.text
     demande = res.json()["demande"]
-    res = client.post(f"/api/demandes/{demande['id']}/traiter", headers=auth(apc), json={"accepter": True})
+    res = client.post(f"/api/demandes/{demande['id']}/traiter", headers=auth(apc), json={"accepter": True, "evacuation": EVAC_DECL})
     assert res.status_code == 200, res.text
     crue_id = res.json()["plan"]["id"]
     # Un signalement de feu, avec son intervention.
@@ -205,7 +205,7 @@ def test_un_exercice_ne_prend_jamais_les_donnees_d_un_plan_reel(client, demo):
     (sans type couvert par les deux plans : il irait sinon au plus ancien, l'exercice)."""
     apc = demo("apc.elkseur")
     res = client.post("/api/plans", headers=auth(apc),
-                      json={"type_code": "C2", "motif": "Exercice inondation annuel.", "exercice": True})
+                      json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Exercice inondation annuel.", "exercice": True})
     assert res.status_code == 201, res.text
     exercice = res.json()
     assert exercice["exercice"] is True
