@@ -142,6 +142,11 @@ def create_app() -> FastAPI:
     app.state.limite_connexions = securite_http.LimiteConnexions(
         settings.login_max_echecs_email, settings.login_max_echecs_ip, settings.login_fenetre_minutes * 60
     )
+    # Suite 4, tâche 29 : limite d'usage de la dictée et de la traduction par compte (429 au-delà).
+    app.state.limite_usage = securite_http.LimiteUsage(
+        {"dictee": settings.dictee_limite_demandes, "traduction": settings.traduction_limite_demandes},
+        settings.usage_fenetre_minutes * 60,
+    )
     securite_http.installer_filtre_journal()
 
     for router in (

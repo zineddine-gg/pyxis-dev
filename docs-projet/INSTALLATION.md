@@ -62,6 +62,7 @@ ajoutées après coup sont créées au démarrage (`_ADDED_COLUMNS` dans `backen
 | `ia` | `ollama`, `ai-db`, `ai-service` | `docker compose --profile ia up -d` |
 | `ia-outils` | `ingest`, `ollama-pull` (tâches ponctuelles) | `docker compose --profile ia-outils run --rm ingest` |
 | `outils` | `pgadmin`, `sauvegarde` | `docker compose --profile outils up -d pgadmin` |
+| `production` | `frontend-production` (écrans construits, nginx, HSTS) | voir § 10 |
 
 L'IA n'est ni démarrée ni nécessaire par défaut : le serveur et les écrans fonctionnent sans elle. Ce lot ne modifie
 pas l'IA ; le dossier `ai-service/` attendu par le profil `ia` n'est pas dans ce dépôt (voir le rapport de la tâche).
@@ -85,6 +86,43 @@ La sauvegarde est écrite dans `./sauvegardes/cadm-AAAAMMJJ-HHMMSS/` :
 Le mot de passe de la base passe par l'environnement (`PGPASSWORD`), jamais par la ligne de commande. Copiez le
 dossier `sauvegardes/` hors de la machine : une sauvegarde gardée sur le même disque ne protège pas d'une panne de
 ce disque. La fréquence et la durée de conservation sont à décider (voir le rapport).
+
+### Exemple de planification (suite 4, tâche 29)
+
+Rien n'est imposé : l'exemple ci-dessous est un **choix de l'application** (une sauvegarde par jour, conservation
+30 jours, copie hors de la machine). Adaptez l'heure, la durée et la destination de la copie. Le dossier du projet
+est noté `/opt/cadm` (Linux) ou `C:\cadm` (Windows).
+
+**Linux (cron)** : `crontab -e`, puis une ligne par tâche :
+
+```cron
+# 02 h 30 : sauvegarde de la base et des fichiers déposés
+30 2 * * * cd /opt/cadm && docker compose --profile outils run --rm sauvegarde sauvegarder >> sauvegardes/journal.txt 2>&1
+# 03 h 30 : suppression des sauvegardes de plus de 30 jours (dossiers cadm-AAAAMMJJ-HHMMSS seulement)
+30 3 * * * find /opt/cadm/sauvegardes -maxdepth 1 -type d -name 'cadm-*' -mtime +30 -exec rm -rf {} +
+# 04 h 00 : copie hors de la machine (ici vers un autre serveur par rsync ; un disque externe ou un partage réseau
+# conviennent aussi)
+0 4 * * * rsync -a /opt/cadm/sauvegardes/ sauvegarde@autre-serveur:/srv/cadm-sauvegardes/
+```
+
+**Windows (Planificateur de tâches)** : un fichier `C:\cadm\sauvegarde-quotidienne.cmd` :
+
+```bat
+cd /d C:\cadm
+docker compose --profile outils run --rm sauvegarde sauvegarder >> sauvegardes\journal.txt 2>&1
+powershell -NoProfile -Command "Get-ChildItem sauvegardes -Directory -Filter 'cadm-*' | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item -Recurse -Force"
+robocopy sauvegardes \\autre-poste\cadm-sauvegardes /E /R:2 /W:30
+```
+
+puis, dans une invite de commandes ouverte en administrateur :
+
+```bat
+schtasks /Create /TN "CADM sauvegarde" /TR "C:\cadm\sauvegarde-quotidienne.cmd" /SC DAILY /ST 02:30
+```
+
+Vérifiez de temps en temps qu'une sauvegarde récente se restaure (§ 6) : une sauvegarde jamais essayée n'est pas une
+garantie. La copie hors de la machine garde les mêmes protections que l'original (accès réservé) : elle contient des
+données personnelles.
 
 ## 6. Restaurer
 
@@ -171,3 +209,51 @@ est élargie au démarrage (`_WIDENED_COLUMNS`).
   ```
 - **Démarches hors application** (loi 18-07, art. 12 à 14 et 39) : déclaration préalable à l'autorité nationale et
   contrat avec l'hébergeur, à faire par le responsable du traitement.
+## 11. Production : écrans construits, HTTPS et secrets (suite 4, tâche 29)
+
+### Profil « production »
+
+Le service `frontend` par défaut sert les écrans avec Vite, en mode développement. Pour un serveur en service, le
+profil `production` construit les écrans une fois (`npm run build`) et les sert avec nginx
+(`frontend/Dockerfile.production`, configuration `frontend/nginx.production.conf`) :
+
+```bash
+docker compose --profile production up -d --build db redis backend frontend-production
+```
+
+Nommez les services : sinon le `frontend` de développement démarre aussi. Redis reste démarré, comme par défaut.
+nginx publie le port 80 (changeable avec `PRODUCTION_HTTP_PORT`), transmet `/api` au serveur sans tampon (flux
+temps réel des notifications) et renvoie `index.html` pour les adresses des écrans.
+
+### HTTPS et HSTS
+
+nginx pose l'en-tête `Strict-Transport-Security` (HSTS, un an, sous-domaines compris) sur toutes les réponses. Le
+navigateur n'en tient compte qu'en HTTPS : installez le certificat de l'établissement devant ce nginx (répartiteur,
+pare-feu) ou dans `nginx.production.conf` (bloc `listen 443 ssl` avec `ssl_certificate` et `ssl_certificate_key`).
+Une fois HSTS reçu en HTTPS, le navigateur refuse le HTTP simple pendant un an pour ce nom : ne servez le profil
+`production` sous un nom définitif qu'une fois HTTPS en place. Si le serveur Python est publié seul en HTTPS (sans
+ce nginx), mettez `HSTS=true` dans `.env`.
+
+### Jetons de connexion
+
+- **`JWT_SECRET` (ou `SECRET_KEY` avec Docker) est obligatoire.** Il signe les jetons de connexion : qui le connaît
+  peut fabriquer un jeton pour n'importe quel compte. Le serveur refuse de démarrer avec une valeur d'exemple ou un
+  secret de moins de 32 caractères (tâche 21). Changer ce secret déconnecte tout le monde.
+- Un jeton dure 8 heures (`ACCESS_TOKEN_MINUTES=480`). Depuis la suite 4, chaque compte a une **version de jeton** :
+  un changement de mot de passe par la personne, une réinitialisation par l'administrateur ou un bannissement la font
+  monter, et les jetons déjà donnés sont refusés aussitôt (401, « reconnectez-vous »). La personne qui change son
+  propre mot de passe reçoit un nouveau jeton et reste connectée sur l'appareil utilisé.
+
+### Limite d'usage de la dictée et de la traduction
+
+La dictée et la traduction calculent sur le serveur (plusieurs secondes par demande). Chaque compte a une limite,
+réglable dans `.env` (choix de l'application) : `DICTEE_LIMITE_DEMANDES=40` et `TRADUCTION_LIMITE_DEMANDES=30` par
+`USAGE_FENETRE_MINUTES=1` minute ; au-delà, réponse 429 (« Trop de demandes en peu de temps »). `0` enlève la limite.
+Les compteurs sont tenus par chaque processus du serveur : avec plusieurs processus, la limite vaut par processus.
+
+### `/metrics`
+
+`/metrics` (mesures du serveur pour Prometheus) reste fermé : il est ouvert à l'administrateur connecté, ou au
+collecteur qui présente `METRICS_TOKEN` (`Authorization: Bearer <METRICS_TOKEN>`). Laissez `METRICS_TOKEN` vide si
+aucun collecteur n'est installé. Sinon, tirez-le au hasard (`openssl rand -hex 32`) et ne le donnez qu'au collecteur :
+les mesures révèlent l'activité du serveur (nombre de demandes, routes appelées).

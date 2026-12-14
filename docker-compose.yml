@@ -6,6 +6,8 @@
 #   ia        assistant IA (ollama, ai-db, ai-service) : docker compose --profile ia up -d
 #   ia-outils outils ponctuels de l'IA (ingest, ollama-pull) : docker compose --profile ia-outils run --rm ingest
 #   outils    pgAdmin et sauvegarde/restauration : docker compose --profile outils run --rm sauvegarde sauvegarder
+#   production écrans construits servis par nginx avec HSTS (suite 4, tâche 29) :
+#             docker compose --profile production up -d --build db redis backend frontend-production
 services:
   db:
     build:
@@ -100,6 +102,26 @@ services:
       timeout: 5s
       retries: 12
       start_period: 15s
+    restart: unless-stopped
+
+  frontend-production:
+    # Suite 4, tâche 29 : écrans construits (npm run build) servis par nginx, avec HSTS (profil « production »).
+    # Démarrer sans le service « frontend » de développement :
+    #   docker compose --profile production up -d --build db redis backend frontend-production
+    profiles: ["production"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.production
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${PRODUCTION_HTTP_PORT:-80}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     restart: unless-stopped
 
   ollama:

@@ -21,7 +21,7 @@ from app.core.access.permissions import (
 )
 from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import create_access_token, hash_password, invalider_jetons, verify_password
 from app.modules.auth import exceptions as err
 from app.modules.auth.models import Role, User
 from app.modules.auth.numeros import verifier_numeros
@@ -76,7 +76,7 @@ class AuthService:
             data.nom_complet, data.email, data.telephone, data.mot_de_passe, role, territoire_id=data.commune_id,
             consentement_le=datetime.now(UTC),
         )
-        return user, create_access_token(user.id, user.role_code)
+        return user, create_access_token(user.id, user.role_code, user.version_jeton or 0)
 
     def login(self, email: str, password: str) -> tuple[User, str]:
         user = self.users.get_by_email(email)
@@ -92,7 +92,7 @@ class AuthService:
         # Suite 4, tâche 27 : dernière connexion (durée de conservation des comptes inactifs, loi 18-07, art. 9 e).
         user.derniere_connexion_le = datetime.now(UTC)
         self.users.save(user)
-        return user, create_access_token(user.id, user.role_code)
+        return user, create_access_token(user.id, user.role_code, user.version_jeton or 0)
 
     def check_rattachement(
         self, role: str, module_id: int | None, territoire_id: int | None, organisme_id: int | None = None
@@ -401,6 +401,7 @@ class UserAdminService:
             user.actif = changes["actif"]
         if changes.get("mot_de_passe"):
             user.mot_de_passe_hash = hash_password(changes["mot_de_passe"])
+            invalider_jetons(user)  # suite 4, tâche 29 : réinitialisation par l'administrateur
 
         with atomic(self.db):
             journaliser(
@@ -440,7 +441,7 @@ class ProfilService:
         return citoyen
 
 
-    def changer_mot_de_passe(self, user: User, actuel: str, nouveau: str) -> None:
+    def changer_mot_de_passe(self, user: User, actuel: str, nouveau: str) -> str:
         """Le mot de passe n'est jamais écrit au journal. Refus en 422 : un 401 déconnecterait la personne."""
         if not verify_password(actuel, user.mot_de_passe_hash):
             raise BusinessRuleError("Le mot de passe actuel est faux.")
@@ -448,7 +449,10 @@ class ProfilService:
             raise BusinessRuleError("Le nouveau mot de passe doit être différent de l'ancien.")
         with atomic(self.db):
             user.mot_de_passe_hash = hash_password(nouveau)
+            # Suite 4, tâche 29 : les autres sessions sont fermées ; la personne reçoit un nouveau jeton.
+            invalider_jetons(user)
             journaliser(self.db, user, "MOT_DE_PASSE_MODIFIE", "utilisateur", user.id)
+        return create_access_token(user.id, user.role_code, user.version_jeton)
 
     def set_telephones(self, user: User, telephone: str | None, telephone2: str | None) -> User:
         if telephone and telephone2 and telephone == telephone2:

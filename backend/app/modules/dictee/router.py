@@ -1,12 +1,13 @@
 """Dictée vocale : état du service et transcription d'un enregistrement (60 s au plus) ou d'un morceau de la dictée
 en direct (sprint 6)."""
 
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from app.core.access.dependencies import get_current_user
 from app.core.config import get_settings
+from app.core.securite_http import compter_usage
 from app.modules.auth.models import User
 from app.modules.dictee import service
 
@@ -53,6 +54,7 @@ def dictation_status(_: User = Depends(get_current_user)) -> EtatOut:
 
 @router.post("", response_model=TranscriptionOut)
 async def dictate(
+    request: Request,
     audio: UploadFile = File(...),
     duree: float | None = Form(default=None),
     # fr, ar, en, auto (le serveur reconnaît l'arabe, le français ou l'anglais) ou kab (kabyle, choisi explicitement).
@@ -60,8 +62,9 @@ async def dictate(
     langue: str = Form(default="auto"),
     # Facultatif : fin du texte déjà dicté (morceaux précédents), pour la continuité ; nettoyé et borné par le service.
     contexte: str | None = Form(default=None),
-    _: User = Depends(get_current_user),
+    user: User = Depends(get_current_user),
 ) -> TranscriptionOut:
+    compter_usage(request, "dictee", user.id)  # suite 4, tâche 29 : 429 au-delà de la limite du compte
     limite = get_settings().dictee_taille_max_mo * 1024 * 1024
     contenu = await audio.read(limite + 1)
     # Calcul long (plusieurs secondes) : hors de la boucle du serveur, qui continue de répondre aux autres.

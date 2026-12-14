@@ -151,6 +151,13 @@ class MoiOut(UserOut):
     permissions_delegation: list[str] = []
 
 
+class JetonOut(BaseModel):
+    """Suite 4, tâche 29 : nouveau jeton après un changement de son propre mot de passe (les anciens sont refusés)."""
+
+    access_token: str
+    token_type: str = "bearer"
+
+
 class TokenOut(BaseModel):
     access_token: str
     token_type: str = "bearer"

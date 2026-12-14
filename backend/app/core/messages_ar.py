@@ -42,6 +42,7 @@ MESSAGES_AR: dict[str, str] = {
     "Compte introuvable ou désactivé.": "الحساب غير موجود أو معطّل.",
     "Compte sans rôle : vous recevrez vos accès quand vous serez désigné. Seul votre profil est consultable.": "حساب بلا دور: ستصلك صلاحياتك عند تعيينك. يمكنك الاطلاع على ملفك الشخصي فقط.",
     "Session invalide ou expirée, reconnectez-vous.": "الجلسة غير صالحة أو منتهية، أعد تسجيل الدخول.",
+    "Votre mot de passe a changé ou votre compte a été suspendu : reconnectez-vous.": "تغيّرت كلمة مرورك أو عُلّق حسابك: أعد تسجيل الدخول.",
     # app/core/exceptions.py
     "Le motif est obligatoire ({0} caractères au moins).": "السبب إلزامي ({0} أحرف على الأقل).",
     # app/modules/auth/exceptions.py
@@ -1117,5 +1118,6 @@ MESSAGES_AR: dict[str, str] = {
     "N'approchez pas les animaux malades ou morts et signalez-les. Ne consommez pas de produits suspects.": "لا تقتربوا من الحيوانات المريضة أو النافقة وأبلغوا عنها. لا تستهلكوا المنتجات المشبوهة.",
     "Évitez la zone polluée. Ne buvez pas l'eau du robinet si les autorités le demandent. Gardez les enfants à l'intérieur.": "تجنبوا المنطقة الملوثة. لا تشربوا ماء الحنفية إذا طلبت السلطات ذلك. أبقوا الأطفال داخل البيوت.",
     "Restez calme, éloignez-vous des mouvements de foule et suivez les consignes des agents de sécurité et les sorties indiquées.": "حافظوا على هدوئكم، ابتعدوا عن حركات الحشود واتبعوا إرشادات أعوان الأمن والمخارج المشار إليها.",
+    "Trop de demandes en peu de temps. Réessayez dans {0} seconde(s).": "طلبات كثيرة في وقت قصير. أعد المحاولة بعد {0} ثانية.",
 }
 # fmt: on

@@ -15,6 +15,7 @@ name: CI
 # qui tourne sur Node 24 (la v5 vise Node 20 et laissait un avertissement dans le journal).
 # Suite 4, tâche 27 : branches suite4-*.
 # Suite 4, tâche 28 : branches suite4-*.
+# Suite 4, tâche 29 : branches suite4-*.
 on:
   push:
     branches:

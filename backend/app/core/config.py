@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     login_max_echecs_email: int = 5
     login_max_echecs_ip: int = 20
     login_fenetre_minutes: int = 15
+    # Suite 4, tâche 29 : limite d'usage de la dictée et de la traduction par compte (choix de l'application), en
+    # nombre de demandes par fenêtre glissante ; au-delà, 429. 0 : pas de limite. Une dictée en direct envoie un
+    # morceau à chaque silence (souvent 5 à 15 par minute de parole).
+    dictee_limite_demandes: int = 40
+    traduction_limite_demandes: int = 30
+    usage_fenetre_minutes: int = 1
     # Tâche 21 : /metrics est réservé à l'administrateur connecté, ou à un collecteur (Prometheus) qui présente ce
     # jeton (« Authorization: Bearer <METRICS_TOKEN> »). Vide : seul l'administrateur y accède.
     metrics_token: str = ""

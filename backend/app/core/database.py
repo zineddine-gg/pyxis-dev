@@ -187,6 +187,8 @@ _ADDED_COLUMNS = {
         "consentement_le": "TIMESTAMP WITH TIME ZONE",
         "derniere_connexion_le": "TIMESTAMP WITH TIME ZONE",
         "anonymise_le": "TIMESTAMP WITH TIME ZONE",
+        # Suite 4, tâche 29 : version des jetons du compte (changement de mot de passe, réinitialisation, bannissement)
+        "version_jeton": "INTEGER NOT NULL DEFAULT 0",
     },
     # OC-04
     "territoires": {

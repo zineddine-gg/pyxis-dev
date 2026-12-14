@@ -15,6 +15,7 @@ from app.core.access.permissions import Perm, RoleCode
 from app.core.database import atomic, get_db
 from app.core.exceptions import BusinessRuleError, MotifRequisError, NotFoundError, PermissionDeniedError
 from app.core.pagination import Page
+from app.core.security import invalider_jetons
 from app.modules.auth.models import User
 from app.modules.journal.service import journaliser
 from app.modules.signalements.models import Signalement
@@ -123,6 +124,7 @@ class ModerationService:
             raise MotifRequisError("Précisez le motif (5 caractères au moins).")
         with atomic(self.db):
             user.actif = False
+            invalider_jetons(user)  # suite 4, tâche 29 : réactivé plus tard, il devra se reconnecter
             journaliser(self.db, admin, "COMPTE_BANNI", "utilisateur", user.id, motif=motif,
                         motif_libelle=MOTIFS_BANNISSEMENT[motif], precision=texte or None)
         return user

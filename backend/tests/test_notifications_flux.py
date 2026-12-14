@@ -85,11 +85,11 @@ def test_flux_previent_quand_une_notification_arrive(client, monkeypatch):
     original = flux.etat_du_compte
     appels = {"n": 0}
 
-    def etat(user_id):
+    def etat(user_id, version=None):
         appels["n"] += 1
         if appels["n"] == 3:  # une notification créée pendant que le flux est ouvert
             _notifier(c, "Arrivée")
-        return original(user_id)
+        return original(user_id, version)
 
     monkeypatch.setattr(flux, "etat_du_compte", etat)
     evts = _evenements(client.get(URL, headers=auth(jeton)).text)
@@ -108,13 +108,13 @@ def test_flux_se_ferme_quand_le_compte_est_desactive(client, monkeypatch):
     original = flux.etat_du_compte
     appels = {"n": 0}
 
-    def etat(user_id):
+    def etat(user_id, version=None):
         appels["n"] += 1
         if appels["n"] == 2:
             with database.new_session() as session:
                 UserRepository(session).get(e).actif = False
                 session.commit()
-        return original(user_id)
+        return original(user_id, version)
 
     monkeypatch.setattr(flux, "etat_du_compte", etat)
     evts = _evenements(client.get(URL, headers=auth(jeton)).text)

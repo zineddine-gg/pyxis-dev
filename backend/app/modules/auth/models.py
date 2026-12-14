@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, Column, DateTime, ForeignKey, String, Table, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -61,6 +61,9 @@ class User(Base):
     module_id: Mapped[int | None] = mapped_column(ForeignKey("modules.id"), nullable=True, index=True)
     disponible: Mapped[bool] = mapped_column(Boolean, default=False)
     actif: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Suite 4, tâche 29 : version des jetons. Elle augmente quand le mot de passe change (par la personne ou par
+    # l'administrateur) et au bannissement : les jetons déjà donnés, qui portent l'ancienne version, sont refusés.
+    version_jeton: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
     # Suite 4, tâche 27 (loi 18-07, art. 7 et 8) : date à laquelle la personne a coché, à l'inscription, « J'ai lu la

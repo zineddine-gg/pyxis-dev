@@ -91,6 +91,6 @@ def test_change_own_password_needs_the_old_one(client):
     assert client.patch(url, headers=auth(token), json={"actuel": ancien, "nouveau": "court"}).status_code == 422
     assert client.patch(url, headers=auth(token), json={"actuel": ancien, "nouveau": ancien}).status_code == 422
     assert essai(ancien) == 200
-    assert client.patch(url, headers=auth(token), json={"actuel": ancien, "nouveau": "Nouveau123!"}).status_code == 204
+    assert client.patch(url, headers=auth(token), json={"actuel": ancien, "nouveau": "Nouveau123!"}).status_code == 200
     assert essai(ancien) == 401
     assert essai("Nouveau123!") == 200
