@@ -59,4 +59,5 @@ Le détail de l'audit est dans `docs-projet/AUDIT_SECURITE.md`. Toutes les limit
 
 ## Résultat final
 
-À compléter après la CI.
+CI (exécution 49339820208, commit 0089ab3) : jobs `backend` et `frontend` au vert ; 790 tests réussis,
+5 sautés.
