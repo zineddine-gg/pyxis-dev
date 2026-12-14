@@ -2,10 +2,11 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from app.core.access.dependencies import get_current_user
+from app.core.securite_http import compter_usage
 from app.modules.auth.models import User
 from app.modules.traduction import service
 
@@ -39,6 +40,7 @@ def translation_status(_: User = Depends(get_current_user)) -> EtatOut:
 
 
 @router.post("", response_model=TraductionOut)
-def translate(data: TraductionIn, _: User = Depends(get_current_user)) -> TraductionOut:
+def translate(data: TraductionIn, request: Request, user: User = Depends(get_current_user)) -> TraductionOut:
+    compter_usage(request, "traduction", user.id)  # suite 4, tâche 29 : 429 au-delà de la limite du compte
     # Fonction synchrone : FastAPI l'exécute hors de la boucle du serveur (calcul de quelques secondes).
     return TraductionOut(**service.traduire(data.texte, data.source, data.cible))

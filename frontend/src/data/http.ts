@@ -53,6 +53,9 @@ export const tokenStore = {
     tokenStore.clear();
     (persistent ? storage : sessionStore).set(TOKEN_KEY, token);
   },
+  /** Suite 4, tâche 29 : nouveau jeton de la même session (après un changement de mot de passe), gardé au même
+   *  endroit que l'ancien (« Se souvenir de moi » ou non). */
+  remplacer: (token: string) => tokenStore.set(token, storage.get(TOKEN_KEY) !== null),
   clear: () => {
     storage.remove(TOKEN_KEY);
     sessionStore.remove(TOKEN_KEY);

@@ -22,7 +22,7 @@ import type {
   MotifRetraitHistorique, HistoriqueCatastrophes, SuiviReleve } from "../domain/redaction";
 import type { InondationPublic, PlanInondationRef, ReferentielInondation, SuiviInondation } from "../domain/inondation";
 import type { TerritoireGere, ZoneRisque, ZoneRisqueIn } from "../domain/risques";
-import { download, request, upload } from "./http";
+import { download, request, tokenStore, upload } from "./http";
 
 const post = <T>(path: string, json: unknown = {}) => request<T>(path, { method: "POST", json });
 
@@ -158,8 +158,14 @@ export const inondationApi = {
 };
 
 export const profilApi = {
-  motDePasse: (actuel: string, nouveau: string) =>
-    request<void>("/api/auth/me/mot-de-passe", { method: "PATCH", json: { actuel, nouveau } }),
+  /** Suite 4, tâche 29 : les jetons déjà donnés sont refusés ; la session en cours garde la main avec le nouveau. */
+  motDePasse: async (actuel: string, nouveau: string) => {
+    const { access_token } = await request<{ access_token: string }>("/api/auth/me/mot-de-passe", {
+      method: "PATCH",
+      json: { actuel, nouveau },
+    });
+    tokenStore.remplacer(access_token);
+  },
   telephones: (telephone: string | null, telephone2: string | null) =>
     request<User>("/api/auth/me/telephones", { method: "PATCH", json: { telephone, telephone2 } }),
 };

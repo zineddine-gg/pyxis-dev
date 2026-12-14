@@ -75,22 +75,22 @@ def mark_read(notification_id: int, db: Session = Depends(get_db), user: User = 
     return NotificationOut.model_validate(NotificationService(db).mark_read(user, notification_id))
 
 
-def _compte_du_flux(credentials: HTTPAuthorizationCredentials | None) -> int:
+def _compte_du_flux(credentials: HTTPAuthorizationCredentials | None) -> tuple[int, int]:
     """Mêmes contrôles que `get_own_account` (401 sans jeton valide ou pour un compte désactivé), avec une session
     fermée tout de suite : le flux dure plusieurs minutes et ne garde pas de connexion à la base."""
     with database.new_session() as db:
         user = get_own_account(credentials, db)
         flux.verifier_place(user.id)
-        return user.id
+        return user.id, user.version_jeton or 0  # suite 4, tâche 29 : le flux se ferme si la version change
 
 
 @router.get("/flux", response_class=StreamingResponse)
 async def stream(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> StreamingResponse:
     """Suite tâche 7 : flux en temps réel (Server-Sent Events) du compteur des notifications du compte connecté.
     Le jeton passe dans l'en-tête Authorization, jamais dans l'adresse."""
-    user_id = await run_in_threadpool(_compte_du_flux, credentials)
+    user_id, version = await run_in_threadpool(_compte_du_flux, credentials)
     return StreamingResponse(
-        flux.evenements(request, user_id),
+        flux.evenements(request, user_id, version),
         media_type="text/event-stream",
         # Pas de mise en cache ni de tampon des proxys (nginx : X-Accel-Buffering), sinon les événements arrivent groupés.
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},

@@ -10,11 +10,12 @@ from sqlalchemy.orm import Session
 from app.core.access.permissions import PERMISSIONS_DELEGUEES, Perm, RoleCode
 from app.core.database import get_db
 from app.core.exceptions import AuthenticationError, PermissionDeniedError
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, jeton_a_jour
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
 
 _bearer = HTTPBearer(auto_error=False)
+MESSAGE_JETON_REVOQUE = "Votre mot de passe a changé ou votre compte a été suspendu : reconnectez-vous."
 
 
 def get_own_account(
@@ -33,6 +34,9 @@ def get_own_account(
     user = UserRepository(db).get(user_id)
     if user is None or not user.actif:
         raise AuthenticationError("Compte introuvable ou désactivé.")
+    if not jeton_a_jour(payload, user):
+        # Suite 4, tâche 29 : mot de passe changé ou réinitialisé, ou compte banni depuis que ce jeton a été donné.
+        raise AuthenticationError(MESSAGE_JETON_REVOQUE)
     return user
 
 

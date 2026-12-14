@@ -15,6 +15,7 @@ MESSAGES_AR: dict[str, str] = {
     "Compte introuvable ou désactivé.": "الحساب غير موجود أو معطّل.",
     "Compte sans rôle : vous recevrez vos accès quand vous serez désigné. Seul votre profil est consultable.": "حساب بلا دور: ستصلك صلاحياتك عند تعيينك. يمكنك الاطلاع على ملفك الشخصي فقط.",
     "Session invalide ou expirée, reconnectez-vous.": "الجلسة غير صالحة أو منتهية، أعد تسجيل الدخول.",
+    "Votre mot de passe a changé ou votre compte a été suspendu : reconnectez-vous.": "تغيّرت كلمة مرورك أو عُلّق حسابك: أعد تسجيل الدخول.",
     # app/core/exceptions.py
     "Le motif est obligatoire ({0} caractères au moins).": "السبب إلزامي ({0} أحرف على الأقل).",
     # app/modules/auth/exceptions.py
@@ -1061,5 +1062,6 @@ MESSAGES_AR: dict[str, str] = {
     "Le contenu de la photo ne correspond pas à son format (JPEG, PNG ou WebP).": "محتوى الصورة لا يطابق صيغتها (JPEG أو PNG أو WebP).",
     "Accès refusé : métriques réservées à l'administrateur.": "الدخول مرفوض: المقاييس مخصصة لمسؤول الإدارة.",
     "Trop de tentatives de connexion échouées. Réessayez dans {0} minute(s).": "محاولات دخول فاشلة كثيرة. أعد المحاولة بعد {0} دقيقة.",
+    "Trop de demandes en peu de temps. Réessayez dans {0} seconde(s).": "طلبات كثيرة في وقت قصير. أعد المحاولة بعد {0} ثانية.",
 }
 # fmt: on

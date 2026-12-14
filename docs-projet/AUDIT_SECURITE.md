@@ -132,15 +132,21 @@ l'application ; il n'est lisible qu'avec la permission correspondante.
 1. **Durée des jetons** (8 h) et **pas de révocation** : un jeton reste valable jusqu'à sa fin après un changement de
    mot de passe (la désactivation d'un compte, elle, est vérifiée à chaque requête). Une liste de révocation ou des
    jetons plus courts avec renouvellement : à décider.
+   **[Fait, suite 4, tâche 29]** Version de jeton par compte : un changement ou une réinitialisation du mot de passe
+   et un bannissement rendent invalides les jetons déjà donnés ; la durée de 8 h est gardée.
 2. **Limite des connexions** (5 par e-mail, 20 par IP, 15 min) : un tiers peut bloquer un compte 15 minutes en
    échouant exprès 5 fois. Derrière un proxy, l'IP vue est celle du proxy (lire `X-Forwarded-For` seulement d'un proxy
    de confiance) ; avec plusieurs instances de l'API, un compteur partagé (Redis) serait nécessaire.
 3. **Secret obligatoire** : le serveur ne démarre plus sans un vrai `JWT_SECRET` ; les postes de développement doivent
    en mettre un dans `backend/.env` (ou `JWT_SECRET_FAIBLE_AUTORISE=true`).
 4. **`/metrics`** : réservé à l'administrateur ou à `METRICS_TOKEN` ; le collecteur doit être configuré avec ce jeton.
+   **[Suite 4, tâche 29]** Gardé, ainsi que le secret obligatoire (point 3) ; expliqué dans `INSTALLATION.md` § 10.
 5. **Traduction et dictée** ouvertes à tout compte connecté (citoyen compris) : chaque appel consomme du calcul du
    serveur ; une limite par compte est à décider.
+   **[Fait, suite 4, tâche 29]** Limite par compte réglable (`DICTEE_LIMITE_DEMANDES`, `TRADUCTION_LIMITE_DEMANDES`,
+   `USAGE_FENETRE_MINUTES`), réponse 429 au-delà.
 6. **Ordre des contrôles** sur `/api/plans/{id}/suivi/traces.{format_}` : un format inconnu répond 422 avant le contrôle
    des droits (aucune donnée révélée).
 7. **Adresse IP** dans le journal d'accès : gardée (utile en cas d'abus) ; sa durée de conservation est à fixer.
 8. **HSTS** : désactivé par défaut ; à activer (`HSTS=true`) ou à poser sur le proxy HTTPS.
+   **[Fait, suite 4, tâche 29]** Posé par le nginx du profil Docker « production » (`frontend/nginx.production.conf`).

@@ -183,6 +183,8 @@ _ADDED_COLUMNS = {
         # Sprint 6 (D9) : numéro fixe et profil des comptes créés sans rôle
         "telephone_fixe": "VARCHAR(20)",
         "profil": "VARCHAR(16)",
+        # Suite 4, tâche 29 : version des jetons du compte (changement de mot de passe, réinitialisation, bannissement)
+        "version_jeton": "INTEGER NOT NULL DEFAULT 0",
     },
     # OC-04
     "territoires": {

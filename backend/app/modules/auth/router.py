@@ -12,6 +12,7 @@ from app.modules.auth.exceptions import InvalidCredentials
 from app.core.pagination import Page
 from app.modules.auth.models import User
 from app.modules.auth.schemas import (
+    JetonOut,
     LoginIn,
     MaCommuneIn,
     MesTelephonesIn,
@@ -92,10 +93,13 @@ def set_my_commune(data: MaCommuneIn, db: Session = Depends(get_db), user: User 
     return UserOut.of(ProfilService(db).set_commune(user, data.commune_id))
 
 
-@auth_router.patch("/me/mot-de-passe", status_code=status.HTTP_204_NO_CONTENT)
-def set_my_password(data: MonMotDePasseIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> None:
-    """Chacun change son propre mot de passe, avec l'ancien."""
-    ProfilService(db).changer_mot_de_passe(user, data.actuel, data.nouveau)
+@auth_router.patch("/me/mot-de-passe", response_model=JetonOut)
+def set_my_password(
+    data: MonMotDePasseIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> JetonOut:
+    """Chacun change son propre mot de passe, avec l'ancien. Suite 4, tâche 29 : tous les jetons déjà donnés sont
+    refusés ensuite ; la réponse porte le nouveau jeton de la session en cours."""
+    return JetonOut(access_token=ProfilService(db).changer_mot_de_passe(user, data.actuel, data.nouveau))
 
 
 @auth_router.patch("/me/telephones", response_model=UserOut)

@@ -77,12 +77,15 @@ def verifier_place(user_id: int) -> None:
         raise ConflictError("Trop de connexions en temps réel ouvertes pour ce compte : fermez un onglet.")
 
 
-def etat_du_compte(user_id: int) -> tuple[int, int] | None:
+def etat_du_compte(user_id: int, version: int | None = None) -> tuple[int, int] | None:
     """(non lues, numéro de la dernière notification) du compte, ou None si le compte n'existe plus ou est désactivé.
-    Session courte : aucune connexion à la base n'est gardée pendant la vie du flux."""
+    Suite 4, tâche 29 : None aussi quand la version des jetons a changé depuis l'ouverture du flux (mot de passe changé
+    ou réinitialisé, compte banni). Session courte : aucune connexion à la base n'est gardée pendant la vie du flux."""
     with database.new_session() as db:
-        actif = db.scalar(select(User.actif).where(User.id == user_id))
-        if not actif:
+        compte = db.execute(select(User.actif, User.version_jeton).where(User.id == user_id)).first()
+        if compte is None or not compte.actif:
+            return None
+        if version is not None and (compte.version_jeton or 0) != version:
             return None
         non_lues = db.scalar(
             select(func.count())
@@ -124,7 +127,7 @@ def _evenement(nom: str, donnees: dict) -> str:
     return f"event: {nom}\ndata: {json.dumps(donnees)}\n\n"
 
 
-async def evenements(request: Request, user_id: int) -> AsyncIterator[str]:
+async def evenements(request: Request, user_id: int, version: int | None = None) -> AsyncIterator[str]:
     """Le flux d'un compte : un événement `notifications` à l'ouverture puis à chaque changement, `fin` quand le
     compte n'est plus actif ou que la place manque."""
     if not _prendre(user_id):
@@ -137,7 +140,7 @@ async def evenements(request: Request, user_id: int) -> AsyncIterator[str]:
         suivi = await anyio.to_thread.run_sync(territoires_du_suivi, user_id)
         suivi_precedent: int | None = None
         while True:
-            etat = await anyio.to_thread.run_sync(etat_du_compte, user_id)
+            etat = await anyio.to_thread.run_sync(etat_du_compte, user_id, version)
             maintenant = time.monotonic()
             if etat is None:
                 yield _evenement("fin", {"raison": "compte_inactif"})

@@ -100,6 +100,52 @@ class LimiteConnexions:
             self._echecs.pop(("email", email.strip().lower()), None)
 
 
+# ---------------------------------------------------------------------- limite d'usage par compte (suite 4, tâche 29)
+
+
+class TropDeDemandesError(DomainError):
+    status_code = 429
+
+    def __init__(self, secondes: int):
+        super().__init__(
+            f"Trop de demandes en peu de temps. Réessayez dans {secondes} seconde(s).",
+            f"طلبات كثيرة في وقت قصير. أعد المحاولة بعد {secondes} ثانية.",
+        )
+        self.secondes = secondes
+
+
+class LimiteUsage:
+    """Demandes récentes par compte et par usage (« dictee », « traduction »), en mémoire du processus, sur une fenêtre
+    glissante. Les maximums sont réglables (DICTEE_LIMITE_DEMANDES, TRADUCTION_LIMITE_DEMANDES, USAGE_FENETRE_MINUTES) ;
+    0 : pas de limite pour cet usage."""
+
+    def __init__(self, maximums: dict[str, int], fenetre_s: int, horloge=time.monotonic):
+        self.maximums = maximums
+        self.fenetre_s = fenetre_s
+        self._horloge = horloge
+        self._lock = threading.Lock()
+        self._demandes: dict[tuple[str, int], deque[float]] = defaultdict(deque)
+
+    def compter(self, usage: str, user_id: int) -> None:
+        """Compte une demande, ou lève TropDeDemandesError (429) si le maximum de la fenêtre est atteint."""
+        maximum = self.maximums.get(usage, 0)
+        if maximum <= 0:
+            return
+        maintenant = self._horloge()
+        with self._lock:
+            demandes = self._demandes[(usage, user_id)]
+            while demandes and demandes[0] <= maintenant - self.fenetre_s:
+                demandes.popleft()
+            if len(demandes) >= maximum:
+                raise TropDeDemandesError(int(demandes[0] + self.fenetre_s - maintenant) + 1)
+            demandes.append(maintenant)
+
+
+def compter_usage(request: Request, usage: str, user_id: int) -> None:
+    """À appeler dans la route, une fois le compte connu (429 au-delà de la limite de ce compte)."""
+    request.app.state.limite_usage.compter(usage, user_id)
+
+
 def adresse_client(request: Request) -> str:
     return request.client.host if request.client else "inconnue"
 
