@@ -85,4 +85,10 @@ de l'application**. Le guide d'installation est `docs-projet/INSTALLATION.md`.
 
 ## Résultat final
 
-À compléter après la CI.
+- Première CI (exécution 49344250446, commit 84b484e) : `docker`, `backend` et `frontend` au vert ; `sauvegarde` en
+  échec avant les essais : le système des exécuteurs GitHub (Ubuntu 26.04) n'a pas de paquet `postgresql-client-16`.
+  Correction : `pg_dump`, `pg_restore` et `psql` sont pris dans l'image `postgres:16` (même version que le serveur)
+  par de petits lanceurs ; un test vérifie l'étape.
+- CI après correction (exécution 49353878181, commit 4e31771) : les quatre jobs au vert ; `backend` : 779 réussis,
+  7 sautés ; `sauvegarde` : essais SQLite et PostgreSQL passés, aucun sauté ; `docker` : installation, sauvegarde,
+  restauration et vérification passées.
