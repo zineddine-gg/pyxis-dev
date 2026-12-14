@@ -1,4 +1,4 @@
-"""L4 (EQ02-454) : tentes des PCO et poste fixe du PCF d'un plan déclenché (décret 19-59, art. 31 et 38 ; le détail
+"""L4 (EQ02-453) : tentes des PCO et poste fixe du PCF d'un plan déclenché (décret 19-59, art. 31 et 38 ; le détail
 est un choix de l'application, voir models.py).
 
 Droits (contrôlés ici) :

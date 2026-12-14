@@ -120,7 +120,7 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "EVACUATION_ANOMALIE_TRAITEE": ("evacuation", "Anomalie d'évacuation traitée par l'autorité"),
     # OC-13 C5 (D41) : point de situation envoyé au wali (plan communal) ou au ministre (plan de wilaya)
     "POINT_SUPERIEUR": ("point_situation", "Point de situation envoyé au niveau supérieur"),
-    # L4 (EQ02-454) : tente du PCO et poste fixe du PCF (sans coordonnées : elles restent dans l'historique)
+    # L4 (EQ02-453) : tente du PCO et poste fixe du PCF (sans coordonnées : elles restent dans l'historique)
     "TENTE_PCO_INSTALLEE": ("poste", "Tente du PCO installée"),
     "TENTE_PCO_DEPLACEE": ("poste", "Tente du PCO déplacée"),
     "TENTE_PCO_FERMEE": ("poste", "Tente du PCO fermée"),

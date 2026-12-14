@@ -1,4 +1,4 @@
-"""L4 (EQ02-454, tâche A) : ce que le PCF décide et envoie, et ce que les PCF se disent pendant un plan.
+"""L4 (EQ02-453, tâche A) : ce que le PCF décide et envoie, et ce que les PCF se disent pendant un plan.
 
 Décision de l'utilisateur du 11/12 (décret 19-59, art. 32 et 39 : le PCO formule ses demandes au PCF ; le reste est un
 choix de l'application) :

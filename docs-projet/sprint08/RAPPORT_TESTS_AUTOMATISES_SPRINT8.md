@@ -53,8 +53,8 @@ Le nombre de tests vient de la collecte de `pytest` sur le même commit. Tous ce
 
 La tâche 17 ajoute `test_rapport_tests.py` (5 tests), réussis dans le run de contrôle n° 5.
 
-Le classement des fichiers par lot suit les rapports `taches/*.md` et l'en-tête des fichiers de tests. Le lot L4 est
-noté « EQ02-454 » dans plusieurs fichiers de tests : à vérifier dans Jira (à compléter par l'équipe).
+Le classement des fichiers par lot suit les rapports `taches/*.md` et l'en-tête des fichiers de tests. Les numéros de
+tickets suivent la liste confirmée le 14/12/2026 (L4 = EQ02-453).
 
 ## 4. Tests sautés et pourquoi
 

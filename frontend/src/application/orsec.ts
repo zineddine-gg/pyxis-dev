@@ -24,6 +24,7 @@ import type {
   TypeMoyen,
   GravitePlan,
   MotifGravite,
+  MotifBannissement,
 } from "../domain/orsec";
 import type { EvacuationIn } from "../domain/evacuation";
 import { executer, useLiveGardee } from "./horsLigne";
@@ -142,7 +143,8 @@ export const adminActions = {
   modifierType: (code: string, changes: { libelle?: string; consignes?: string }) => adminApi.updateType(code, changes).then(announce),
   modifierParametres: (changes: Partial<Parametres>) => adminApi.updateParametres(changes).then(announce),
   /** Désactive le compte d'un citoyen qui abuse des signalements ; il ne peut plus se connecter. */
-  bannir: (userId: number, motif: string) => adminApi.bannir(userId, motif).then(announce),
+  bannir: (userId: number, motif: MotifBannissement, precision: string) =>
+    adminApi.bannir(userId, motif, precision).then(announce),
   reactiver: (userId: number) => adminApi.reactiver(userId).then(announce),
 };
 

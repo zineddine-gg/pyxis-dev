@@ -1,4 +1,4 @@
-// Accès à l'API du registre des réquisitions (L4, EQ02-454, tâche C).
+// Accès à l'API du registre des réquisitions (L4, EQ02-453, tâche C).
 
 import type { RegistreRequisitions, Requisition, RequisitionSaisie, RestitutionSaisie } from "../domain/requisitions";
 import { request } from "./http";

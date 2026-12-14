@@ -1,4 +1,4 @@
-"""Schémas des postes de commandement (L4, EQ02-454) : tentes des PCO et poste fixe du PCF."""
+"""Schémas des postes de commandement (L4, EQ02-453) : tentes des PCO et poste fixe du PCF."""
 
 from __future__ import annotations
 

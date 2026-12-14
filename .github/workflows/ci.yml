@@ -2,6 +2,9 @@ name: CI
 
 # Suite 4 : la CI tourne aussi sur main et sur les branches de travail (suite-*, integration-*, lot-*), qui
 # n'existaient pas quand seule la branche Devloppement était surveillée. Suite 2, tâche 16 : branches suite2-* aussi.
+# Suite 3, tâche 18 : branches suite3-* ; actions GitHub passées à des versions qui tournent sur Node 24 (Node 20 est
+# retiré des exécuteurs GitHub) ; oxlint installé dans le travail serveur pour que test_lint_suite11.py ne soit plus
+# sauté.
 on:
   push:
     branches:
@@ -9,6 +12,7 @@ on:
       - main
       - "suite-*"
       - "suite2-*"
+      - "suite3-*"
       - "integration-*"
       - "lot-*"
   pull_request:
@@ -36,12 +40,20 @@ jobs:
       SECRET_KEY: "ci-secret-key-not-used-in-production-0123456789abcdef"
       POSTGRES_PASSWORD: "ci-password"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/requirements.txt
+      # oxlint (dépendance du frontend) pour test_lint_suite11.py.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements.txt faster-whisper ctranslate2 tokenizers
       - run: python -c "from app.main import app; print('app ok')"
@@ -57,7 +69,7 @@ jobs:
           cat rapport-tests.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publier le rapport des tests
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: rapport-tests
           path: |
@@ -71,8 +83,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "20"
           cache: npm

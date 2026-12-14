@@ -1,4 +1,4 @@
-// L4 (EQ02-454) : postes de commandement d'un plan déclenché (décret 19-59, art. 31 et 38).
+// L4 (EQ02-453) : postes de commandement d'un plan déclenché (décret 19-59, art. 31 et 38).
 // - La tente du PCO est installée sur le terrain par la Protection civile (« Installer la tente ici »), déplacée ou
 //   fermée par elle ; les PCO des modules engagés la rejoignent (« Rejoindre la tente ») et la quittent.
 // - Le poste fixe, où se regroupent les PCF, est placé par un PCF du plan ou par l'autorité.

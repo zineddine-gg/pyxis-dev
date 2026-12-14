@@ -1,5 +1,5 @@
 /**
- * L4 (EQ02-454) : textes, en français et en arabe, des postes de commandement d'un plan déclenché : tente du PCO sur le
+ * L4 (EQ02-453) : textes, en français et en arabe, des postes de commandement d'un plan déclenché : tente du PCO sur le
  * terrain (Protection civile, rejointe par les PCO des modules engagés) et poste fixe des PCF (décret 19-59, art. 31
  * et 38 ; listes prédéfinies : choix de l'application).
  */

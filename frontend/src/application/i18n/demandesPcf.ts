@@ -1,5 +1,5 @@
 /**
- * L4 (EQ02-454, tâche A) : textes, en français et en arabe, du circuit de PCF à PCF (renfort d'un autre module décidé
+ * L4 (EQ02-453, tâche A) : textes, en français et en arabe, du circuit de PCF à PCF (renfort d'un autre module décidé
  * par son PCF), des demandes d'agents et de moyens du PCO à son PCF, et du fil de messages entre PCF d'un plan.
  * Motifs et phrases prédéfinis : choix de l'application, à faire relire.
  */

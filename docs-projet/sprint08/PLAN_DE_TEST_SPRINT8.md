@@ -25,9 +25,9 @@ Ce plan dit comment tester le travail du sprint 8 :
 | Suite 1 à 13 | à compléter par l'équipe | Scénario complet, relecture, wali, CI, traductions, documentation, temps réel, décisions des PCF, mémoire des modèles, KPI, lint, intégration, suivi GPS | `taches/SUITE-<n>_RAPPORT.md` |
 | Suite 2, tâches 14 et 15 | à compléter par l'équipe | Décisions du 14/12, tout le reste en arabe | `taches/SUITE2-14_RAPPORT.md`, `taches/SUITE2-15_RAPPORT.md` |
 
-Les numéros de tickets L1 à L6 suivent la liste EQ02-450 à EQ02-455. Le dépôt confirme EQ02-452 (L3), EQ02-454 (L5) et
-EQ02-455 (L6). Attention : plusieurs fichiers de tests du lot L4 écrivent « L4 (EQ02-454) » ; le bon numéro est à
-vérifier dans Jira (à compléter par l'équipe).
+Numéros des tickets Jira (liste confirmée le 14/12/2026) : L1 EQ02-450, L2 EQ02-451, L3 EQ02-452, L4 EQ02-453,
+L5 EQ02-454, L6 EQ02-455, OC-15 EQ02-456. Le code, les tests et les textes suivent cette liste depuis la suite 3,
+tâche 18.
 
 Hors périmètre : l'assistant IA (`assistant_ia`, `rag`, `AssistantPage`), qui relève du pôle IA.
 

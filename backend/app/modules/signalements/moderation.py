@@ -3,6 +3,7 @@
 Un compte banni ne peut plus se connecter ; il peut être réactivé."""
 
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.core.access.dependencies import require_permission
 from app.core.access.permissions import Perm, RoleCode
 from app.core.database import atomic, get_db
-from app.core.exceptions import NotFoundError, PermissionDeniedError, exiger_motif
+from app.core.exceptions import BusinessRuleError, MotifRequisError, NotFoundError, PermissionDeniedError
 from app.core.pagination import Page
 from app.modules.auth.models import User
 from app.modules.journal.service import journaliser
@@ -47,8 +48,21 @@ class HistoriqueOut(BaseModel):
     auteur: AuteurOut
 
 
+# Suite 3, tâche 18 : motif du bannissement choisi parmi des motifs prédéfinis (puces à l'écran), avec une précision
+# dictée ; plus de texte libre seul. Liste : choix de l'application (aucun texte ne fixe ces motifs).
+MOTIFS_BANNISSEMENT: dict[str, str] = {
+    "faux_repetes": "Signalements faux à répétition",
+    "malveillant": "Signalements malveillants (fausse alerte volontaire)",
+    "propos_injurieux": "Propos injurieux ou menaçants dans les signalements",
+    "autre": "Autre motif",
+}
+MotifBannissement = Literal["faux_repetes", "malveillant", "propos_injurieux", "autre"]
+PRECISION_BANNISSEMENT_MAX = 500
+
+
 class BanIn(BaseModel):
-    motif: str = Field(default="", max_length=500)
+    motif: MotifBannissement
+    precision: str = Field(default="", max_length=PRECISION_BANNISSEMENT_MAX)
 
 
 class ModerationService:
@@ -100,12 +114,17 @@ class ModerationService:
             raise PermissionDeniedError("Seul un compte citoyen peut être banni ; les autres comptes se gèrent dans « Comptes ».")
         return user
 
-    def bannir(self, user_id: int, motif: str, admin: User) -> User:
+    def bannir(self, user_id: int, motif: str, admin: User, precision: str = "") -> User:
         user = self._auteur(user_id, admin)
-        texte = exiger_motif(motif)
+        if motif not in MOTIFS_BANNISSEMENT:
+            raise BusinessRuleError("Motif inconnu : choisissez-le dans la liste.")
+        texte = (precision or "").strip()
+        if motif == "autre" and len(texte) < 5:
+            raise MotifRequisError("Précisez le motif (5 caractères au moins).")
         with atomic(self.db):
             user.actif = False
-            journaliser(self.db, admin, "COMPTE_BANNI", "utilisateur", user.id, email=user.email, motif=texte)
+            journaliser(self.db, admin, "COMPTE_BANNI", "utilisateur", user.id, email=user.email, motif=motif,
+                        motif_libelle=MOTIFS_BANNISSEMENT[motif], precision=texte or None)
         return user
 
     def reactiver(self, user_id: int, admin: User) -> User:
@@ -150,7 +169,7 @@ def historique(
 @router.post("/auteurs/{user_id}/bannir", response_model=AuteurOut)
 def bannir(user_id: int, data: BanIn, db: Session = Depends(get_db), admin: User = Depends(_moderateur)) -> AuteurOut:
     service = ModerationService(db)
-    user = service.bannir(user_id, data.motif, admin)
+    user = service.bannir(user_id, data.motif, admin, data.precision)
     perimetre = wilaya_administree(db, admin)
     return _auteur_out(user, service._compteurs({user.id}, perimetre)[user.id])
 

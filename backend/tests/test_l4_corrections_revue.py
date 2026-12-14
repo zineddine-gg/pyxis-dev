@@ -1,4 +1,4 @@
-"""L4 (EQ02-454) : corrections de la relecture du lot (un test par correction).
+"""L4 (EQ02-453) : corrections de la relecture du lot (un test par correction).
 
 1. Carte de la situation : les postes d'un plan d'exercice sont marqués (`exercice`).
 2. Le PCO de la Protection civile qui tient une tente ne la laisse pas vide pour en rejoindre une autre.

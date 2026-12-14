@@ -1,4 +1,4 @@
-"""L4 (EQ02-454) : registre des réquisitions d'un plan déclenché (décret 19-59, art. 42 ; loi 24-04, art. 70 ; la forme
+"""L4 (EQ02-453) : registre des réquisitions d'un plan déclenché (décret 19-59, art. 42 ; loi 24-04, art. 70 ; la forme
 du registre est un choix de l'application, voir models.py).
 
 Droits (contrôlés ici) :
