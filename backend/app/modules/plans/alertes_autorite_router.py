@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.access.dependencies import require_permission
 from app.core.access.permissions import Perm
 from app.core.database import get_db
+from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
 from app.modules.plans.alerte_autorite import AlerteAutoriteService, alerte_pdf
 from app.modules.plans.schemas import (
@@ -71,5 +72,5 @@ def authority_alert_pdf(alerte_id: int, db: Session = Depends(get_db), user: Use
     alerte = AlerteAutoriteService(db).get_for(alerte_id, user)
     return Response(
         content=alerte_pdf(alerte), media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{alerte.reference}.pdf"'},
+        headers=piece_jointe(f"{alerte.reference}.pdf"),
     )

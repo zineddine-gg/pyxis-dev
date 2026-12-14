@@ -1,0 +1,33 @@
+THÈME 4 — EXERCICE ET CELLULE DE VEILLE (El Kseur)
+==================================================
+
+Préparation : base de démonstration propre, API sur le port 8123, puis
+    py tests-ecran\theme4_exercice_veille.py
+Le script a besoin du mot de passe de l'administrateur (TEST_MOT_DE_PASSE_ADMIN, ou SEED_ADMIN_PASSWORD de
+backend/.env) : l'administrateur crée le compte d'essai de la cellule de veille de Béjaïa,
+veille.bejaia@cadm.dz, avec le mot de passe des comptes de démonstration (aucun mot de passe existant n'est changé).
+
+Ce qui est prêt :
+- un exercice C2 programmé dans 30 jours (avis favorable de la Protection civile, arrêté par le P/APC) ;
+- un plan C4 déclenché EN EXERCICE à El Kseur ;
+- pendant cet exercice, un VRAI signalement d'un citoyen (fumée près du stade), pas encore confirmé ;
+- un bulletin de veille « danger » (inondations) sur El Kseur.
+
+COMPTES À OUVRIR
+- resp.m1.elkseur@cadm.dz   PCO de la Protection civile
+- apc.elkseur@cadm.dz       président de l'APC
+- pcf.elkseur@cadm.dz       PCF de la Protection civile
+- veille.bejaia@cadm.dz     cellule de veille de la wilaya
+- wali@cadm.dz              wali
+
+ÉTAPES À L'ÉCRAN ET CE QU'ON DOIT VOIR
+1. resp.m1.elkseur → Notifications : les messages du plan d'exercice commencent par « [EXERCICE] »
+   (« [تمرين] » en arabe).
+2. resp.m1.elkseur → Alertes du module : le signalement du citoyen (fumée près du stade) arrive SANS « [EXERCICE] »
+   et sans marque d'exercice. C'est le point de sécurité du thème : un vrai signalement n'est jamais pris pour un
+   exercice. Le confirmer (gravité au choix) : l'intervention et ses notifications restent sans « [EXERCICE] ».
+3. apc.elkseur → Exercices : l'exercice programmé dans 30 jours, avis favorable, arrêté au programme.
+   Le lancement est refusé avant la date prévue.
+4. veille.bejaia → Bulletins de veille : le bulletin en cours (danger, source météo, 24 h, El Kseur). Le lever avec
+   le motif « fin de la menace ». → apc.elkseur, sg.elkseur, wali et le PCO de la Protection civile ont reçu le
+   bulletin puis sa levée ; apc.bejaia n'a rien reçu.

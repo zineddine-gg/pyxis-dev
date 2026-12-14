@@ -1,0 +1,32 @@
+THÈME 5 — PLAN ORSEC COMME LE CANEVAS (commune d'El Kseur ET wilaya de Béjaïa)
+==============================================================================
+
+Préparation : base de démonstration propre, API sur le port 8123, puis
+    py tests-ecran\theme5_plan_orsec.py
+Pour chacun des deux territoires, le secrétaire général a ouvert la rédaction ; chaque PCF (directeur pour la
+wilaya) a rempli sa fiche uniquement avec ce que la base contient (responsable, deux suppléants et agents pris dans
+les comptes du module, moyens repris de l'inventaire du module s'il en a), l'a remise, et le SG l'a validée.
+Les missions sont celles du canevas. Le script ne range aucune mission en relèvement : c'est au PCF de le faire.
+Les deux plans restent « en rédaction », fiches validées : aucune approbation, aucun visa.
+
+COMPTES À OUVRIR
+- sg.elkseur@cadm.dz        secrétaire général de la commune
+- sg.wilaya@cadm.dz         secrétaire général de la wilaya
+- apc.elkseur@cadm.dz       président de l'APC
+- wali@cadm.dz              wali
+- pcf.m2.elkseur@cadm.dz    PCF d'un module (fiche du module)
+
+ÉTAPES À L'ÉCRAN ET CE QU'ON DOIT VOIR
+1. sg.elkseur → Consulter le plan : le document en arabe, dans l'ordre et avec la numérotation du canevas de la
+   commune (couverture, sommaire avec les vrais numéros de pages, fiches 01 à 11, fiches des 13 modules).
+2. Imprimer (aperçu avant impression du navigateur, format A4) : une fiche par page comme le canevas ; le sommaire
+   correspond aux pages imprimées.
+3. Fiche d'un module : responsable, deux suppléants, agents, avec leurs deux numéros et leur e-mail ; moyens repris
+   de l'inventaire (modules qui en ont) ; missions d'urgence du canevas. La partie relèvement (التعافي) est vide.
+4. pcf.m2.elkseur → Fiche du module : ranger une mission en relèvement, remettre ; sg.elkseur valide de nouveau.
+   → la mission apparaît dans la partie relèvement du document.
+5. sg.wilaya → Consulter le plan de la wilaya de Béjaïa : même contrôle avec le canevas de la wilaya (réserves
+   stratégiques, moyens à signaler).
+6. Télécharger le PDF du plan (commune et wilaya) : le fichier se télécharge et s'ouvre.
+7. Contrôles du plan : aucun contrôle bloquant ; restent des avertissements (missions non rangées par phase,
+   modules sans moyen recensé dans l'inventaire de démonstration).

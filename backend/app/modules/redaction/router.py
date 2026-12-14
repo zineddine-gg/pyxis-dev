@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, object_session
 from app.core.access.dependencies import require_permission, require_permission_ou_preparation
 from app.core.access.permissions import Perm, RoleCode
 from app.core.database import get_db
+from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
 from app.modules.designations.historique import libelle_de
 from app.modules.designations.schemas import PeriodeOut
@@ -450,7 +451,7 @@ def csv_template(_: User = Depends(_lecture_fiche)) -> PlainTextResponse:
     # OC-10 : aussi pour le directeur désigné du prochain semestre encore sans rôle (il importe déjà ses agents).
     return PlainTextResponse(
         csv_import.modele_csv(), media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="modele_agents_module.csv"'},
+        headers=piece_jointe("modele_agents_module.csv"),
     )
 
 
@@ -806,7 +807,7 @@ def export_json(plan_id: int, db: Session = Depends(get_db), user: User = Depend
 def export_pdf(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_lecture)) -> Response:
     plan = RedactionService(db).get_entier_for(plan_id, user)
     return Response(plan_pdf(plan), media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{plan.reference}.pdf"'})
+                    headers=piece_jointe(f"{plan.reference}.pdf"))
 
 
 # ---------------------------------------------------------------------- OC-12 C1 (D27) : commission
@@ -1239,7 +1240,7 @@ def account_request_csv(demande_id: int, db: Session = Depends(get_db), user: Us
     service = DemandesComptesService(db)
     demande = service.get(demande_id, user)
     return PlainTextResponse(service.csv(demande), media_type="text/csv; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="comptes_a_creer_{demande.id}.csv"'})
+                             headers=piece_jointe(f"comptes_a_creer_{demande.id}.csv"))
 
 
 @demandes_comptes_router.post("/{demande_id}/traiter", response_model=DemandeComptesOut)

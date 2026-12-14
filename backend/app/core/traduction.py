@@ -34,7 +34,8 @@ def _exacts() -> dict[str, str]:
 @lru_cache(maxsize=1)
 def _modeles() -> list[tuple[re.Pattern[str], str]]:
     """Modèles avec valeurs insérées, du plus long texte fixe au plus court (le plus précis d'abord). Les modèles sans
-    aucune lettre (« {0} : {1} ») ne servent pas : ils ne changeraient que la ponctuation."""
+    aucune lettre (« {0} : {1} ») ne servent pas : ils ne changeraient que la ponctuation. Une valeur insérée peut
+    être vide (suite 4, tâche 25 : « …hébergés.{9} » sans précision restait en français)."""
     modeles = []
     for fr, ar in MESSAGES_AR.items():
         if not _TROU.search(fr):
@@ -45,7 +46,7 @@ def _modeles() -> list[tuple[re.Pattern[str], str]]:
             continue
         motif = ""
         for i, morceau in enumerate(morceaux):
-            motif += re.escape(_litteral(morceau)) if i % 2 == 0 else f"(?P<v{morceau}>.+?)"
+            motif += re.escape(_litteral(morceau)) if i % 2 == 0 else f"(?P<v{morceau}>.*?)"
         modeles.append((len(fixe), re.compile(motif, re.S), ar))
     modeles.sort(key=lambda m: -m[0])
     return [(rx, ar) for _, rx, ar in modeles]

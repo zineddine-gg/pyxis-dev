@@ -1,0 +1,38 @@
+THÈME 1 — CRISE EN DIRECT (El Kseur, feu de forêt, plan C4)
+===========================================================
+
+Préparation : base de démonstration propre, API sur le port 8123, puis
+    py tests-ecran\theme1_crise.py
+Le script affiche « Prêt. » avec le numéro du plan, le renfort et la demande interne qui attendent.
+
+Mot de passe des comptes : celui que propose l'écran de connexion (comptes de démonstration).
+
+COMPTES À OUVRIR (un par onglet ou un navigateur privé par compte)
+- apc.elkseur@cadm.dz       président de l'APC (autorité du plan)
+- resp.m1.elkseur@cadm.dz   PCO de la Protection civile (module 1)
+- pcf.elkseur@cadm.dz       PCF de la Protection civile (module 1)
+- pcf.m2.elkseur@cadm.dz    PCF du module 2
+- pcf.m3.elkseur@cadm.dz    PCF du module 3 (ou celui du module annoncé par le script pour le renfort en attente)
+- agent.m1.elkseur@cadm.dz  agent de la Protection civile
+
+ÉTAPES À L'ÉCRAN ET CE QU'ON DOIT VOIR
+1. apc.elkseur → Situation : le plan C4 d'El Kseur est en cours, avec sa zone d'évacuation (cercle d'essai) et la
+   tente du PCO de la Protection civile sur la carte.
+2. resp.m1.elkseur → Interventions : l'intervention sur le signalement du citoyen, l'agent affecté, le renfort du
+   module 2 (envoyé) et le second renfort (validé par le PCF, en attente du PCF du module demandé).
+   Circuit attendu : PCO → son PCF → PCF du module demandé (jamais PCO → autre module directement).
+3. pcf.m3.elkseur (ou le module annoncé) → Alertes : « Renfort à décider ». Décider : envoyer un agent, ou refuser
+   avec un motif choisi dans la liste (+ précision dictée). Vérifier qu'il n'y a pas de texte libre seul.
+   → Le PCO de la Protection civile reçoit la réponse ; le journal garde l'action.
+4. pcf.elkseur → Demandes à traiter : « Votre PCO … demande 1 agent(s) » (motif : relève). Envoyer un agent du
+   module 1. → resp.m1.elkseur voit « Réponse de votre PCF ».
+5. pcf.elkseur et pcf.m2.elkseur → Situation / suivi du plan : les messages entre PCF (3 messages prédéfinis) et la
+   décision du PCF du module 2 (« coordonner les modules », modules 1 et 2). Envoyer un nouveau message entre PCF :
+   phrase prédéfinie + précision ; il arrive aux autres PCF du plan.
+6. pcf.elkseur → Décisions des PCF : prendre une décision (motif prédéfini), cocher les modules concernés.
+   → Les PCF des modules cochés reçoivent « Décision d'un PCF qui concerne votre module ».
+7. Refaire 3 à 6 avec la langue العربية : mêmes écrans, tout en arabe.
+
+CE QUI NE DOIT PAS ARRIVER
+- Un PCO qui envoie lui-même des agents d'un autre module.
+- Un compte d'une autre commune (apc.bejaia, pcf.bejaia) qui voit ce plan (réponse 404 ou rien à l'écran).

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.access.dependencies import get_current_user
 from app.core.database import get_db
+from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
 from app.modules.suivi_gps.schemas import AgentsProchesOut, EnvoiIn, EnvoiOut, EtatSuiviOut, SuiviPlanOut
 from app.modules.suivi_gps.service import SuiviService
@@ -46,4 +47,4 @@ def lire(plan_id: int, db: Session = Depends(get_db), user: User = Depends(get_c
 def traces(plan_id: int, format_: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> Response:
     """Traces complètes du plan en CSV ou GPX (autorité et son représentant ; tant qu'elles existent)."""
     nom, type_, contenu = SuiviService(db).telecharger(plan_id, user, format_)
-    return Response(content=contenu, media_type=type_, headers={"Content-Disposition": f'attachment; filename="{nom}"'})
+    return Response(content=contenu, media_type=type_, headers=piece_jointe(nom))

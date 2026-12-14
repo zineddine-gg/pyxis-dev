@@ -1,0 +1,38 @@
+THÈME 7 — INTERFACE EN ARABE, PARCOURS COMPLET (El Kseur, inondation, plan C2)
+==============================================================================
+
+Préparation : base de démonstration propre, API sur le port 8123, puis
+    py tests-ecran\theme7_arabe.py
+Le script vérifie que chaque notification reçue par les comptes du parcours a sa version arabe ; s'il en manque une,
+il s'arrête en la nommant.
+
+Choisir la langue : menu de la langue (« Choisir la langue ») → العربية, sur CHAQUE navigateur ou onglet privé.
+Le choix est gardé par le navigateur.
+
+COMPTES À OUVRIR (dans cet ordre)
+- citoyen.elkseur@cadm.dz   citoyen
+- resp.m1.elkseur@cadm.dz   PCO de la Protection civile
+- apc.elkseur@cadm.dz       président de l'APC
+- pcf.elkseur@cadm.dz       PCF de la Protection civile
+- pcf.m2.elkseur@cadm.dz    PCF du module 2
+- agent.m1.elkseur@cadm.dz  agent
+- sg.elkseur@cadm.dz        secrétaire général
+
+ÉTAPES À L'ÉCRAN ET CE QU'ON DOIT VOIR (tout en arabe, écriture de droite à gauche)
+1. citoyen.elkseur → accueil : le plan C2 et les consignes des inondations en arabe ; « Mes signalements » : les
+   deux signalements écrits en arabe. Faire un nouveau signalement en arabe (catégorie, description dictée ou
+   tapée, position).
+2. resp.m1.elkseur → Alertes du module : le signalement non confirmé ; le confirmer (gravité). Notifications : le
+   déclenchement du plan, le point de situation, tout en arabe. Ouvrir l'intervention en cours.
+3. pcf.elkseur → Demandes à traiter : la demande interne du PCO (motif : extension du sinistre), y répondre.
+   Messages entre PCF : le message du PCF du module 2 en arabe.
+4. pcf.m2.elkseur → module engagé, envoyer un message entre PCF (phrase prédéfinie).
+5. agent.m1.elkseur → Appels : l'appel confirmé ; Mes tâches.
+6. apc.elkseur → Situation, Tableau de situation, points de situation : en arabe.
+7. sg.elkseur → Consulter le plan ORSEC de la commune (fiches validées) : le document est toujours en arabe,
+   y compris avec l'interface en français.
+8. Erreur volontaire : apc.elkseur essaie de lever le plan encore en urgence → le refus s'affiche en arabe.
+
+À NOTER POUR LE RETOUR
+- Tout mot français qui reste dans l'interface arabe (sauf noms propres, références et textes saisis) : noter
+  l'écran et le texte exact.
