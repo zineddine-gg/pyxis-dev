@@ -74,4 +74,9 @@ commit `04b0f63`). Rien n'est poussé sur `main`.
 
 ## Résultat final
 
-À compléter après la CI.
+- CI de la branche (exécution 49318599008, commit 3fec285) : **verte**. Job backend : 763 passed, 4 skipped ;
+  job frontend : vert (lint : les 2 avertissements connus d'AssistantPage, non touché).
+- Journal de la CI, point 3 ci-dessus : il reste **un** avertissement Node 20, pour `actions/upload-artifact@v5`
+  (« targets Node.js 20 but … forced to run on Node.js 24 »). `checkout@v5`, `setup-python@v6` et `setup-node@v5`
+  n'en donnent plus. Je n'ai pas changé la version d'`upload-artifact` sans pouvoir vérifier laquelle passe à Node 24 :
+  à valider.
