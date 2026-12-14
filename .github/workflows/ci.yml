@@ -9,6 +9,7 @@ name: CI
 # Suite 3, tâche 23 : passage court de l'essai de charge (job « charge »).
 # Intégration de la suite 3 : une seule installation de Node dans le job backend, versions récentes des actions
 # (tâche 18) dans tous les jobs.
+# Suite 4, tâche 27 : branches suite4-*.
 on:
   push:
     branches:
@@ -17,6 +18,7 @@ on:
       - "suite-*"
       - "suite2-*"
       - "suite3-*"
+      - "suite4-*"
       - "integration-*"
       - "lot-*"
   pull_request:

@@ -468,3 +468,12 @@ def test_chaque_texte_de_la_tache_27_existe_en_francais_et_en_arabe():
     menu_ar = _src("application/i18n/suite2Menu.ts")
     for libelle in ("Mes données", "Données personnelles"):
         assert f'"{libelle}":' in menu_ar
+
+
+def test_la_ci_suit_les_branches_de_la_suite_4():
+    """Les branches suite4-* déclenchent la CI (sans cela, la branche de cette tâche n'aurait aucun passage)."""
+    from pathlib import Path
+
+    ci = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    declencheurs = ci.split("pull_request:")[0]
+    assert '- "suite4-*"' in declencheurs

@@ -101,6 +101,12 @@ arabe ; les durées par défaut sont un **choix de l'application**.
 10. **Position arrondie au centième** d'un signalement anonymisé (environ 1 km) : gardée pour les statistiques par
     zone. Choix de l'application.
 
+## CI : déclenchement
+
+La branche partait de `suite3-24-integration`, dont la CI ne suivait pas encore les branches `suite4-*` : le premier
+envoi n'a lancé aucun passage. Ajout de `"suite4-*"` aux déclencheurs de `.github/workflows/ci.yml` (même ligne que
+les tâches 25 et 26), avec un test (`test_suite4_donnees_personnelles.py::test_la_ci_suit_les_branches_de_la_suite_4`).
+
 ## Résultat final
 
 À compléter après la CI.
