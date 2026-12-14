@@ -66,4 +66,8 @@ Le détail et les propositions sont à la fin de `docs-projet/AUDIT_CONFORMITE.m
 
 ## Résultat final
 
-À compléter après la CI.
+- CI GitHub Actions sur `suite3-19-conformite` (run 49325397831, lancé à la main car les déclencheurs de la base ne
+  couvrent pas encore `suite3-*`, ajout de la tâche 18) : **verte**. Backend : 770 tests passés, 5 ignorés.
+  Frontend : vérification des types, lint et build passés.
+- Conflit attendu à l'intégration (tâche 24) : la première ligne de `backend/app/modules/moyens/controle.py`, modifiée
+  aussi par la tâche 18 ; les deux versions seront gardées.
