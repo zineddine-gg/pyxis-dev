@@ -10,6 +10,16 @@ from app.modules.journal.fonctions import fonction_a_recopier
 from app.modules.journal.models import Journal
 
 
+def _plan_exercice(db: Session, objet_type: str, objet_id: int | None, plan_id: object) -> bool:
+    from app.modules.plans.models import Plan
+
+    pid = objet_id if objet_type == "plan" else plan_id
+    if not isinstance(pid, int):
+        return False
+    plan = db.get(Plan, pid)
+    return bool(plan is not None and plan.exercice)
+
+
 def journaliser(
     db: Session,
     acteur: User | None,
@@ -21,6 +31,11 @@ def journaliser(
     # OC-13 C4 (D40) : fonction de l'auteur au moment de l'action, pour la main courante du plan.
     if "fonction" not in details:
         details["fonction"] = fonction_a_recopier(action, acteur)
+    # Suite 2 (relecture) : CONSIGNES.md veut que chaque action porte le marqueur d'exercice du plan quand il y en a un ;
+    # une vingtaine d'actions sur un plan (évacuations, points de situation, relèvement, rappels…) l'oubliaient. Il est
+    # posé ici pour toute action dont l'objet est un plan, ou qui nomme son plan (`plan=`), si l'appel ne l'a pas mis.
+    if "exercice" not in details and _plan_exercice(db, objet_type, objet_id, details.get("plan")):
+        details["exercice"] = True
     entry = Journal(
         acteur_id=acteur.id if acteur else None,
         action=action,

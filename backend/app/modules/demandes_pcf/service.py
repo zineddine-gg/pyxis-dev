@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.access.permissions import RoleCode
 from app.core.database import atomic
@@ -64,6 +65,21 @@ def resume_moyens(lignes: list[LigneMoyenPcf], envoyes: bool) -> str:
         if quantite:
             parts.append(f"{quantite} × {ligne.libelle}")
     return ", ".join(parts)
+
+
+def _prendre(db: Session, demande: DemandeInterne, **valeurs) -> None:
+    """Suite 2 (relecture L4) : réponse du PCF prise par une mise à jour conditionnelle (la demande doit être encore
+    « à traiter ») ; sinon 409. Sans elle, deux PCF qui répondaient en même temps (ou une réponse pendant la clôture de
+    l'intervention) envoyaient les agents deux fois ou servaient une demande déjà refusée."""
+    resultat = db.execute(
+        update(DemandeInterne).where(DemandeInterne.id == demande.id, DemandeInterne.etat == A_TRAITER)
+        .values(**valeurs).execution_options(synchronize_session=False)
+    )
+    if resultat.rowcount != 1:
+        db.expire(demande)
+        raise ConflictError("Cette demande vient de recevoir une réponse ou d'être annulée : rechargez la page.")
+    for cle, valeur in valeurs.items():
+        set_committed_value(demande, cle, valeur)
 
 
 class RessourcesPcf:
@@ -275,6 +291,7 @@ class DemandeInterneService:
         if not agents and not lignes:
             raise BusinessRuleError("Choisissez au moins un agent ou un moyen à envoyer, ou refusez avec un motif.")
         with atomic(self.db):
+            _prendre(self.db, demande, etat=SERVIE, traite_par_id=pcf.id, traite_le=_now())
             interventions._affecter(intervention, agents)
             # Les lignes demandées gardent leur quantité ; un moyen envoyé reçoit la quantité envoyée (nouvelle ligne
             # si le PCF ajoute un moyen non demandé).
@@ -286,9 +303,6 @@ class DemandeInterneService:
                 else:
                     ligne.demande_id = demande.id
                     self.db.add(ligne)
-            demande.etat = SERVIE
-            demande.traite_par_id = pcf.id
-            demande.traite_le = _now()
             demande.agents_envoyes = [a.id for a in agents]
             self.db.flush()
             self.db.refresh(demande)
@@ -315,11 +329,8 @@ class DemandeInterneService:
         demande = self._a_traiter(demande_id, pcf)
         intervention = demande.intervention
         with atomic(self.db):
-            demande.etat = REFUSEE
-            demande.refus_code = motif_code
-            demande.motif_refus = texte
-            demande.traite_par_id = pcf.id
-            demande.traite_le = _now()
+            _prendre(self.db, demande, etat=REFUSEE, refus_code=motif_code, motif_refus=texte, traite_par_id=pcf.id,
+                     traite_le=_now())
             notifier(
                 self.db, self._demandeurs(demande, pcf), Evenement.DEMANDE_INTERNE_REPONSE,
                 f"Votre PCF {pcf.nom_complet} refuse votre demande d'agents et de moyens — {intervention.reference} : "
