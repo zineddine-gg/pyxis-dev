@@ -1,13 +1,14 @@
 name: CI
 
 # Suite 4 : la CI tourne aussi sur main et sur les branches de travail (suite-*, integration-*, lot-*), qui
-# n'existaient pas quand seule la branche Devloppement était surveillée.
+# n'existaient pas quand seule la branche Devloppement était surveillée. Suite 2, tâche 16 : branches suite2-* aussi.
 on:
   push:
     branches:
       - Devloppement
       - main
       - "suite-*"
+      - "suite2-*"
       - "integration-*"
       - "lot-*"
   pull_request:

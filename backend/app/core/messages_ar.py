@@ -1052,5 +1052,10 @@ MESSAGES_AR: dict[str, str] = {
     'Le service IA est indisponible pour générer le brouillon.': 'خدمة الذكاء الاصطناعي غير متاحة لإعداد المسودة.',
     "Le service d'assistance IA est actuellement indisponible.": 'خدمة المساعدة بالذكاء الاصطناعي غير متاحة حاليًا.',
     'Le service IA est indisponible pour générer la synthèse.': 'خدمة الذكاء الاصطناعي غير متاحة لإعداد الخلاصة.',
+    # Suite 2, tâche 16 : messages ajoutés par la tâche 14.
+    "Le représentant est le secrétaire général, un directeur (PCF) ou un responsable de module (PCO) de votre territoire (ni citoyen, ni agent, ni administrateur, ni autre autorité).": "الممثل هو الأمين العام أو مدير وحدة (PCF) أو مسؤول وحدة (PCO) من إقليمك (لا مواطن ولا عون ولا مسؤول إدارة ولا سلطة أخرى).",
+    "{0} déclenché ({1}) alors que l'exercice {2} du même type est en cours sur {3} : arrêtez l'exercice (levée du plan d'exercice). Les deux plans restent séparés.": "{0} مفعّل ({1}) بينما التمرين {2} من النوع نفسه جارٍ في {3}: أوقفوا التمرين (رفع مخطط التمرين). يبقى المخططان منفصلين.",
+    "{0} ({1}) a téléchargé les traces du suivi en direct de votre plan {2} ({3}), au titre du plan de wilaya qui l'englobe.": "{0} ({1}) نزّل مسارات التتبع المباشر لمخططكم {2} ({3})، بصفة مخطط الولاية الذي يشمله.",
+    "Les traces du suivi sont réservées à l'autorité du plan et à son représentant (et au wali pour un plan communal rattaché à son plan de wilaya).": "مسارات التتبع مخصصة لسلطة المخطط ولممثلها (وللوالي بالنسبة لمخطط بلدي ملحق بمخطط ولايته).",
 }
 # fmt: on
