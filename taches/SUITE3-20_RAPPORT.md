@@ -121,4 +121,5 @@ navigation de l'écran suivent la langue de l'interface (fr et ar).
   raison : le job `backend` n'installait pas `frontend/node_modules`, dont le test du plan des pages a besoin (il
   échoue volontairement en CI plutôt que d'être sauté). Le job `backend` installe maintenant Node et lance `npm ci`
   dans `frontend` avant les tests ; un test vérifie cette étape.
-- CI après correction : à compléter.
+- CI après correction (exécution 49344469740, commit 4759ba4) : jobs `backend` et `frontend` au vert ;
+  777 tests réussis, 4 sautés.
