@@ -9,6 +9,14 @@ Choix validés par l'utilisateur (12/12), à garder : la reprise des activités 
 par le module 13 ; une alerte d'EXERCICE est refusée s'il existe déjà un plan ou une alerte (réel ou exercice) du même type
 sur le territoire, alors qu'une alerte RÉELLE n'est refusée que par un plan ou une alerte réels du même type.
 
+Choix validés par l'utilisateur (14/12, suite 4, tâche 26), à garder : une fiche de module vide reste vide, jamais
+remplie à partir d'une autre phase ou d'un autre module (03ب sans le responsable ni le suppléant de l'urgence) ; un plan
+approuvé et visé est lu et imprimé dans une copie de son document figée à l'approbation définitive (réserves et moyens à
+signaler compris) ; fiche 7ج rattachée aux phases, clé de la grille 09ج1 et annexes en français sous un titre arabe
+validées ; le PCF ne reçoit pas chaque signalement (décret 19-59, art. 32 et 39) ; motifs de bannissement validés ;
+la CI tourne sur Node 24 LTS ; aucune adresse électronique dans le journal, seulement l'identifiant du compte
+(loi 18-07, art. 9).
+
 Lire d'abord `CONSIGNES.md` (règles du projet). Les rapports des lots sont dans `taches/L3_RAPPORT.md`, `L5_RAPPORT.md`,
 `L6_RAPPORT.md`.
 

@@ -97,10 +97,11 @@ def test_ci_oxlint_dans_le_travail_serveur_et_actions_recentes():
     serveur = ci[ci.index("  backend:"):ci.index("  frontend:")]
     assert "working-directory: frontend" in serveur and "npm ci" in serveur
     assert serveur.index("npm ci") < serveur.index("pytest -q")
+    # Suite 4, tâche 26 : upload-artifact@v5 vise encore Node 20 ; la v6 est la première sur Node 24.
     for ancienne in ("actions/checkout@v4", "actions/setup-python@v5", "actions/setup-node@v4",
-                     "actions/upload-artifact@v4"):
+                     "actions/upload-artifact@v4", "actions/upload-artifact@v5"):
         assert ancienne not in ci
     for recente in ("actions/checkout@v5", "actions/setup-python@v6", "actions/setup-node@v5",
-                    "actions/upload-artifact@v5"):
+                    "actions/upload-artifact@v6"):
         assert recente in ci
     assert '"suite3-*"' in ci

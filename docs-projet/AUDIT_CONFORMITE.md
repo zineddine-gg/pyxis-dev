@@ -181,3 +181,7 @@ personnes inscrites dans les fiches du plan (nom, prénom, fonction, deux numér
 12. **Adresse électronique dans le journal.** Plusieurs lignes du journal (par exemple `COMPTE_BANNI`,
     `COMPTE_REACTIVE`) gardent l'adresse électronique du compte en plus de son identifiant, sans durée de conservation.
     Proposition : garder seulement l'identifiant, ou fixer une durée (point 7).
+    **Fait (suite 4, tâche 26, décision du 14/12)** : aucune adresse électronique dans le journal, seulement
+    l'identifiant du compte, pour toutes les actions (`journaliser` retire toute adresse ; test
+    `test_suite4_decisions.py`). Les lignes écrites avant restent telles quelles (journal en ajout seul) : voir le
+    rapport de la tâche 26.

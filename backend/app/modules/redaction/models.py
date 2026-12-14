@@ -77,6 +77,11 @@ class PlanOrsec(Base):
     # Scan du plan communal visé par le wali (signé et cacheté), déposé par le wali avant son visa.
     scan_visa: Mapped[str | None] = mapped_column(String(80), nullable=True)
     scan_visa_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Suite 4, tâche 26 : copie du document du plan (D48 : fiches, désignations, commission, moyens à signaler, réserves)
+    # figée à l'approbation définitive (entrée en vigueur, ou approbation pour le prochain semestre). L'écran et
+    # l'impression d'un plan figé lisent cette copie ; vide pour un plan figé avant cette tâche.
+    document_fige: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    document_fige_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Visa du wali sur le plan communal approuvé par le P/APC (décret 19-59, art. 10). Colonnes ajoutées (database.py).
     vise_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
     vise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

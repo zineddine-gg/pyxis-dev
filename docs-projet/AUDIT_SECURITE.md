@@ -123,6 +123,9 @@ l'en-tête `Authorization`, pas dans un cookie. En production, `CORS_ORIGINS` do
   `telephone`, `token`, `access_token`, `mot_de_passe`.
 - Un test analyse tout le code du serveur : aucun appel au journal ne reçoit un e-mail, un téléphone, un nom, une
   position ou un mot de passe.
+- Suite 4, tâche 26 : le journal métier non plus ne garde aucune adresse électronique (loi 18-07, art. 9) ; le compte
+  y est désigné par son identifiant. `journaliser` retire toute adresse des détails et un test analyse tous ses
+  appels.
 
 Le journal métier (table `journal`, ajout seul) garde l'auteur de chaque action, comme demandé par les règles de
 l'application ; il n'est lisible qu'avec la permission correspondante.

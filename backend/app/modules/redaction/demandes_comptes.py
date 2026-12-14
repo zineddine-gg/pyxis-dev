@@ -217,8 +217,7 @@ class DemandesComptesService:
                      f"{pcf.nom_complet} demande la création de {len(valides)} compte(s) d'agent du module "
                      f"{fiche.module.numero} ({pcf.territoire.nom}) : {', '.join(l['email'] for l in valides[:5])}"
                      f"{'…' if len(valides) > 5 else ''}.", "demande_comptes", demande.id)
-            journaliser(self.db, pcf, "COMPTES_DEMANDES", "demande_comptes", demande.id, nombre=len(valides),
-                        emails=[l["email"] for l in valides])
+            journaliser(self.db, pcf, "COMPTES_DEMANDES", "demande_comptes", demande.id, nombre=len(valides))
         self.db.refresh(demande)
         return demande
 
@@ -305,7 +304,7 @@ class DemandesComptesService:
                     self.db.add(compte)
                     self.db.flush()
                     self.db.refresh(compte)
-                    journaliser(self.db, admin, "COMPTE_CREE", "utilisateur", compte.id, role=compte.role_code, email=compte.email,
+                    journaliser(self.db, admin, "COMPTE_CREE", "utilisateur", compte.id, role=compte.role_code,
                                 demande=demande.id, profil="agent")
                     # Désignation au nom du PCF demandeur, dans l'unité et le semestre de la fiche d'où vient la
                     # demande (module de la demande, plan de la fiche) ; s'il n'en est plus directeur : sans rôle.

@@ -449,10 +449,13 @@ export type DocumentPlan = {
   /** L4 (tâche C) : absents d'un serveur plus ancien. */
   moyens_a_signaler?: MoyenSignale[];
   controle_moyens_mois?: number;
-  /** Date du calcul de la liste ; null : non calculée (plan ni en rédaction ni en vigueur). */
+  /** Date du calcul de la liste (pour un plan figé : date de la copie) ; null : non calculée (plan figé avant la
+   * suite 4, sans copie). */
   moyens_calcules_le?: string | null;
   /** Suite 3, tâche 20 : plan de wilaya, réserves de la wilaya (fiche 10 du canevas de wilaya). */
   reserves?: ReserveDoc[];
+  /** Suite 4, tâche 26 : date de la copie figée à l'approbation définitive ; null : document calculé à la demande. */
+  fige_le?: string | null;
 };
 
 /** Réserve de la wilaya (moyen de type « reserve ») : l'aspect (hébergement, secours en nature, médical) n'est pas

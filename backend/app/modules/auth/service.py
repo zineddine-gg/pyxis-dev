@@ -261,7 +261,7 @@ class UserAdminService:
             telephone_fixe=telephone_fixe,
             profil=profil,
         )
-        details = {"role": user.role_code, "email": user.email}
+        details = {"role": user.role_code}
         if profil:
             details["profil"] = profil
         with atomic(self.db):

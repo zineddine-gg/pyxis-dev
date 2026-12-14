@@ -123,7 +123,7 @@ class ModerationService:
             raise MotifRequisError("Précisez le motif (5 caractères au moins).")
         with atomic(self.db):
             user.actif = False
-            journaliser(self.db, admin, "COMPTE_BANNI", "utilisateur", user.id, email=user.email, motif=motif,
+            journaliser(self.db, admin, "COMPTE_BANNI", "utilisateur", user.id, motif=motif,
                         motif_libelle=MOTIFS_BANNISSEMENT[motif], precision=texte or None)
         return user
 
@@ -131,7 +131,7 @@ class ModerationService:
         user = self._auteur(user_id, admin)
         with atomic(self.db):
             user.actif = True
-            journaliser(self.db, admin, "COMPTE_REACTIVE", "utilisateur", user.id, email=user.email)
+            journaliser(self.db, admin, "COMPTE_REACTIVE", "utilisateur", user.id)
         return user
 
 
