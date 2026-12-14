@@ -4,7 +4,8 @@ Le secrétaire général ouvre une version du plan ; une fiche par module (13) e
 y inscrit le responsable, ses deux suppléants, les agents (nom, prénom, fonction, deux numéros), les missions
 et les moyens. Le secrétaire général relance, revoit chaque fiche, lance les contrôles de cohérence et soumet le
 plan à l'autorité (président de l'APC ou wali), qui l'approuve par arrêté. Le plan communal est ensuite visé par le
-wali (décret 19-59, art. 10) : il entre alors en vigueur et la version précédente est archivée. Un plan approuvé (et
+wali (décret 19-59, art. 10 : « Le plan ORSEC communal est visé par le wali ») : il entre alors en vigueur et la
+version précédente est archivée (entrée en vigueur au visa et archivage : choix de l'application). Un plan approuvé (et
 visé) n'est plus modifiable : la révision passe par une nouvelle version.
 
 Les tables « plans_orsec » et « activations » du sprint 2 restent en base sans être utilisées : d'où le nom
@@ -25,8 +26,8 @@ from app.modules.territoires.models import Territoire
 ETATS_PLAN = {
     "en_redaction": "En rédaction",
     "soumis": "Soumis à l'approbation",
-    # Décret 19-59, art. 10 : le plan communal, approuvé par le P/APC, est visé par le wali. Il n'est en vigueur (ou
-    # approuvé pour le prochain semestre) qu'une fois visé.
+    # Décret 19-59, art. 10 : le plan communal, approuvé par le P/APC, est visé par le wali. Choix de l'application :
+    # il n'est en vigueur (ou approuvé pour le prochain semestre) qu'une fois visé.
     "vise_attente": "Approuvé par le P/APC — en attente du visa du wali",
     # OC-10 : plan du prochain semestre approuvé avant l'échéance ; il entre en vigueur à la bascule.
     "approuve": "Approuvé — en vigueur à l'échéance",

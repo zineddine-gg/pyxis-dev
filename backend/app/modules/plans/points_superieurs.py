@@ -16,7 +16,8 @@ Ce que fait l'application, et qui relève de ses CHOIX (OC-13 C5 ; point à conf
   dictée, deux envois espacés d'au moins ECART_MINUTES (contre le double clic) ;
 - le contenu est repris du bilan des points de situation des modules (D37, `PointSituationService.donnees_bilan`) et
   figé au moment de l'envoi : chiffres, modules mobilisés, derniers points, besoins (missions prédéfinies), retard de
-  la Protection civile. Jamais de nom de personne (loi 18-07) ni de précision dictée par les modules ;
+  la Protection civile. Jamais de nom de personne (choix de l'application ; loi 18-07, art. 9) ni de précision
+  dictée par les modules ;
 - aucun compte actif au niveau destinataire (par exemple aucun compte du ministre) : aucun compte n'est inventé. Le
   point est enregistré « à transmettre », l'autorité du plan en est prévenue et le télécharge (PDF) pour le
   transmettre par ses propres canaux ;
@@ -525,7 +526,8 @@ def point_pdf(point: PointSuperieur, compression: bool = True) -> bytes:
     pdf.ln(4)
     pdf.set_font("Helvetica", "I", 8)
     pdf.multi_cell(0, 5, latin1("Point établi automatiquement à partir des points de situation des modules (OC-13 C5). "
-                                "Aucun nom de personne (loi 18-07)."), new_x="LMARGIN", new_y="NEXT")
+                                "Aucun nom de personne (choix de l'application, loi 18-07)."),
+                   new_x="LMARGIN", new_y="NEXT")
     sortie = pdf.output()
     return bytes(sortie)
 

@@ -15,7 +15,7 @@ export const PSUP_FR: Record<string, string> = {
     "Bases : décret 19-59, art. 35 et 37 (le président de l'APC informe le wali et lui rend compte régulièrement) et art. 30 (le wali rend compte au ministre). Les moments d'envoi, l'intervalle et le contenu sont des choix de l'application (OC-13).",
   "psup.choice":
     "Choix de l'application (OC-13) : un point à chaque changement de phase, puis toutes les {d} ; contenu repris des points de situation des modules.",
-  "psup.noNames": "Chiffres et listes seulement : aucun nom de personne, aucune précision dictée par les modules (loi 18-07).",
+  "psup.noNames": "Chiffres et listes seulement : aucun nom de personne, aucune précision dictée par les modules (choix de l'application, loi 18-07).",
   "psup.filter": "Afficher",
   "psup.filtre.recus": "Reçus",
   "psup.filtre.envoyes": "Envoyés en mon nom",
@@ -130,7 +130,7 @@ export const PSUP_AR: Record<string, string> = {
     "الأسس: المرسوم 19-59، المادتان 35 و37 (رئيس المجلس الشعبي البلدي يُعلم الوالي ويقدم له تقارير منتظمة) والمادة 30 (الوالي يقدم تقريرا للوزير). أوقات الإرسال والفترة والمحتوى اختيارات من التطبيق (أمر التغيير 13).",
   "psup.choice":
     "اختيار من التطبيق (أمر التغيير 13): نقطة عند كل تغيير مرحلة، ثم كل {d}؛ المحتوى مأخوذ من نقاط وضع الوحدات.",
-  "psup.noNames": "أرقام وقوائم فقط: لا اسم لأي شخص، ولا توضيح مُملى من الوحدات (القانون 18-07).",
+  "psup.noNames": "أرقام وقوائم فقط: لا اسم لأي شخص، ولا توضيح مُملى من الوحدات (اختيار من التطبيق، القانون 18-07).",
   "psup.filter": "عرض",
   "psup.filtre.recus": "المستلمة",
   "psup.filtre.envoyes": "المرسلة باسمي",

@@ -3,7 +3,7 @@
 Décret 19-59, art. 32 (wilaya) et 39 (commune) : le directeur du PCO « rend compte régulièrement au directeur du PCF
 de l'évolution de la situation » ; art. 31 et 38 : le PCO est dirigé par la Protection civile. Le contenu du point,
 l'intervalle (réglé par l'administrateur, 30 minutes par défaut), le rappel et le retard sont des choix de
-l'application (OC-13). Des chiffres seulement, aucun nom de personne (loi 18-07).
+l'application (OC-13). Des chiffres seulement, aucun nom de personne (choix de l'application ; loi 18-07, art. 9).
 
 Droits, contrôlés ici :
 - envoyer : le PCO (responsable) d'un module mobilisé sur le plan, du territoire du plan ou d'une commune qu'il

@@ -679,8 +679,9 @@ class BesoinModuleIn(BaseModel):
 
 
 class PointSituationIn(BaseModel):
-    """Chiffres seulement, aucun nom de personne (loi 18-07). Moyens et besoins choisis dans des listes : les anciens
-    champs de texte libre (moyens_engages, besoins) ne sont plus acceptés (422)."""
+    """Chiffres seulement, aucun nom de personne (choix de l'application ; loi 18-07, art. 9). Moyens et besoins
+    choisis dans des listes : les anciens champs de texte libre (moyens_engages, besoins) ne sont plus acceptés
+    (422)."""
 
     model_config = ConfigDict(extra="forbid")
 

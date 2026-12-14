@@ -1,4 +1,6 @@
-"""L4 (EQ02-454, tâche C) : contrôle des moyens de l'inventaire (décret 19-59, art. 46 al. 3 : contrôle des moyens).
+"""L4 (EQ02-454, tâche C) : contrôle des moyens de l'inventaire (décret 19-59, art. 46 al. 3 :
+« Les ressources recensées doivent être disponibles et opérationnelles à tout moment. » Le contrôle périodique est le
+moyen choisi par l'application pour le vérifier).
 
 Choix de l'application (le texte ne fixe ni fréquence ni forme) :
 - chaque moyen porte la date de son dernier contrôle, saisie par le PCO ou le directeur (PCF) de son module ;

@@ -499,7 +499,7 @@ MESSAGES_AR: dict[str, str] = {
     "Point de situation destiné au {0} enregistré ({1}) : aucun compte de cette autorité dans l'application. Téléchargez-le et transmettez-le par vos canaux.": "سُجّلت نقطة الوضع الموجهة إلى {0} ({1}): لا يوجد حساب لهذه السلطة في التطبيق. حمّلها وأرسلها عبر قنواتك.",
     "Point de situation introuvable.": "نقطة الوضع غير موجودة.",
     "Point de situation {0} envoyé au {1}": "أُرسلت نقطة الوضع {0} إلى {1}",
-    "Point établi automatiquement à partir des points de situation des modules (OC-13 C5). Aucun nom de personne (loi 18-07).": "نقطة أُعدّت تلقائيا من نقاط وضع الوحدات (OC-13 C5). لا أسماء أشخاص (القانون 18-07).",
+    "Point établi automatiquement à partir des points de situation des modules (OC-13 C5). Aucun nom de personne (choix de l'application, loi 18-07).": "نقطة أُعدّت تلقائيا من نقاط وضع الوحدات (OC-13 C5). لا أسماء أشخاص (اختيار من التطبيق، القانون 18-07).",
     "Seule l'autorité du plan (ou son représentant) envoie un point de situation au niveau supérieur.": "سلطة المخطط (أو ممثلها) وحدها ترسل نقطة وضع إلى المستوى الأعلى.",
     "Un plan national n'a pas de niveau supérieur dans l'application.": "ليس للمخطط الوطني مستوى أعلى في التطبيق.",
     "Un point de situation est parti il y a {0} min : attendez {1} min entre deux envois.": "أُرسلت نقطة وضع منذ {0} دقيقة: انتظر {1} دقيقة بين إرسالين.",
