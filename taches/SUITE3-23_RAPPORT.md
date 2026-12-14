@@ -21,7 +21,7 @@ le scénario, les paliers et le seuil de la CI sont des **choix de l'application
    les plans actifs ; écrans qui gardent ouvert le flux temps réel (délai du premier événement mesuré).
 3. **Résumé des mesures** (`backend/charge/resume.py`) : tableau Markdown depuis le fichier CSV de Locust, code de
    sortie 1 au-delà du nombre d'échecs permis.
-4. **Passage court dans la CI** (job `charge`) : serveur sur SQLite, 20 citoyens, 30 utilisateurs pendant 60 s,
+4. **Passage court dans la CI** (job `charge`) : serveur sur SQLite, 20 citoyens, 20 utilisateurs pendant 15 s,
    aucun échec permis ; tableau dans le résumé de l'exécution et artefact `essai-de-charge`.
 5. **Mesures** à 50, 100, 200, 300 et 400 utilisateurs (180 s chacun) sur PostgreSQL 16, avec la machine et les
    réglages notés dans le document.
@@ -48,6 +48,10 @@ suivi), échec propre sans jeu de démonstration, résumé et seuil d'échecs, p
 - Premier passage court sur la machine de travail : 2 signalements refusés (422) ; la catégorie
   `point_situation` n'est pas une catégorie de signalement. Corrigé (catégories prises dans le référentiel) et
   vérifié par un test ; passage court suivant sur SQLite : 176 requêtes, 0 échec.
+- Passage court raccourci à 15 s (la demande parlait de « quelques secondes ») : 52 requêtes, 0 échec sur la
+  machine de travail ; un test vérifie que la durée de la CI reste à 20 s au plus. En 15 s, les écrans ouvrent leur
+  flux mais n'en reçoivent pas toujours un premier événement : le passage court vérifie l'ouverture, les mesures du
+  § 4 du document couvrent la réception.
 - Suite complète sur la machine de travail (SQLite) : 767 réussis, 5 sautés, 0 échec.
 
 ## Points à faire valider
@@ -70,4 +74,6 @@ suivi), échec propre sans jeu de démonstration, résumé et seuil d'échecs, p
 
 ## Résultat final
 
-À compléter après la CI.
+- CI de la première version (exécution 49353433625, commit abf849f) : job `charge` au vert (30 utilisateurs,
+  60 s, 183 requêtes, 0 échec), `frontend` au vert, `backend` : voir ci-dessous.
+- CI après le raccourcissement : à compléter.

@@ -137,10 +137,11 @@ nouveau 144 s après la fin (relevé toutes les 10 s environ).
 
 ## 5. Passage court dans la CI
 
-Le job `charge` démarre le serveur sur **SQLite** avec le jeu de démonstration, prépare 20 citoyens et lance 30
-utilisateurs pendant 60 s ; il échoue s'il y a un seul échec. Il vérifie que le scénario marche de bout en bout, pas
+Le job `charge` démarre le serveur sur **SQLite** avec le jeu de démonstration, prépare 20 citoyens et lance 20
+utilisateurs pendant 15 s (chaque écran garde son flux ouvert 5 s) ; il échoue s'il y a un seul échec. Il vérifie que le scénario marche de bout en bout, pas
 la tenue en charge : ses chiffres (publiés dans le résumé de l'exécution et dans l'artefact `essai-de-charge`) ne
-sont pas comparables à ceux du § 4. Sur la machine de travail, ce passage a donné 176 requêtes et 0 échec.
+sont pas comparables à ceux du § 4. Sur la machine de travail, ce passage a donné 52 requêtes et 0 échec ; sur la CI, une première version plus longue
+(30 utilisateurs, 60 s, exécution 49353433625) a donné 183 requêtes et 0 échec.
 
 SQLite est utilisé parce que, sur cette branche seule, le serveur ne s'installe pas sur une base PostgreSQL neuve
 (défaut corrigé par la tâche 22) ; après l'intégration, le job pourra utiliser PostgreSQL.

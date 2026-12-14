@@ -6,6 +6,7 @@ de la CI) ; ici, on vérifie que la préparation marche sur l'application et que
 
 import json
 import random
+import re
 from pathlib import Path
 
 import pytest
@@ -120,3 +121,10 @@ def test_ci_a_un_passage_court():
     assert "\n  charge:\n" in ci
     job = ci.split("\n  charge:\n", 1)[1]
     assert "locust" in job and "--run-time" in job and "charge/resume.py" in job
+
+
+def test_passage_de_la_ci_dure_quelques_secondes():
+    ci = (RACINE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    job = ci.split("\n  charge:\n", 1)[1]
+    duree = re.search(r"--run-time (\d+)s", job)
+    assert duree and int(duree.group(1)) <= 20
