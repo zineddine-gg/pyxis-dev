@@ -1,0 +1,2 @@
+# Suite 3, tâche 23 : essais de charge (charge/locustfile.py), hors de l'image du serveur.
+locust==2.48.0
