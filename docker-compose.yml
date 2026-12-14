@@ -1,4 +1,11 @@
-﻿# Orchestration du serveur local CADM
+﻿# Orchestration du serveur local CADM (installation : docs-projet/INSTALLATION.md).
+#
+# Par défaut : PostgreSQL (db), Redis, le serveur (backend) et les écrans (frontend).
+#   docker compose up -d --build
+# Profils facultatifs, désactivés par défaut :
+#   ia        assistant IA (ollama, ai-db, ai-service) : docker compose --profile ia up -d
+#   ia-outils outils ponctuels de l'IA (ingest, ollama-pull) : docker compose --profile ia-outils run --rm ingest
+#   outils    pgAdmin et sauvegarde/restauration : docker compose --profile outils run --rm sauvegarde sauvegarder
 services:
   db:
     build:
@@ -97,6 +104,8 @@ services:
 
   ollama:
     image: ollama/ollama
+    # Suite 3, tâche 22 : l'IA est facultative et désactivée par défaut (profil « ia »).
+    profiles: ["ia"]
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
@@ -109,6 +118,7 @@ services:
   ai-db:
     # Base vectorielle dédiée au service IA (pgvector), séparée de PostGIS.
     image: pgvector/pgvector:pg16
+    profiles: ["ia"]
     environment:
       POSTGRES_DB: ${AI_DB_NAME:-cadm_ai}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -124,6 +134,7 @@ services:
 
   ai-service:
     build: ./ai-service
+    profiles: ["ia"]
     env_file: .env
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ai-db:5432/${AI_DB_NAME:-cadm_ai}
@@ -165,7 +176,7 @@ services:
 
     healthcheck:
       disable: true
-    profiles: ["tools"]
+    profiles: ["ia-outils"]
 
   # Pull the models inside the bundled Ollama container:
   #   docker compose run --rm ollama-pull
@@ -179,10 +190,11 @@ services:
     depends_on:
       ollama:
         condition: service_healthy
-    profiles: ["tools"]
+    profiles: ["ia-outils"]
 
   pgadmin:
     image: dpage/pgadmin4:latest
+    profiles: ["outils"]
     restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?définir PGADMIN_EMAIL dans .env}
@@ -190,6 +202,29 @@ services:
     ports:
       # 5051 est utilisé par une autre instance locale de pgAdmin.
       - "127.0.0.1:${PGADMIN_PORT:-5054}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Suite 3, tâche 22 : sauvegarde et restauration de la base et des fichiers déposés (backend/scripts/sauvegarde.py),
+  # avec pg_dump/pg_restore de la même version que le serveur (16). Les sauvegardes vont dans ./sauvegardes.
+  #   docker compose --profile outils run --rm sauvegarde sauvegarder
+  #   docker compose stop backend
+  #   docker compose --profile outils run --rm sauvegarde restaurer /sauvegardes/cadm-AAAAMMJJ-HHMMSS --oui
+  #   docker compose start backend
+  sauvegarde:
+    build:
+      context: .
+      dockerfile: Dockerfile.sauvegarde
+    profiles: ["outils"]
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      UPLOAD_DIR: /uploads
+      SAUVEGARDE_DIR: /sauvegardes
+    volumes:
+      - ./sauvegardes:/sauvegardes
+      - uploads_data:/uploads
     depends_on:
       db:
         condition: service_healthy
