@@ -270,6 +270,8 @@ export type ContenuRapport = {
   chronologie: { date: string | null; action: string; acteur: string }[];
   /** L4 (tâche C) : registre des réquisitions (absent des rapports levés avant). */
   requisitions?: RequisitionRapport[];
+  /** Suite, tâche 8 : registre des décisions des PCF (absent des rapports levés avant). */
+  decisions_pcf?: DecisionPcfRapport[];
   /** L3 : évacuations signalées « non faites » par la Protection civile et leur traitement (absent des rapports levés
    * avant L3). Jamais les précisions dictées. */
   anomalies_evacuation?: AnomalieEvacuationRapport[];
@@ -277,6 +279,18 @@ export type ContenuRapport = {
    * rapports levés avant L5). Les rapports levés avant la relecture du 12/12 portent les anciens codes de mesure : on
    * affiche alors le libellé (français) du serveur. */
   releve?: MesureReleveRapport[] | null;
+};
+
+export type DecisionPcfRapport = {
+  date: string | null;
+  module: number;
+  module_nom: string;
+  /** Fonction de l'auteur au moment de la décision (jamais son nom). */
+  fonction: string;
+  motif_code: string;
+  motif: string;
+  precision: string;
+  modules: number[];
 };
 
 export type MesureReleveRapport = {

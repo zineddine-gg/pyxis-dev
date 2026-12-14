@@ -437,6 +437,8 @@ export type Plan = {
   par_autorite_englobante?: boolean;
   /** L4 : le compte lit le fil des messages entre PCF de ce plan (règle du serveur). */
   peut_lire_messages_pcf?: boolean;
+  /** Suite, tâche 8 : le compte lit le registre des décisions des PCF (même règle que le serveur). */
+  peut_lire_decisions_pcf?: boolean;
   /** Contrôle de la levée : comptes rendus attendus des deux phases, avec leur état. */
   comptes_rendus: CompteRenduAttendu[];
   /** Vrai une fois remis tous les comptes rendus (plan en relèvement) ; sinon `levee_raison` dit ce qui manque. */
@@ -761,5 +763,6 @@ export const EVENEMENTS_BIP = [
   "EXERCICE_AVIS_DONNE", // autorité : avis de la Protection civile donné, l'exercice peut être arrêté (L6)
   "EXERCICE_ARRETE", // SG, PCF du module 1 : exercice arrêté au programme par l'autorité (L6)
   "DECISION_AUTORITE_ENGLOBANTE", // président de l'APC : décision du wali sur son plan rattaché (suite 3)
+  "DECISION_PCF", // PCF d'un module concerné : décision d'un autre PCF du plan (suite, tâche 8)
 ];
 

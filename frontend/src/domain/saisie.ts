@@ -36,6 +36,8 @@ export const GROUPES_PHRASES = {
   demandeInterne: 4,
   refusPcf: 4,
   messagePcf: 4,
+  // Suite, tâche 8 : précision d'une décision d'un PCF
+  decisionPcf: 4,
   // L4 (tâche C) : précision du motif d'une réquisition, de l'état d'un bien ou d'une personne à la restitution
   requisition: 4,
   restitution: 4,

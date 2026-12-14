@@ -43,6 +43,19 @@ export const PHRASES_MESSAGE_PCF = [
 ] as const;
 export type PhraseMessagePcf = (typeof PHRASES_MESSAGE_PCF)[number];
 
+/** Suite, tâche 8 : motifs prédéfinis des décisions d'un PCF (choix de l'application) ; « autre » exige une précision. */
+export const MOTIFS_DECISION_PCF = [
+  "engager_agents",
+  "redeployer_moyens",
+  "demander_renfort",
+  "suspendre_action",
+  "reprendre_action",
+  "relever_equipes",
+  "coordonner_modules",
+  "autre",
+] as const;
+export type MotifDecisionPcf = (typeof MOTIFS_DECISION_PCF)[number];
+
 /** Mêmes bornes que le serveur. */
 export const NB_AGENTS_MAX = 100;
 export const PRECISION_PCF_MAX = 500;
@@ -128,6 +141,30 @@ export type MessagePcf = {
 };
 
 export type FilPcf = { plan_id: number; actif: boolean; exercice: boolean; peut_ecrire: boolean; messages: MessagePcf[] };
+
+/** Suite, tâche 8 : une décision d'un PCF (modules concernés par leur numéro). */
+export type DecisionPcf = {
+  id: number;
+  cree_le: string;
+  module: ModuleRef;
+  territoire: string | null;
+  auteur: string;
+  motif_code: MotifDecisionPcf;
+  motif: string;
+  precision: string;
+  modules: number[];
+  exercice: boolean;
+  de_moi: boolean;
+};
+
+export type RegistreDecisionsPcf = {
+  plan_id: number;
+  actif: boolean;
+  exercice: boolean;
+  peut_decider: boolean;
+  modules_possibles: ModuleRef[];
+  decisions: DecisionPcf[];
+};
 
 /** Un moyen peut être choisi : recensé, pas indisponible (même règle que le serveur). */
 export const moyenChoisissable = (m: MoyenInventaire) => m.etat !== "indisponible";

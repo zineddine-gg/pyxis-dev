@@ -2,7 +2,13 @@
 // PCF d'un plan s'écrivent. Chaque action prévient les écrans ouverts (announce).
 
 import { demandesPcfApi } from "../data/demandesPcfApi";
-import type { DemandeInterneIn, MotifRefusPcf, MoyenChoisi, PhraseMessagePcf } from "../domain/demandesPcf";
+import type {
+  DemandeInterneIn,
+  MotifDecisionPcf,
+  MotifRefusPcf,
+  MoyenChoisi,
+  PhraseMessagePcf,
+} from "../domain/demandesPcf";
 import { announce, useLiveAsync } from "./live";
 
 /** Renforts d'un autre module à décider et demandes de ses PCO (rien à charger si le compte n'est pas un PCF). */
@@ -15,6 +21,7 @@ export const useRessourcesPcf = (actif = true) =>
 export const useOptionsDemandeInterne = (interventionId: number) =>
   useLiveAsync(() => demandesPcfApi.optionsInterne(interventionId), [interventionId]);
 export const useFilPcf = (planId: number) => useLiveAsync(() => demandesPcfApi.fil(planId), [planId]);
+export const useDecisionsPcf = (planId: number) => useLiveAsync(() => demandesPcfApi.decisions(planId), [planId]);
 
 export const demandesPcfActions = {
   envoyerRenfort: (id: number, agents: number[], moyens: MoyenChoisi[]) =>
@@ -28,4 +35,6 @@ export const demandesPcfActions = {
     demandesPcfApi.refuserInterne(id, motif, precision).then(announce),
   ecrire: (planId: number, phrase: PhraseMessagePcf, precision: string) =>
     demandesPcfApi.ecrire(planId, phrase, precision).then(announce),
+  decider: (planId: number, motif: MotifDecisionPcf, precision: string, modules: number[]) =>
+    demandesPcfApi.decider(planId, motif, precision, modules).then(announce),
 };

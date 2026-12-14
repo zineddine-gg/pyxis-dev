@@ -11,6 +11,7 @@ from app.modules.demandes_pcf.models import (
     MOTIFS_DEMANDE_INTERNE,
     MOTIFS_REFUS_PCF,
     NB_AGENTS_MAX,
+    MOTIFS_DECISION_PCF,
     PHRASES_MESSAGE_PCF,
     PRECISION_MAX,
 )
@@ -111,3 +112,42 @@ class FilPcfOut(BaseModel):
     exercice: bool
     peut_ecrire: bool
     messages: list[MessagePcfOut]
+
+
+# Suite, tâche 8 : registre des décisions des PCF.
+class DecisionPcfIn(BaseModel):
+    motif_code: Literal[tuple(MOTIFS_DECISION_PCF)]  # type: ignore[valid-type]
+    precision: str = Field(default="", max_length=PRECISION_MAX)
+    modules: list[int] = Field(min_length=1, max_length=13)
+
+
+class DecisionPcfOut(BaseModel):
+    id: int
+    cree_le: datetime
+    module: ModuleRef
+    territoire: str | None
+    auteur: str
+    motif_code: str
+    motif: str
+    precision: str
+    modules: list[int]
+    exercice: bool
+    de_moi: bool
+
+    @classmethod
+    def of(cls, d, user) -> "DecisionPcfOut":
+        return cls(
+            id=d.id, cree_le=d.cree_le, module=ModuleRef.of(d.module), territoire=d.territoire.nom if d.territoire else None,
+            auteur=d.auteur.nom_complet, motif_code=d.motif_code, motif=d.motif, precision=d.precision or "",
+            modules=list(d.modules_concernes or []), exercice=bool(d.exercice), de_moi=d.auteur_id == user.id,
+        )
+
+
+class RegistreDecisionsOut(BaseModel):
+    plan_id: int
+    actif: bool
+    exercice: bool
+    peut_decider: bool
+    # Modules qu'une décision peut viser (mobilisés, non libérés) ; vide pour qui ne décide pas.
+    modules_possibles: list[ModuleRef]
+    decisions: list[DecisionPcfOut]

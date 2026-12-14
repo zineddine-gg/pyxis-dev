@@ -92,6 +92,7 @@ _autorite = require_permission(Perm.PLAN_DECLENCHER)
 
 
 def _plan_out(service: PlanService, user: User, plan) -> PlanOut:
+    from app.modules.demandes_pcf.decisions import DecisionPcfService
     from app.modules.demandes_pcf.messages import MessagePcfService
 
     return PlanOut.of(
@@ -104,6 +105,8 @@ def _plan_out(service: PlanService, user: User, plan) -> PlanOut:
         # Suite 3 : le wali décide sur un plan communal rattaché à son plan de wilaya, sans le lever.
         peut_lever=service.peut_lever(user, plan),
         par_autorite_englobante=par_autorite_englobante(user, plan, service.db) is not None,
+        # Suite, tâche 8 : l'onglet « Décisions des PCF », de même.
+        peut_lire_decisions_pcf=DecisionPcfService(service.db).peut_lire(user, plan),
     )
 
 

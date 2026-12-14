@@ -5,12 +5,15 @@ import type {
   DemandeInterne,
   DemandeInterneIn,
   DemandeInterneRecue,
+  DecisionPcf,
   FilPcf,
+  MotifDecisionPcf,
   MessagePcf,
   MotifRefusPcf,
   MoyenChoisi,
   OptionsDemandeInterne,
   PhraseMessagePcf,
+  RegistreDecisionsPcf,
   RessourcesPcf,
 } from "../domain/demandesPcf";
 import type { RenfortRecu } from "../domain/orsec";
@@ -40,4 +43,8 @@ export const demandesPcfApi = {
   fil: (planId: number) => request<FilPcf>(`/api/plans/${planId}/messages-pcf`),
   ecrire: (planId: number, phrase_code: PhraseMessagePcf, precision: string) =>
     post<MessagePcf>(`/api/plans/${planId}/messages-pcf`, { phrase_code, precision }),
+  // Suite, tâche 8 : registre des décisions des PCF d'un plan.
+  decisions: (planId: number) => request<RegistreDecisionsPcf>(`/api/plans/${planId}/decisions-pcf`),
+  decider: (planId: number, motif_code: MotifDecisionPcf, precision: string, modules: number[]) =>
+    post<DecisionPcf>(`/api/plans/${planId}/decisions-pcf`, { motif_code, precision, modules }),
 };

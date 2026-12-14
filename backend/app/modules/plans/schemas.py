@@ -234,6 +234,8 @@ class PlanOut(BaseModel):
     par_autorite_englobante: bool = False
     # L4 : le compte lit le fil des messages entre PCF de ce plan (même règle que GET /messages-pcf).
     peut_lire_messages_pcf: bool = False
+    # Suite, tâche 8 : le compte lit le registre des décisions des PCF (même règle que GET /decisions-pcf).
+    peut_lire_decisions_pcf: bool = False
     # Contrôle de la levée : comptes rendus attendus des deux phases ; levée possible une fois tous remis.
     comptes_rendus: list[CompteRenduAttenduOut] = []
     levee_possible: bool = False
@@ -243,7 +245,7 @@ class PlanOut(BaseModel):
     def of(
         cls, p, peut_gerer: bool = False, suivi: dict | None = None, pilotables: set[int] | None = None,
         params=None, peut_lire_messages_pcf: bool = False, peut_lever: bool | None = None,
-        par_autorite_englobante: bool = False,
+        par_autorite_englobante: bool = False, peut_lire_decisions_pcf: bool = False,
     ) -> "PlanOut":
         from app.modules.plans.delais import delai_point_situation, delai_point_superieur, regime
 
@@ -290,6 +292,7 @@ class PlanOut(BaseModel):
             peut_lever=peut_gerer if peut_lever is None else peut_lever,
             par_autorite_englobante=par_autorite_englobante,
             peut_lire_messages_pcf=peut_lire_messages_pcf,
+            peut_lire_decisions_pcf=peut_lire_decisions_pcf,
             comptes_rendus=[
                 CompteRenduAttenduOut(**{"autorite": titre_autorite(c["module_numero"], p.niveau), **c})
                 for c in suivi.get("comptes_rendus", [])
@@ -833,7 +836,7 @@ class BilanOut(BaseModel):
 
 CategorieMainCourante = Literal[
     "phase", "signalement", "intervention", "renfort", "hors_controle", "point_situation", "compte_rendu", "module",
-    "evacuation", "poste", "message", "requisition",
+    "evacuation", "poste", "message", "requisition", "decision",
 ]
 
 

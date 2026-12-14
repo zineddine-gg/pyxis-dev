@@ -203,6 +203,8 @@ class Evenement(StrEnum):
     # Suite 3 : décision du wali (ou de son représentant) sur un plan communal rattaché à son plan de wilaya ; le
     # président de l'APC (et son représentant en cours) en est prévenu.
     DECISION_AUTORITE_ENGLOBANTE = "DECISION_AUTORITE_ENGLOBANTE"
+    # Suite, tâche 8 : décision d'un PCF qui concerne d'autres modules du plan (leurs PCF sont prévenus).
+    DECISION_PCF = "DECISION_PCF"
 
 
 EVENEMENTS_DE_PLAN = {

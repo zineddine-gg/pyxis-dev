@@ -12,6 +12,7 @@
 import { useState } from "react";
 import {
   demandesPcfActions,
+  useDecisionsPcf,
   useDemandesInternesATraiter,
   useFilPcf,
   useOptionsDemandeInterne,
@@ -21,6 +22,7 @@ import {
 import { useI18n } from "../../application/i18n";
 import { errorMessage } from "../../application/useAsync";
 import {
+  MOTIFS_DECISION_PCF,
   MOTIFS_DEMANDE_INTERNE,
   MOTIFS_REFUS_PCF,
   NB_AGENTS_MAX,
@@ -34,6 +36,7 @@ import {
   type DemandeInterne,
   type DemandeInterneRecue,
   type EtatDemandeInterne,
+  type MotifDecisionPcf,
   type MotifDemandeInterne,
   type MotifRefusPcf,
   type MoyenChoisi,
@@ -147,7 +150,7 @@ function MotifEtPrecision<T extends string>({ label, codes, prefixe, motif, onMo
   onMotif: (m: T | "") => void;
   precision: string;
   onPrecision: (p: string) => void;
-  groupe: "demandeInterne" | "refusPcf" | "messagePcf";
+  groupe: "demandeInterne" | "refusPcf" | "messagePcf" | "decisionPcf";
 }) {
   const { t } = useI18n();
   return (
@@ -589,6 +592,118 @@ export function FilMessagesPcf({ plan }: { plan: Plan }) {
           <div className="rc-actions is-wide">
             <button type="button" className={btn(space, "primary")} disabled={pending} onClick={() => void envoyer()}>
               {t("mp.envoyer")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- suite, tâche 8 : décisions des PCF */
+
+/** Registre des décisions des PCF du plan : l'autorité et les PCF lisent tout, un PCO ce qui concerne son module (le
+ *  serveur filtre) ; le PCF d'un module mobilisé décide (motif prédéfini, précision dictée, modules concernés). */
+export function RegistreDecisionsPcf({ plan }: { plan: Plan }) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const { notify } = useToast();
+  const registre = useDecisionsPcf(plan.id);
+  const [motif, setMotif] = useState<MotifDecisionPcf | "">("");
+  const [precision, setPrecision] = useState("");
+  const [modules, setModules] = useState<number[]>([]);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  const nomModule = (n: number, nom?: string) => (lang === "ar" || !nom ? t("dpcf.module", { n }) : `${t("dpcf.module", { n })} — ${nom}`);
+
+  async function decider() {
+    const invalide = messageMotif(t, motif, precision);
+    if (invalide || !motif) {
+      setErr(invalide ?? t("sp.mod.reasonError"));
+      return;
+    }
+    if (modules.length === 0) {
+      setErr(t("dpcf.modulesError"));
+      return;
+    }
+    setErr(null);
+    setPending(true);
+    try {
+      await demandesPcfActions.decider(plan.id, motif, precision.trim(), modules);
+      notify(t("dpcf.enregistree"));
+      setMotif("");
+      setPrecision("");
+      setModules([]);
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (registre.error) return <p className="pro-banner tone-danger is-compact">{registre.error}</p>;
+  if (!registre.data) return <p className="pro-sub">…</p>;
+  const r = registre.data;
+  return (
+    <div>
+      <p className="pro-sub">{t("dpcf.lead")}</p>
+      {r.decisions.length === 0 ? (
+        <Empty>{t("dpcf.vide")}</Empty>
+      ) : (
+        <ul className="pro-list" aria-live="polite">
+          {r.decisions.map((d) => (
+            <li key={d.id}>
+              <span className="op-inline">
+                <strong>{d.de_moi ? t("mp.moi") : t("mp.auteur", { n: d.module.numero, nom: d.auteur })}</strong>
+                {d.territoire && <span className="pro-sub">{d.territoire}</span>}
+                <span className="pro-sub">{formatDateTime(d.cree_le, lang)}</span>
+                {d.exercice && <Badge tone="info">{t("mp.exercice")}</Badge>}
+              </span>
+              <p>
+                {t(`dpcf.motif.${d.motif_code}`)}
+                {d.precision && ` : ${d.precision}`}
+              </p>
+              <small className="pro-sub">
+                {t("dpcf.concernes", { liste: d.modules.map((n) => t("dpcf.module", { n })).join(", ") })}
+              </small>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!r.actif ? (
+        <p className="pro-banner tone-info is-compact">{t("dpcf.ferme")}</p>
+      ) : !r.peut_decider ? (
+        <p className="pro-sub">{t("dpcf.lecture")}</p>
+      ) : (
+        <div className="pro-form">
+          <MotifEtPrecision<MotifDecisionPcf> label={t("dpcf.motif")} codes={MOTIFS_DECISION_PCF} prefixe="dpcf.motif"
+            motif={motif} onMotif={setMotif} precision={precision} onPrecision={setPrecision} groupe="decisionPcf" />
+          <div className={`${space}-field is-wide`} role="group" aria-label={t("dpcf.modules")}>
+            <span className={`${space}-field__label`}>{t("dpcf.modules")}</span>
+            <ul className="agent-picker">
+              {r.modules_possibles.map((m) => {
+                const pris = modules.includes(m.numero);
+                return (
+                  <li key={m.numero}>
+                    <label>
+                      <input type="checkbox" checked={pris}
+                        onChange={(e) =>
+                          setModules(e.target.checked ? [...modules, m.numero] : modules.filter((n) => n !== m.numero))
+                        } />
+                      <span className="agent-picker__who">
+                        <strong>{nomModule(m.numero, m.nom)}</strong>
+                      </span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          {err && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{err}</p>}
+          <div className="rc-actions is-wide">
+            <button type="button" className={btn(space, "primary")} disabled={pending} onClick={() => void decider()}>
+              {t("dpcf.enregistrer")}
             </button>
           </div>
         </div>
