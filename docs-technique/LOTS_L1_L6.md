@@ -290,3 +290,32 @@ compte n'est prérempli.
   ne lève pas la surveillance (la Protection civile garde la main) ;
 - hébergement : sites recensés par le PCF du module 7 d'après les documents de la Protection civile, rien n'est
   prérempli ; l'occupation est tenue par le PCO ou le PCF du module 7.
+
+## Suite (tâches 1 à 11) : ajouts après L6
+
+Fusionnés dans la branche `integration-suite`. Le détail de chaque tâche est dans `taches/SUITE-<n>_RAPPORT.md`.
+
+| Méthode | Route | Qui |
+|---|---|---|
+| GET | /api/plans/{plan_id}/decisions-pcf | autorité du plan (ou d'un niveau supérieur), son représentant et PCF des modules mobilisés ou qui l'ont été : tout le registre ; PCO d'un module mobilisé : ce qui concerne son module ou vient de son PCF ; sinon 403 (404 hors du territoire) |
+| POST | /api/plans/{plan_id}/decisions-pcf | PCF d'un module mobilisé, plan non levé ; motif prédéfini, précision dictée, modules concernés |
+| GET | /api/notifications/flux | tout compte connecté, pour ses propres notifications (flux en temps réel, tâche 7) |
+
+**Tables** : `decisions_pcf`.
+
+**Événements de notification** : `DECISION_AUTORITE_ENGLOBANTE`, `DECISION_PCF`.
+
+Événements du journal : `DECISION_PCF`.
+
+Autres ajouts, sans nouvelle route :
+- tâche 3 : le wali (ou son représentant en cours) décide sur le plan communal qu'englobe son plan actif
+  (`conduit_plan`, `par_autorite_englobante`, `au_nom_de_plan` dans `plans/destinataires.py`) ; le plan renvoie
+  `peut_lever` et `par_autorite_englobante` ;
+- tâche 5 : textes des écrans en arabe (`i18n/traductions.ts`) ;
+- tâche 9 : réglages `MODELES_INACTIVITE_MINUTES` (15 par défaut, 0 = jamais libérés), `DICTEE_PRECHAUFFAGE` et
+  `TRADUCTION_PRECHAUFFAGE` (désactivés par défaut) ; les modèles de dictée et de traduction sont libérés après ce délai
+  sans usage (`core/memoire_modeles.py`) ;
+- tâche 10 : le tableau de bord des indicateurs renvoie `crise` (plans et exercices en cours) et `lu_le` ; l'écran se
+  rafraîchit toutes les 30 s pendant une crise.
+
+**Choix de l'application** : tout ce qui précède est un choix de l'application, à faire valider (voir les rapports).
