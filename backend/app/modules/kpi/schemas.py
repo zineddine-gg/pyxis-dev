@@ -124,6 +124,15 @@ class KpiMoyens(BaseModel):
     par_module: List[KpiMoyenModule] = Field(description="Détail par module")
 
 
+class KpiCrise(BaseModel):
+    """Suite, tâche 10 : plans déclenchés dans le périmètre du compte, au moment de la lecture. L'écran se rafraîchit
+    de lui-même tant qu'il y en a un (réel ou exercice, comptés à part, jamais mélangés)."""
+
+    plans_actifs: int = Field(default=0, description="Plans réels déclenchés dans le périmètre du compte")
+    exercices_actifs: int = Field(default=0, description="Exercices déclenchés dans le périmètre du compte")
+    rafraichissement_secondes: int = Field(description="Intervalle de rafraîchissement de l'écran pendant une crise")
+
+
 class KpiTableauDeBordOut(BaseModel):
     """Réponse complète du tableau de bord KPI."""
 
@@ -134,3 +143,5 @@ class KpiTableauDeBordOut(BaseModel):
     repartition_gravite: List[KpiRepartitionGravite] = Field(description="Répartition par gravité")
     modules: List[KpiModuleInfo] = Field(description="Modules mobilisés")
     moyens: KpiMoyens = Field(description="Disponibilité des moyens de secours")
+    crise: KpiCrise = Field(description="Plans en cours : l'écran se rafraîchit pendant une crise")
+    lu_le: str = Field(description="Heure de calcul des indicateurs (UTC, ISO 8601)")

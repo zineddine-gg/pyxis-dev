@@ -1,7 +1,7 @@
 // Cas d'usage KPI : chargement asynchrone des indicateurs.
 
 import { useCallback } from "react";
-import { useAsync } from "./useAsync";
+import { useLiveAsync } from "./live";
 import { kpiApi } from "../data/kpiApi";
 
 /** Libellé et nombre pour un niveau de gravité (null = non qualifié). */
@@ -56,6 +56,14 @@ export type KpiMoyens = KpiMoyenBloc & {
   par_module: KpiMoyenModule[];
 };
 
+/** Suite, tâche 10 : plans déclenchés dans le périmètre du compte (réels et exercices à part) et intervalle de
+ *  rafraîchissement de l'écran pendant la crise, donné par le serveur. */
+export type KpiCrise = {
+  plans_actifs: number;
+  exercices_actifs: number;
+  rafraichissement_secondes: number;
+};
+
 /** États du tableau de bord KPI. */
 export type KpiEtat = {
   periode: {
@@ -93,6 +101,9 @@ export type KpiEtat = {
   repartition_gravite: KpiGravite[];
   modules: KpiModuleInfo[];
   moyens: KpiMoyens;
+  crise: KpiCrise;
+  /** Heure de calcul des indicateurs (ISO 8601). */
+  lu_le: string;
 };
 
 export const KPI_FILTRES_VIDES: KpiFiltres = {
@@ -134,9 +145,13 @@ const KPI_VIDE: KpiEtat = {
     par_type: [],
     par_module: [],
   },
+  crise: { plans_actifs: 0, exercices_actifs: 0, rafraichissement_secondes: 30 },
+  lu_le: "",
 };
 
-/** Hook KPI : charge les données pour la période, la granularité et les filtres demandés. */
+/** Hook KPI : charge les données pour la période, la granularité et les filtres demandés. Suite, tâche 10 : se
+ *  recharge aussi après une action de l'écran (live) ; pendant une actualisation, les chiffres précédents restent
+ *  affichés (`premierChargement` seulement tant qu'aucune donnée n'est arrivée). */
 export function useKpi(
   debut: string,
   fin: string,
@@ -149,11 +164,13 @@ export function useKpi(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [debut, fin, granularite, commune_id, type_code, evenement, type_moyen],
   );
-  const state = useAsync<KpiEtat>(load, [debut, fin, granularite, commune_id, type_code, evenement, type_moyen]);
+  const state = useLiveAsync<KpiEtat>(load, [debut, fin, granularite, commune_id, type_code, evenement, type_moyen]);
 
   return {
     etat: state.data ?? KPI_VIDE,
     loading: state.loading,
+    premierChargement: state.loading && state.data === undefined,
+    actualisation: state.loading && state.data !== undefined,
     error: state.error,
     reload: state.reload,
   };

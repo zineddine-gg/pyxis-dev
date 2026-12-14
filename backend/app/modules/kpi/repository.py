@@ -196,6 +196,24 @@ def _interventions(
     return list(db.execute(requete).all())
 
 
+# Suite, tâche 10 : intervalle de rafraîchissement du tableau de bord pendant une crise. Choix de l'application (la
+# carte et les tableaux du plan se rafraîchissent toutes les 15 s, D44 ; les KPI agrègent plus et changent moins vite).
+RAFRAICHISSEMENT_CRISE_SECONDES = 30
+
+
+def plans_en_cours(db: Session, user) -> dict:
+    """Plans déclenchés dans le périmètre du compte (sans les filtres de l'écran : une crise n'importe où dans le
+    périmètre suffit), réels et exercices comptés séparément."""
+    conditions = [Plan.etat == "declenche", *_conditions_plan(db, user, Filtres())]
+    lignes = db.execute(select(Plan.exercice, func.count(Plan.id)).where(*conditions).group_by(Plan.exercice)).all()
+    comptes = {bool(exercice): nombre for exercice, nombre in lignes}
+    return {
+        "plans_actifs": comptes.get(False, 0),
+        "exercices_actifs": comptes.get(True, 0),
+        "rafraichissement_secondes": RAFRAICHISSEMENT_CRISE_SECONDES,
+    }
+
+
 def _modules_mobilises_actifs(
     db: Session, user, filtres: Filtres | None = None
 ) -> list:
