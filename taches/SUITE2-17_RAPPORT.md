@@ -51,3 +51,10 @@ Aucun.
    installer oxlint dans le travail serveur pour ne plus le sauter ?
 5. **Avertissement de GitHub** : `actions/checkout@v4`, `actions/setup-python@v5`, `actions/setup-node@v4` et
    `actions/upload-artifact@v4` sont signalés comme utilisant Node.js 20, bientôt retiré. Aucun changement fait.
+
+## Résultat final
+
+- CI n° 7 (`suite2-17-documents`, commit `9f0b80a`, 14/12/2026) : **verte**. Serveur : 757 réussis, 5 sautés, 0 échec
+  (37 min 59 s) ; écrans : lint et build réussis. Les 5 sautés sont ceux du rapport des tests (modèles de dictée et de
+  traduction absents, oxlint absent du travail serveur).
+- Ce commit n'ajoute que cette section au rapport.
