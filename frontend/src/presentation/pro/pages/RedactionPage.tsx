@@ -27,7 +27,8 @@ import { ReasonDialog } from "../dialogs";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Empty, Field, Meter, PageHead, Panel, Stepper, type Tone } from "../ui";
-import { ETAT_FICHE_TONE, FicheVue } from "./FicheModulePage";
+import { FicheVue } from "./FicheModulePage";
+import { ETAT_FICHE_TONE } from "../etatsRedaction";
 
 const ETAT_PLAN_TONE: Record<PlanOrsec["etat"], Tone> = {
   en_redaction: "warning",
@@ -187,7 +188,12 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
   const controles = useControles(id);
   const [fiche, setFiche] = useState<number | null>(focusFiche);
   const [dialog, setDialog] = useState<"relance" | "approuver" | "renvoyer" | "viser" | null>(null);
-  useEffect(() => setFiche(focusFiche), [focusFiche]);
+  // Fiche demandée par un lien (notification) : suivie au changement, pendant le rendu (suite, tâche 11).
+  const [focusVu, setFocusVu] = useState(focusFiche);
+  if (focusFiche !== focusVu) {
+    setFocusVu(focusFiche);
+    setFiche(focusFiche);
+  }
   const p = plan.data;
   if (plan.error) return <p className="pro-banner tone-danger is-compact">{plan.error}</p>;
   if (!p) return null;

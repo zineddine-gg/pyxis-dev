@@ -57,7 +57,8 @@ import { btn, useSpace } from "./space";
 import { ErreurChargement } from "./suiviPlan";
 import { useToast } from "./useToast";
 import { COULEUR_EVACUATION, TONE_EVACUATION, couchesEvacuations, zoneTexte, zoomPour } from "./evacuationsCarte";
-import { Badge, Chips, Dl, Drawer, Empty, Field, Legend, MAP_COLORS, ProMap, type MapPoint, type MapZone } from "./ui";
+import { Badge, Chips, Dl, Drawer, Empty, Field, Legend, ProMap, type MapPoint, type MapZone } from "./ui";
+import { MAP_COLORS } from "../couleurs";
 import "./suivi.css";
 
 type Traduire = (key: string, vars?: Record<string, string | number>) => string;

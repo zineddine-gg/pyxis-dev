@@ -29,10 +29,13 @@ function NavGroup({ item, label, onNavigate }: { item: ShellNavItem; label: stri
   const children = item.children ?? [];
   const actif = children.some((c) => pathname === c.to || pathname.startsWith(`${c.to}/`));
   const [ouvert, setOuvert] = useState(actif);
-  // On ouvre le groupe quand on arrive sur l'une de ses pages (lien direct, accueil…).
-  useEffect(() => {
+  // On ouvre le groupe quand on arrive sur l'une de ses pages (lien direct, accueil…) : ajusté pendant le rendu, au
+  // changement de page, plutôt que dans un effet (suite, tâche 11).
+  const [actifVu, setActifVu] = useState(actif);
+  if (actif !== actifVu) {
+    setActifVu(actif);
     if (actif) setOuvert(true);
-  }, [actif]);
+  }
   const id = `nav-group-${item.to.replace(/\W+/g, "-")}`;
   return (
     <div className={`app-nav__group${ouvert ? " is-open" : ""}${actif ? " is-active" : ""}`}>

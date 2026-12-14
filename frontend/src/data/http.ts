@@ -92,7 +92,7 @@ async function send(path: string, { method = "GET", json, form, query, timeoutMs
       body: form ?? (json !== undefined ? JSON.stringify(json) : undefined),
       signal: controle?.signal,
     });
-  } catch (err) {
+  } catch {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     marquerJoignable(false);
     throw new ApiError(0, "Serveur injoignable. Vérifiez que l'API est démarrée.");

@@ -2,7 +2,6 @@ import { useEffect, type ReactNode } from "react";
 import { Circle, CircleMarker, MapContainer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import CouchesOns from "../components/CouchesOns";
 import FondDeCarte from "../components/FondDeCarte";
-import { COULEUR_INTERDITE } from "../couleurs";
 import "leaflet/dist/leaflet.css";
 import { type Coords } from "../../domain/geo";
 import { GRAVITES, type Gravite } from "../../domain/signalement";
@@ -386,7 +385,7 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   return <span className={`${space}-badge ${space}-badge--${variant}`}>{children}</span>;
 }
 
-export function graviteTone(g: Gravite): Tone {
+function graviteTone(g: Gravite): Tone {
   return g === 4 ? "danger" : g === 3 ? "warning" : g === 2 ? "info" : "neutral";
 }
 
@@ -395,7 +394,7 @@ export function GraviteBadge({ g }: { g: Gravite }) {
 }
 
 /** Choisit une couleur de badge à partir d'un libellé de statut. */
-export function statusTone(statut: string): Tone {
+function statusTone(statut: string): Tone {
   const s = statut.toLowerCase();
   if (/(non vérifié|en attente|proposée|à valider|alertée|tendu|alternée)/.test(s)) return "warning";
   if (/(coupée|saturé|critique|urgente|échec|à évacuer|recherche|décédé|indisponible)/.test(s)) return "danger";
@@ -570,20 +569,6 @@ function PickHandler({ onPick }: { onPick: (pos: Coords) => void }) {
   useMapEvents({ click: (e) => onPick([Number(e.latlng.lat.toFixed(5)), Number(e.latlng.lng.toFixed(5))]) });
   return null;
 }
-
-export const MAP_COLORS = {
-  danger: "#d92d20",
-  warning: "#d97706",
-  info: "#2563eb",
-  success: "#16a34a",
-  medical: "#0e7490",
-  police: "#1d4ed8",
-  gendarmerie: "#4d7c0f",
-  neutral: "#64748b",
-  water: "#0284c7",
-  /** Zone interdite d'accès (OC-12 C4, D30) : même couleur sur toutes les cartes, citoyen compris. */
-  interdite: COULEUR_INTERDITE,
-};
 
 /** Recadre la carte sur les zones et les points dès que les données arrivent. */
 function FitBounds({ bounds }: { bounds: Coords[] }) {

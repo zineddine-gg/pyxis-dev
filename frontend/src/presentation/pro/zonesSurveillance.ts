@@ -2,7 +2,8 @@
 // carte (partagés par la page des zones surveillées et les missions de surveillance des agents).
 
 import type { EtatSurveillance, MissionZone, ZoneSurveillance } from "../../domain/surveillance";
-import { MAP_COLORS, type Tone } from "./ui";
+import { type Tone } from "./ui";
+import { MAP_COLORS } from "../couleurs";
 
 export const TONE_ETAT: Record<EtatSurveillance, Tone> = { normale: "success", surveillee: "warning", interdite: "danger" };
 export const COULEUR_ETAT: Record<EtatSurveillance, string> = {

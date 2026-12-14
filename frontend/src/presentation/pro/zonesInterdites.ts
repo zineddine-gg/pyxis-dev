@@ -3,7 +3,8 @@
 // montrent, quel que soit le rôle.
 
 import { lieuxDe, type ZoneInterditePublique } from "../../domain/interdiction";
-import { MAP_COLORS, type MapPoint, type MapZone } from "./ui";
+import { type MapPoint, type MapZone } from "./ui";
+import { MAP_COLORS } from "../couleurs";
 
 type Traduire = (key: string, vars?: Record<string, string | number>) => string;
 

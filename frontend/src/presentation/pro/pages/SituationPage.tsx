@@ -29,7 +29,8 @@ import { PostesCommandement } from "../postesCommandement";
 import { RegistreRequisitions } from "../requisitions";
 import { legendePostes, pointsPostes } from "../postesCarte";
 import { usePostesCarte } from "../../../application/postes";
-import { Badge, Dl, Drawer, Empty, Legend, MAP_COLORS, PageHead, ProMap, type MapPoint, type MapZone } from "../ui";
+import { Badge, Dl, Drawer, Empty, Legend, PageHead, ProMap, type MapPoint, type MapZone } from "../ui";
+import { MAP_COLORS } from "../../couleurs";
 
 // Rayon d'une commune autour de son centre ; une wilaya sans communes saisies (limitrophes) est un grand cercle.
 const RAYON_COMMUNE = 4500;

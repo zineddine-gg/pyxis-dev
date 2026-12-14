@@ -2,7 +2,8 @@
 // (jamais de texte libre), couches d'une liste d'évacuations pour ProMap.
 
 import type { EtatEvacuation, Evacuation } from "../../domain/evacuation";
-import { MAP_COLORS, type MapPoint, type MapZone, type Tone } from "./ui";
+import { type MapPoint, type MapZone, type Tone } from "./ui";
+import { MAP_COLORS } from "../couleurs";
 
 type Traduire = (key: string, vars?: Record<string, string | number>) => string;
 

@@ -31,7 +31,8 @@ import {
 import type { ZoneRisque } from "../../../domain/risques";
 import { btn, useSpace } from "../space";
 import TexteDictable from "../../components/TexteDictable";
-import { Badge, Empty, MAP_COLORS, PageHead, ProMap, type MapZone, type Tone } from "../ui";
+import { Badge, Empty, PageHead, ProMap, type MapZone, type Tone } from "../ui";
+import { MAP_COLORS } from "../../couleurs";
 
 /* ------------------------------------------------------------------ sections */
 
