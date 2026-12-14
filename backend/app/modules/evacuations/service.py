@@ -557,7 +557,7 @@ class EvacuationService:
             ))
             dest = self._transmettre(evacuation, user)
             journaliser(self.db, user, "EVACUATION_DECIDEE", "plan", plan.id, evacuation=evacuation.id,
-                        motif=evacuation.motif_code, modules=modules, directe=False, destinataires=len(dest),
+                        motif=evacuation.motif_code, modules=modules, directe=False, destinataires=len(dest), exercice=plan.exercice,
                         **au_nom_de(user, plan.territoire, self.db))
             self._informer_titulaire(user, evacuation, "décidée")
         self.db.refresh(evacuation)

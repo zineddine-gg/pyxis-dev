@@ -332,13 +332,15 @@ class PlanService:
             walis = [a for w in self.territoires.list("wilaya") for a in autorites_crise(self.db, w)]
             notifier(self.db, walis, Evenement.PLAN_DECLENCHE, f"{quoi}.", "plan", plan.id, exercice=plan.exercice)
         consignes = f" Consignes : {type_.consignes}" if type_.consignes else ""
-        notifier(
-            self.db,
-            citoyens_de(self.db, self.territoires.descendant_ids(territoire)),
-            Evenement.CONSIGNES,
-            f"{quoi}.{consignes}",
-            "plan", plan.id, exercice=plan.exercice,
-        )
+        # Suite 1 : un exercice n'est jamais diffusé au public (comme les alertes d'exercice, relecture L3 du 12/12).
+        if not plan.exercice:
+            notifier(
+                self.db,
+                citoyens_de(self.db, self.territoires.descendant_ids(territoire)),
+                Evenement.CONSIGNES,
+                f"{quoi}.{consignes}",
+                "plan", plan.id, exercice=plan.exercice,
+            )
 
     def _informer_wali(self, plan: Plan) -> Plan | None:
         """OC-13 C5 (D41) : le P/APC « en informe, immédiatement, le wali » (décret 19-59, art. 35).
@@ -465,6 +467,7 @@ class PlanService:
                      message, "plan", plan.id, exercice=plan.exercice)
             journaliser(
                 self.db, autorite, "PLAN_GRAVITE", "plan", plan.id, de=ancienne, vers=gravite, motif_code=motif_code,
+                exercice=plan.exercice,
                 delai_point=delai_point_situation(params, plan), delai_superieur=delai_point_superieur(params, plan),
                 **au_nom_de(autorite, plan.territoire, self.db),
             )
@@ -554,7 +557,7 @@ class PlanService:
             "plan", plan.id, exercice=plan.exercice,
         )
         journaliser(
-            self.db, autorite, "PLAN_PHASE", "plan", plan.id, de=ancienne, vers=phase,
+            self.db, autorite, "PLAN_PHASE", "plan", plan.id, de=ancienne, vers=phase, exercice=plan.exercice,
             liberes=sorted(mm.module.numero for mm in liberes), mobilises=[m.numero for m in nouveaux],
             en_attente=sorted(m.numero for m in nouveaux if m.numero != MODULE_SECOURS),
             **au_nom_de(autorite, plan.territoire, self.db),
@@ -630,10 +633,12 @@ class PlanService:
                 self.db, roles_modules(self.db, module_ids, self._territoires_module(plan)), Evenement.PLAN_LEVE,
                 f"{quoi}.", "plan", plan.id, exercice=plan.exercice,
             )
-            notifier(
-                self.db, citoyens_de(self.db, self.territoires.descendant_ids(plan.territoire)), Evenement.PLAN_LEVE,
-                f"{quoi}. Restez prudents et suivez les consignes des autorités.", "plan", plan.id, exercice=plan.exercice,
-            )
+            # Suite 1 : la levée d'un exercice n'est pas diffusée au public non plus.
+            if not plan.exercice:
+                notifier(
+                    self.db, citoyens_de(self.db, self.territoires.descendant_ids(plan.territoire)), Evenement.PLAN_LEVE,
+                    f"{quoi}. Restez prudents et suivez les consignes des autorités.", "plan", plan.id, exercice=plan.exercice,
+                )
 
             # Les alertes causées par ce plan sont levées ; celles d'un autre plan actif restent.
             leves = []
@@ -663,7 +668,7 @@ class PlanService:
 
             EvacuationService(self.db).clore_avec_plan(plan, autorite)
             journaliser(
-                self.db, autorite, "PLAN_LEVE", "plan", plan.id, motif=texte,
+                self.db, autorite, "PLAN_LEVE", "plan", plan.id, motif=texte, exercice=plan.exercice,
                 alertes_levees=[t.nom for t in leves], englobes_actifs=[p.id for p in plan.plans_englobes if p.actif],
                 **au_nom_de(autorite, plan.territoire, self.db),
             )
