@@ -118,7 +118,8 @@ class CycleService:
             for compte in sans:
                 if compte.id in occupes or compte.module_id not in modules or compte.territoire is None:
                     if compte.id not in occupes:
-                        log.warning("Reprise impossible pour %s : module ou territoire manquant.", compte.email)
+                        log.warning("Reprise impossible pour le compte n° %s : module ou territoire manquant.",
+                                    compte.id)
                     continue
                 # Commune retirée (communes de test désactivées) : pas de reprise, sinon ses désignations seraient
                 # reconduites et signalées à chaque semestre (t1-donnees-migration-3).

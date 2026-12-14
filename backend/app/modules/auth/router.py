@@ -1,12 +1,14 @@
 """Routes HTTP : authentification, profil, comptes (administration) et rôles."""
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.access.dependencies import get_current_user, get_own_account, require_permission
 from app.core.access.permissions import Perm, RoleCode
 from app.core.database import get_db
+from app.core.securite_http import adresse_client
+from app.modules.auth.exceptions import InvalidCredentials
 from app.core.pagination import Page
 from app.modules.auth.models import User
 from app.modules.auth.schemas import (
@@ -41,8 +43,17 @@ def register(data: RegisterIn, db: Session = Depends(get_db)) -> TokenOut:
 
 
 @auth_router.post("/login", response_model=TokenOut)
-def login(data: LoginIn, db: Session = Depends(get_db)) -> TokenOut:
-    user, token = AuthService(db).login(data.email, data.mot_de_passe)
+def login(data: LoginIn, request: Request, db: Session = Depends(get_db)) -> TokenOut:
+    # Tâche 21 : au-delà de la limite d'échecs (e-mail ou adresse IP), 429 avant même de lire le mot de passe.
+    limite = request.app.state.limite_connexions
+    ip = adresse_client(request)
+    limite.verifier(data.email, ip)
+    try:
+        user, token = AuthService(db).login(data.email, data.mot_de_passe)
+    except InvalidCredentials:
+        limite.echec(data.email, ip)
+        raise
+    limite.reussite(data.email)
     return TokenOut(access_token=token, utilisateur=UserOut.of(user))
 
 

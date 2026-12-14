@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core import database, memoire_modeles
 from app.core.config import get_settings
-from app.core import metrics
+from app.core import metrics, securite_http
 from app.core.exceptions import register_exception_handlers
 from app.modules.assistant_ia import assistant_router
 from app.modules.auth.router import agents_router, auth_router, roles_router, users_router
@@ -85,6 +85,8 @@ if not log.handlers:
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    # Tâche 21 : pas de démarrage avec un secret de jetons d'exemple ou trop court.
+    securite_http.verifier_secret_jwt(settings.jwt_secret, settings.jwt_secret_faible_autorise)
     if settings.database_auto_create:
         database.ensure_database_exists(settings.database_url)
     database.init_db()
@@ -132,6 +134,12 @@ def create_app() -> FastAPI:
     )
     register_exception_handlers(app)
     metrics.installer(app)
+    # Tâche 21 : en-têtes de sécurité, limite des connexions (une par instance) et journal d'accès sans GPS en clair.
+    securite_http.installer_entetes(app, settings.hsts)
+    app.state.limite_connexions = securite_http.LimiteConnexions(
+        settings.login_max_echecs_email, settings.login_max_echecs_ip, settings.login_fenetre_minutes * 60
+    )
+    securite_http.installer_filtre_journal()
 
     for router in (
         auth_router,

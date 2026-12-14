@@ -39,6 +39,18 @@ REFUS_ROLE_MODULE = (
 )
 
 
+_LEURRE: list[str] = []
+
+
+def _hachage_leurre() -> str:
+    """Hachage bcrypt d'un mot de passe tiré au hasard, calculé une fois (même coût que les vrais comptes)."""
+    if not _LEURRE:
+        import secrets
+
+        _LEURRE.append(hash_password(secrets.token_hex(16)))
+    return _LEURRE[0]
+
+
 class AuthService:
     def __init__(self, db: Session):
         self.db = db
@@ -59,7 +71,12 @@ class AuthService:
 
     def login(self, email: str, password: str) -> tuple[User, str]:
         user = self.users.get_by_email(email)
-        if user is None or not verify_password(password, user.mot_de_passe_hash):
+        # Tâche 21 : une adresse inconnue coûte le même calcul bcrypt qu'un mauvais mot de passe (durée de réponse
+        # identique : elle ne révèle pas quelles adresses ont un compte).
+        if user is None:
+            verify_password(password, _hachage_leurre())
+            raise err.InvalidCredentials()
+        if not verify_password(password, user.mot_de_passe_hash):
             raise err.InvalidCredentials()
         if not user.actif:
             raise err.AccountDisabled()

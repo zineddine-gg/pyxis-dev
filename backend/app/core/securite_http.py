@@ -1,0 +1,169 @@
+"""Suite 3, tâche 21 : protections transversales de l'API (audit de sécurité, docs-projet/AUDIT_SECURITE.md).
+
+- secret des jetons : le serveur refuse de démarrer avec un secret d'exemple ou trop court ;
+- limite des tentatives de connexion par adresse e-mail et par adresse IP (choix de l'application) ;
+- en-têtes de sécurité sur chaque réponse ;
+- journal d'accès d'uvicorn : valeurs sensibles des paramètres d'adresse (GPS, recherche, e-mail…) masquées.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections import defaultdict, deque
+
+from fastapi import FastAPI, Request
+
+from app.core.exceptions import DomainError
+
+# Secrets d'exemple écrits dans le code, les fichiers .env.example ou la documentation : jamais acceptés.
+SECRETS_EXEMPLES = {
+    "change-moi-en-production-avec-une-valeur-longue",
+    "change-moi-en-production",
+    "remplacer-par-une-cle-openssl-rand-hex-32",
+    "secret",
+    "changeme",
+}
+# HS256 : une clé d'au moins 256 bits (32 octets) est recommandée par la RFC 7518, section 3.2.
+SECRET_LONGUEUR_MIN = 32
+
+
+class SecretFaibleError(RuntimeError):
+    pass
+
+
+def verifier_secret_jwt(secret: str, autoriser_faible: bool = False) -> None:
+    """Refuse un secret d'exemple ou de moins de 32 caractères, sauf autorisation explicite (poste de développement)."""
+    faible = secret.strip() in SECRETS_EXEMPLES or len(secret) < SECRET_LONGUEUR_MIN
+    if not faible:
+        return
+    message = (
+        "JWT_SECRET est une valeur d'exemple ou fait moins de 32 caractères. Générez-en un, par exemple avec "
+        "« python -c \"import secrets; print(secrets.token_hex(32))\" », et mettez-le dans backend/.env."
+    )
+    if autoriser_faible:
+        logging.getLogger("cadm").warning("%s (JWT_SECRET_FAIBLE_AUTORISE : poste de développement seulement)", message)
+        return
+    raise SecretFaibleError(message)
+
+
+# ---------------------------------------------------------------------- tentatives de connexion
+
+
+class TropDeTentativesError(DomainError):
+    status_code = 429
+
+    def __init__(self, secondes: int):
+        minutes = max(1, -(-secondes // 60))
+        super().__init__(
+            f"Trop de tentatives de connexion échouées. Réessayez dans {minutes} minute(s).",
+            f"محاولات دخول فاشلة كثيرة. أعد المحاولة بعد {minutes} دقيقة.",
+        )
+        self.secondes = secondes
+
+
+class LimiteConnexions:
+    """Échecs récents par adresse e-mail et par adresse IP, en mémoire du processus (choix de l'application : 5 échecs
+    par e-mail et 20 par IP sur 15 minutes). Une connexion réussie efface les échecs de son adresse e-mail."""
+
+    def __init__(self, max_email: int, max_ip: int, fenetre_s: int, horloge=time.monotonic):
+        self.max_email = max_email
+        self.max_ip = max_ip
+        self.fenetre_s = fenetre_s
+        self._horloge = horloge
+        self._lock = threading.Lock()
+        self._echecs: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+
+    def _recents(self, cle: tuple[str, str], maintenant: float) -> deque[float]:
+        echecs = self._echecs[cle]
+        while echecs and echecs[0] <= maintenant - self.fenetre_s:
+            echecs.popleft()
+        return echecs
+
+    def verifier(self, email: str, ip: str) -> None:
+        maintenant = self._horloge()
+        with self._lock:
+            for cle, maximum in ((("email", email.strip().lower()), self.max_email), (("ip", ip), self.max_ip)):
+                echecs = self._recents(cle, maintenant)
+                if len(echecs) >= maximum:
+                    raise TropDeTentativesError(int(echecs[0] + self.fenetre_s - maintenant) + 1)
+
+    def echec(self, email: str, ip: str) -> None:
+        maintenant = self._horloge()
+        with self._lock:
+            self._echecs[("email", email.strip().lower())].append(maintenant)
+            self._echecs[("ip", ip)].append(maintenant)
+
+    def reussite(self, email: str) -> None:
+        with self._lock:
+            self._echecs.pop(("email", email.strip().lower()), None)
+
+
+def adresse_client(request: Request) -> str:
+    return request.client.host if request.client else "inconnue"
+
+
+# ---------------------------------------------------------------------- en-têtes de sécurité
+
+ENTETES_SECURITE = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+# L'API ne sert que des données (JSON, fichiers) : aucune ressource à charger, aucune page à encadrer.
+CSP_API = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+# Pages de documentation de FastAPI (Swagger, ReDoc) : elles chargent leurs scripts depuis un CDN, CSP laissée à part.
+PAGES_DOCUMENTATION = ("/docs", "/redoc")
+
+
+def installer_entetes(app: FastAPI, hsts: bool) -> None:
+    @app.middleware("http")
+    async def _entetes(request: Request, call_next):
+        response = await call_next(request)
+        for nom, valeur in ENTETES_SECURITE.items():
+            response.headers.setdefault(nom, valeur)
+        if not request.url.path.startswith(PAGES_DOCUMENTATION):
+            response.headers.setdefault("Content-Security-Policy", CSP_API)
+        if hsts:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        return response
+
+
+# ---------------------------------------------------------------------- journal d'accès
+
+# Paramètres d'adresse dont la valeur ne doit pas apparaître en clair dans les journaux.
+PARAMETRES_MASQUES = {
+    "latitude", "longitude", "lat", "lon", "lng", "q", "email", "telephone", "token", "access_token", "mot_de_passe",
+}
+MASQUE = "***"
+
+
+def masquer_chemin(chemin: str) -> str:
+    """« /api/x?latitude=36.7&limit=5 » -> « /api/x?latitude=***&limit=5 »."""
+    if "?" not in chemin:
+        return chemin
+    base, requete = chemin.split("?", 1)
+    morceaux = []
+    for morceau in requete.split("&"):
+        nom, egal, _valeur = morceau.partition("=")
+        morceaux.append(f"{nom}={MASQUE}" if egal and nom.lower() in PARAMETRES_MASQUES else morceau)
+    return f"{base}?{'&'.join(morceaux)}"
+
+
+class FiltreJournalAcces(logging.Filter):
+    """Filtre du journal « uvicorn.access » : ses arguments sont (client, méthode, chemin, version HTTP, statut)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            record.args = (*args[:2], masquer_chemin(args[2]), *args[3:])
+        return True
+
+
+def installer_filtre_journal() -> None:
+    journal = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, FiltreJournalAcces) for f in journal.filters):
+        journal.addFilter(FiltreJournalAcces())

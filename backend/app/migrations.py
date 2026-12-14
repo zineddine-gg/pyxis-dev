@@ -153,7 +153,8 @@ def _comptes(db: Session) -> list[dict]:
             continue
 
         nouveau, numero = CORRESPONDANCE[AncienRole(ancien)]
-        entry = {"email": user.email, "ancien": ancien, "nouveau": nouveau.value, "a_verifier": False}
+        entry = {"email": user.email, "compte_id": user.id, "ancien": ancien, "nouveau": nouveau.value,
+                 "a_verifier": False}
         if nouveau == RoleCode.CITOYEN:
             user.role_code = nouveau
         else:
@@ -175,8 +176,9 @@ def _comptes(db: Session) -> list[dict]:
         rapport.append(entry)
         journaliser(db, None, "MIGRATION_OC04", "utilisateur", user.id, **{k: v for k, v in entry.items() if k != "email"})
     db.flush()
+    # Suite 3, tâche 21 : pas d'adresse e-mail dans le journal du serveur (le rapport renvoyé la garde pour l'admin).
     for entry in rapport:
-        log.warning("Migration OC-04 : %s", entry)
+        log.warning("Migration OC-04 : %s", {k: v for k, v in entry.items() if k != "email"})
     return rapport
 
 
