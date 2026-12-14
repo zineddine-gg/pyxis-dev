@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
@@ -64,8 +65,16 @@ class AuthService:
         role = RoleCode.CITOYEN if data.role == AncienRole.AGRICULTEUR else data.role
         if role not in SELF_REGISTRATION_ROLES:
             raise err.RoleNotAllowed()
+        # Suite 4, tâche 27 (loi 18-07, art. 7 et 8) : notice lue, 18 ans ou accord du représentant légal.
+        if not data.notice_lue:
+            raise BusinessRuleError("Cochez « J'ai lu la notice » pour créer votre compte.")
+        if not data.majeur_ou_accord:
+            raise BusinessRuleError(
+                "Cochez « J'ai 18 ans ou plus, ou l'accord de mon représentant légal » pour créer votre compte."
+            )
         user = self.create_account(
-            data.nom_complet, data.email, data.telephone, data.mot_de_passe, role, territoire_id=data.commune_id
+            data.nom_complet, data.email, data.telephone, data.mot_de_passe, role, territoire_id=data.commune_id,
+            consentement_le=datetime.now(UTC),
         )
         return user, create_access_token(user.id, user.role_code)
 
@@ -80,6 +89,9 @@ class AuthService:
             raise err.InvalidCredentials()
         if not user.actif:
             raise err.AccountDisabled()
+        # Suite 4, tâche 27 : dernière connexion (durée de conservation des comptes inactifs, loi 18-07, art. 9 e).
+        user.derniere_connexion_le = datetime.now(UTC)
+        self.users.save(user)
         return user, create_access_token(user.id, user.role_code)
 
     def check_rattachement(
@@ -135,6 +147,7 @@ class AuthService:
         telephone2: str | None = None,
         telephone_fixe: str | None = None,
         profil: str | None = None,
+        consentement_le: datetime | None = None,
     ) -> User:
         if self.users.get_by_email(email):
             raise err.EmailAlreadyUsed()
@@ -155,6 +168,7 @@ class AuthService:
             organisme_id=organisme_id,
             disponible=False,
             actif=True,
+            consentement_le=consentement_le,
         )
         return self.users.add(user)
 

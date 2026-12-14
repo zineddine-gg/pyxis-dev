@@ -126,6 +126,11 @@ ROUTES_TOUT_COMPTE = {
     ("GET", "/api/suivi/agents-proches"): "autorité et chefs de poste du plan",
     ("GET", "/api/plans/{plan_id}/suivi"): "autorité, représentant, chefs de poste",
     ("GET", "/api/plans/{plan_id}/suivi/traces.{format_}"): "autorité du plan et représentant",
+    # Suite 4, tâche 27 : ses propres données et ses demandes de droits (loi 18-07, art. 34 à 36).
+    ("GET", "/api/moi/donnees"): "ses données (son propre compte)",
+    ("GET", "/api/moi/donnees/export"): "ses données (son propre compte)",
+    ("GET", "/api/moi/demandes"): "ses demandes de droits",
+    ("POST", "/api/moi/demandes"): "une demande sur son propre compte",
 }
 
 # Routes qu'un compte citoyen atteint (réponse autre que 401, 403 ou 404) avec un corps de requête valide.
@@ -143,6 +148,8 @@ CITOYEN_ATTEINTES = {
     ("GET", "/api/postes-commandement/accord-position"),
     ("PUT", "/api/postes-commandement/accord-position"),
     ("GET", "/api/demandes-internes/a-traiter"), ("GET", "/api/suivi/etat"),
+    ("GET", "/api/moi/donnees"), ("GET", "/api/moi/donnees/export"), ("GET", "/api/moi/demandes"),
+    ("POST", "/api/moi/demandes"),  # suite 4, tâche 27 : ses données et ses demandes de droits
 }
 # Pas appelées par le balayage : l'assistant IA (hors du champ de la suite 3, couvert par les tests 401) et la
 # traduction (chargerait un modèle) ; le flux des notifications est vérifié à part.

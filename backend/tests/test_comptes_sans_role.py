@@ -11,7 +11,7 @@ from sqlalchemy import inspect, select, text
 from app.core.access.permissions import RoleCode
 from app.modules.auth.models import Role, User
 from app.modules.journal.models import Journal
-from tests.conftest import EVAC_DECL, auth, login, register, territoire_id
+from tests.conftest import ACCORD, EVAC_DECL, auth, login, register, territoire_id
 
 URL = "/api/utilisateurs"
 MOT_DE_PASSE = "Motdepasse1"
@@ -184,17 +184,18 @@ def test_an_account_without_role_only_reads_its_own_profile(client, admin_token,
 
 def test_citizen_registration_is_unchanged(client):
     res = client.post("/api/auth/register", json={"nom_complet": "Lila Citoyenne", "email": "lila@test.dz",
-                                                  "mot_de_passe": "MotDePasse1", "telephone": "0555 12 34 56"})
+                                                  "mot_de_passe": "MotDePasse1", **ACCORD, "telephone": "0555 12 34 56"})
     assert res.status_code == 201, res.text
     citoyen = res.json()["utilisateur"]
     assert citoyen["role_code"] == "citoyen" and citoyen["telephone"] == "0555123456"
     assert citoyen["profil"] is None and citoyen["telephone_fixe"] is None
     assert "signalement:creer" in citoyen["permissions"]
     # Ancien contrôle du numéro, inchangé ; un visiteur ne s'inscrit pas sans rôle.
-    assert client.post("/api/auth/register", json={"nom_complet": "X", "email": "x1@test.dz", "mot_de_passe": "MotDePasse1",
+    assert client.post("/api/auth/register", json={"nom_complet": "X", "email": "x1@test.dz",
+                                                   "mot_de_passe": "MotDePasse1", **ACCORD,
                                                    "telephone": "0812345678"}).status_code == 422
     res = client.post("/api/auth/register", json={"nom_complet": "Sans Role", "email": "x2@test.dz",
-                                                  "mot_de_passe": "MotDePasse1", "role": "sans_role"})
+                                                  "mot_de_passe": "MotDePasse1", **ACCORD, "role": "sans_role"})
     assert res.status_code in (403, 422)
     # Les autres rôles se créent comme avant (D10/D11 retireront plus tard l'attribution directe).
     assert register(client, "simple@test.dz")
@@ -271,6 +272,9 @@ def test_every_route_refuses_an_account_without_role_except_its_profile(client, 
             verifiees += 1
     propres = {("GET", "/api/auth/me"), ("GET", "/api/designations/moi"), ("GET", "/api/notifications"),
                ("GET", "/api/notifications/compteur"), ("POST", "/api/notifications/lues"),
-               ("POST", "/api/notifications/{notification_id}/lu"), ("GET", "/api/notifications/flux")}
+               ("POST", "/api/notifications/{notification_id}/lu"), ("GET", "/api/notifications/flux"),
+               # Suite 4, tâche 27 (loi 18-07, art. 34 et 35) : ses données et ses demandes, comme tout compte.
+               ("GET", "/api/moi/donnees"), ("GET", "/api/moi/donnees/export"), ("GET", "/api/moi/demandes"),
+               ("POST", "/api/moi/demandes")}
     assert {(m, r) for m, r, _ in ouvertes} == propres, ouvertes
     assert verifiees >= 40

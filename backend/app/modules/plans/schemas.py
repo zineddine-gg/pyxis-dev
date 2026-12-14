@@ -77,6 +77,13 @@ class ParametresOut(BaseModel):
     point_superieur_releve_minutes: int = 1440
     # L4 (tâche C) : délai entre deux contrôles d'un moyen, en mois.
     controle_moyens_mois: int = 6
+    # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact, durées de conservation.
+    responsable_traitement: str | None = None
+    contact_donnees: str | None = None
+    duree_signalements_mois: int = 24
+    duree_comptes_inactifs_mois: int = 36
+    duree_journal_mois: int = 60
+    duree_ip_journal_acces_jours: int = 30
 
 
 class ParametresIn(BaseModel):
@@ -107,6 +114,17 @@ class ParametresIn(BaseModel):
     # L4 (tâche C) : délai entre deux contrôles d'un moyen de l'inventaire (1 à 36 mois ; 6 par défaut, choix de
     # l'application) ; au-delà, le directeur du module reçoit un rappel.
     controle_moyens_mois: int | None = Field(default=None, ge=1, le=36)
+    # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact cités dans la notice
+    # « Confidentialité » (texte vide : la notice affiche « à renseigner par l'administrateur ») ; durées de
+    # conservation (choix de l'application, aucun texte ne les fixe) : signalements clos ou rejetés (6 mois à 10 ans),
+    # comptes de citoyens sans connexion (6 mois à 10 ans), journal (1 an à 10 ans), adresses IP du journal d'accès
+    # (1 à 365 jours).
+    responsable_traitement: str | None = Field(default=None, max_length=200)
+    contact_donnees: str | None = Field(default=None, max_length=200)
+    duree_signalements_mois: int | None = Field(default=None, ge=6, le=120)
+    duree_comptes_inactifs_mois: int | None = Field(default=None, ge=6, le=120)
+    duree_journal_mois: int | None = Field(default=None, ge=12, le=120)
+    duree_ip_journal_acces_jours: int | None = Field(default=None, ge=1, le=365)
 
 
 class TypeRef(BaseModel):

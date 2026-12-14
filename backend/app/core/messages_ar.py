@@ -9,6 +9,33 @@ Le test `test_suite2_arabe.py` vérifie que chaque texte du serveur a sa version
 
 # fmt: off
 MESSAGES_AR: dict[str, str] = {
+    # app/modules/auth/service.py, app/modules/donnees_personnelles/ (suite 4, tâche 27 : loi 18-07)
+    "Cochez « J'ai lu la notice » pour créer votre compte.": "ضع علامة على « قرأت الإشعار » لإنشاء حسابك.",
+    "Cochez « J'ai 18 ans ou plus, ou l'accord de mon représentant légal » pour créer votre compte.": "ضع علامة على « عمري 18 سنة أو أكثر، أو لدي موافقة ممثلي القانوني » لإنشاء حسابك.",
+    "Précisez le motif « Autre » ({0} caractères au moins).": "وضّح السبب « آخر » ({0} أحرف على الأقل).",
+    "Type de demande inconnu.": "نوع الطلب غير معروف.",
+    "Motif inconnu pour ce type de demande.": "سبب غير معروف لهذا النوع من الطلبات.",
+    "Demande de rectification des données d'un citoyen : réponse attendue dans les dix jours (loi 18-07, art. 35).": "طلب تصحيح معطيات مواطن: الرد منتظر في أجل عشرة أيام (القانون 18-07، المادة 35).",
+    "Demande d'effacement des données d'un citoyen : réponse attendue dans les dix jours (loi 18-07, art. 35).": "طلب مسح معطيات مواطن: الرد منتظر في أجل عشرة أيام (القانون 18-07، المادة 35).",
+    "Une demande de ce type est déjà en cours : attendez sa réponse.": "طلب من هذا النوع قيد المعالجة: انتظر الرد عليه.",
+    "Décision inconnue.": "قرار غير معروف.",
+    "Choisissez le motif du refus.": "اختر سبب الرفض.",
+    "Cette demande a déjà reçu une réponse.": "تلقى هذا الطلب ردا من قبل.",
+    "Votre demande de rectification de vos données a été faite.": "تم تصحيح معطياتك كما طلبت.",
+    "Votre demande d'effacement de vos données a été faite.": "تم مسح معطياتك كما طلبت.",
+    "Votre demande de rectification de vos données a été refusée : le motif est dans « Mes données ».": "رُفض طلب تصحيح معطياتك: السبب موجود في « معطياتي ».",
+    "Votre demande d'effacement de vos données a été refusée : le motif est dans « Mes données ».": "رُفض طلب مسح معطياتك: السبب موجود في « معطياتي ».",
+    "Demande de rectification des données d'un citoyen sans réponse : le délai de dix jours (loi 18-07, art. 35) a pris fin le {0}.": "طلب تصحيح معطيات مواطن دون رد: انتهى أجل العشرة أيام (القانون 18-07، المادة 35) يوم {0}.",
+    "Demande d'effacement des données d'un citoyen sans réponse : le délai de dix jours (loi 18-07, art. 35) a pris fin le {0}.": "طلب مسح معطيات مواطن دون رد: انتهى أجل العشرة أيام (القانون 18-07، المادة 35) يوم {0}.",
+    "Rappel : demande de rectification des données d'un citoyen à traiter avant le {0} (loi 18-07, art. 35).": "تذكير: طلب تصحيح معطيات مواطن يجب معالجته قبل {0} (القانون 18-07، المادة 35).",
+    "Rappel : demande d'effacement des données d'un citoyen à traiter avant le {0} (loi 18-07, art. 35).": "تذكير: طلب مسح معطيات مواطن يجب معالجته قبل {0} (القانون 18-07، المادة 35).",
+    "Votre compte n'est rattaché à aucune wilaya : registre indisponible.": "حسابك غير مرتبط بأي ولاية: السجل غير متاح.",
+    "Nature de la violation inconnue.": "طبيعة الانتهاك غير معروفة.",
+    "Choisissez au moins une mesure prise.": "اختر إجراء متخذا واحدا على الأقل.",
+    "Mesure inconnue.": "إجراء غير معروف.",
+    "La date de la violation ne peut pas être dans le futur.": "لا يمكن أن يكون تاريخ الانتهاك في المستقبل.",
+    "Indiquez la date à laquelle l'autorité nationale a été prévenue.": "حدد تاريخ إعلام السلطة الوطنية.",
+    "Violation introuvable.": "الانتهاك غير موجود.",
     # app/core/access/dependencies.py
     "Accès refusé : votre rôle ne permet pas cette action.": "الدخول مرفوض: دورك لا يسمح بهذا الإجراء.",
     "Authentification requise.": "يجب تسجيل الدخول.",

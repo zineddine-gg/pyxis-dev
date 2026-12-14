@@ -2,7 +2,7 @@
 
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../application/auth/useAuth";
-import { COMPTE_EN_ATTENTE_PATH, DASHBOARD_PATH, LOGIN_PATH, MY_REPORTS_PATH } from "../../config";
+import { COMPTE_EN_ATTENTE_PATH, DASHBOARD_PATH, LOGIN_PATH, MES_DONNEES_PATH, MY_REPORTS_PATH } from "../../config";
 import { can, homePathFor, isSansRole } from "../../domain/auth";
 import AvertissementZoneInterdite from "../components/AvertissementZoneInterdite";
 import NotificationBell from "../components/NotificationBell";
@@ -15,6 +15,8 @@ const CITIZEN_NAV: ShellNavItem[] = [
   { to: "/consignes", labelKey: "nav.consignes" },
   { to: "/resources", labelKey: "nav.resources" },
 ];
+// Suite 4, tâche 27 : « Mes données », pour une personne connectée.
+const MES_DONNEES_NAV: ShellNavItem = { to: MES_DONNEES_PATH, labelKey: "nav.mesDonnees" };
 
 export default function CitizenLayout() {
   const navigate = useNavigate();
@@ -28,7 +30,9 @@ export default function CitizenLayout() {
   const navItems =
     user && !can(user, "signalement:creer")
       ? [...CITIZEN_NAV.filter((item) => item.to !== MY_REPORTS_PATH), { to: homePathFor(user), labelKey: "nav.proSpace", separatorBefore: true }]
-      : CITIZEN_NAV;
+      : user
+        ? [...CITIZEN_NAV, MES_DONNEES_NAV]
+        : CITIZEN_NAV;
 
   return (
     <AppShell

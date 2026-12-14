@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, event
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, event
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -27,6 +27,20 @@ class Journal(Base):
     date: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 
     acteur: Mapped[User | None] = relationship(lazy="joined")
+
+
+class JournalPurge(Base):
+    """Suite 4, tâche 27 (loi 18-07, art. 9 e) : effacement des lignes du journal plus anciennes que la durée de
+    conservation. La base n'accepte la suppression d'une ligne du journal que pendant une purge enregistrée ici
+    (`en_cours`, dans la même transaction) ; toute autre modification ou suppression reste refusée."""
+
+    __tablename__ = "journal_purges"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    date: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    avant: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    supprimees: Mapped[int] = mapped_column(Integer, default=0)
+    en_cours: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class JournalImmuable(PermissionDeniedError):

@@ -69,6 +69,9 @@ from app.modules.rag.models import BaseConnaissanceRag  # noqa: F401 - Sprint 4 
 from app.modules.traduction import service as traduction_service
 from app.modules.traduction.router import router as traduction_router
 from app.modules.kpi.router import router as kpi_router
+from app.modules.donnees_personnelles.router import admin_router as donnees_admin_router
+from app.modules.donnees_personnelles.router import moi_router as donnees_moi_router
+from app.modules.donnees_personnelles.router import public_router as confidentialite_router
 from app.modules.veille.router import router as veille_router
 from app.seed import seed
 from app.tasks import boucle_taches
@@ -211,6 +214,10 @@ def create_app() -> FastAPI:
         # Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché.
         suivi_router,
         plan_suivi_router,
+        # Suite 4, tâche 27 (loi 18-07) : notice, « Mes données », demandes et registre des violations.
+        confidentialite_router,
+        donnees_moi_router,
+        donnees_admin_router,
     ):
         app.include_router(router)
 

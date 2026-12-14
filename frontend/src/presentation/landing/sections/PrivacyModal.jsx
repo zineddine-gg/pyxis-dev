@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router";
 import { useLandingCopy } from "../landingCopy";
+import NoticeConfidentialite from "../../components/NoticeConfidentialite";
 import LandingModal from "./LandingModal";
 
 export default function PrivacyModal({ onClose }) {
@@ -12,16 +13,9 @@ export default function PrivacyModal({ onClose }) {
     <LandingModal titleId="privacy-title" onClose={onClose} wide initialFocusRef={closeRef}>
       <p className="eyebrow">{modal.eyebrow}</p>
       <h2 id="privacy-title">{modal.title}</h2>
+      {/* Suite 4, tâche 27 : la notice complète (loi 18-07), réglée par l'administrateur. */}
       <div className="lmodal-body">
-        {modal.paragraphs.map((paragraph) => (
-          <p key={paragraph}>{paragraph}</p>
-        ))}
-        <ul className="lmodal-list">
-          {modal.bullets.map((bullet) => (
-            <li key={bullet}>{bullet}</li>
-          ))}
-        </ul>
-        <p>{modal.note}</p>
+        <NoticeConfidentialite />
       </div>
       <div className="lmodal-acts">
         <button ref={closeRef} className="btn" type="button" onClick={onClose}>

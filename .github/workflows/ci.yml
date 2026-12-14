@@ -13,6 +13,7 @@ name: CI
 # (tests-ecran/) tourne sans erreur contre un vrai serveur, sur une base neuve de démonstration (une par script).
 # Suite 4, tâche 26 : branches suite4-* ; Node 24 LTS dans la CI ; actions/upload-artifact@v6, première version
 # qui tourne sur Node 24 (la v5 vise Node 20 et laissait un avertissement dans le journal).
+# Suite 4, tâche 27 : branches suite4-*.
 on:
   push:
     branches:

@@ -47,6 +47,9 @@ class Signalement(Base):
     decide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+    # Suite 4, tâche 27 (loi 18-07, art. 9 e) : texte, adresse et photo effacés, position arrondie, à la fin de la
+    # durée de conservation ou à la demande d'effacement de son auteur.
+    anonymise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
     decide_par: Mapped[User | None] = relationship(foreign_keys=[decide_par_id], lazy="joined")

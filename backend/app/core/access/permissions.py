@@ -116,6 +116,9 @@ class Perm(StrEnum):
     VEILLE_LIRE = "veille:lire"
     HEBERGEMENT_GERER = "hebergement:gerer"
     HEBERGEMENT_LIRE = "hebergement:lire"
+    # Suite 4, tâche 27 (loi 18-07, art. 34, 35, 38 et 43) : l'administrateur de la wilaya suit les demandes de
+    # rectification ou d'effacement des citoyens de sa wilaya et tient le registre des violations de données.
+    DONNEES_GERER = "donnees:gerer"
 
 
 # code -> (libellé, groupe, description)
@@ -163,6 +166,7 @@ PERMISSIONS: dict[Perm, str] = {
     Perm.ROLE_LIRE: "Consulter les rôles et leurs permissions",
     Perm.REFERENTIEL_GERER: "Gérer les communes et le voisinage de sa wilaya, les modules, les types et les paramètres",
     Perm.JOURNAL_LIRE: "Consulter le journal des décisions",
+    Perm.DONNEES_GERER: "Suivre les demandes des citoyens sur leurs données et tenir le registre des violations",
     Perm.SIGNALEMENT_MODERER: "Consulter l'historique des signalements de sa wilaya et bannir un auteur abusif",
     Perm.MOYEN_GERER: "Recenser les moyens matériels de son module sur son territoire et indiquer leur état (PCO, PCF)",
     Perm.MOYEN_LIRE_TOUS: "Consulter les moyens matériels : ceux de son module (agent, PCF) ou de son territoire (autorité)",
@@ -250,6 +254,7 @@ ROLE_PERMISSIONS: dict[RoleCode, set[Perm]] = {
         Perm.HISTORIQUE_LIRE,
         Perm.HORLOGE_DEMO,
         Perm.KPI_LIRE,
+        Perm.DONNEES_GERER,
     },
     RoleCode.SECRETAIRE_GENERAL: {
         Perm.PLAN_COORDONNER,
