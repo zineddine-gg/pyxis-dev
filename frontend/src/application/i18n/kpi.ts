@@ -87,6 +87,12 @@ export const KPI_FR: Record<string, string> = {
 
   "kpi.loading": "Chargement des indicateurs…",
   "kpi.error": "Impossible de charger les indicateurs.",
+
+  // Suite, tâche 10 : rafraîchissement pendant une crise.
+  "kpi.crise_actualisation": "Crise en cours (plans déclenchés : {n}) : les indicateurs se mettent à jour toutes les {secondes} s.",
+  "kpi.crise_exercice": "Exercice en cours (exercices déclenchés : {n}) : les indicateurs se mettent à jour toutes les {secondes} s.",
+  "kpi.mis_a_jour": "Mis à jour à {heure}.",
+  "kpi.actualisation_en_cours": "Actualisation…",
 };
 
 export const KPI_AR: Record<string, string> = {
@@ -174,4 +180,9 @@ export const KPI_AR: Record<string, string> = {
 
   "kpi.loading": "جارٍ تحميل المؤشرات…",
   "kpi.error": "تعذر تحميل المؤشرات.",
+  // Suite, tâche 10 : rafraîchissement pendant une crise.
+  "kpi.crise_actualisation": "أزمة جارية (المخططات المفعّلة: {n}): تُحدَّث المؤشرات كل {secondes} ثانية.",
+  "kpi.crise_exercice": "تمرين جارٍ (التمارين المفعّلة: {n}): تُحدَّث المؤشرات كل {secondes} ثانية.",
+  "kpi.mis_a_jour": "آخر تحديث على الساعة {heure}.",
+  "kpi.actualisation_en_cours": "جارٍ التحديث…",
 };

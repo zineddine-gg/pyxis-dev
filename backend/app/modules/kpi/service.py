@@ -108,6 +108,7 @@ def kpi_tableau_debord(request: Request, db: Session, user) -> dict:
     repartition = repository.repartition_gravite(db, user, debut, fin, filtres)
     modules = repository.modules_detail(db, user, debut, fin, filtres)
     moyens = repository.moyens_disponibilite(db, user, filtres)
+    crise = repository.plans_en_cours(db, user)
 
     return KpiTableauDeBordOut(
         periode={
@@ -127,4 +128,6 @@ def kpi_tableau_debord(request: Request, db: Session, user) -> dict:
         repartition_gravite=repartition,
         modules=modules,
         moyens=moyens,
+        crise=crise,
+        lu_le=datetime.now(timezone.utc).isoformat(),
     ).model_dump()

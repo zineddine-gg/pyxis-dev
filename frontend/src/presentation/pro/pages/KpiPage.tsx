@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useI18n } from "../../../application/i18n";
 import { useKpi, type KpiFiltres, type KpiGravite } from "../../../application/kpi";
+import { useRafraichissement } from "../../../application/live";
 import { useReferentiel, useTerritoires } from "../../../application/orsec";
 import { btn, useSpace } from "../space";
 import { Chips, Empty, Field, Kpi, KpiRow, PageHead, Panel, type Tone } from "../ui";
@@ -328,12 +329,20 @@ export default function KpiPage() {
     type_moyen: periode.type_moyen || null,
   };
 
-  const { etat: kpi, loading, error, reload } = useKpi(
+  const { etat: kpi, premierChargement, actualisation, error, reload } = useKpi(
     periode.debut,
     periode.fin,
     periode.granularite,
     filtres,
   );
+  // Suite, tâche 10 : pendant une crise (plan réel ou exercice déclenché dans le périmètre du compte), les indicateurs
+  // se rechargent d'eux-mêmes, à l'intervalle donné par le serveur ; onglet masqué : rien, mise à jour au retour.
+  const crise = kpi.crise;
+  const enCrise = kpi.crise.plans_actifs + kpi.crise.exercices_actifs > 0;
+  useRafraichissement(enCrise, reload, crise.rafraichissement_secondes * 1000);
+  const heureLecture = kpi.lu_le
+    ? new Date(kpi.lu_le).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    : "";
 
   const referentiel = useReferentiel();
   const communes = useTerritoires("commune");
@@ -484,6 +493,17 @@ export default function KpiPage() {
         </form>
       </Panel>
 
+      {(enCrise || heureLecture) && (
+        <p className={`pro-banner ${enCrise ? "tone-info" : "tone-neutral"} is-compact`} role="status" aria-live="polite">
+          {enCrise &&
+            (crise.plans_actifs > 0
+              ? t("kpi.crise_actualisation", { n: crise.plans_actifs, secondes: crise.rafraichissement_secondes })
+              : t("kpi.crise_exercice", { n: crise.exercices_actifs, secondes: crise.rafraichissement_secondes }))}{" "}
+          {heureLecture && t("kpi.mis_a_jour", { heure: heureLecture })}{" "}
+          {actualisation && t("kpi.actualisation_en_cours")}
+        </p>
+      )}
+
       {error && (
         <p className="pro-banner tone-danger is-compact">
           {t("kpi.error")} {error}{" "}
@@ -493,7 +513,7 @@ export default function KpiPage() {
         </p>
       )}
 
-      {!loading && (
+      {!premierChargement && (
         <KpiRow>
           {carte(t("kpi.signalements_total"), resume.signalements_total.toLocaleString())}
           {carte(t("kpi.confirmes"), resume.signalements_confirmes.toLocaleString(), undefined, "success")}
@@ -523,7 +543,7 @@ export default function KpiPage() {
         </KpiRow>
       )}
 
-      {loading ? (
+      {premierChargement ? (
         <Panel>
           <p className="pro-sub">{t("kpi.loading")}</p>
         </Panel>
