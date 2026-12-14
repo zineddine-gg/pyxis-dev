@@ -28,6 +28,7 @@ import { EffectifsTable } from "../orsecBits";
 import { ongletSuivi, type OngletSuivi } from "../../../domain/suiviPlan";
 import { ModulesMobilises, SuiviPlan } from "../suiviPlan";
 import { PostesCommandement } from "../postesCommandement";
+import { SuiviEnDirect } from "../suiviGps";
 import { RegistreRequisitions } from "../requisitions";
 import { legendePostes, pointsPostes } from "../postesCarte";
 import { usePostesCarte } from "../../../application/postes";
@@ -294,6 +295,7 @@ function PlanReadDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSui
           <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />
           {/* L4 : tente du PCO (installer, rejoindre, déplacer) et poste fixe du PCF. */}
           <PostesCommandement plan={p} />
+          <SuiviEnDirect plan={p} />
           {/* L4 (tâche C) : registre des réquisitions de l'autorité, lu par le PCF (rien pour un PCO : 403). */}
           <RegistreRequisitions plan={p} />
           {/* L1 : ouvert d'office pour le PCF dont le module attend d'être engagé. */}

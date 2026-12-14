@@ -486,6 +486,8 @@ class RapportService:
             "decisions_pcf": self._decisions_pcf(plan),
             # L5 : suivi des mesures de relèvement par module (absent si le plan n'est pas passé en relèvement).
             "releve": self._releve(plan),
+            # Suite, tâche 13 : suivi en direct, résumé par module seulement (jamais les positions elles-mêmes).
+            "suivi_gps": self._suivi_gps(plan),
             # Format lu par le PDF : date, action (titre), acteur (nom) ; « detail » donne la phrase de la main courante.
             "chronologie": [
                 {
@@ -534,6 +536,11 @@ class RapportService:
         from app.modules.demandes_pcf.decisions import DecisionPcfService
 
         return DecisionPcfService(self.db).section_rapport(plan)
+
+    def _suivi_gps(self, plan: Plan) -> list[dict]:
+        from app.modules.suivi_gps.service import SuiviService
+
+        return SuiviService(self.db).resume_rapport(plan)
 
     def _releve(self, plan: Plan) -> list[dict] | None:
         from app.modules.releve.service import ReleveService

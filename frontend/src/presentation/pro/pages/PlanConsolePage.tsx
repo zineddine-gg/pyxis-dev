@@ -30,6 +30,7 @@ import { nomEtTitre } from "../autorite";
 import { ongletSuivi, type OngletSuivi } from "../../../domain/suiviPlan";
 import { ModulesMobilises, SuiviPlan } from "../suiviPlan";
 import { PostesCommandement } from "../postesCommandement";
+import { SuiviEnDirect } from "../suiviGps";
 import { RegistreRequisitions } from "../requisitions";
 import { SuiviReleveMesures } from "../releve";
 import { ChangerGravite, ChoixGravite, RythmePlan } from "../gravite";
@@ -364,6 +365,7 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
 
       {/* L4 : tente du PCO et poste fixe du PCF, sur la carte, avec l'historique des déplacements. */}
       <PostesCommandement plan={p} />
+      <SuiviEnDirect plan={p} />
 
       {/* L4 (tâche C) : registre des réquisitions de l'autorité (décret 19-59, art. 42 ; loi 24-04, art. 70). */}
       <RegistreRequisitions plan={p} />
@@ -554,6 +556,7 @@ function PlanLeve({ plan: p, onglet }: { plan: Plan; onglet: OngletSuivi | null 
       />
       {/* La main courante et les points de situation restent lisibles après la levée. */}
       <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />
+      <SuiviEnDirect plan={p} />
     </div>
   );
 }

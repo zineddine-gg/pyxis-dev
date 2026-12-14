@@ -279,6 +279,8 @@ _ADDED_COLUMNS = {
         # L1 (11/12) : gravité du plan (normale | critique), qui règle le rythme des points de situation
         "gravite": "VARCHAR(10) NOT NULL DEFAULT 'normale'",
         "gravite_le": "TIMESTAMP WITH TIME ZONE",
+        # Suite, tâche 13 : traces du suivi en direct supprimées 30 jours après la levée
+        "traces_suivi_supprimees_le": "TIMESTAMP WITH TIME ZONE",
     },
     # OC-13 C1 (D37) : intervalle des points de situation en phase d'urgence
     # OC-13 C3 (D39) : délais de relance d'un renfort sans réponse (« immédiat », puis les autres)

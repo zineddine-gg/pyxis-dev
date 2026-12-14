@@ -128,6 +128,18 @@ def rappeler_exercices() -> int:
     return len(envoyes)
 
 
+def supprimer_traces_suivi() -> int:
+    """Suite, tâche 13 : positions du suivi en direct supprimées 30 jours après la levée du plan (choix de
+    l'application, loi 18-07)."""
+    from app.modules.suivi_gps.service import SuiviService
+
+    with database.new_session() as db:
+        plans = SuiviService(db).supprimer_expirees()
+    if plans:
+        log.info("Traces du suivi supprimées pour %d plan(s).", len(plans))
+    return len(plans)
+
+
 async def boucle_taches() -> None:
     intervalle = max(10, get_settings().intervalle_taches_secondes)
     while True:
@@ -172,6 +184,10 @@ async def boucle_taches() -> None:
             await asyncio.to_thread(rappeler_exercices)
         except Exception:
             log.exception("Échec du rappel des exercices programmés.")
+        try:
+            await asyncio.to_thread(supprimer_traces_suivi)
+        except Exception:
+            log.exception("Échec de la suppression des traces du suivi en direct.")
 
 
 if __name__ == "__main__":
@@ -188,3 +204,4 @@ if __name__ == "__main__":
     print(f"{envoyer_points_superieurs()} point(s) de situation envoyé(s) au niveau supérieur.")
     print(f"{rappeler_controles_moyens()} rappel(s) de contrôle des moyens envoyé(s).")
     print(f"{rappeler_exercices()} rappel(s) d'exercice programmé envoyé(s).")
+    print(f"Traces du suivi supprimées pour {supprimer_traces_suivi()} plan(s).")

@@ -32,6 +32,7 @@ MODULES_DES_LOTS = (
     "app.modules.hebergement.",
     "app.modules.releve.",
     "app.modules.plans.alertes_autorite_router",
+    "app.modules.suivi_gps.",
 )
 
 

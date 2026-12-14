@@ -291,7 +291,7 @@ compte n'est prérempli.
 - hébergement : sites recensés par le PCF du module 7 d'après les documents de la Protection civile, rien n'est
   prérempli ; l'occupation est tenue par le PCO ou le PCF du module 7.
 
-## Suite (tâches 1 à 11) : ajouts après L6
+## Suite (tâches 1 à 13) : ajouts après L6
 
 Fusionnés dans la branche `integration-suite`. Le détail de chaque tâche est dans `taches/SUITE-<n>_RAPPORT.md`.
 
@@ -300,12 +300,17 @@ Fusionnés dans la branche `integration-suite`. Le détail de chaque tâche est 
 | GET | /api/plans/{plan_id}/decisions-pcf | autorité du plan (ou d'un niveau supérieur), son représentant et PCF des modules mobilisés ou qui l'ont été : tout le registre ; PCO d'un module mobilisé : ce qui concerne son module ou vient de son PCF ; sinon 403 (404 hors du territoire) |
 | POST | /api/plans/{plan_id}/decisions-pcf | PCF d'un module mobilisé, plan non levé ; motif prédéfini, précision dictée, modules concernés |
 | GET | /api/notifications/flux | tout compte connecté, pour ses propres notifications (flux en temps réel, tâche 7) |
+| GET | /api/suivi/etat | tout compte connecté : est-il en service (plan déclenché et engagé) et sur quels plans, son accord GPS (tâche 13) |
+| POST | /api/suivi/positions | PCO, PCF ou agent en service (403 sinon, 409 hors service) ; 1 à 120 positions, file hors ligne comprise |
+| GET | /api/suivi/agents-proches | PCF : les agents de son module, du plus proche au plus loin du lieu (plans réels seulement) ; sinon 403 |
+| GET | /api/plans/{plan_id}/suivi | autorité du plan et son représentant : PCO et PCF ; PCF : agents de son module ; PCO : agents qu'il dirige ; sinon 403 (404 hors du territoire) |
+| GET | /api/plans/{plan_id}/suivi/traces.{format_} | autorité du plan : traces en CSV ou GPX, 30 jours après la levée au plus (409 ensuite) |
 
-**Tables** : `decisions_pcf`.
+**Tables** : `decisions_pcf`, `positions_suivi` (tâche 13).
 
 **Événements de notification** : `DECISION_AUTORITE_ENGLOBANTE`, `DECISION_PCF`.
 
-Événements du journal : `DECISION_PCF`.
+Événements du journal : `DECISION_PCF`, `SUIVI_DEBUT`, `SUIVI_TRACES_TELECHARGEES`, `SUIVI_TRACES_SUPPRIMEES`.
 
 Autres ajouts, sans nouvelle route :
 - tâche 3 : le wali (ou son représentant en cours) décide sur le plan communal qu'englobe son plan actif
@@ -316,6 +321,8 @@ Autres ajouts, sans nouvelle route :
   `TRADUCTION_PRECHAUFFAGE` (désactivés par défaut) ; les modèles de dictée et de traduction sont libérés après ce délai
   sans usage (`core/memoire_modeles.py`) ;
 - tâche 10 : le tableau de bord des indicateurs renvoie `crise` (plans et exercices en cours) et `lu_le` ; l'écran se
-  rafraîchit toutes les 30 s pendant une crise.
+  rafraîchit toutes les 30 s pendant une crise ;
+- tâche 13 : colonne `plans.traces_suivi_supprimees_le` ; tâche périodique `supprimer_traces_suivi` (traces supprimées
+  30 jours après la levée) ; le rapport de levée garde un résumé par module (`suivi_gps`), jamais les positions.
 
 **Choix de l'application** : tout ce qui précède est un choix de l'application, à faire valider (voir les rapports).

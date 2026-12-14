@@ -275,6 +275,21 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
                 if s.get("commentaire"):
                     _ligne(pdf, f"M{s['numero']} - {m['libelle']}", s["commentaire"])
 
+    # Suite, tâche 13 : suivi en direct, résumé par module (les positions ne figurent jamais dans le rapport ; elles
+    # sont supprimées 30 jours après la levée).
+    suivi = contenu.get("suivi_gps")
+    if suivi:
+        _section(pdf, f"{numero}. Suivi en direct (résumé par module)")
+        numero += 1
+        _tableau(
+            pdf, ["Module", "PCO", "PCF", "Agents", "Positions", "Du", "Au"],
+            [[f"M{s['numero']} {s['nom']}" if s.get("numero") else "-", s["pco"], s["pcf"], s["agents"],
+              s["positions"], _date(s.get("debut")), _date(s.get("fin"))]
+             for s in suivi],
+            [52, 12, 12, 16, 20, 34, 34],
+        )
+        _ligne(pdf, "Conservation", "Positions supprimées 30 jours après la levée (choix de l'application).")
+
     # Rapport général : comptes rendus des PCF des modules engagés, phase par phase (urgence, relèvement).
     if comptes_rendus:
         remis = sum(1 for c in comptes_rendus if c["etat"] == "remis")
