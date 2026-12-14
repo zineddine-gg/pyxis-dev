@@ -59,7 +59,9 @@ app/
    .venv\Scripts\activate
    pip install -r requirements.txt
    ```
-3. **Configuration** : copiez `.env.example` en `.env` et réglez `DATABASE_URL` et `DEMO_PASSWORD`.
+3. **Configuration** : copiez `.env.example` en `.env` et réglez `DATABASE_URL`, `DEMO_PASSWORD` et `JWT_SECRET`
+   (obligatoire depuis la suite 3 : le serveur refuse de démarrer avec la valeur d'exemple ou un secret de moins de
+   32 caractères ; `python -c "import secrets; print(secrets.token_hex(32))"`). Voir `docs-projet/AUDIT_SECURITE.md`.
    Avec PostgreSQL, la base `cadm` est créée automatiquement au premier démarrage.
 
 ## Lancer

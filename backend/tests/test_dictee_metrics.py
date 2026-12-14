@@ -12,7 +12,7 @@ import pytest
 
 from app.core import metrics
 from app.modules.dictee import service as dictee
-from tests.conftest import auth
+from tests.conftest import auth, login
 
 np = pytest.importorskip("numpy")
 
@@ -149,7 +149,8 @@ def test_prometheus_metrics_and_percentiles(client, demo):
     for _ in range(5):
         assert client.get("/api/situation/publique").status_code == 200
     client.get("/api/plans/actifs", headers=auth(token))
-    texte = client.get("/metrics").text
+    # Suite 3, tâche 21 : /metrics réservé à l'administrateur (ou au jeton METRICS_TOKEN).
+    texte = client.get("/metrics", headers=auth(login(client, "admin@test.dz", "Test-Admin-2026!"))).text
     assert 'cadm_http_requests_total{method="GET",route="/api/situation/publique",status="200"}' in texte
     assert 'cadm_http_request_duration_seconds_bucket{route="/api/situation/publique",le="+Inf"}' in texte
     p95 = metrics.percentile("/api/situation/publique", 95)

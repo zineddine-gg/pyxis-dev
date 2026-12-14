@@ -1057,5 +1057,9 @@ MESSAGES_AR: dict[str, str] = {
     "{0} déclenché ({1}) alors que l'exercice {2} du même type est en cours sur {3} : arrêtez l'exercice (levée du plan d'exercice). Les deux plans restent séparés.": "{0} مفعّل ({1}) بينما التمرين {2} من النوع نفسه جارٍ في {3}: أوقفوا التمرين (رفع مخطط التمرين). يبقى المخططان منفصلين.",
     "{0} ({1}) a téléchargé les traces du suivi en direct de votre plan {2} ({3}), au titre du plan de wilaya qui l'englobe.": "{0} ({1}) نزّل مسارات التتبع المباشر لمخططكم {2} ({3})، بصفة مخطط الولاية الذي يشمله.",
     "Les traces du suivi sont réservées à l'autorité du plan et à son représentant (et au wali pour un plan communal rattaché à son plan de wilaya).": "مسارات التتبع مخصصة لسلطة المخطط ولممثلها (وللوالي بالنسبة لمخطط بلدي ملحق بمخطط ولايته).",
+    # Suite 3, tâche 21 : audit de sécurité.
+    "Le contenu de la photo ne correspond pas à son format (JPEG, PNG ou WebP).": "محتوى الصورة لا يطابق صيغتها (JPEG أو PNG أو WebP).",
+    "Accès refusé : métriques réservées à l'administrateur.": "الدخول مرفوض: المقاييس مخصصة لمسؤول الإدارة.",
+    "Trop de tentatives de connexion échouées. Réessayez dans {0} minute(s).": "محاولات دخول فاشلة كثيرة. أعد المحاولة بعد {0} دقيقة.",
 }
 # fmt: on

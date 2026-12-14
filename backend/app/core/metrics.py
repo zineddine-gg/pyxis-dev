@@ -10,7 +10,11 @@ import threading
 import time
 from collections import defaultdict
 
-from fastapi import FastAPI, Request, Response
+import hmac
+
+from fastapi import Depends, FastAPI, Request, Response
+from fastapi.security import HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
 
 BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0)
 _lock = threading.Lock()
@@ -73,6 +77,25 @@ def installer(app: FastAPI) -> None:
             enregistrer(request.method, _route(request), response.status_code, time.perf_counter() - debut)
         return response
 
-    @app.get("/metrics", include_in_schema=False)
+    # Import ici : dependencies importe la base et les comptes, chargés après ce module.
+    from app.core.access.dependencies import _bearer, get_own_account
+    from app.core.access.permissions import RoleCode
+    from app.core.config import get_settings
+    from app.core.database import get_db
+    from app.core.exceptions import PermissionDeniedError
+
+    def acces_metrics(
+        credentials: HTTPAuthorizationCredentials | None = Depends(_bearer), db: Session = Depends(get_db)
+    ) -> None:
+        """Suite 3, tâche 21 : les compteurs révèlent l'activité de chaque route ; réservés à l'administrateur
+        connecté ou au collecteur qui présente METRICS_TOKEN. Sans jeton : 401 ; autre rôle : 403."""
+        jeton = get_settings().metrics_token
+        if jeton and credentials is not None and hmac.compare_digest(credentials.credentials, jeton):
+            return
+        user = get_own_account(credentials, db)
+        if user.role_code != RoleCode.ADMIN:
+            raise PermissionDeniedError("Accès refusé : métriques réservées à l'administrateur.")
+
+    @app.get("/metrics", include_in_schema=False, dependencies=[Depends(acces_metrics)])
     def metrics() -> Response:
         return Response(exposition(), media_type="text/plain; version=0.0.4; charset=utf-8")

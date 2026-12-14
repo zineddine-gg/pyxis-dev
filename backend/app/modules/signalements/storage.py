@@ -8,6 +8,16 @@ from app.core.exceptions import BusinessRuleError
 
 ALLOWED_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 _CHUNK = 64 * 1024
+_SIGNATURE = 12
+
+
+def signature_concorde(extension: str, debut: bytes) -> bool:
+    """Suite 3, tâche 21 : les premiers octets doivent correspondre au type annoncé (fichier renommé refusé)."""
+    if extension == ".jpg":
+        return debut.startswith(b"\xff\xd8\xff")
+    if extension == ".png":
+        return debut.startswith(b"\x89PNG\r\n\x1a\n")
+    return debut[:4] == b"RIFF" and debut[8:12] == b"WEBP"
 
 
 class PhotoStorage:
@@ -20,12 +30,17 @@ class PhotoStorage:
         if extension is None:
             raise BusinessRuleError("Format de photo non accepté (JPEG, PNG ou WebP).")
 
+        debut = stream.read(_SIGNATURE)
+        if not signature_concorde(extension, debut):
+            raise BusinessRuleError("Le contenu de la photo ne correspond pas à son format (JPEG, PNG ou WebP).")
+
         self.directory.mkdir(parents=True, exist_ok=True)
         name = f"{uuid.uuid4().hex}{extension}"
         target = self.directory / name
-        written = 0
+        written = len(debut)
         try:
             with target.open("wb") as out:
+                out.write(debut)
                 while chunk := stream.read(_CHUNK):
                     written += len(chunk)
                     if written > self.max_bytes:

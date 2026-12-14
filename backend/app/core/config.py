@@ -38,6 +38,18 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-moi-en-production-avec-une-valeur-longue"
     jwt_algorithm: str = "HS256"
     access_token_minutes: int = 8 * 60
+    # Suite 3, tâche 21 : un secret d'exemple ou de moins de 32 caractères empêche le démarrage. Vrai seulement sur un
+    # poste de développement (avertissement au démarrage) ; jamais sur un serveur.
+    jwt_secret_faible_autorise: bool = False
+    # Tâche 21 : limite des tentatives de connexion échouées (choix de l'application), par e-mail et par adresse IP.
+    login_max_echecs_email: int = 5
+    login_max_echecs_ip: int = 20
+    login_fenetre_minutes: int = 15
+    # Tâche 21 : /metrics est réservé à l'administrateur connecté, ou à un collecteur (Prometheus) qui présente ce
+    # jeton (« Authorization: Bearer <METRICS_TOKEN> »). Vide : seul l'administrateur y accède.
+    metrics_token: str = ""
+    # Tâche 21 : en-tête Strict-Transport-Security, seulement quand l'API est servie en HTTPS.
+    hsts: bool = False
     # Coût du hachage bcrypt (les tests le baissent pour aller plus vite).
     bcrypt_rounds: int = 12
 
