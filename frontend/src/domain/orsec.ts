@@ -429,6 +429,10 @@ export type Plan = {
   }[];
   demande_origine_id: number | null;
   peut_gerer: boolean;
+  /** Suite 3 : la levée reste à l'autorité du plan (le wali décide sur un plan communal rattaché sans le lever). */
+  peut_lever?: boolean;
+  /** Suite 3 : le compte décide au titre du plan qui englobe celui-ci (wali sur un plan communal rattaché). */
+  par_autorite_englobante?: boolean;
   /** L4 : le compte lit le fil des messages entre PCF de ce plan (règle du serveur). */
   peut_lire_messages_pcf?: boolean;
   /** Contrôle de la levée : comptes rendus attendus des deux phases, avec leur état. */
@@ -751,5 +755,6 @@ export const EVENEMENTS_BIP = [
   "EXERCICE_AVIS_DEMANDE", // PCF du module 1 : avis demandé sur un exercice programmé (L6, art. 47)
   "EXERCICE_AVIS_DONNE", // autorité : avis de la Protection civile donné, l'exercice peut être arrêté (L6)
   "EXERCICE_ARRETE", // SG, PCF du module 1 : exercice arrêté au programme par l'autorité (L6)
+  "DECISION_AUTORITE_ENGLOBANTE", // président de l'APC : décision du wali sur son plan rattaché (suite 3)
 ];
 

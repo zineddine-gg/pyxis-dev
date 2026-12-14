@@ -21,6 +21,7 @@ from app.modules.territoires.models import Territoire
 
 if TYPE_CHECKING:
     from app.modules.delegations.models import DelegationAutorite
+    from app.modules.plans.models import Plan
 
 
 def autorites_de(db: Session, territoire: Territoire) -> list[User]:
@@ -124,6 +125,75 @@ def informer_autorite_representee(
         db, [autorite], Evenement.ACTE_REPRESENTANT,
         f"{texte.rstrip('.')} — par votre représentant {user.nom_complet} ({fonction(user)}), en votre nom.",
         objet_type, objet_id, exercice=exercice,
+    )
+
+
+# ---------------------------------------------------------------------- autorité du plan englobant (suite 3)
+
+
+def plan_englobant_actif(plan: Plan) -> Plan | None:
+    """Plan de niveau supérieur auquel le plan est rattaché (`plan_englobant_id`), tant qu'il est actif, du même type
+    et de la même nature (exercice ou plan réel). None sinon."""
+    parent = plan.plan_englobant
+    if parent is None or not parent.actif or parent.type_code != plan.type_code or parent.exercice != plan.exercice:
+        return None
+    return parent
+
+
+def par_autorite_englobante(user: User, plan: Plan, db: Session | None = None) -> Plan | None:
+    """Plan englobant au titre duquel le compte décide sur ce plan : il n'est ni l'autorité du plan ni son représentant,
+    mais il conduit le plan qui l'englobe (wali ou son représentant pour un plan communal rattaché). None sinon."""
+    if conduit_crise(user, plan.territoire, db):
+        return None
+    parent = plan_englobant_actif(plan)
+    return parent if parent is not None and conduit_crise(user, parent.territoire, db) else None
+
+
+def conduit_plan(user: User, plan: Plan, db: Session | None = None) -> bool:
+    """Décide sur ce plan : l'autorité du plan ou son représentant (`conduit_crise`), et, suite 3, l'autorité du plan
+    de niveau supérieur qui l'englobe (le wali prend en charge les plans communaux rattachés à son plan de wilaya du
+    même type) ou son représentant. Le président de l'APC garde ses droits sur son plan."""
+    return conduit_crise(user, plan.territoire, db) or par_autorite_englobante(user, plan, db) is not None
+
+
+def represente_plan(user: User, plan: Plan, db: Session | None = None) -> User | None:
+    """Autorité au nom de laquelle le compte décide sur ce plan : celle du plan (`represente`) ou, à défaut, celle du
+    plan qui l'englobe (suite 3)."""
+    parent = par_autorite_englobante(user, plan, db)
+    return represente(user, (parent or plan).territoire, db)
+
+
+def au_nom_de_plan(user: User, plan: Plan, db: Session | None = None) -> dict:
+    """Détails du journal d'une décision sur ce plan : « au nom de » l'autorité représentée et, si la décision vient de
+    l'autorité du plan englobant, le plan au titre duquel elle est prise."""
+    parent = par_autorite_englobante(user, plan, db)
+    if parent is None:
+        return au_nom_de(user, plan.territoire, db)
+    return {
+        **au_nom_de(user, parent.territoire, db),
+        "autorite_englobante": True, "plan_englobant": parent.id, "plan_englobant_reference": parent.reference,
+    }
+
+
+def informer_decision(
+    db: Session, user: User, plan: Plan, texte: str, objet_type: str | None = "plan", objet_id: int | None = None,
+) -> None:
+    """Après une décision sur un plan : l'autorité représentée l'apprend (`informer_autorite_representee`) ; si la
+    décision vient de l'autorité du plan englobant, le président de l'APC (et son représentant en cours) en est prévenu."""
+    from app.modules.journal.fonctions import fonction
+    from app.modules.notifications.service import Evenement, notifier
+
+    objet_id = plan.id if objet_id is None and objet_type == "plan" else objet_id
+    parent = par_autorite_englobante(user, plan, db)
+    if parent is None:
+        informer_autorite_representee(db, user, plan.territoire, texte, objet_type, objet_id, exercice=plan.exercice)
+        return
+    informer_autorite_representee(db, user, parent.territoire, texte, objet_type, objet_id, exercice=plan.exercice)
+    notifier(
+        db, [u for u in autorites_crise(db, plan.territoire) if u.id != user.id], Evenement.DECISION_AUTORITE_ENGLOBANTE,
+        f"{texte.rstrip('.')} — décision de {user.nom_complet} ({fonction(user)}) au titre du "
+        f"{parent.libelle[:1].lower()}{parent.libelle[1:]}, sur votre plan rattaché.",
+        objet_type, objet_id, exercice=plan.exercice,
     )
 
 

@@ -320,8 +320,9 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
             <button type="button" className="rc-btn rc-btn--primary" disabled={pending} onClick={() => void passerEnRehabilitation()}>
               Passer en relèvement
             </button>
-          ) : (
-            // Levée bloquée tant qu'un compte rendu attendu (intervention ou relèvement) n'est pas remis.
+          ) : (p.peut_lever ?? true) && (
+            // Levée bloquée tant qu'un compte rendu attendu (intervention ou relèvement) n'est pas remis. Suite 3 : le
+            // wali qui décide sur un plan communal rattaché ne le lève pas.
             <button
               type="button"
               className="rc-btn rc-btn--danger"
@@ -343,11 +344,15 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
         </p>
       )}
 
+      {p.par_autorite_englobante && p.plan_englobant && (
+        <p className="pro-banner tone-info is-compact" role="status">{t("plan.englobant.decide", { plan: minusculeInitiale(p.plan_englobant.libelle) })}</p>
+      )}
+
       <p className="pro-callout">
         <strong>Phase : {PHASES[p.phase]}</strong>
         {p.peut_gerer && (enIntervention ? " · prochaine étape : relèvement" : " · prochaine étape : levée du plan")}
       </p>
-      {p.peut_gerer && !enIntervention && !p.levee_possible && p.levee_raison && <LeveeBloquee plan={p} />}
+      {p.peut_gerer && (p.peut_lever ?? true) && !enIntervention && !p.levee_possible && p.levee_raison && <LeveeBloquee plan={p} />}
 
       {/* OC-13 : bilan, points de situation et main courante, en onglets. */}
       <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />

@@ -72,6 +72,7 @@ from app.modules.plans.schemas import (
     TraitementIn,
     TraitementOut,
 )
+from app.modules.plans.destinataires import par_autorite_englobante
 from app.modules.plans.service import ParametresService, PlanService
 from app.modules.rapports.service import PHASES_LIBELLE, RapportService
 from app.modules.signalements.referentiels import CATEGORIES
@@ -100,6 +101,9 @@ def _plan_out(service: PlanService, user: User, plan) -> PlanOut:
         params=service.repo.parametres(),
         # L4 : l'onglet « Messages des PCF » n'est montré qu'à ceux que le serveur laisse lire le fil.
         peut_lire_messages_pcf=MessagePcfService(service.db).peut_lire(user, plan),
+        # Suite 3 : le wali décide sur un plan communal rattaché à son plan de wilaya, sans le lever.
+        peut_lever=service.peut_lever(user, plan),
+        par_autorite_englobante=par_autorite_englobante(user, plan, service.db) is not None,
     )
 
 

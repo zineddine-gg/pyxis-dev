@@ -194,6 +194,8 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     // L2 : action du représentant au nom de l'autorité : l'écran de l'objet (évacuation, point au niveau supérieur) ;
     // plan et demande suivent la règle générale.
     case "ACTE_REPRESENTANT":
+    // Suite 3 : décision du wali sur le plan communal rattaché ; même écran que l'objet.
+    case "DECISION_AUTORITE_ENGLOBANTE":
       if (notification.objet_type === "evacuation") return id ? `/pro/evacuations?evacuation=${id}` : "/pro/evacuations";
       if (notification.objet_type === "alerte") return "/pro/plans";
       if (notification.objet_type === "point_superieur") {
