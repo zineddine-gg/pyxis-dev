@@ -66,3 +66,12 @@ def test_ordre_de_priorite_de_l_art_68_en_francais_et_en_arabe_dans_l_ordre_de_l
         assert "<PrioritesSecours />" in _src(page)
     index = _src("application/i18n/index.ts")
     assert "...S4T_FR" in index and "...S4T_AR" in index
+
+
+def test_la_ci_suit_les_branches_de_la_suite_4():
+    """Les branches suite4-* déclenchent la CI (sans cela, la branche de cette tâche n'aurait aucun passage)."""
+    from pathlib import Path
+
+    ci = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    declencheurs = ci.split("pull_request:")[0]
+    assert '- "suite4-*"' in declencheurs

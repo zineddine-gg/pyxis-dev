@@ -58,6 +58,12 @@ change : la tâche ajoute des textes et un affichage.
 4. **Guide de l'art. 13.** Le canevas ORSEC 2022 tient lieu du guide en attendant l'arrêté : à revoir quand l'arrêté
    sera publié.
 
+## CI : déclenchement
+
+La branche partait de `suite3-24-integration`, dont la CI ne suivait pas encore les branches `suite4-*` : le premier
+envoi n'a lancé aucun passage. Ajout de `"suite4-*"` aux déclencheurs de `.github/workflows/ci.yml` (même ligne que
+les tâches 25 et 26), avec un test (`test_suite4_textes.py::test_la_ci_suit_les_branches_de_la_suite_4`).
+
 ## Résultat final
 
 À compléter après la CI.
