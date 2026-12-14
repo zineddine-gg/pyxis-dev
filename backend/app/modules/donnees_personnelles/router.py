@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.access.dependencies import get_own_account, require_permission
 from app.core.access.permissions import Perm
 from app.core.database import get_db
+from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
 from app.modules.donnees_personnelles import referentiel as ref
 from app.modules.donnees_personnelles.models import DemandeDroits, ViolationDonnees
@@ -91,7 +92,7 @@ def exporter(db: Session = Depends(get_db), user: User = Depends(get_own_account
     return Response(
         content=json.dumps(donnees, ensure_ascii=False, indent=2),
         media_type="application/json",
-        headers={"Content-Disposition": 'attachment; filename="mes-donnees.json"'},
+        headers=piece_jointe("mes-donnees.json"),  # suite 4, tâche 31 : en-tête commun de la tâche 25
     )
 
 

@@ -10,6 +10,7 @@
 import asyncio
 import contextlib
 import os
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -259,6 +260,8 @@ def test_le_passage_de_charge_de_la_ci_tourne_sur_postgresql():
 
     ci = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     job = ci.split("\n  charge:\n", 1)[1].split("\n  # ", 1)[0]
+    # Suite 4, tâche 31 : s'arrêter aussi au job suivant (le job « tests-ecran » de la tâche 25 suit « charge »).
+    job = re.split(r"\n  [a-z][a-z0-9-]*:\n", job, maxsplit=1)[0]
     assert "image: postgres:16" in job
     assert 'DATABASE_URL: "postgresql+psycopg://' in job and "sqlite" not in job
     assert 'WEB_CONCURRENCY: "2"' in job
