@@ -1,12 +1,20 @@
 name: CI
 
+# Suite 4 : la CI tourne aussi sur main et sur les branches de travail (suite-*, integration-*, lot-*), qui
+# n'existaient pas quand seule la branche Devloppement était surveillée.
 on:
   push:
     branches:
       - Devloppement
+      - main
+      - "suite-*"
+      - "integration-*"
+      - "lot-*"
   pull_request:
     branches:
       - Devloppement
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read

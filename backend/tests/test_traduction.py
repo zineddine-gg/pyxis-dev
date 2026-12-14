@@ -1,11 +1,19 @@
 """Traduction locale français / arabe / kabyle avec un moteur simulé (aucun modèle ni Internet nécessaire)."""
 
+import importlib.util
 import logging
 
 import pytest
 
 from app.modules.traduction import service as traduction
 from tests.conftest import auth, register
+
+# Suite 4 (CI) : `traduction.etat()` vérifie d'abord que ctranslate2 et tokenizers sont installés. Sans eux (poste de
+# développement sans traduction), le test qui en dépend est sauté au lieu d'échouer ; la CI les installe.
+avec_bibliotheques = pytest.mark.skipif(
+    importlib.util.find_spec("ctranslate2") is None or importlib.util.find_spec("tokenizers") is None,
+    reason="bibliothèques ctranslate2 et tokenizers non installées",
+)
 
 
 class _MoteurSimule:
@@ -149,6 +157,7 @@ def test_engine_failure_is_503_and_nothing_is_logged(client, moteur, caplog):
     assert "fr → ar" in journal and "Untel" not in journal and "UNTEL" not in journal
 
 
+@avec_bibliotheques
 def test_model_folder_is_detected(tmp_path, monkeypatch):
     from app.core.config import get_settings
 

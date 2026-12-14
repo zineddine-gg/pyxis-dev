@@ -1,5 +1,6 @@
 """Dictée vocale (EQ02-145, 146) avec un moteur simulé, et métriques Prometheus (KPI-05)."""
 
+import importlib.util
 import io
 import math
 import struct
@@ -14,6 +15,12 @@ from app.modules.dictee import service as dictee
 from tests.conftest import auth
 
 np = pytest.importorskip("numpy")
+
+# Suite 4 (CI) : ces tests passent par `dictee.etat()`, qui vérifie d'abord que la bibliothèque faster-whisper est
+# installée. Sans elle (poste de développement sans dictée), ils sont sautés au lieu d'échouer ; la CI l'installe.
+avec_faster_whisper = pytest.mark.skipif(
+    importlib.util.find_spec("faster_whisper") is None, reason="bibliothèque faster-whisper non installée"
+)
 
 
 def _wav(secondes: float, frequence: int = 16000, canaux: int = 1, largeur: int = 2) -> bytes:
@@ -191,6 +198,7 @@ def _faux_chargeur(monkeypatch, illisibles=()):
     return charges, moteurs
 
 
+@avec_faster_whisper
 def test_turbo_transcribes_and_small_recognises_the_language(modeles_essai, monkeypatch):
     """Décision « on passe à turbo » : transcription fr/ar/en par large-v3-turbo, langue reconnue par small."""
     modeles_essai.installer("base", "small", "large-v3-turbo")
@@ -212,6 +220,7 @@ def test_turbo_transcribes_and_small_recognises_the_language(modeles_essai, monk
     assert len(echantillons) == 32000 and sorted(charges) == ["whisper-large-v3-turbo", "whisper-small"]
 
 
+@avec_faster_whisper
 def test_model_fallbacks_never_give_a_500(modeles_essai, monkeypatch):
     """Replis : turbo absent ou incomplet → small ; small absent → turbo reconnaît aussi la langue ; ni l'un ni
     l'autre → base ; modèle illisible → le suivant ; rien de chargeable → 503 expliqué."""
@@ -243,6 +252,7 @@ def test_model_fallbacks_never_give_a_500(modeles_essai, monkeypatch):
     assert not disponible and "whisper-base" in message
 
 
+@avec_faster_whisper
 def test_status_reports_the_models_in_use(client, demo, modeles_essai):
     """GET /api/dictee/etat : modèles de transcription et de détection, en plus des champs déjà lus par le front."""
     modeles_essai.installer("base", "small", "large-v3-turbo")
@@ -273,6 +283,7 @@ def test_old_setting_dictee_modele_ar_dir_still_names_the_small_model(tmp_path, 
     assert Settings(_env_file=None).dictee_modele_precis_dir == "modeles/nouveau"
 
 
+@avec_faster_whisper
 def test_preload_loads_small_then_turbo_once(modeles_essai, monkeypatch):
     """Préchargement : small d'abord (langue), puis turbo (transcription) ; une dictée arrivée pendant le chargement
     de turbo attend la fin au lieu d'en charger une seconde copie."""
@@ -456,6 +467,7 @@ def test_text_copied_from_the_context_is_not_added_twice(client, demo, monkeypat
     assert res.json()["texte"] == "renforts demandés."
 
 
+@avec_faster_whisper
 def test_language_detected_on_the_first_piece_then_imposed(modeles_essai, monkeypatch):
     """En « Auto », small reconnaît la langue du premier morceau ; le navigateur l'impose ensuite : plus de
     détection (environ 3 s gagnées par morceau), turbo transcrit directement dans cette langue."""
