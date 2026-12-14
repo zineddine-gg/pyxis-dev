@@ -82,4 +82,10 @@ Chaque fois, ce que les deux tâches ajoutaient est gardé :
 
 ## Résultat final
 
-À compléter après la CI.
+- CI de la branche intégrée (exécution 49407545898, commit ab10f2d) : les 12 jobs au vert.
+  - `backend` : 944 réussis, 7 sautés.
+  - `charge`, sur PostgreSQL 16 avec 2 processus : essai des verrous, 3 réussis (aucun sauté) ; passage court,
+    49 requêtes, 0 échec.
+  - `tests-ecran` : les 7 thèmes au vert.
+  - `frontend`, `sauvegarde`, `docker` : au vert.
+- Le résultat de la CI de la tâche 30 (ajouté à son rapport après coup) est repris dans cette branche.
