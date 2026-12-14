@@ -75,5 +75,5 @@ suivi), échec propre sans jeu de démonstration, résumé et seuil d'échecs, p
 ## Résultat final
 
 - CI de la première version (exécution 49353433625, commit abf849f) : job `charge` au vert (30 utilisateurs,
-  60 s, 183 requêtes, 0 échec), `frontend` au vert, `backend` : voir ci-dessous.
+  60 s, 183 requêtes, 0 échec), `frontend` et `backend` au vert (767 réussis, 5 sautés).
 - CI après le raccourcissement : à compléter.
