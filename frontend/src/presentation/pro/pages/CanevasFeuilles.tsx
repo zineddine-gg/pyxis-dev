@@ -1040,8 +1040,11 @@ function F05Releve({ ctx }: { ctx: ContexteCanevas }) {
         {autoriteLocale(ctx.niveau)}{ctx.niveau === "wilaya" ? "." : " الذي يعلم والي الولاية بذلك."}
       </Para>
       <H3>التقييم والمراقبة طوال المرحلتين</H3>
+      {/* Suite 4, tâche 28 : l'évaluation et le contrôle se font pendant tout le plan (décret 19-59, art. 17), sans
+          troisième phase : l'application garde deux phases (urgence et relèvement). */}
       <Para>
-        التقييم والمراقبة ليسا مرحلة مستقلة : يتم طوال مرحلتي الطوارئ والتعافي تقييم ومراقبة أداء كل مقياس وتدخله لتشمل :
+        التقييم والمراقبة ليسا مرحلة ثالثة : يتمان طوال المخطط، من التفعيل إلى الرفع، في مرحلتي الطوارئ والتعافي (المادة 17
+        من المرسوم التنفيذي رقم 19-59). ويشملان تقييم ومراقبة أداء كل مقياس وتدخله في :
       </Para>
       <Liste
         items={[
