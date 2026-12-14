@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
@@ -222,8 +222,18 @@ class RequisitionService:
         if le < _utc(r.debut):
             raise BusinessRuleError("La restitution ne peut pas précéder le début de la réquisition.")
         with atomic(self.db):
-            r.restitue_le, r.restitue_par_id = le, user.id
-            r.etat_retour_code, r.etat_retour_precision = code, precision or None
+            # Suite 2 (relecture L4) : restitution prise par une mise à jour conditionnelle (encore non restituée) ;
+            # deux restitutions en même temps n'écrivent plus deux fois le journal ni l'avis à l'autorité.
+            resultat = self.db.execute(
+                update(Requisition).where(Requisition.id == r.id, Requisition.restitue_le.is_(None))
+                .values(restitue_le=le, restitue_par_id=user.id, etat_retour_code=code,
+                        etat_retour_precision=precision or None)
+                .execution_options(synchronize_session=False)
+            )
+            if resultat.rowcount != 1:
+                self.db.expire(r)
+                raise ConflictError("Cette réquisition est déjà restituée.")
+            self.db.expire(r)
             journaliser(self.db, user, "REQUISITION_RESTITUEE", "plan", plan.id, requisition=r.id, nature=r.nature,
                         categorie=r.categorie, quantite=r.quantite, etat_retour=code,
                         apres_levee=True if not plan.actif else None, exercice=plan.exercice or None,

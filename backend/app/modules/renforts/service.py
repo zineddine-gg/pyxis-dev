@@ -25,8 +25,9 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.access.permissions import RoleCode
 from app.core.database import atomic
@@ -72,6 +73,31 @@ def _resume(appui: DemandeAppui) -> str:
     if not textes:
         return "renfort"
     return textes[0] + (f" (+ {len(textes) - 1} autre(s))" if len(textes) > 1 else "")
+
+
+MESSAGE_DEJA_TRAITEE = (
+    "Cette demande de renfort vient d'être traitée par ailleurs (validée, refusée, transmise d'office ou annulée) : "
+    "rechargez la page."
+)
+
+
+def prendre(db: Session, appui: DemandeAppui, etat_lu: str, /, **valeurs) -> None:
+    """Suite 2 (relecture L1/L4) : prise de la demande par une mise à jour conditionnelle, comme la tâche des relances
+    (`RelanceRenfortService._marquer`). La demande doit être encore dans l'état lu (`etat_lu`) et sans décision ; sinon 409. Sans
+    elle, un PCF qui valide pendant que la tâche transmet d'office, ou deux PCF qui répondent en même temps,
+    transmettaient ou engageaient le renfort deux fois."""
+    condition = DemandeAppui.valide_par_id.is_(None) if etat_lu == "a_valider" else DemandeAppui.repondu_par_id.is_(None)
+    resultat = db.execute(
+        update(DemandeAppui)
+        .where(DemandeAppui.id == appui.id, DemandeAppui.etat == etat_lu, condition)
+        .values(**valeurs)
+        .execution_options(synchronize_session=False)
+    )
+    if resultat.rowcount != 1:
+        db.expire(appui)
+        raise ConflictError(MESSAGE_DEJA_TRAITEE)
+    for cle, valeur in valeurs.items():
+        set_committed_value(appui, cle, valeur)
 
 
 class RenfortService:
@@ -309,10 +335,7 @@ class RenfortService:
         if not pco_du_module(self.db, module, signalement.commune_ref):
             raise ConflictError(f"Aucun responsable (PCO) du module {module.numero} dans la wilaya : contactez-le autrement.")
         with atomic(self.db):
-            appui.validation = "pcf"
-            appui.valide_par_id = user.id
-            appui.valide_le = _now()
-            self.db.flush()
+            prendre(self.db, appui, "a_valider", validation="pcf", valide_par_id=user.id, valide_le=_now())
             dest = self._transmettre(appui)
             demandeurs = {u.id: u for u in (appui.demandeur, appui.intervention.responsable) if u is not None}
             notifier(
@@ -333,11 +356,8 @@ class RenfortService:
         appui = self._a_valider(renfort_id, user)
         module = appui.module_sollicite
         with atomic(self.db):
-            appui.etat = "rejetee"
-            appui.rejet_code = motif_code
-            appui.motif_rejet = texte
-            appui.valide_par_id = user.id
-            appui.valide_le = _now()
+            prendre(self.db, appui, "a_valider", etat="rejetee", rejet_code=motif_code, motif_rejet=texte,
+                    valide_par_id=user.id, valide_le=_now())
             demandeurs = {u.id: u for u in (appui.demandeur, appui.intervention.responsable) if u is not None}
             notifier(
                 self.db, [u for u in demandeurs.values() if u.id != user.id], Evenement.RENFORT_REJETE,
@@ -396,6 +416,7 @@ class RenfortService:
         if not agent_ids and not (en_cours and en_cours[0].affectations):
             raise BusinessRuleError("Choisissez au moins un agent à envoyer, ou refusez avec un motif.")
         with atomic(self.db):
+            prendre(self.db, appui, "envoyee", repondu_par_id=user.id)
             # L1 : accepter un renfort validé engage le module sur le plan qui le tenait en attente.
             from app.modules.plans.engagement import EngagementService
 
@@ -416,10 +437,8 @@ class RenfortService:
         texte = exiger_motif(motif)
         appui = self._a_repondre(renfort_id, user)
         with atomic(self.db):
-            appui.etat = "refusee"
-            appui.motif_refus = texte
-            appui.repondu_le = _now()
-            appui.repondu_par_id = user.id
+            prendre(self.db, appui, "envoyee", etat="refusee", motif_refus=texte, repondu_le=_now(),
+                    repondu_par_id=user.id)
             notifier(
                 self.db, [appui.intervention.responsable], Evenement.RENFORT_REPONSE,
                 f"Renfort impossible — module {appui.module_sollicite.numero} ({appui.module_sollicite.nom}), "
@@ -503,6 +522,7 @@ class RenfortService:
             raise BusinessRuleError("Choisissez au moins un agent à envoyer, ou refusez avec un motif.")
         engagement = EngagementService(self.db)
         with atomic(self.db):
+            prendre(self.db, appui, "envoyee", repondu_par_id=pcf.id)
             engagement.engager_par_renfort(module.id, signalement.commune_ref, pcf, appui.id,
                                            type_code=signalement.type_code)
             if intervention is None:
@@ -605,11 +625,8 @@ class RenfortService:
         appui = self._a_decider(renfort_id, pcf)
         module = appui.module_sollicite
         with atomic(self.db):
-            appui.etat = "refusee"
-            appui.refus_code = motif_code
-            appui.motif_refus = texte
-            appui.repondu_le = _now()
-            appui.repondu_par_id = pcf.id
+            prendre(self.db, appui, "envoyee", etat="refusee", refus_code=motif_code, motif_refus=texte,
+                    repondu_le=_now(), repondu_par_id=pcf.id)
             demandeurs = {u.id: u for u in (appui.demandeur, appui.intervention.responsable) if u is not None}
             notifier(
                 self.db, list(demandeurs.values()), Evenement.RENFORT_REPONSE,
