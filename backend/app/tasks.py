@@ -142,52 +142,64 @@ def supprimer_traces_suivi() -> int:
 
 async def boucle_taches() -> None:
     intervalle = max(10, get_settings().intervalle_taches_secondes)
-    while True:
-        await asyncio.sleep(intervalle)
-        try:
-            await asyncio.to_thread(relancer_demandes)
-        except Exception:  # la boucle ne doit pas s'arrêter sur une erreur ponctuelle
-            log.exception("Échec de la relance des demandes.")
-        try:
-            await asyncio.to_thread(rappeler_revisions)
-        except Exception:
-            log.exception("Échec du rappel de révision des plans.")
-        try:
-            await asyncio.to_thread(appliquer_periode)
-        except Exception:
-            log.exception("Échec de la bascule semestrielle des désignations.")
-        try:
-            await asyncio.to_thread(rappeler_points_situation)
-        except Exception:
-            log.exception("Échec du rappel des points de situation.")
-        try:
-            await asyncio.to_thread(rappeler_renforts)
-        except Exception:
-            log.exception("Échec de la relance des renforts sans réponse.")
-        try:
-            await asyncio.to_thread(rappeler_interdictions)
-        except Exception:
-            log.exception("Échec de la relance des zones interdites non prises en charge.")
-        try:
-            await asyncio.to_thread(rappeler_comptes_rendus_et_appels)
-        except Exception:
-            log.exception("Échec des rappels des comptes rendus et des appels sans réponse.")
-        try:
-            await asyncio.to_thread(envoyer_points_superieurs)
-        except Exception:
-            log.exception("Échec de l'envoi des points de situation au niveau supérieur.")
-        try:
-            await asyncio.to_thread(rappeler_controles_moyens)
-        except Exception:
-            log.exception("Échec du rappel de contrôle des moyens.")
-        try:
-            await asyncio.to_thread(rappeler_exercices)
-        except Exception:
-            log.exception("Échec du rappel des exercices programmés.")
-        try:
-            await asyncio.to_thread(supprimer_traces_suivi)
-        except Exception:
-            log.exception("Échec de la suppression des traces du suivi en direct.")
+    # Suite 4, tâche 30 : avec plusieurs processus `uvicorn`, un seul fait les tâches de fond (verrou de PostgreSQL).
+    verrou = database.VerrouTaches()
+    try:
+        while True:
+            await asyncio.sleep(intervalle)
+            if not await asyncio.to_thread(verrou.tenir):
+                continue
+            await _un_tour_de_taches()
+    finally:
+        verrou.lacher()
+
+
+async def _un_tour_de_taches() -> None:
+    """Un tour des tâches de fond ; une erreur ponctuelle n'arrête pas les suivantes."""
+    try:
+        await asyncio.to_thread(relancer_demandes)
+    except Exception:  # la boucle ne doit pas s'arrêter sur une erreur ponctuelle
+        log.exception("Échec de la relance des demandes.")
+    try:
+        await asyncio.to_thread(rappeler_revisions)
+    except Exception:
+        log.exception("Échec du rappel de révision des plans.")
+    try:
+        await asyncio.to_thread(appliquer_periode)
+    except Exception:
+        log.exception("Échec de la bascule semestrielle des désignations.")
+    try:
+        await asyncio.to_thread(rappeler_points_situation)
+    except Exception:
+        log.exception("Échec du rappel des points de situation.")
+    try:
+        await asyncio.to_thread(rappeler_renforts)
+    except Exception:
+        log.exception("Échec de la relance des renforts sans réponse.")
+    try:
+        await asyncio.to_thread(rappeler_interdictions)
+    except Exception:
+        log.exception("Échec de la relance des zones interdites non prises en charge.")
+    try:
+        await asyncio.to_thread(rappeler_comptes_rendus_et_appels)
+    except Exception:
+        log.exception("Échec des rappels des comptes rendus et des appels sans réponse.")
+    try:
+        await asyncio.to_thread(envoyer_points_superieurs)
+    except Exception:
+        log.exception("Échec de l'envoi des points de situation au niveau supérieur.")
+    try:
+        await asyncio.to_thread(rappeler_controles_moyens)
+    except Exception:
+        log.exception("Échec du rappel de contrôle des moyens.")
+    try:
+        await asyncio.to_thread(rappeler_exercices)
+    except Exception:
+        log.exception("Échec du rappel des exercices programmés.")
+    try:
+        await asyncio.to_thread(supprimer_traces_suivi)
+    except Exception:
+        log.exception("Échec de la suppression des traces du suivi en direct.")
 
 
 if __name__ == "__main__":

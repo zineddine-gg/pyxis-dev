@@ -147,3 +147,25 @@ est élargie au démarrage (`_WIDENED_COLUMNS`).
 | `password authentication failed` | volume `db_data` créé avec un autre mot de passe | remettre l'ancien mot de passe, ou `docker compose down -v` (efface les données) |
 | `Sauvegarde abîmée ou modifiée` | un fichier de la sauvegarde ne correspond plus au manifeste | prendre une autre sauvegarde ; rien n'a été restauré |
 | `pg_dump: server version mismatch` | outils PostgreSQL d'une autre version | utiliser le conteneur `sauvegarde` |
+
+## 10. Plusieurs processus et connexions à la base (suite 4, tâche 30)
+
+Réglages facultatifs du serveur, dans `.env` (Docker Compose les passe au service `backend`) ; les valeurs par défaut
+conviennent à une installation simple. Choix de l'application, mesurés dans `docs-projet/TESTS_DE_CHARGE.md`.
+
+| Variable | Défaut | Rôle |
+|---|---:|---|
+| `WEB_CONCURRENCY` | 1 | nombre de processus `uvicorn` (par exemple un par processeur) |
+| `DB_POOL_SIZE` | 10 | connexions à PostgreSQL gardées par processus |
+| `DB_MAX_OVERFLOW` | 10 | connexions de plus en pointe, par processus |
+| `DB_POOL_TIMEOUT` | 10 | secondes d'attente au plus pour obtenir une connexion (erreur ensuite, au lieu de bloquer) |
+
+- Garder `WEB_CONCURRENCY × (DB_POOL_SIZE + DB_MAX_OVERFLOW)` sous la limite `max_connections` de PostgreSQL (100
+  par défaut), en laissant de la place pour les sauvegardes et pgAdmin.
+- Avec plusieurs processus, un seul à la fois prépare la base au démarrage, et les tâches de fond (relances,
+  rappels, bascule du semestre) ne tournent que dans un seul processus (verrous de PostgreSQL) ; si ce processus
+  s'arrête, un autre les reprend au tour suivant.
+- Les limites comptées en mémoire sont comptées **par processus** : flux temps réel ouverts par compte (5) et
+  connexions ratées (tâche 21). Avec 4 processus, un compte peut ainsi ouvrir jusqu'à 20 flux. Rester à 1 processus
+  si ces limites doivent être exactes.
+- Avec SQLite, rester à 1 processus.

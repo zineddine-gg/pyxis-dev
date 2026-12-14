@@ -82,16 +82,17 @@ def test_flux_ne_compte_que_les_notifications_du_compte(client):
 def test_flux_previent_quand_une_notification_arrive(client, monkeypatch):
     jeton = register(client, "flux.c@test.dz")
     c = _id("flux.c@test.dz")
-    original = flux.etat_du_compte
+    original = flux.etats_des_comptes
     appels = {"n": 0}
 
-    def etat(user_id):
+    # Suite 4, tâche 30 : les flux lisent par la lecture commune (`etats_des_comptes`).
+    def etat(user_ids, db=None):
         appels["n"] += 1
         if appels["n"] == 3:  # une notification créée pendant que le flux est ouvert
             _notifier(c, "Arrivée")
-        return original(user_id)
+        return original(user_ids, db)
 
-    monkeypatch.setattr(flux, "etat_du_compte", etat)
+    monkeypatch.setattr(flux, "etats_des_comptes", etat)
     evts = _evenements(client.get(URL, headers=auth(jeton)).text)
     comptes = [d["non_lues"] for nom, d in evts if nom == "notifications"]
     assert comptes == [0, 1]  # un événement à l'ouverture, un seul à l'arrivée (pas de répétition sans changement)
@@ -105,18 +106,18 @@ def test_flux_envoie_des_lignes_de_maintien(client):
 def test_flux_se_ferme_quand_le_compte_est_desactive(client, monkeypatch):
     jeton = register(client, "flux.e@test.dz")
     e = _id("flux.e@test.dz")
-    original = flux.etat_du_compte
+    original = flux.etats_des_comptes
     appels = {"n": 0}
 
-    def etat(user_id):
+    def etat(user_ids, db=None):
         appels["n"] += 1
         if appels["n"] == 2:
             with database.new_session() as session:
                 UserRepository(session).get(e).actif = False
                 session.commit()
-        return original(user_id)
+        return original(user_ids, db)
 
-    monkeypatch.setattr(flux, "etat_du_compte", etat)
+    monkeypatch.setattr(flux, "etats_des_comptes", etat)
     evts = _evenements(client.get(URL, headers=auth(jeton)).text)
     assert evts[-1] == ("fin", {"raison": "compte_inactif"})
     assert flux.flux_ouverts(e) == 0

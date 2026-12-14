@@ -57,6 +57,11 @@ services:
       UPLOAD_DIR: /app/uploads
       MAX_PHOTO_MB: ${MAX_PHOTO_MB:-10}
       AI_SERVICE_URL: http://ai-service:8000
+      # Suite 4, tâche 30 : processus uvicorn (1 par défaut) et connexions à la base par processus.
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
+      DB_POOL_TIMEOUT: ${DB_POOL_TIMEOUT:-10}
     depends_on:
       db:
         condition: service_healthy

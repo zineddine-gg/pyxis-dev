@@ -98,6 +98,8 @@ class RapportService:
         self.db = db
         self.repo = RapportRepository(db)
         self.territoires = TerritoireRepository(db)
+        # Suite 4, tâche 30 : modules qui ont un PCF, par territoire, gardés le temps du service (une requête).
+        self._modules_pcf: dict[int, set[int]] = {}
 
     # ------------------------------------------------------------------ création à la levée
 
@@ -163,6 +165,18 @@ class RapportService:
             pcfs.setdefault(u.module_id, u)
         return pcfs
 
+    def _modules_avec_pcf(self, plan: Plan) -> set[int]:
+        """Modules qui ont un PCF actif sur le territoire du plan (mêmes comptes que `_pcfs`). Suite 4, tâche 30 : lit
+        seulement les numéros de module, sans charger les comptes, une fois par territoire pour la durée du service."""
+        if plan.territoire_id not in self._modules_pcf:
+            self._modules_pcf[plan.territoire_id] = set(self.db.scalars(
+                select(User.module_id).distinct().where(
+                    User.actif.is_(True), User.role_code == RoleCode.DIRECTEUR_MODULE,
+                    User.territoire_id == plan.territoire_id, User.module_id.is_not(None),
+                )
+            ))
+        return self._modules_pcf[plan.territoire_id]
+
     def demander_comptes_rendus(self, plan: Plan, phase: str, modules: list, renfort: bool = False) -> list[CompteRenduModule]:
         """Un compte rendu par module engagé dans la phase, demandé au PCF du module (une seule fois par plan, phase et
         module). Phase d'urgence : demandé à sa fin (passage en relèvement). Phase de relèvement : demandé
@@ -222,7 +236,7 @@ class RapportService:
             phase = "urgence" if plan.phase == "urgence" else "rehabilitation"
             for mid, module in actifs.items():
                 cles.setdefault((phase, mid), module)
-        pcfs = self._pcfs(plan) if plan.actif else {}
+        pcfs = self._modules_avec_pcf(plan) if plan.actif else set()
         lignes = []
         for (phase, mid), module in sorted(cles.items(), key=lambda kv: (ORDRE_PHASES.get(kv[0][0], 9), kv[1].numero)):
             cr = existants.get((phase, mid))

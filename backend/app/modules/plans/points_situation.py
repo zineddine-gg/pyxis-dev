@@ -107,6 +107,8 @@ class PointSituationService:
         self.users = UserRepository(db)
         self.modules = ModuleRepository(db)
         self.territoires = TerritoireRepository(db)
+        # Suite 4, tâche 30 : territoires concernés par compte, calculés une fois pour la durée du service (une requête).
+        self._concernes: dict[int, set[int]] = {}
 
     # ------------------------------------------------------------------ droits
 
@@ -119,8 +121,11 @@ class PointSituationService:
     def _plan_lisible(self, plan_id: int, user: User) -> Plan:
         """Même portée que la lecture des plans : son territoire, ce qu'il contient et les niveaux supérieurs."""
         plan = self._plan(plan_id)
-        if user.role_code != RoleCode.MINISTRE and plan.territoire_id not in territoires_concernes(self.db, user):
-            raise NotFoundError("Plan introuvable.")
+        if user.role_code != RoleCode.MINISTRE:
+            if user.id not in self._concernes:
+                self._concernes[user.id] = territoires_concernes(self.db, user)
+            if plan.territoire_id not in self._concernes[user.id]:
+                raise NotFoundError("Plan introuvable.")
         return plan
 
     def _territoires_module(self, plan: Plan) -> set[int]:

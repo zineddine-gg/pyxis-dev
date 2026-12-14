@@ -33,6 +33,11 @@ def get_own_account(
     user = UserRepository(db).get(user_id)
     if user is None or not user.actif:
         raise AuthenticationError("Compte introuvable ou désactivé.")
+    # Suite 4, tâche 30 (TESTS_DE_CHARGE.md, § 6 et § 7, point 2) : rendre la connexion à la base avant la route.
+    # Le contrôle du compte et la route passent chacun par un fil d'exécution ; garder la connexion entre les deux
+    # bloquait le serveur quand tous les fils attendaient une connexion. Rien n'est écrit à ce stade : cette
+    # validation ne fait que finir la lecture, et le compte reste chargé (expire_on_commit=False).
+    db.commit()
     return user
 
 

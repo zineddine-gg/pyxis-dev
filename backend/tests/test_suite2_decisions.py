@@ -394,7 +394,7 @@ def test_d14_le_flux_annonce_les_positions_du_suivi(client, demo, monkeypatch, f
     pid = _plan(client, demo, "C4")
     compteur = {"n": 0}
 
-    def dernier(territoires):
+    def dernier(territoires, db=None):
         compteur["n"] += 1
         return 1 if compteur["n"] < 3 else 2
 

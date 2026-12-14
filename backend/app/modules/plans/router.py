@@ -91,22 +91,48 @@ _lecture = require_permission(Perm.PLAN_LIRE)
 _autorite = require_permission(Perm.PLAN_DECLENCHER)
 
 
-def _plan_out(service: PlanService, user: User, plan) -> PlanOut:
+class _ServicesDeListe:
+    """Suite 4, tâche 30 (TESTS_DE_CHARGE.md, § 7, point 5) : services et réglages lus une fois pour toute une liste
+    de plans (au lieu d'une fois par plan). Les règles de lecture ne changent pas : ce sont les mêmes contrôles,
+    faits avec les mêmes services, partagés le temps de la requête."""
+
+    def __init__(self, service: PlanService) -> None:
+        from app.modules.demandes_pcf.decisions import DecisionPcfService
+        from app.modules.demandes_pcf.messages import MessagePcfService
+
+        self.rapports = RapportService(service.db)
+        self.params = service.repo.parametres()
+        self.messages = MessagePcfService(service.db)
+        self.decisions = DecisionPcfService(service.db)
+        self.decisions.points = self.messages.points  # territoires du compte calculés une fois
+        self.engagement = EngagementService(service.db)
+
+
+def _plan_out(service: PlanService, user: User, plan, liste: _ServicesDeListe | None = None) -> PlanOut:
     from app.modules.demandes_pcf.decisions import DecisionPcfService
     from app.modules.demandes_pcf.messages import MessagePcfService
 
+    if liste is not None:
+        rapports, params, messages, decisions, engagement = (
+            liste.rapports, liste.params, liste.messages, liste.decisions, liste.engagement
+        )
+    else:
+        rapports, params = RapportService(service.db), service.repo.parametres()
+        messages, decisions, engagement = (
+            MessagePcfService(service.db), DecisionPcfService(service.db), EngagementService(service.db)
+        )
     return PlanOut.of(
-        plan, service.peut_gerer(user, plan), RapportService(service.db).suivi_levee(plan),
-        pilotables=EngagementService(service.db).modules_pilotables(user, plan),
+        plan, service.peut_gerer(user, plan), rapports.suivi_levee(plan),
+        pilotables=engagement.modules_pilotables(user, plan),
         # L1 : délais des points de situation de ce plan (rythme : gravité et phase).
-        params=service.repo.parametres(),
+        params=params,
         # L4 : l'onglet « Messages des PCF » n'est montré qu'à ceux que le serveur laisse lire le fil.
-        peut_lire_messages_pcf=MessagePcfService(service.db).peut_lire(user, plan),
+        peut_lire_messages_pcf=messages.peut_lire(user, plan),
         # Suite 3 : le wali décide sur un plan communal rattaché à son plan de wilaya, sans le lever.
         peut_lever=service.peut_lever(user, plan),
         par_autorite_englobante=par_autorite_englobante(user, plan, service.db) is not None,
         # Suite, tâche 8 : l'onglet « Décisions des PCF », de même.
-        peut_lire_decisions_pcf=DecisionPcfService(service.db).peut_lire(user, plan),
+        peut_lire_decisions_pcf=decisions.peut_lire(user, plan),
     )
 
 
@@ -121,13 +147,15 @@ def list_plans(
     user: User = Depends(_lecture),
 ) -> list[PlanOut]:
     service = PlanService(db)
-    return [_plan_out(service, user, p) for p in service.list(user, etat, page.limit, page.offset)]
+    liste = _ServicesDeListe(service)
+    return [_plan_out(service, user, p, liste) for p in service.list(user, etat, page.limit, page.offset)]
 
 
 @plans_router.get("/actifs", response_model=list[PlanOut])
 def active_plans(db: Session = Depends(get_db), user: User = Depends(_lecture)) -> list[PlanOut]:
     service = PlanService(db)
-    return [_plan_out(service, user, p) for p in service.actifs(user)]
+    liste = _ServicesDeListe(service)
+    return [_plan_out(service, user, p, liste) for p in service.actifs(user)]
 
 
 @plans_router.post("", response_model=PlanOut, status_code=status.HTTP_201_CREATED)
