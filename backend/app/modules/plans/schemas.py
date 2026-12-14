@@ -228,6 +228,10 @@ class PlanOut(BaseModel):
     modules: list[ModuleMobiliseOut]
     demande_origine_id: int | None
     peut_gerer: bool
+    # Suite 3 : la levée reste à l'autorité du plan (le wali décide sur un plan communal rattaché, sans le lever), et
+    # le compte décide au titre du plan qui englobe celui-ci.
+    peut_lever: bool = False
+    par_autorite_englobante: bool = False
     # L4 : le compte lit le fil des messages entre PCF de ce plan (même règle que GET /messages-pcf).
     peut_lire_messages_pcf: bool = False
     # Contrôle de la levée : comptes rendus attendus des deux phases ; levée possible une fois tous remis.
@@ -238,7 +242,8 @@ class PlanOut(BaseModel):
     @classmethod
     def of(
         cls, p, peut_gerer: bool = False, suivi: dict | None = None, pilotables: set[int] | None = None,
-        params=None, peut_lire_messages_pcf: bool = False,
+        params=None, peut_lire_messages_pcf: bool = False, peut_lever: bool | None = None,
+        par_autorite_englobante: bool = False,
     ) -> "PlanOut":
         from app.modules.plans.delais import delai_point_situation, delai_point_superieur, regime
 
@@ -282,6 +287,8 @@ class PlanOut(BaseModel):
             ],
             demande_origine_id=p.demande_origine_id,
             peut_gerer=peut_gerer,
+            peut_lever=peut_gerer if peut_lever is None else peut_lever,
+            par_autorite_englobante=par_autorite_englobante,
             peut_lire_messages_pcf=peut_lire_messages_pcf,
             comptes_rendus=[
                 CompteRenduAttenduOut(**{"autorite": titre_autorite(c["module_numero"], p.niveau), **c})

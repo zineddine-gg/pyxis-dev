@@ -58,6 +58,10 @@ export const DEL_FR: Record<string, string> = {
   "alerte.titre.DELEGATION_DONNEE": "Représentant de l'autorité désigné",
   "alerte.titre.DELEGATION_REVOQUEE": "Délégation de l'autorité révoquée",
   "alerte.titre.ACTE_REPRESENTANT": "Action de votre représentant",
+  // Suite 3 : le wali décide sur un plan communal rattaché à son plan de wilaya ; le président de l'APC est prévenu.
+  "alerte.titre.DECISION_AUTORITE_ENGLOBANTE": "Décision de l'autorité supérieure sur votre plan",
+  "plan.englobant.decide":
+    "Ce plan est rattaché au {plan} : vous y décidez au titre de ce dernier. L'autorité du plan est prévenue de chaque décision et garde la levée.",
 };
 
 export const DEL_AR: Record<string, string> = {
@@ -114,4 +118,7 @@ export const DEL_AR: Record<string, string> = {
   "alerte.titre.DELEGATION_DONNEE": "تعيين ممثل السلطة",
   "alerte.titre.DELEGATION_REVOQUEE": "إلغاء تفويض السلطة",
   "alerte.titre.ACTE_REPRESENTANT": "إجراء قام به ممثلكم",
+  "alerte.titre.DECISION_AUTORITE_ENGLOBANTE": "قرار السلطة الأعلى بشأن مخططكم",
+  "plan.englobant.decide":
+    "هذا المخطط ملحق بـ{plan}: تتخذون القرارات فيه بموجب هذا الأخير. تُبلَّغ سلطة المخطط بكل قرار، ويبقى رفعه من صلاحيتها.",
 };

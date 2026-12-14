@@ -200,6 +200,9 @@ class Evenement(StrEnum):
     EXERCICE_AVIS_DEMANDE = "EXERCICE_AVIS_DEMANDE"
     EXERCICE_AVIS_DONNE = "EXERCICE_AVIS_DONNE"
     EXERCICE_ARRETE = "EXERCICE_ARRETE"
+    # Suite 3 : décision du wali (ou de son représentant) sur un plan communal rattaché à son plan de wilaya ; le
+    # président de l'APC (et son représentant en cours) en est prévenu.
+    DECISION_AUTORITE_ENGLOBANTE = "DECISION_AUTORITE_ENGLOBANTE"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -265,6 +268,9 @@ EVENEMENTS_AUTORITES |= {
     Evenement.BULLETIN_VEILLE, Evenement.BULLETIN_VEILLE_LEVE,
     Evenement.EXERCICE_AVIS_DONNE,
 }
+
+# Suite 3 : le président de l'APC apprend les décisions du wali sur son plan rattaché au plan de wilaya.
+EVENEMENTS_AUTORITES |= {Evenement.DECISION_AUTORITE_ENGLOBANTE}
 
 PREFIXE_EXERCICE = "[EXERCICE] "
 

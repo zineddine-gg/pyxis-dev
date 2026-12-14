@@ -28,7 +28,7 @@ from app.modules.organismes.models import PHASES, Module
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.destinataires import (
     agents_appelables, au_nom_de, autorites_crise, citoyens_de, conduit_crise, delegation_de,
-    informer_autorite_representee, roles_modules,
+    au_nom_de_plan, conduit_plan, informer_autorite_representee, informer_decision, roles_modules,
 )
 from app.modules.rapports.repository import RapportRepository
 from app.modules.plans.historique import dernieres_participations, modules_affiches
@@ -98,6 +98,12 @@ class PlanService:
         return self.repo.alerts(self._scope(user))
 
     def peut_gerer(self, user: User, plan: Plan) -> bool:
+        """Décide sur le plan : son autorité (ou son représentant) et, suite 3, l'autorité du plan qui l'englobe."""
+        return plan.actif and conduit_plan(user, plan, self.db)
+
+    def peut_lever(self, user: User, plan: Plan) -> bool:
+        """La levée reste à l'autorité du plan (ou son représentant) : le wali ne lève pas un plan communal rattaché
+        (suite 3, la consigne ne cite pas la levée : à faire valider)."""
         return plan.actif and conduit_crise(user, plan.territoire, self.db)
 
     def situation_publique(self) -> tuple[list[Plan], list[MiseEnAlerte]]:
@@ -469,21 +475,27 @@ class PlanService:
                 self.db, autorite, "PLAN_GRAVITE", "plan", plan.id, de=ancienne, vers=gravite, motif_code=motif_code,
                 exercice=plan.exercice,
                 delai_point=delai_point_situation(params, plan), delai_superieur=delai_point_superieur(params, plan),
-                **au_nom_de(autorite, plan.territoire, self.db),
+                **au_nom_de_plan(autorite, plan, self.db),
             )
-            informer_autorite_representee(
-                self.db, autorite, plan.territoire, f"{plan.libelle} : gravité {GRAVITES_PLAN[gravite]} ({libelle.lower()})",
-                "plan", plan.id, exercice=plan.exercice,
+            informer_decision(
+                self.db, autorite, plan, f"{plan.libelle} : gravité {GRAVITES_PLAN[gravite]} ({libelle.lower()})",
             )
         self.db.refresh(plan)
         return plan
 
     # ------------------------------------------------------------------ phases (RG-O16)
 
-    def _gerable(self, plan_id: int, autorite: User) -> Plan:
+    def _gerable(self, plan_id: int, autorite: User, englobante: bool = True) -> Plan:
+        """Plan actif sur lequel le compte décide. Suite 3 : l'autorité du plan englobant (wali pour un plan communal
+        rattaché) décide aussi, sauf pour la levée (`englobante=False`)."""
         plan = self.get(plan_id)
-        if not conduit_crise(autorite, plan.territoire, self.db):
-            raise PermissionDeniedError("Seule l'autorité du niveau et du territoire du plan (ou son représentant) peut le gérer.")
+        droit = conduit_plan(autorite, plan, self.db) if englobante else conduit_crise(autorite, plan.territoire, self.db)
+        if not droit:
+            raise PermissionDeniedError(
+                "Seule l'autorité du niveau et du territoire du plan (ou son représentant) peut le gérer."
+                if not englobante or plan.plan_englobant_id is None else
+                "Seule l'autorité du plan, celle du plan qui l'englobe, ou leur représentant peut le gérer."
+            )
         if not plan.actif:
             raise ConflictError("Ce plan est déjà levé.")
         return plan
@@ -560,12 +572,9 @@ class PlanService:
             self.db, autorite, "PLAN_PHASE", "plan", plan.id, de=ancienne, vers=phase, exercice=plan.exercice,
             liberes=sorted(mm.module.numero for mm in liberes), mobilises=[m.numero for m in nouveaux],
             en_attente=sorted(m.numero for m in nouveaux if m.numero != MODULE_SECOURS),
-            **au_nom_de(autorite, plan.territoire, self.db),
+            **au_nom_de_plan(autorite, plan, self.db),
         )
-        informer_autorite_representee(
-            self.db, autorite, plan.territoire, f"{plan.libelle} : passage en {PHASE_NOM[phase]}", "plan", plan.id,
-            exercice=plan.exercice,
-        )
+        informer_decision(self.db, autorite, plan, f"{plan.libelle} : passage en {PHASE_NOM[phase]}")
         # Chaque autorité décide de la phase de son propre plan : on le propose aux plans englobés.
         for englobe in plan.plans_englobes:
             if englobe.actif and englobe.phase != phase:
@@ -600,7 +609,7 @@ class PlanService:
         l'urgence, celui de relèvement de chaque module mobilisé pour le relèvement. Sinon, refus (409)
         qui nomme les modules et les phases manquants, et les modules sans compte de PCF sur le territoire (il faut
         créer le compte : personne d'autre ne peut rédiger). Le rapport général est ainsi complet dès la levée."""
-        plan = self._gerable(plan_id, autorite)
+        plan = self._gerable(plan_id, autorite, englobante=False)
         texte = exiger_motif(motif)
         rapports = RapportService(self.db)
         if plan.phase == "rehabilitation":

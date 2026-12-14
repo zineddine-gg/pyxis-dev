@@ -3,8 +3,9 @@ du registre est un choix de l'application, voir models.py).
 
 Droits (contrôlés ici) :
 - tenir le registre (enregistrer, restituer) : l'autorité du territoire du plan (P/APC pour un plan communal, wali pour
-  un plan de wilaya) ou son représentant en cours (`conduit_crise`). L'autorité d'un niveau supérieur lit sans écrire
-  (choix de l'application : la réquisition est prise par l'autorité qui conduit le plan) ;
+  un plan de wilaya) ou son représentant en cours, et (suite 3) le wali sur un plan communal rattaché à son plan de
+  wilaya du même type, le président de l'APC en étant prévenu (`conduit_plan`). Une autre autorité d'un niveau
+  supérieur lit sans écrire (choix de l'application : la réquisition est prise par l'autorité qui conduit le plan) ;
 - lire : l'autorité du territoire du plan ou d'un niveau supérieur (et son représentant), et le PCF d'un module
   mobilisé (ou qui l'a été) sur le plan, de son territoire, de la wilaya pour un plan communal ou d'une commune pour un
   plan de wilaya ; un PCO, un agent, un citoyen : 403 ; hors du territoire : 404.
@@ -26,7 +27,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError
 from app.modules.auth.models import User
 from app.modules.journal.service import journaliser
-from app.modules.plans.destinataires import au_nom_de, conduit_crise, informer_autorite_representee, represente
+from app.modules.plans.destinataires import au_nom_de_plan, conduit_plan, informer_decision, represente_plan
 from app.modules.plans.engagement import texte_motif
 from app.modules.plans.models import Plan
 from app.modules.plans.points_situation import PointSituationService
@@ -102,7 +103,7 @@ class RequisitionService:
     # ------------------------------------------------------------------ droits
 
     def peut_gerer(self, user: User, plan: Plan) -> bool:
-        return conduit_crise(user, plan.territoire, self.db)
+        return conduit_plan(user, plan, self.db)
 
     def _lecteur(self, user: User, plan: Plan) -> None:
         if self.points._est_autorite(user, plan):
@@ -165,8 +166,8 @@ class RequisitionService:
             raise BusinessRuleError("La fin prévue doit suivre le début de la réquisition.")
         if fin - debut > timedelta(days=DUREE_MAX_JOURS):
             raise BusinessRuleError(f"Durée de réquisition trop longue ({DUREE_MAX_JOURS} jours au plus).")
-        representant = au_nom_de(user, plan.territoire, self.db)
-        autorite = represente(user, plan.territoire, self.db)
+        representant = au_nom_de_plan(user, plan, self.db)
+        autorite = represente_plan(user, plan, self.db)
         with atomic(self.db):
             r = Requisition(
                 plan_id=plan.id, territoire_id=plan.territoire_id, nature=nature, categorie=donnees["categorie"],
@@ -181,10 +182,10 @@ class RequisitionService:
             journaliser(self.db, user, "REQUISITION_ENREGISTREE", "plan", plan.id, requisition=r.id, nature=nature,
                         categorie=r.categorie, quantite=r.quantite, motif_code=r.motif_code,
                         fin_prevue=_utc(fin).isoformat(), exercice=plan.exercice or None, **representant)
-            informer_autorite_representee(
-                self.db, user, plan.territoire,
+            informer_decision(
+                self.db, user, plan,
                 f"{plan.libelle} : réquisition enregistrée ({r.quantite} × {r.categorie_libelle.lower()}, "
-                f"arrêté {r.reference_arrete}, motif : {motif})", "plan", plan.id, exercice=plan.exercice,
+                f"arrêté {r.reference_arrete}, motif : {motif})",
             )
         self.db.refresh(r)
         return r
@@ -237,12 +238,11 @@ class RequisitionService:
             journaliser(self.db, user, "REQUISITION_RESTITUEE", "plan", plan.id, requisition=r.id, nature=r.nature,
                         categorie=r.categorie, quantite=r.quantite, etat_retour=code,
                         apres_levee=True if not plan.actif else None, exercice=plan.exercice or None,
-                        **au_nom_de(user, plan.territoire, self.db))
-            informer_autorite_representee(
-                self.db, user, plan.territoire,
+                        **au_nom_de_plan(user, plan, self.db))
+            informer_decision(
+                self.db, user, plan,
                 f"{plan.libelle} : réquisition restituée ({r.quantite} × {r.categorie_libelle.lower()}, arrêté "
                 f"{r.reference_arrete}, {r.etat_retour_libelle.lower() if r.etat_retour_libelle else code})",
-                "plan", plan.id, exercice=plan.exercice,
             )
             self._mettre_a_jour_rapport(plan)
         self.db.refresh(r)
