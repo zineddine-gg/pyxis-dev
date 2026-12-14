@@ -799,7 +799,7 @@ function TableMoyens({ moyens, onChange, edit }: { moyens: MoyenFiche[]; onChang
                     <td>
                       <select className="pro-input" value={m.nature in TYPES_MOYEN ? m.nature : "materiel"} disabled={inventaire}
                         aria-label={t("s3.fiche.meanNature")} onChange={(e) => maj(i, "nature", e.target.value)}>
-                        {TYPES_MOYEN_FICHE.map((type) => <option key={type} value={type}>{TYPES_MOYEN[type]}</option>)}
+                        {TYPES_MOYEN_FICHE.map((type) => <option key={type} value={type}>{t(`dom.typeMoyen.${type}`)}</option>)}
                       </select>
                     </td>
                     <td>
@@ -822,7 +822,7 @@ function TableMoyens({ moyens, onChange, edit }: { moyens: MoyenFiche[]; onChang
                 ) : (
                   <>
                     <td>{m.designation}</td>
-                    <td>{TYPES_MOYEN[m.nature as TypeMoyen] ?? (m.nature || "—")}</td>
+                    <td>{m.nature in TYPES_MOYEN ? t(`dom.typeMoyen.${m.nature as TypeMoyen}`) : (m.nature || "—")}</td>
                     <td>{m.quantite}</td>
                     <td>{t(`s3.etat.${m.etat || "disponible"}`)}</td>
                     <td>{m.localisation || "—"}</td>
@@ -881,7 +881,7 @@ function ChoixMoyens({ ficheId, dejaPris, onClose, onAdd }: { ficheId: number; d
               <input type="checkbox" checked={choisis.has(m.moyen_id as number)} onChange={() => basculer(m.moyen_id as number)} />
               <span>
                 <strong>{m.designation}</strong>
-                <small>{TYPES_MOYEN[m.nature as TypeMoyen] ?? m.nature} · × {m.quantite} · {t(`s3.etat.${m.etat}`)}</small>
+                <small>{m.nature in TYPES_MOYEN ? t(`dom.typeMoyen.${m.nature as TypeMoyen}`) : m.nature} · × {m.quantite} · {t(`s3.etat.${m.etat}`)}</small>
               </span>
             </label>
           </li>

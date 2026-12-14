@@ -377,6 +377,8 @@ export type PlanRef = {
   territoire: TerritoireRef;
   actif: boolean;
   exercice: boolean;
+  type_code?: string | null;
+  type_libelle?: string | null;
 };
 
 export type Plan = {
@@ -562,11 +564,13 @@ export type Situation = {
   commune: TerritoireRef | null;
   plan: PlanRef | null;
   type: string | null;
+  /** Suite 5 : code du type, pour l'afficher dans la langue de l'écran. */
+  type_code?: string | null;
   consignes: string | null;
   en_alerte: boolean;
   alerte_source: PlanRef | null;
   /** L1 : tous les plans actifs qui couvrent la commune (plusieurs types de catastrophe en même temps). */
-  plans?: { plan: PlanRef; type: string; consignes: string }[];
+  plans?: { plan: PlanRef; type: string; type_code?: string | null; consignes: string }[];
   /** L3 : alertes mises par l'autorité de la commune ou de sa wilaya (sans plan), avec les consignes du type. */
   alertes_autorite?: AlerteCitoyen[];
 };
@@ -576,6 +580,7 @@ export type SituationPublique = {
   plans: {
     plan: PlanRef;
     type: string;
+    type_code?: string | null;
     consignes: string;
     phase: Phase;
     autorite: string;

@@ -38,7 +38,7 @@ import {
   type ModuleRef,
 } from "../../../domain/coordinationSecurite";
 import type { Coords } from "../../../domain/geo";
-import { ETATS_INTERVENTION, type EtatIntervention } from "../../../domain/orsec";
+import { ETATS_INTERVENTION } from "../../../domain/orsec";
 import TexteDictable from "../../components/TexteDictable";
 import { formatDateTime } from "../../format";
 import { btn, useSpace } from "../space";
@@ -207,7 +207,7 @@ function CoordinationDetail({ coordination: c }: { coordination: Coordination })
             {c.interventions.map((i) => (
               <li key={i.id}>
                 <strong>{i.reference}</strong> — {t("sp.moduleN", { n: i.module_numero })} ({i.module_nom}) · {i.responsable} ·{" "}
-                {ETATS_INTERVENTION[i.etat as EtatIntervention] ?? i.etat}
+                {i.etat in ETATS_INTERVENTION ? t(`dom.etatIntervention.${i.etat}`) : i.etat}
               </li>
             ))}
           </ul>

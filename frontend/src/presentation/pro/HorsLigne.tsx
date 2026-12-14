@@ -13,7 +13,7 @@ function heure(iso: string, lang: string): string {
 
 /** Bandeau affiché tant que le serveur ne répond pas : l'agent voit de quand datent les données. */
 export function BandeauHorsLigne({ majLe, horsLigne }: { majLe: string | null; horsLigne: boolean }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useAuth();
   const joignable = useJoignable();
   const { envois } = useFileEnvois();
@@ -23,16 +23,15 @@ export function BandeauHorsLigne({ majLe, horsLigne }: { majLe: string | null; h
   const agent = user?.role_code === "agent_module";
   return (
     <p className="pro-banner tone-warning is-compact hl-bandeau" role="status">
-      <strong>Hors ligne</strong>
+      <strong>{t("hl.horsLigne")}</strong>
       <span>
         {agent ? (
           <>
-            {majLe ? `Données du ${formatDateTime(majLe, lang)}.` : "Aucune donnée gardée sur ce téléphone."}{" "}
-            Vos actions sont gardées sur le téléphone et partiront seules au retour du réseau.
-            {attente > 0 && ` ${attente} envoi${attente > 1 ? "s" : ""} en attente.`}
+            {majLe ? t("hl.donneesDu", { date: formatDateTime(majLe, lang) }) : t("hl.aucuneDonnee")} {t("hl.actionsGardees")}
+            {attente > 0 && ` ${t("hl.enAttenteN", { n: attente })}`}
           </>
         ) : (
-          "Serveur injoignable : vos modifications ne pourront être enregistrées qu'au retour du réseau."
+          t("hl.serveurInjoignable")
         )}
       </span>
     </p>
@@ -41,23 +40,23 @@ export function BandeauHorsLigne({ majLe, horsLigne }: { majLe: string | null; h
 
 /** Actions faites sans réseau : en attente d'envoi, ou refusées par le serveur avec leur motif. */
 export function EnvoisEnAttente() {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const joignable = useJoignable();
   const { envois, retirer, reessayer } = useFileEnvois();
   if (envois.length === 0) return null;
   const attente = envois.filter((e) => e.statut === "en_attente");
   const refuses = envois.filter((e) => e.statut === "refuse");
   return (
-    <section className="hl-envois" aria-label="Envois">
+    <section className="hl-envois" aria-label={t("hl.envois")}>
       {attente.length > 0 && (
         <div className="hl-bloc">
           <div className="hl-bloc__tete">
             <h2 className="op-h2">
-              {attente.length} envoi{attente.length > 1 ? "s" : ""} en attente
+              {t("hl.attenteTitre", { n: attente.length })}
             </h2>
             {joignable && (
               <button type="button" className="rc-btn rc-btn--soft" onClick={reessayer}>
-                Envoyer maintenant
+                {t("hl.envoyerMaintenant")}
               </button>
             )}
           </div>
@@ -72,7 +71,7 @@ export function EnvoisEnAttente() {
       )}
       {refuses.length > 0 && (
         <div className="hl-bloc is-refus">
-          <h2 className="op-h2">Refusé{refuses.length > 1 ? "s" : ""} par le serveur</h2>
+          <h2 className="op-h2">{t("hl.refuses")}</h2>
           <ul className="hl-liste">
             {refuses.map((e) => (
               <li key={e.action_id}>
@@ -82,40 +81,42 @@ export function EnvoisEnAttente() {
                   <strong>{e.motif}</strong>
                 </span>
                 <button type="button" className="rc-btn rc-btn--soft" onClick={() => retirer(e.action_id)}>
-                  J'ai compris
+                  {t("hl.compris")}
                 </button>
               </li>
             ))}
           </ul>
-          <p className="pro-sub">Prévenez votre PCO par téléphone ou par radio.</p>
+          <p className="pro-sub">{t("hl.prevenezPco")}</p>
         </div>
       )}
     </section>
   );
 }
 
+// Le nom de chaque service est une clé i18n ; les numéros n'ont pas changé.
 const URGENCES = [
-  { nom: "Protection civile", tel: "14" },
-  { nom: "Police secours", tel: "17" },
-  { nom: "Gendarmerie nationale", tel: "1055" },
+  { nom: "hl.protectionCivile", tel: "14" },
+  { nom: "hl.police", tel: "17" },
+  { nom: "hl.gendarmerie", tel: "1055" },
 ];
 
 /** Numéros utiles, consultables sans réseau : les PCO de ses tâches, puis les numéros d'urgence. */
 export function NumerosUtiles({ taches }: { taches: Tache[] }) {
+  const { t: tr } = useI18n();
   const pco = new Map(taches.filter((t) => t.responsable.telephone).map((t) => [t.responsable.id, t.responsable]));
   return (
     <section className="op-section hl-numeros" aria-labelledby="hl-numeros">
-      <h2 className="op-h2" id="hl-numeros">Numéros utiles</h2>
+      <h2 className="op-h2" id="hl-numeros">{tr("hl.numeros")}</h2>
       <ul className="hl-liste">
         {[...pco.values()].map((r) => (
           <li key={r.id}>
-            <span>Votre PCO : {r.nom_complet}</span>
+            <span>{tr("hl.votrePco", { nom: r.nom_complet })}</span>
             <a className="pro-link" href={`tel:${r.telephone}`}>{r.telephone}</a>
           </li>
         ))}
         {URGENCES.map((u) => (
           <li key={u.tel}>
-            <span>{u.nom}</span>
+            <span>{tr(u.nom)}</span>
             <a className="pro-link" href={`tel:${u.tel}`}>{u.tel}</a>
           </li>
         ))}

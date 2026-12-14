@@ -5,13 +5,13 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
+import { libellePlan } from "../../../application/libelles";
 import { usePlansActifs } from "../../../application/orsec";
 import { profilActions } from "../../../application/profil";
 import { errorMessage } from "../../../application/useAsync";
 import { useEtatCycle } from "../../../application/designations";
 import { can, isSansRole, prepare, type User } from "../../../domain/auth";
 import { jjmmaaaa, type EtatCycle } from "../../../domain/designations";
-import { PHASES } from "../../../domain/orsec";
 import { fonctionDe } from "../autorite";
 import { libelleDesignation, libellePeriode } from "../designationsLibelles";
 import { MenuBadge } from "../badges";
@@ -24,18 +24,19 @@ import { TacheDuMoment } from "./AgentPages";
 /** Rappel discret quand un plan ORSEC concerne le territoire de la personne : le nombre de plans et le plus
  *  récent seulement (la liste complète est sur l'écran Situation). */
 function ActivePlansStrip() {
+  const { t, lang } = useI18n();
   const { data } = usePlansActifs();
   if (!data?.length) return null;
   const recent = data.reduce((a, b) => (b.declenche_le > a.declenche_le ? b : a));
-  const detail = `${recent.libelle} (${PHASES[recent.phase].toLowerCase()}${recent.exercice ? ", exercice" : ""})`;
+  const detail = `${libellePlan(t, lang, recent)} (${t(`dom.phase.${recent.phase}`)}${recent.exercice ? t("home.exercice") : ""})`;
   return (
     <Link to="/pro/situation" className="pro-home-plans is-declenche" role="status">
       <span className="pro-home-plans__dot" aria-hidden="true" />
       <span className="pro-home-plans__text">
-        <strong>{data.length === 1 ? "Plan ORSEC actif" : `${data.length} plans ORSEC actifs`}</strong>
-        <span>{data.length === 1 ? detail : `Le plus récent : ${detail}`}</span>
+        <strong>{data.length === 1 ? t("home.planActif") : t("home.plansActifs", { n: data.length })}</strong>
+        <span>{data.length === 1 ? detail : t("home.plusRecent", { detail })}</span>
       </span>
-      <span className="pro-home-plans__go">Voir la situation →</span>
+      <span className="pro-home-plans__go">{t("home.voirSituation")}</span>
     </Link>
   );
 }
@@ -80,6 +81,7 @@ function DirecteurPrevuStrip({ user }: { user: User }) {
 
 /** Interrupteur de disponibilité de l'agent (mobile d'abord). */
 function AvailabilitySwitch({ user }: { user: User }) {
+  const { t } = useI18n();
   const { updateUser } = useAuth();
   const { notify, fail } = useToast();
   const [pending, setPending] = useState(false);
@@ -89,7 +91,7 @@ function AvailabilitySwitch({ user }: { user: User }) {
     try {
       const updated = await profilActions.changerDisponibilite(!user.disponible);
       updateUser(updated);
-      notify(updated.disponible ? "Vous êtes disponible : vous pouvez être affecté et appelé." : "Vous êtes indisponible.");
+      notify(t(updated.disponible ? "home.dispoOn" : "home.dispoOff"));
     } catch (err) {
       fail(errorMessage(err));
     } finally {
@@ -110,8 +112,8 @@ function AvailabilitySwitch({ user }: { user: User }) {
         <span className="agent-switch__thumb" />
       </span>
       <span className="agent-switch__text">
-        <strong>{user.disponible ? "Disponible" : "Indisponible"}</strong>
-        <span>{user.disponible ? "Vous pouvez recevoir des tâches et des appels." : "Touchez pour vous rendre disponible."}</span>
+        <strong>{t(user.disponible ? "ob.disponible" : "ob.indisponible")}</strong>
+        <span>{t(user.disponible ? "home.dispoOnLead" : "home.dispoOffLead")}</span>
       </span>
     </button>
   );
@@ -197,10 +199,9 @@ export default function HomePage() {
         <section className="ad-hero">
           <div className="ad-hero__text">
             <p className="ad-eyebrow">{user.role_libelle}</p>
-            <h1>Bonjour {first}</h1>
+            <h1>{first ? i18n.t("home.bonjourNom", { nom: first }) : i18n.t("home.bonjour")}</h1>
             <p className="ad-hero__lead">
-              {user.territoire_nom ? `Wilaya de ${user.territoire_nom} : ` : ""}comptes, communes et voisinage, historique des
-              signalements, modules et paramètres de la chaîne ORSEC.
+              {i18n.t("home.adminLead", { wilaya: user.territoire_nom ? i18n.t("home.adminWilaya", { nom: user.territoire_nom }) : "" })}
             </p>
             {enCours && (
               <p className="ad-hero__lead">{i18n.t("des.home.periode", { periode: libellePeriode(i18n, enCours) })}</p>
@@ -208,10 +209,10 @@ export default function HomePage() {
           </div>
           <div className="ad-hero__aside">
             <Link className="ad-btn ad-btn--green" to="/pro/comptes">
-              Nouveau compte
+              {i18n.t("home.nouveauCompte")}
             </Link>
             <Link className="ad-btn ad-btn--ghost" to="/pro/parametres">
-              Paramètres
+              {i18n.t("home.parametres")}
             </Link>
           </div>
         </section>
@@ -219,8 +220,8 @@ export default function HomePage() {
         <section className="ad-card">
           <div className="ad-card__head">
             <div>
-              <h2 className="ad-card__title">Accès rapide</h2>
-              <p className="ad-card__lead">Chaque écran de l'administration.</p>
+              <h2 className="ad-card__title">{i18n.t("home.accesRapide")}</h2>
+              <p className="ad-card__lead">{i18n.t("home.adminQuickLead")}</p>
             </div>
           </div>
           <div className="ad-quick-grid ad-quick-grid--home">
@@ -262,7 +263,7 @@ export default function HomePage() {
           <p className="rc-eyebrow">
             {isSansRole(user) && user.designation_prochaine ? libelleDesignation(i18n, user.designation_prochaine) : fonctionDe(i18n, user)}
           </p>
-          <h1>{first ? `Bonjour ${first}` : "Bonjour"}</h1>
+          <h1>{first ? i18n.t("home.bonjourNom", { nom: first }) : i18n.t("home.bonjour")}</h1>
           {rattachement && <p className="rc-hero__lead">{rattachement}</p>}
           {/* OC-10 : semestre en cours (« ORSEC S2 2026 »), utile au moment des bascules. */}
           {enCours && (
@@ -272,7 +273,7 @@ export default function HomePage() {
         {can(user, "plan:declencher") && !essentiel && (
           <div className="rc-hero__aside">
             <Link className="rc-btn rc-btn--primary" to="/pro/plans">
-              Plan ORSEC
+              {i18n.t("home.planOrsec")}
             </Link>
           </div>
         )}
@@ -289,7 +290,7 @@ export default function HomePage() {
       <section className="rc-quick" aria-labelledby="pro-quick-title">
         <div className="rc-quick__head">
           <h2 id="pro-quick-title" className="rc-quick__title">
-            Accès rapide
+            {i18n.t("home.accesRapide")}
           </h2>
         </div>
         <div className="rc-quick__grid">
@@ -297,7 +298,7 @@ export default function HomePage() {
         </div>
         {autres.length > 0 && (
           <details className="pro-plus">
-            <summary>Voir les autres écrans</summary>
+            <summary>{i18n.t("home.autresEcrans")}</summary>
             <div className="rc-quick__grid">{autres.map((e) => carte(e, user))}</div>
           </details>
         )}

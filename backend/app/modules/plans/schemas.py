@@ -427,6 +427,7 @@ class AppelOut(BaseModel):
 class PlanPublicOut(BaseModel):
     plan: PlanRef
     type: str
+    type_code: str | None = None
     consignes: str
     phase: str
     autorite: str
@@ -526,13 +527,15 @@ class AlerteCitoyenOut(BaseModel):
     debut: datetime
     latitude: float | None = None
     longitude: float | None = None
+    # Suite 5 : code du type, pour afficher son nom dans la langue de l'écran (le libellé reste en français).
+    type_code: str | None = None
 
     @classmethod
     def of(cls, a) -> "AlerteCitoyenOut":
         return cls(
             reference=a.reference, territoire=TerritoireRef.of(a.territoire), type=a.type_ref.libelle,
             consignes=a.type_ref.consignes or "", debut=a.debut, latitude=a.territoire.latitude,
-            longitude=a.territoire.longitude,
+            longitude=a.territoire.longitude, type_code=a.type_ref.code,
         )
 
 
@@ -549,6 +552,7 @@ class PlanCitoyenOut(BaseModel):
     plan: PlanRef
     type: str
     consignes: str
+    type_code: str | None = None
 
 
 class SituationOut(BaseModel):
@@ -559,6 +563,7 @@ class SituationOut(BaseModel):
     commune: TerritoireRef | None
     plan: PlanRef | None
     type: str | None
+    type_code: str | None = None
     consignes: str | None
     en_alerte: bool
     alerte_source: PlanRef | None

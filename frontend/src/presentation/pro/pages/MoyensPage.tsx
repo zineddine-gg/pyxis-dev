@@ -72,7 +72,7 @@ export default function MoyensPage() {
       type: form.type,
       quantite: Math.min(quantiteMax, Math.max(1, form.quantite || 1)),
     };
-    if (await run(() => moyenActions.ajouter(entree), `Moyen ajouté : ${form.designation}`)) {
+    if (await run(() => moyenActions.ajouter(entree), t("moy2.ajoute", { nom: form.designation }))) {
       setForm({ designation: "", type: form.type, quantite: 1 });
     }
   }
@@ -115,7 +115,7 @@ export default function MoyensPage() {
                 if (await controler(m, autreDate[m.id])) setAutreDate({ ...autreDate, [m.id]: "" });
               }}
             >
-              OK
+              {t("moy2.ok")}
             </button>
           )}
         </>
@@ -126,7 +126,7 @@ export default function MoyensPage() {
   const parType = duModule && user?.territoire_niveau === "commune";
   const groupes = new Map<string, Moyen[]>();
   for (const m of visibles) {
-    const cle = duModule ? (parType ? t(`moy.type.${m.type}`) : m.commune) : `${m.commune} — module ${m.module_numero ?? "?"}`;
+    const cle = duModule ? (parType ? t(`moy.type.${m.type}`) : m.commune) : t("moy2.groupe", { commune: m.commune, n: m.module_numero ?? "?" });
     groupes.set(cle, [...(groupes.get(cle) ?? []), m]);
   }
 
@@ -136,7 +136,7 @@ export default function MoyensPage() {
     <div className="ad-table-wrap">
       <table className="ad-table">
         <thead>
-          <tr><th>Moyen</th><th>Quantité</th>{!parType && <th>Type</th>}<th>État</th><th>{t("moy.controle")}</th></tr>
+          <tr><th>{t("moy2.moyen")}</th><th>{t("moy2.quantite")}</th>{!parType && <th>{t("moy2.type")}</th>}<th>{t("moy2.etat")}</th><th>{t("moy.controle")}</th></tr>
         </thead>
         <tbody>
           {liste.map((m) => (
@@ -151,13 +151,13 @@ export default function MoyensPage() {
                 <div className="moyens-etats">
                   <Badge tone={ETAT_TONE[m.etat]}>{t(`moy.etat.${m.etat}`)}</Badge>
                   {gere && (
-                    <select className="pro-input is-small" aria-label={`Changer l'état de ${m.designation}`} value=""
+                    <select className="pro-input is-small" aria-label={t("moy2.changerEtatDe", { nom: m.designation })} value=""
                       disabled={pending}
                       onChange={(ev) => {
                         const e = ev.target.value as EtatMoyen;
                         if (e) void run(() => moyenActions.changerEtat(m.id, e), `${m.designation} : ${t(`moy.etat.${e}`).toLowerCase()}`);
                       }}>
-                      <option value="">Changer…</option>
+                      <option value="">{t("moy2.changer")}</option>
                       {(Object.keys(ETATS_MOYEN) as EtatMoyen[]).filter((e) => e !== m.etat).map((e) => (
                         <option key={e} value={e}>{t(`moy.etat.${e}`)}</option>
                       ))}
@@ -183,14 +183,8 @@ export default function MoyensPage() {
   return (
     <div className="ad-page">
       <PageHead
-        title={duModule ? `Moyens du module ${user?.module_numero ?? ""} — ${user?.territoire_nom ?? ""}` : "Moyens matériels"}
-        lead={
-          gere
-            ? "Recensez vos moyens et tenez leur état à jour : la fiche du plan ORSEC les reprend."
-            : duModule
-              ? "Les moyens de votre module et leur état."
-              : "Moyens des modules sur votre territoire. Ouvrez un groupe pour le détail."
-        }
+        title={duModule ? t("moy2.titreModule", { n: user?.module_numero ?? "", territoire: user?.territoire_nom ?? "" }) : t("moy2.titre")}
+        lead={t(gere ? "moy2.leadGere" : duModule ? "moy2.leadModule" : "moy2.leadAutorite")}
       />
       <BandeauHorsLigne majLe={moyens.majLe} horsLigne={moyens.horsLigne} />
       {(moyens.error || error) && <p className="pro-banner tone-danger is-compact">{moyens.error || error}</p>}
@@ -198,43 +192,43 @@ export default function MoyensPage() {
       {/* Le formulaire sert rarement : replié, il s'ouvre au clic. */}
       {gere && (
         <details className="pro-plus">
-          <summary>+ Ajouter un moyen</summary>
+          <summary>{t("moy2.ajouterMoyen")}</summary>
           <form className="pro-form" onSubmit={ajouter}>
-            <Field label="Désignation" wide>
+            <Field label={t("moy2.designation")} wide>
               <input className="pro-input" required minLength={2} maxLength={120} value={form.designation}
-                placeholder="Ex. : camion-citerne feux de forêts n° 3"
+                placeholder={t("moy2.exemple")}
                 onChange={(e) => setForm({ ...form, designation: e.target.value })} />
             </Field>
-            <Field label="Type">
+            <Field label={t("moy2.type")}>
               <select className="pro-input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as TypeMoyen })}>
                 {typesSaisis.map((type) => <option key={type} value={type}>{t(`moy.type.${type}`)}</option>)}
               </select>
             </Field>
-            <Field label="Quantité">
+            <Field label={t("moy2.quantite")}>
               <input className="pro-input" type="number" min={1} max={quantiteMax} value={form.quantite}
                 onChange={(e) => setForm({ ...form, quantite: Number(e.target.value) || 1 })} />
             </Field>
             {form.type === "reserve" && <p className="pro-sub is-wide">{t("moy.reserveHint")}</p>}
             <div className="pro-form__actions">
-              <button type="submit" className="ad-btn ad-btn--primary" disabled={pending}>Ajouter</button>
+              <button type="submit" className="ad-btn ad-btn--primary" disabled={pending}>{t("moy2.ajouter")}</button>
             </div>
           </form>
         </details>
       )}
 
       <Chips<Filtre>
-        label="État"
+        label={t("moy2.etat")}
         value={filtre}
         onChange={setFiltre}
         options={[
-          { value: "all", label: "Tous", count: count("all") },
-          { value: "disponible", label: "Disponibles", count: count("disponible") },
-          { value: "engage", label: "Engagés", count: count("engage") },
-          { value: "indisponible", label: "Indisponibles", count: count("indisponible") },
+          { value: "all", label: t("moy2.tous"), count: count("all") },
+          { value: "disponible", label: t("moy2.disponibles"), count: count("disponible") },
+          { value: "engage", label: t("moy2.engages"), count: count("engage") },
+          { value: "indisponible", label: t("moy2.indisponibles"), count: count("indisponible") },
           { value: "a_controler", label: t("moy.filtreAControler"), count: count("a_controler") },
         ]}
       />
-      {moyens.data && visibles.length === 0 && <Empty>Aucun moyen.</Empty>}
+      {moyens.data && visibles.length === 0 && <Empty>{t("moy2.aucun")}</Empty>}
 
       {[...groupes.entries()].map(([titre, liste]) =>
         duModule ? (

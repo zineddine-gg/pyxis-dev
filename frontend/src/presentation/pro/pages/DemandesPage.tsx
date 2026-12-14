@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
+import { libellePlan, nomType, ouDefaut } from "../../../application/libelles";
 import { planActions, useDemandes } from "../../../application/orsec";
 import { useOptionsDeclenchement } from "../../../application/evacuations";
 import { evacuationAuDeclenchement, type EvacuationIn } from "../../../domain/evacuation";
 import { FormulaireEvacuation } from "../evacuations";
 import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
-import { ETATS_DEMANDE, NIVEAUX, type Demande, type GravitePlan } from "../../../domain/orsec";
+import { type Demande, type GravitePlan } from "../../../domain/orsec";
 import { ChoixGravite } from "../gravite";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDateTime } from "../../format";
@@ -27,6 +28,7 @@ const ORIGINE_TONE: Record<Demande["origine"], Tone> = {
 };
 
 export default function DemandesPage() {
+  const { t } = useI18n();
   const [params] = useSearchParams();
   const [filtre, setFiltre] = useState<Filtre>("a_traiter");
   const demandes = useDemandes();
@@ -37,23 +39,23 @@ export default function DemandesPage() {
   return (
     <div className="rc-page">
       <PageHead
-        title="Demandes de déclenchement"
-        lead="Accepter déclenche le plan, refuser exige un motif."
-        leadPlus="Vous êtes saisi quand un module déclare la situation hors de contrôle, ou quand l'autorité du niveau inférieur vous demande le plan de votre niveau. Sans réponse, la demande est relancée."
+        title={t("dem.titre")}
+        lead={t("dem.lead")}
+        leadPlus={t("dem.leadPlus")}
       />
       <div className="rc-toolbar">
         <Chips<Filtre>
-          label="Filtrer"
+          label={t("dem.filtrer")}
           value={filtre}
           onChange={setFiltre}
           options={[
-            { value: "a_traiter", label: "À traiter", count: aTraiter.length },
-            { value: "toutes", label: "Toutes", count: demandes.data?.length },
+            { value: "a_traiter", label: t("dem.aTraiter"), count: aTraiter.length },
+            { value: "toutes", label: t("dem.toutes"), count: demandes.data?.length },
           ]}
         />
       </div>
       {demandes.error && <p className="pro-banner tone-danger is-compact">{demandes.error}</p>}
-      {demandes.data && rows.length === 0 && <Empty>{filtre === "a_traiter" ? "Aucune demande en attente de votre décision." : "Aucune demande."}</Empty>}
+      {demandes.data && rows.length === 0 && <Empty>{t(filtre === "a_traiter" ? "dem.aucuneAttente" : "dem.aucune")}</Empty>}
       <ul className="orsec-cards">
         {rows.map((d) => (
           <DemandeCard key={d.id} demande={d} focused={d.id === focus} />
@@ -64,7 +66,7 @@ export default function DemandesPage() {
 }
 
 function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boolean }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const { notify } = useToast();
   const [dialog, setDialog] = useState<"accepter" | "refuser" | null>(null);
@@ -73,8 +75,10 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
   const scrollIfFocused = (el: HTMLLIElement | null) => {
     if (focused && el) el.scrollIntoView({ block: "center" });
   };
-  const titre = `Plan ${NIVEAUX[d.niveau]} — ${d.territoire.nom}${d.type ? ` · ${d.type.libelle}` : ""}`;
-  const auteurDate = `${d.auteur ? `Par ${d.auteur}` : "Ancienne proposition de la plateforme"} · ${formatDateTime(d.cree_le, lang)}`;
+  const niveau = t(`dom.niveau.${d.niveau}`);
+  const titre = `${t("dem.titrePlan", { niveau, territoire: d.territoire.nom })}${d.type ? ` · ${nomType(t, lang, d.type.code, d.type.libelle)}` : ""}`;
+  const auteurDate = `${d.auteur ? t("dem.par", { nom: d.auteur }) : t("dem.ancienneProposition")} · ${formatDateTime(d.cree_le, lang)}`;
+  const origine = ouDefaut(t, `dom.origine.${d.origine}`, d.origine_libelle);
 
   // Demande déjà traitée : une seule ligne (référence, territoire, état), le détail s'ouvre au clic.
   if (d.etat !== "en_attente" && !d.peut_traiter) {
@@ -83,18 +87,18 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
         <details className="pro-plus" open={focused || undefined}>
           <summary>
             {d.reference}
-            {d.exercice && " · exercice"} · {titre} · {ETATS_DEMANDE[d.etat]}
+            {d.exercice && t("tsit.exercice")} · {titre} · {t(`dom.etatDemande.${d.etat}`)}
           </summary>
           <p className="orsec-card__meta">
-            <Badge tone={ORIGINE_TONE[d.origine]}>{d.origine_libelle}</Badge>
+            <Badge tone={ORIGINE_TONE[d.origine]}>{origine}</Badge>
           </p>
           <p className="orsec-card__desc">{d.motif}</p>
           <p className="orsec-card__meta">
             {auteurDate}
-            {d.relances > 0 && ` · relancée ${d.relances} fois`}
-            {d.traitee_par && ` · traitée par ${d.traitee_par}`}
+            {d.relances > 0 && t("dem.relancee", { n: d.relances })}
+            {d.traitee_par && t("dem.traiteePar", { nom: d.traitee_par })}
           </p>
-          {d.motif_refus && <p className="pro-sub">Motif du refus : {d.motif_refus}</p>}
+          {d.motif_refus && <p className="pro-sub">{t("dem.motifRefus", { m: d.motif_refus })}</p>}
         </details>
       </li>
     );
@@ -113,12 +117,12 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
       <div className="orsec-card__head">
         <span className="op-row__ref">
           {d.reference}
-          {d.exercice && " · exercice"}
+          {d.exercice && t("tsit.exercice")}
         </span>
         <span className="op-inline">
-          <Badge tone={ORIGINE_TONE[d.origine]}>{d.origine_libelle}</Badge>
+          <Badge tone={ORIGINE_TONE[d.origine]}>{origine}</Badge>
           {!enAttenteChezMoi && (
-            <Badge tone={d.etat === "en_attente" ? "warning" : d.etat === "acceptee" ? "success" : "neutral"}>{ETATS_DEMANDE[d.etat]}</Badge>
+            <Badge tone={d.etat === "en_attente" ? "warning" : d.etat === "acceptee" ? "success" : "neutral"}>{t(`dom.etatDemande.${d.etat}`)}</Badge>
           )}
         </span>
       </div>
@@ -126,23 +130,23 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
       <TexteTraduisible className="orsec-card__desc" texte={d.motif} />
       <p className="orsec-card__meta">
         {auteurDate}
-        {d.relances > 0 && ` · relancée ${d.relances} fois`}
+        {d.relances > 0 && t("dem.relancee", { n: d.relances })}
       </p>
       {(d.traitee_par || d.motif_refus) && (
         <details className="pro-plus">
-          <summary>Plus de détails</summary>
-          {d.traitee_par && <p className="orsec-card__meta">Traitée par {d.traitee_par}</p>}
-          {d.motif_refus && <p className="pro-sub">Motif du refus : {d.motif_refus}</p>}
+          <summary>{t("pc.plusDetails")}</summary>
+          {d.traitee_par && <p className="orsec-card__meta">{t("dem.traiteeParSeul", { nom: d.traitee_par })}</p>}
+          {d.motif_refus && <p className="pro-sub">{t("dem.motifRefus", { m: d.motif_refus })}</p>}
         </details>
       )}
       {d.peut_traiter && <ChoixGravite value={gravite} onChange={setGravite} auto />}
       {d.peut_traiter && (
         <div className="orsec-card__actions">
           <button type="button" className="rc-btn rc-btn--primary" onClick={() => setDialog("accepter")}>
-            Accepter et déclencher le plan
+            {t("dem.accepter")}
           </button>
           <button type="button" className="rc-btn rc-btn--soft" onClick={() => setDialog("refuser")}>
-            Refuser
+            {t("dem.refuser")}
           </button>
         </div>
       )}
@@ -151,16 +155,16 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
       )}
       {dialog === "accepter" && !avecEvacuation && (
         <ReasonDialog
-          title={`Déclencher le plan ${NIVEAUX[d.niveau]} — ${d.territoire.nom}`}
-          label="Motif du déclenchement"
+          title={t("dem.declencherTitre", { niveau, territoire: d.territoire.nom })}
+          label={t("dem.motifDeclenchement")}
           phrases="declenchement"
-          hint="Facultatif : le motif de la demande est repris s'il est vide. Les modules sont mobilisés, les voisins et le niveau supérieur passent en alerte."
-          confirmLabel="Déclencher"
+          hint={t("dem.declencherHint")}
+          confirmLabel={t("dem.declencher")}
           optional
           danger
           onConfirm={async (motif) => {
             const { plan } = await planActions.traiterDemande(d.id, true, motif, gravite || undefined);
-            notify(`${plan?.libelle ?? "Plan"} déclenché.`);
+            notify(t("pc.declenche", { plan: plan ? libellePlan(t, lang, plan) : t("pc.plan") }));
             if (plan) navigate(`/pro/plans?id=${plan.id}`);
           }}
           onClose={() => setDialog(null)}
@@ -168,14 +172,14 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
       )}
       {dialog === "refuser" && (
         <ReasonDialog
-          title={`Refuser la demande ${d.reference}`}
-          label="Motif du refus"
+          title={t("dem.refuserTitre", { ref: d.reference })}
+          label={t("dem.motifRefusLabel")}
           phrases="refusDemande"
-          hint="Obligatoire : il est transmis à l'auteur de la demande."
-          confirmLabel="Refuser la demande"
+          hint={t("dem.refusHint")}
+          confirmLabel={t("dem.refuserDemande")}
           onConfirm={async (motif) => {
             await planActions.traiterDemande(d.id, false, motif);
-            notify(`Demande ${d.reference} refusée.`);
+            notify(t("dem.refusee", { ref: d.reference }));
           }}
           onClose={() => setDialog(null)}
         />
@@ -187,7 +191,7 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
 /** L3 : accepter une demande pour un type « à évacuer » : motif facultatif, puis zone d'évacuation ; le bouton du
  * formulaire accepte la demande, déclenche le plan et décide l'évacuation (choix de l'application). */
 function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Demande; gravite?: GravitePlan; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [motif, setMotif] = useState("");
   const options = useOptionsDeclenchement(d.type?.code ?? "", true);
@@ -198,7 +202,7 @@ function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Dem
     }
     const { plan } = await planActions.traiterDemande(d.id, true, motif.trim(), gravite, evacuation);
     if (plan) navigate(`/pro/plans?id=${plan.id}`);
-    return `${t("l3.trig.ok", { p: plan?.libelle ?? "" })} ${t("l3.trig.okEvacuation")}`;
+    return `${t("l3.trig.ok", { p: plan ? libellePlan(t, lang, plan) : "" })} ${t("l3.trig.okEvacuation")}`;
   }
 
   return (

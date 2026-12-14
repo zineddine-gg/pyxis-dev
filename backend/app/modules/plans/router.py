@@ -679,6 +679,7 @@ def public_situation(db: Session = Depends(get_db)) -> SituationPubliqueOut:
             PlanPublicOut(
                 plan=PlanRef.of(p),
                 type=p.type_ref.libelle,
+                type_code=p.type_ref.code,
                 consignes=p.type_ref.consignes,
                 phase=p.phase,
                 autorite=p.declenche_par.role.libelle,
@@ -703,10 +704,12 @@ def situation(commune_id: int | None = None, db: Session = Depends(get_db), user
         commune=TerritoireRef.of(commune) if commune else None,
         plan=PlanRef.of(plan) if plan else None,
         type=plan.type_ref.libelle if plan else (alerte.plan_source.type_ref.libelle if alerte else None),
+        type_code=plan.type_ref.code if plan else (alerte.plan_source.type_ref.code if alerte else None),
         consignes=(plan or (alerte.plan_source if alerte else None)).type_ref.consignes if (plan or alerte) else None,
         en_alerte=alerte is not None,
         alerte_source=PlanRef.of(alerte.plan_source) if alerte else None,
-        plans=[PlanCitoyenOut(plan=PlanRef.of(p), type=p.type_ref.libelle, consignes=p.type_ref.consignes) for p in plans],
+        plans=[PlanCitoyenOut(plan=PlanRef.of(p), type=p.type_ref.libelle, type_code=p.type_ref.code,
+                              consignes=p.type_ref.consignes) for p in plans],
         alertes_autorite=[AlerteCitoyenOut.of(a) for a in AlerteAutoriteService(db).de_commune(commune)]
         if commune is not None else [],
     )

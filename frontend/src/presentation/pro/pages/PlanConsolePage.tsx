@@ -17,11 +17,13 @@ import { FormulaireEvacuation } from "../evacuations";
 import { useSearchParams } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
+import { libellePlan, nomType } from "../../../application/libelles";
+import { useNomModule } from "../../../application/nomModule";
 import { planActions, useEffectifs, usePlan, usePlans, usePlansActifs, useReferentiel } from "../../../application/orsec";
 import { useRafraichissement } from "../../../application/live";
 import { errorMessage } from "../../../application/useAsync";
 import { roleDeCrise, type User } from "../../../domain/auth";
-import { NIVEAUX, PHASE_NOM, PHASES, type EtatCompteRenduAttendu, type GravitePlan, type Phase, type Plan } from "../../../domain/orsec";
+import { type EtatCompteRenduAttendu, type GravitePlan, type Phase, type Plan } from "../../../domain/orsec";
 import { suggestionsRelevement } from "../../../domain/recommandations";
 import { formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
@@ -44,7 +46,8 @@ const NIVEAU_DU_ROLE: Record<string, "commune" | "wilaya" | "national"> = {
   wali: "wilaya",
   ministre: "national",
 };
-const NIVEAU_SUPERIEUR: Record<string, string> = { president_apc: "de wilaya", wali: "national" };
+// Niveau du plan que l'autorité peut demander au-dessus du sien.
+const NIVEAU_SUPERIEUR: Record<string, "wilaya" | "national"> = { president_apc: "wilaya", wali: "national" };
 
 export default function PlanConsolePage() {
   const { user } = useAuth();
@@ -56,7 +59,7 @@ export default function PlanConsolePage() {
   useRafraichissement((actifs.data?.length ?? 0) > 0, actifs.reload);
   const onglet = ongletSuivi(params.get("onglet"));
   const [choisi, setChoisi] = useState<number | null>(null);
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (!user) return null;
 
   const niveau = NIVEAU_DU_ROLE[roleDeCrise(user)];
@@ -65,15 +68,15 @@ export default function PlanConsolePage() {
   const monPlan =
     mesPlans.find((p) => p.id === choisi) ?? mesPlans.find((p) => p.id === focus) ?? mesPlans[0];
   const autres = actifs.data?.filter((p) => !mesPlans.some((m) => m.id === p.id)) ?? [];
-  const territoire = user.territoire_nom ?? "votre territoire";
+  const territoire = user.territoire_nom ?? t("pc.votreTerritoire");
 
   return (
     <div className="rc-page">
       <PageHead
         eyebrow={territoire}
-        title={`Plan ORSEC ${NIVEAUX[niveau]}`}
-        lead="Déclencher, faire évoluer, lever le plan de votre niveau."
-        leadPlus="À chaque déclenchement, les territoires voisins et le niveau supérieur passent automatiquement en alerte."
+        title={t("dom.planOrsec", { niveau: t(`dom.niveau.${niveau}`) })}
+        lead={t("pc.lead")}
+        leadPlus={t("pc.leadPlus")}
       />
 
       {actifs.error && <p className="pro-banner tone-danger is-compact">{actifs.error}</p>}
@@ -87,7 +90,7 @@ export default function PlanConsolePage() {
             onChange={(v) => setChoisi(Number(v))}
             options={mesPlans.map((p) => ({
               value: String(p.id),
-              label: `${p.type.libelle}${p.gravite === "critique" ? ` · ${t("grav.critique")}` : ""} · ${PHASES[p.phase]}`,
+              label: `${nomType(t, lang, p.type.code, p.type.libelle)}${p.gravite === "critique" ? ` · ${t("grav.critique")}` : ""} · ${t(`dom.phase.${p.phase}`)}`,
             }))}
           />
         </section>
@@ -108,7 +111,7 @@ export default function PlanConsolePage() {
 
       {autres.length > 0 && (
         <section className="op-section">
-          <h2 className="op-h2">{roleDeCrise(user) === "president_apc" ? "Plans qui couvrent votre commune" : "Autres plans actifs sur votre territoire"}</h2>
+          <h2 className="op-h2">{t(roleDeCrise(user) === "president_apc" ? "pc.couvrentCommune" : "pc.autresPlans")}</h2>
           <PlanList plans={autres} onOpen={(p) => setParams({ id: String(p.id) })} />
         </section>
       )}
@@ -116,7 +119,7 @@ export default function PlanConsolePage() {
       {!!leves.data?.length && (
         <section className="op-section">
           <details className="pro-plus">
-            <summary>Historique : plans levés ({Math.min(leves.data.length, 10)})</summary>
+            <summary>{t("pc.historique", { n: Math.min(leves.data.length, 10) })}</summary>
             <PlanList plans={leves.data.slice(0, 10)} onOpen={(p) => setParams({ id: String(p.id) })} />
           </details>
         </section>
@@ -128,6 +131,7 @@ export default function PlanConsolePage() {
 }
 
 function PlanList({ plans, onOpen }: { plans: Plan[]; onOpen: (plan: Plan) => void }) {
+  const { t, lang } = useI18n();
   return (
     <ul className="op-list">
       {plans.map((p) => (
@@ -136,16 +140,16 @@ function PlanList({ plans, onOpen }: { plans: Plan[]; onOpen: (plan: Plan) => vo
             <span className="op-row__main">
               <span className="op-row__ref">
                 {p.reference}
-                {p.exercice && " · exercice"}
+                {p.exercice && t("tsit.exercice")}
               </span>
-              <strong>{p.libelle}</strong>
+              <strong>{libellePlan(t, lang, p)}</strong>
               <span className="op-row__desc">
-                {p.type.libelle}
-                {p.plan_englobant && ` · sous le ${minusculeInitiale(p.plan_englobant.libelle)}`}
+                {nomType(t, lang, p.type.code, p.type.libelle)}
+                {p.plan_englobant && t("pc.sousLe", { plan: minusculeInitiale(libellePlan(t, lang, p.plan_englobant)) })}
               </span>
             </span>
             <span className="op-row__side">
-              <Badge tone={p.etat === "declenche" ? "danger" : "neutral"}>{p.etat === "declenche" ? PHASES[p.phase] : "Levé"}</Badge>
+              <Badge tone={p.etat === "declenche" ? "danger" : "neutral"}>{p.etat === "declenche" ? t(`dom.phase.${p.phase}`) : t("pc.leve")}</Badge>
             </span>
           </button>
         </li>
@@ -158,7 +162,7 @@ function PlanList({ plans, onOpen }: { plans: Plan[]; onOpen: (plan: Plan) => vo
 
 function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
   const { notify } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const referentiel = useReferentiel();
   const [type, setType] = useState("");
   const [motif, setMotif] = useState("");
@@ -170,7 +174,7 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const niveauCode = NIVEAU_DU_ROLE[roleDeCrise(user)];
-  const niveau = NIVEAUX[niveauCode];
+  const niveau = t(`dom.niveau.${niveauCode}`);
   // L3 : types C1, C2, C4, C5, C6, C9 : la zone d'évacuation est décidée avec le déclenchement (choix de
   // l'application). Au niveau national, la zone n'est pas demandée ici (point à valider : voir taches/L3_RAPPORT.md).
   const avecEvacuation = evacuationAuDeclenchement(type) && niveauCode !== "national";
@@ -178,14 +182,15 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
 
   /** Contrôles communs, puis déclenchement (avec la zone d'évacuation si le type l'exige). */
   async function declencher(evacuation: EvacuationIn | null): Promise<string> {
-    if (motif.trim().length < 5) throw new Error("Indiquez le motif du déclenchement (5 caractères au moins).");
-    const quoi = `${exercice ? "l'EXERCICE du " : "le "}plan ${niveau} sur ${user.territoire_nom}`;
+    if (motif.trim().length < 5) throw new Error(t("pc.motifCourt"));
+    const quoi = t(exercice ? "pc.confirmerExercice" : "pc.confirmer", { niveau, territoire: user.territoire_nom ?? "" });
     const suite = evacuation ? ` ${t("l3.trig.confirmEvacuation")}` : "";
-    if (!window.confirm(`Déclencher ${quoi} ? Les modules seront mobilisés et les voisins mis en alerte.${suite}`)) {
+    if (!window.confirm(`${quoi}${suite}`)) {
       throw new Error(t("l3.trig.annule"));
     }
     const plan = await planActions.declencher(type, motif.trim(), exercice, gravite || undefined, evacuation);
-    return `${plan.libelle} déclenché${exercice ? " (exercice)" : ""}.${evacuation ? ` ${t("l3.trig.okEvacuation")}` : ""}`;
+    const fait = t(exercice ? "pc.declencheExercice" : "pc.declenche", { plan: libellePlan(t, lang, plan) });
+    return `${fait}${evacuation ? ` ${t("l3.trig.okEvacuation")}` : ""}`;
   }
 
   async function submit(e: FormEvent) {
@@ -205,34 +210,34 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
     <>
     <form className="trigger-form" onSubmit={submit}>
       <div>
-        {actifs.length === 0 && <h2 className="op-h2">Aucun plan actif sur {user.territoire_nom}</h2>}
+        {actifs.length === 0 && <h2 className="op-h2">{t("pc.aucunPlanSur", { territoire: user.territoire_nom ?? "" })}</h2>}
         <details className="pro-plus">
-          <summary>Plus de détails</summary>
-          <p className="pro-sub">Les demandes des modules arrivent dans « Demandes ». Vous pouvez aussi déclencher directement.</p>
-          <p className="pro-sub">Exercice : les notifications sont préfixées « [EXERCICE] » et le plan est exclu des indicateurs.</p>
+          <summary>{t("pc.plusDetails")}</summary>
+          <p className="pro-sub">{t("pc.detailsDemandes")}</p>
+          <p className="pro-sub">{t("pc.detailsExercice")}</p>
         </details>
       </div>
       <div className="pro-form">
-        <Field label="Type de catastrophe" wide>
+        <Field label={t("pc.typeCatastrophe")} wide>
           <select className="pro-input" required value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">Choisir la catégorie</option>
+            <option value="">{t("pc.choisirCategorie")}</option>
             {referentiel.data?.types.map((ty) => (
               <option key={ty.code} value={ty.code} disabled={dejaActifs.has(ty.code)}>
-                {ty.code} — {ty.libelle}
+                {ty.code} — {nomType(t, lang, ty.code, ty.libelle)}
                 {dejaActifs.has(ty.code) ? ` (${t("grav.typeDejaActif")})` : ""}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Motif" wide>
+        <Field label={t("pc.motif")} wide>
           <PhrasesRapides groupe="declenchement" value={motif} onChange={setMotif} maxLength={1000} />
           <TexteDictable rows={3} maxLength={1000} required value={motif} onChange={setMotif} />
         </Field>
         <ChoixGravite value={gravite} onChange={setGravite} />
-        <label className="pro-check is-wide" title="Notifications préfixées « [EXERCICE] », exclu des indicateurs">
+        <label className="pro-check is-wide" title={t("pc.exerciceTitre")}>
           <input type="checkbox" checked={exercice} onChange={(e) => setExercice(e.target.checked)} />
           <i aria-hidden="true" />
-          <span>Exercice</span>
+          <span>{t("pc.exercice")}</span>
         </label>
         {avecEvacuation && <p className="pro-callout tone-warning is-wide">{t("l3.trig.evacuationLead")}</p>}
         {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
@@ -240,7 +245,7 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
       {!avecEvacuation && (
         <div className="rc-actions">
           <button type="submit" className="rc-btn rc-btn--danger" disabled={pending || !type}>
-            {pending ? "Déclenchement…" : `Déclencher le plan ${niveau}`}
+            {pending ? t("pc.declenchement") : t("pc.declencher", { niveau })}
           </button>
         </div>
       )}
@@ -278,22 +283,17 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
 
   // Deux phases, sans retour en arrière : urgence → relèvement → levée.
   const enIntervention = p.phase === "urgence";
-  const releve = suggestionsRelevement(p);
+  const releve = suggestionsRelevement(p, t);
 
   async function passerEnRehabilitation() {
     if (
-      !window.confirm(
-        "Passer le plan en phase de relèvement ?\n\nLa phase d'urgence se termine : le PCF de chaque module engagé " +
-          "rédige le compte rendu de cette phase. Le PCF de chaque module mobilisé pour le relèvement rédige aussi, " +
-          "au fil de la phase, celui du relèvement. Le plan ne pourra être levé qu'une fois tous ces comptes rendus " +
-          "remis. Les modules absents du relèvement sont libérés. On ne revient pas en phase d'urgence.",
-      )
+      !window.confirm(t("pc.confirmerReleve"))
     )
       return;
     setPending(true);
     try {
       await planActions.changerPhase(p.id, "rehabilitation");
-      notify("Phase de relèvement : comptes rendus d'urgence et de relèvement demandés aux modules.");
+      notify(t("pc.releveOk"));
     } catch (err) {
       fail(errorMessage(err));
     } finally {
@@ -306,11 +306,16 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
       <div className="plan-console__head">
         <div>
           <span className="plan-console__live">
-            <i aria-hidden="true" /> {p.exercice ? "Exercice en cours" : "Plan déclenché"}
+            <i aria-hidden="true" /> {t(p.exercice ? "pc.exerciceEnCours" : "pc.planDeclenche")}
           </span>
-          <h2>{p.libelle}</h2>
+          <h2>{libellePlan(t, lang, p)}</h2>
           <p className="pro-sub">
-            {p.type.code} — {p.type.libelle} · déclenché le {formatDateTime(p.declenche_le, lang)} par {p.declenche_par}
+            {t("pc.declencheLePar", {
+              code: p.type.code,
+              type: nomType(t, lang, p.type.code, p.type.libelle),
+              date: formatDateTime(p.declenche_le, lang),
+              par: p.declenche_par,
+            })}
           </p>
           <RythmePlan plan={p} />
           <ChangerGravite plan={p} />
@@ -318,7 +323,7 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
         {p.peut_gerer &&
           (enIntervention ? (
             <button type="button" className="rc-btn rc-btn--primary" disabled={pending} onClick={() => void passerEnRehabilitation()}>
-              Passer en relèvement
+              {t("pc.passerReleve")}
             </button>
           ) : (p.peut_lever ?? true) && (
             // Levée bloquée tant qu'un compte rendu attendu (intervention ou relèvement) n'est pas remis. Suite 3 : le
@@ -330,7 +335,7 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
               title={p.levee_possible ? undefined : (p.levee_raison ?? undefined)}
               onClick={() => setLifting(true)}
             >
-              Lever le plan
+              {t("pc.lever")}
             </button>
           ))}
       </div>
@@ -349,8 +354,8 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
       )}
 
       <p className="pro-callout">
-        <strong>Phase : {PHASES[p.phase]}</strong>
-        {p.peut_gerer && (enIntervention ? " · prochaine étape : relèvement" : " · prochaine étape : levée du plan")}
+        <strong>{t("pc.phase", { phase: t(`dom.phase.${p.phase}`) })}</strong>
+        {p.peut_gerer && t(enIntervention ? "pc.prochaineReleve" : "pc.prochaineLevee")}
       </p>
       {p.peut_gerer && (p.peut_lever ?? true) && !enIntervention && !p.levee_possible && p.levee_raison && <LeveeBloquee plan={p} />}
 
@@ -377,86 +382,86 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
       {/* L5 : où en sont les mesures de relèvement, module par module. */}
       {!enIntervention && <SuiviReleveMesures key={p.id} planId={p.id} />}
       {releve.length > 0 && (
-        <section className="pro-callout tone-warning" aria-label="Suggestions fondées sur les règles métier">
-          <strong>À suivre pendant le relèvement</strong>
+        <section className="pro-callout tone-warning" aria-label={t("pc.suggestions")}>
+          <strong>{t("pc.aSuivre")}</strong>
           <ul>{releve.map((suggestion) => <li key={suggestion}>{suggestion}</li>)}</ul>
         </section>
       )}
 
       <details className="pro-plus">
         <summary>
-          Effectifs par module
-          {effectifs.data && ` · ${effectifs.data.total_appeles} appelés, ${effectifs.data.total_confirmes} confirmés`}
+          {t("pc.effectifs")}
+          {effectifs.data && t("pc.effectifsSub", { a: effectifs.data.total_appeles, c: effectifs.data.total_confirmes })}
         </summary>
-        {effectifs.data ? <EffectifsTable effectifs={effectifs.data} /> : <p className="pro-sub">Chargement…</p>}
+        {effectifs.data ? <EffectifsTable effectifs={effectifs.data} /> : <p className="pro-sub">{t("pc.chargement")}</p>}
       </details>
 
       {p.consignes && (
         <details className="pro-plus">
-          <summary>Consignes envoyées aux citoyens</summary>
+          <summary>{t("pc.consignes")}</summary>
           <p className="pro-callout tone-warning">{p.consignes}</p>
         </details>
       )}
 
       <details className="pro-plus">
-        <summary>Plus de détails</summary>
+        <summary>{t("pc.plusDetails")}</summary>
         {p.peut_gerer && (
           <p className="pro-sub">
-            {enIntervention
-              ? "À la fin de l'urgence, passez en relèvement : chaque module engagé rédige son compte rendu d'urgence, et chaque module mobilisé pour le relèvement celui de cette phase. Le plan se lève à la fin du relèvement, une fois tous ces comptes rendus remis."
-              : "Le plan ne se lève qu'une fois remis le compte rendu d'urgence de chaque module engagé dans la phase d'urgence et le compte rendu de relèvement de chaque module mobilisé pour le relèvement (un module venu en renfort reçoit aussi le sien). Avec le rapport de levée, ils forment le rapport général, complet dès la levée."}
+            {t(enIntervention ? "pc.detailUrgence" : "pc.detailReleve")}
           </p>
         )}
         <Dl
           items={[
-            ["Motif", <TexteTraduisible key="motif" as="div" texte={p.motif} />],
-            ...(p.plan_englobant ? ([["Englobé par", p.plan_englobant.libelle]] as [string, string][]) : []),
-            ...(p.plans_englobes.length ? ([["Plans englobés", p.plans_englobes.map((e) => e.libelle).join(", ")]] as [string, string][]) : []),
+            [t("pc.motif"), <TexteTraduisible key="motif" as="div" texte={p.motif} />],
+            ...(p.plan_englobant ? ([[t("pc.englobePar"), libellePlan(t, lang, p.plan_englobant)]] as [string, string][]) : []),
+            ...(p.plans_englobes.length
+              ? ([[t("pc.plansEnglobes"), p.plans_englobes.map((e) => libellePlan(t, lang, e)).join(", ")]] as [string, string][])
+              : []),
           ]}
         />
       </details>
 
       {lifting && (
         <ReasonDialog
-          title={`Lever le ${minusculeInitiale(p.libelle)}`}
-          label="Motif de la levée"
+          title={t("pc.leverLe", { plan: minusculeInitiale(libellePlan(t, lang, p)) })}
+          label={t("pc.motifLevee")}
           phrases="levee"
-          hint={`Fin de la ${PHASE_NOM.rehabilitation} : les comptes rendus des modules pour les deux phases sont tous remis, le rapport général part complet à l'autorité supérieure. Les modules et les agents sont libérés, les alertes causées par ce plan sont levées. Les plans englobés restent actifs : leurs autorités reçoivent une proposition de levée (après leur propre passage en relèvement).`}
-          confirmLabel="Lever le plan"
+          hint={t("pc.leveeHint")}
+          confirmLabel={t("pc.lever")}
           danger
           onConfirm={async (motif) => {
             await planActions.lever(p.id, motif);
-            notify(`${p.libelle} levé.`);
+            notify(t("pc.leveOk", { plan: libellePlan(t, lang, p) }));
           }}
           onClose={() => setLifting(false)}
         />
       )}
-      {!p.peut_gerer && <p className="pro-sub">Ce plan relève d'une autre autorité : lecture seule.</p>}
+      {!p.peut_gerer && <p className="pro-sub">{t("pc.lectureSeule")}</p>}
     </section>
   );
 }
 
 /* ---------------------------------------------------------------- comptes rendus (contrôle de la levée) */
 
-const ETAT_CR: Record<EtatCompteRenduAttendu, { label: string; tone: Tone }> = {
-  a_venir: { label: "Demandé au passage en relèvement", tone: "neutral" },
-  a_rediger: { label: "À rédiger par le PCF", tone: "warning" },
-  non_demande: { label: "Pas encore demandé", tone: "danger" },
-  remis: { label: "Remis", tone: "success" },
+// Ton du badge d'un compte rendu attendu ; son libellé est la clé « pc.cr.<état> ».
+const ETAT_CR: Record<EtatCompteRenduAttendu, Tone> = {
+  a_venir: "neutral",
+  a_rediger: "warning",
+  non_demande: "danger",
+  remis: "success",
 };
 
 /** Pourquoi « Lever le plan » est désactivé : court ici, le détail module par module est dans la liste (et l'infobulle). */
 function LeveeBloquee({ plan: p }: { plan: Plan }) {
+  const { t } = useI18n();
+  const nomModule = useNomModule();
   const manquants = p.comptes_rendus.filter((c) => c.etat !== "remis");
-  const sansPcf = [...new Set(manquants.filter((c) => !c.pcf).map((c) => `M${c.module_numero} · ${c.module_nom}`))];
+  const sansPcf = [...new Set(manquants.filter((c) => !c.pcf).map((c) => `M${c.module_numero} · ${nomModule(c.module_numero, c.module_nom)}`))];
   return (
     <p className="pro-callout tone-warning">
-      <strong>Levée pas encore possible.</strong>{" "}
-      {manquants.length > 0
-        ? `${manquants.length} compte(s) rendu(s) des modules ne sont pas remis : la levée exige ceux des deux phases (liste ci-dessous).`
-        : p.levee_raison}
-      {sansPcf.length > 0 &&
-        ` Aucun compte de PCF pour ${sansPcf.join(", ")} : créez-le dans l'administration des comptes pour qu'il rédige son compte rendu.`}
+      <strong>{t("pc.leveeImpossible")}</strong>{" "}
+      {manquants.length > 0 ? t("pc.crManquants", { n: manquants.length }) : p.levee_raison}
+      {sansPcf.length > 0 && t("pc.sansPcf", { modules: sansPcf.join(", ") })}
     </p>
   );
 }
@@ -464,7 +469,8 @@ function LeveeBloquee({ plan: p }: { plan: Plan }) {
 /** Comptes rendus attendus, phase par phase : le plan ne se lève qu'une fois tous remis. */
 function ComptesRendusAttendus({ plan: p }: { plan: Plan }) {
   const i18n = useI18n();
-  const { lang } = i18n;
+  const { t, lang } = i18n;
+  const nomModule = useNomModule();
   const crs = p.comptes_rendus ?? [];
   if (crs.length === 0) return null;
   const remis = crs.filter((c) => c.etat === "remis").length;
@@ -473,32 +479,32 @@ function ComptesRendusAttendus({ plan: p }: { plan: Plan }) {
     // Ouvert d'office en relèvement tant qu'il en manque : c'est ce qui bloque la levée.
     <details className="pro-plus" open={p.phase === "rehabilitation" && remis < crs.length}>
       <summary>
-        Comptes rendus des modules · {remis}/{crs.length} remis
+        {t("pc.crTitre", { r: remis, n: crs.length })}
       </summary>
       {phases.map((ph) => {
         const liste = crs.filter((c) => c.phase === ph);
         return (
           <section key={ph}>
             <h3 className="op-h3">
-              Phase {PHASES[ph].toLowerCase()} ({liste.filter((c) => c.etat === "remis").length}/{liste.length})
+              {t("pc.crPhase", { phase: t(`dom.phase.${ph}`), r: liste.filter((c) => c.etat === "remis").length, n: liste.length })}
             </h3>
             <div className="rc-table-wrap">
               <table className="rc-table">
                 <thead>
                   <tr>
-                    <th>Module</th>
-                    <th>État</th>
-                    <th>PCF</th>
+                    <th>{t("pc.module")}</th>
+                    <th>{t("pc.etat")}</th>
+                    <th>{t("pc.pcf")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {liste.map((c) => (
                     <tr key={`${c.phase}-${c.module_numero}`}>
                       <td>
-                        M{c.module_numero} · {c.module_nom}
+                        M{c.module_numero} · {nomModule(c.module_numero, c.module_nom)}
                       </td>
                       <td>
-                        <Badge tone={ETAT_CR[c.etat].tone}>{ETAT_CR[c.etat].label}</Badge>
+                        <Badge tone={ETAT_CR[c.etat]}>{t(`pc.cr.${c.etat}`)}</Badge>
                         {c.remis_le && <span className="pro-sub"> {formatDateTime(c.remis_le, lang)}</span>}
                       </td>
                       <td>
@@ -506,7 +512,7 @@ function ComptesRendusAttendus({ plan: p }: { plan: Plan }) {
                           // Le nom du PCF et son vrai titre (« Directeur de la Santé et de la Population »).
                           nomEtTitre(i18n, c.redacteur, c.autorite) || "—"
                         ) : (
-                          <Badge tone="danger">Aucun compte de PCF : à créer</Badge>
+                          <Badge tone="danger">{t("pc.aucunPcf")}</Badge>
                         )}
                       </td>
                     </tr>
@@ -522,10 +528,11 @@ function ComptesRendusAttendus({ plan: p }: { plan: Plan }) {
 }
 
 function PlanDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSuivi | null; onClose: () => void }) {
+  const { t, lang } = useI18n();
   const plan = usePlan(id);
   useRafraichissement(plan.data?.etat === "declenche", plan.reload);
   return (
-    <Drawer title={plan.data?.libelle ?? "Plan"} onClose={onClose}>
+    <Drawer title={plan.data ? libellePlan(t, lang, plan.data) : t("pc.plan")} onClose={onClose}>
       {plan.error && <p className="pro-banner tone-danger is-compact">{plan.error}</p>}
       {plan.data && (plan.data.etat === "declenche" ? <PlanConsole plan={plan.data} onglet={onglet} /> : <PlanLeve plan={plan.data} onglet={onglet} />)}
     </Drawer>
@@ -533,16 +540,16 @@ function PlanDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSuivi |
 }
 
 function PlanLeve({ plan: p, onglet }: { plan: Plan; onglet: OngletSuivi | null }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div className="op-drawer">
       <Dl
         items={[
-          ["Type", p.type.libelle],
-          ["Déclenché", `${formatDateTime(p.declenche_le, lang)} par ${p.declenche_par}`],
-          ["Motif", <TexteTraduisible key="motif" as="div" texte={p.motif} />],
-          ["Levé", p.leve_le ? `${formatDateTime(p.leve_le, lang)} par ${p.leve_par ?? "—"}` : "—"],
-          ["Motif de la levée", p.motif_levee ? <TexteTraduisible key="levee" as="div" texte={p.motif_levee} /> : "—"],
+          [t("pc.type"), nomType(t, lang, p.type.code, p.type.libelle)],
+          [t("pc.declencheCol"), t("pc.datePar", { date: formatDateTime(p.declenche_le, lang), par: p.declenche_par })],
+          [t("pc.motif"), <TexteTraduisible key="motif" as="div" texte={p.motif} />],
+          [t("pc.leveCol"), p.leve_le ? t("pc.datePar", { date: formatDateTime(p.leve_le, lang), par: p.leve_par ?? "—" }) : "—"],
+          [t("pc.motifLevee"), p.motif_levee ? <TexteTraduisible key="levee" as="div" texte={p.motif_levee} /> : "—"],
         ]}
       />
       {/* La main courante et les points de situation restent lisibles après la levée. */}
@@ -555,12 +562,12 @@ function PlanLeve({ plan: p, onglet }: { plan: Plan; onglet: OngletSuivi | null 
 
 function RequestUpper({ user, plans }: { user: User; plans: Plan[] }) {
   const { notify } = useToast();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   // L1 : avec plusieurs plans actifs, la demande porte sur le type choisi (le serveur refuse sinon).
   const [typeCode, setTypeCode] = useState("");
   const typeChoisi = plans.length > 1 ? typeCode || plans[0].type.code : undefined;
-  const niveau = NIVEAU_SUPERIEUR[roleDeCrise(user)];
+  const niveau = t(`dom.niveau.${NIVEAU_SUPERIEUR[roleDeCrise(user)]}`);
   return (
     <section className="op-section">
       {plans.length > 1 && (
@@ -569,32 +576,29 @@ function RequestUpper({ user, plans }: { user: User; plans: Plan[] }) {
             label={t("grav.demande.type")}
             value={typeChoisi ?? ""}
             onChange={setTypeCode}
-            options={plans.map((p) => ({ value: p.type.code, label: p.type.libelle }))}
+            options={plans.map((p) => ({ value: p.type.code, label: nomType(t, lang, p.type.code, p.type.libelle) }))}
           />
         </Field>
       )}
       <div className="rc-actions">
         <button type="button" className="rc-btn rc-btn--soft" onClick={() => setOpen(true)}>
-          Demander le plan {niveau}
+          {t("pc.demanderPlan", { niveau })}
         </button>
       </div>
       <details className="pro-plus">
-        <summary>Plus de détails</summary>
-        <p className="pro-sub">
-          Vos moyens ne suffisent plus ? Demandez le <strong>plan {niveau}</strong> : l'autorité du niveau supérieur
-          décide (décret n° 19-59). Rien n'est proposé automatiquement.
-        </p>
+        <summary>{t("pc.plusDetails")}</summary>
+        <p className="pro-sub">{t("pc.demanderLead", { niveau })}</p>
       </details>
       {open && (
         <ReasonDialog
-          title={`Demander le plan ${niveau}`}
-          label="Motif de la demande"
+          title={t("pc.demanderPlan", { niveau })}
+          label={t("pc.motifDemande")}
           phrases="niveauSuperieur"
-          hint="Le type de catastrophe est celui de votre plan actif."
-          confirmLabel="Envoyer la demande"
+          hint={t("pc.typeHint")}
+          confirmLabel={t("pc.envoyerDemande")}
           onConfirm={async (motif) => {
             const demande = await planActions.demanderNiveauSuperieur(motif, typeChoisi);
-            notify(`Demande ${demande.reference} envoyée (${demande.territoire.nom}).`);
+            notify(t("pc.demandeOk", { ref: demande.reference, territoire: demande.territoire.nom }));
           }}
           onClose={() => setOpen(false)}
         />
