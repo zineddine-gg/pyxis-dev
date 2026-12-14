@@ -32,6 +32,16 @@ PNG = (
 )
 
 
+@pytest.fixture(autouse=True)
+def flux_notifications_court(monkeypatch):
+    """Suite tâche 7 : un test qui ouvre le flux des notifications (balayage de toutes les routes, par exemple) le lit
+    en entier ; il se ferme ici en moins d'une seconde au lieu de 5 minutes."""
+    from app.modules.notifications import flux
+
+    monkeypatch.setattr(flux, "INTERVALLE_S", 0.02)
+    monkeypatch.setattr(flux, "DUREE_MAX_S", 0.2)
+
+
 @pytest.fixture
 def client():
     engine = database.configure("sqlite:///:memory:")

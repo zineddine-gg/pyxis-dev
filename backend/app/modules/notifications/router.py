@@ -1,16 +1,22 @@
-"""Livraison des notifications : le front interroge cet endpoint toutes les 10 secondes. Chacun lit ses propres
-notifications, même un compte sans rôle : celui qui perd son rôle à la bascule doit pouvoir lire pourquoi (OC-10)."""
+"""Livraison des notifications : le front interroge cet endpoint toutes les 10 secondes, sauf quand le flux en temps
+réel (`/flux`, suite tâche 7) est ouvert. Chacun lit ses propres notifications, même un compte sans rôle : celui qui
+perd son rôle à la bascule doit pouvoir lire pourquoi (OC-10)."""
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import StreamingResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
-from app.core.access.dependencies import get_own_account
+from app.core import database
+from app.core.access.dependencies import _bearer, get_own_account
 from app.core.database import get_db
 from app.core.pagination import Page
 from app.modules.auth.models import User
+from app.modules.notifications import flux
 from app.modules.notifications.service import NotificationService
 
 router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
@@ -59,3 +65,25 @@ def mark_all_read(db: Session = Depends(get_db), user: User = Depends(get_own_ac
 @router.post("/{notification_id}/lu", response_model=NotificationOut)
 def mark_read(notification_id: int, db: Session = Depends(get_db), user: User = Depends(get_own_account)) -> NotificationOut:
     return NotificationOut.model_validate(NotificationService(db).mark_read(user, notification_id))
+
+
+def _compte_du_flux(credentials: HTTPAuthorizationCredentials | None) -> int:
+    """Mêmes contrôles que `get_own_account` (401 sans jeton valide ou pour un compte désactivé), avec une session
+    fermée tout de suite : le flux dure plusieurs minutes et ne garde pas de connexion à la base."""
+    with database.new_session() as db:
+        user = get_own_account(credentials, db)
+        flux.verifier_place(user.id)
+        return user.id
+
+
+@router.get("/flux", response_class=StreamingResponse)
+async def stream(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> StreamingResponse:
+    """Suite tâche 7 : flux en temps réel (Server-Sent Events) du compteur des notifications du compte connecté.
+    Le jeton passe dans l'en-tête Authorization, jamais dans l'adresse."""
+    user_id = await run_in_threadpool(_compte_du_flux, credentials)
+    return StreamingResponse(
+        flux.evenements(request, user_id),
+        media_type="text/event-stream",
+        # Pas de mise en cache ni de tampon des proxys (nginx : X-Accel-Buffering), sinon les événements arrivent groupés.
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
