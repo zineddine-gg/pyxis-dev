@@ -109,4 +109,4 @@ les tâches 25 et 26), avec un test (`test_suite4_donnees_personnelles.py::test_
 
 ## Résultat final
 
-À compléter après la CI.
+CI au vert sur `4091330` (exécution 49387214329) : docker success, charge success, sauvegarde success, backend success, frontend success. Branche poussée, pas de push sur `main`.
