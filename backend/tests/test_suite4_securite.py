@@ -99,18 +99,19 @@ def test_le_flux_temps_reel_se_ferme_quand_la_version_change(client, monkeypatch
     monkeypatch.setattr(flux, "DUREE_MAX_S", 0.5)
     jeton = register(client, "jeton.f@test.dz")
     user_id = _id("jeton.f@test.dz")
-    original = flux.etat_du_compte
+    # Suite 4, tâche 31 : les flux lisent par la lecture commune de la tâche 30 (`etats_des_comptes`, puis la version).
+    original = flux.etats_des_comptes
     appels = {"n": 0}
 
-    def etat(uid, version=None):
+    def etat(user_ids, db=None):
         appels["n"] += 1
         if appels["n"] == 2:
             with database.new_session() as session:
                 UserRepository(session).get(user_id).version_jeton = 5
                 session.commit()
-        return original(uid, version)
+        return original(user_ids, db)
 
-    monkeypatch.setattr(flux, "etat_du_compte", etat)
+    monkeypatch.setattr(flux, "etats_des_comptes", etat)
     try:
         texte = client.get("/api/notifications/flux", headers=auth(jeton)).text
     finally:

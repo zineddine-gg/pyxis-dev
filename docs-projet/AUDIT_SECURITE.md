@@ -143,7 +143,7 @@ l'application ; il n'est lisible qu'avec la permission correspondante.
 3. **Secret obligatoire** : le serveur ne démarre plus sans un vrai `JWT_SECRET` ; les postes de développement doivent
    en mettre un dans `backend/.env` (ou `JWT_SECRET_FAIBLE_AUTORISE=true`).
 4. **`/metrics`** : réservé à l'administrateur ou à `METRICS_TOKEN` ; le collecteur doit être configuré avec ce jeton.
-   **[Suite 4, tâche 29]** Gardé, ainsi que le secret obligatoire (point 3) ; expliqué dans `INSTALLATION.md` § 10.
+   **[Suite 4, tâche 29]** Gardé, ainsi que le secret obligatoire (point 3) ; expliqué dans `INSTALLATION.md` § 11 (§ 10 au moment de la tâche 29).
 5. **Traduction et dictée** ouvertes à tout compte connecté (citoyen compris) : chaque appel consomme du calcul du
    serveur ; une limite par compte est à décider.
    **[Fait, suite 4, tâche 29]** Limite par compte réglable (`DICTEE_LIMITE_DEMANDES`, `TRADUCTION_LIMITE_DEMANDES`,

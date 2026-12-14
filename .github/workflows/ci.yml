@@ -16,6 +16,8 @@ name: CI
 # Suite 4, tâche 27 : branches suite4-*.
 # Suite 4, tâche 28 : branches suite4-*.
 # Suite 4, tâche 29 : branches suite4-*.
+# Suite 4, tâche 30 : branches suite4-* ; le job « charge » tourne sur PostgreSQL 16 (service), essaie d'abord les
+# verrous des processus multiples sur cette base, puis le passage court avec deux processus uvicorn.
 on:
   push:
     branches:
@@ -217,10 +219,26 @@ jobs:
         run: docker compose --profile outils down -v
 
   # Suite 3, tâche 23 : passage court de l'essai de charge (charge/), pour vérifier que le scénario tourne de bout en
-  # bout : serveur sur SQLite avec le jeu de démonstration, 20 utilisateurs pendant 15 secondes, aucun échec permis.
+  # bout : serveur avec le jeu de démonstration, 20 utilisateurs pendant 15 secondes, aucun échec permis.
   # Ce n'est pas une mesure : les chiffres de référence sont dans docs-projet/TESTS_DE_CHARGE.md.
+  # Suite 4, tâche 30 : sur PostgreSQL 16 (comme en service) et avec deux processus uvicorn.
   charge:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cadm
+          # Mot de passe d'essai de ce service, sans valeur hors de ce job.
+          POSTGRES_PASSWORD: essai-ci
+          POSTGRES_DB: cadm_charge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cadm -d cadm_charge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     defaults:
       run:
         working-directory: backend
@@ -228,7 +246,9 @@ jobs:
       SECRET_KEY: "ci-secret-key-not-used-in-production-0123456789abcdef"
       POSTGRES_PASSWORD: "ci-password"
       JWT_SECRET: "ci-jwt-secret-essai-de-charge-0123456789abcdef"
-      DATABASE_URL: "sqlite:////tmp/cadm-charge.db"
+      DATABASE_URL: "postgresql+psycopg://cadm:essai-ci@localhost:5432/cadm_charge"
+      CADM_ESSAI_POSTGRES_URL: "postgresql+psycopg://cadm:essai-ci@localhost:5432/cadm_charge"
+      WEB_CONCURRENCY: "2"
       UPLOAD_DIR: "/tmp/cadm-charge-fichiers"
       # Mot de passe d'essai des comptes de démonstration, sans valeur hors de ce job.
       DEMO_PASSWORD: "Ci-Charge-2026!"
@@ -243,6 +263,12 @@ jobs:
             backend/requirements.txt
             backend/requirements-charge.txt
       - run: python -m pip install -r requirements.txt -r requirements-charge.txt
+      # Suite 4, tâche 30 : verrous de démarrage et des tâches de fond sur une vraie base PostgreSQL, avant le serveur
+      # (qui garde ensuite le verrou des tâches de fond).
+      - name: Verrous des processus multiples (PostgreSQL)
+        run: |
+          pytest -q -rs tests/test_suite4_charge_code.py -k postgresql | tee essai-verrous.txt
+          if grep -q SKIPPED essai-verrous.txt; then echo "l'essai des verrous a été sauté"; exit 1; fi
       - name: Démarrer le serveur
         run: |
           nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > serveur-charge.log 2>&1 &

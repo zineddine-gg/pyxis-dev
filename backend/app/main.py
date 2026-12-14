@@ -92,15 +92,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     securite_http.verifier_secret_jwt(settings.jwt_secret, settings.jwt_secret_faible_autorise)
     if settings.database_auto_create:
         database.ensure_database_exists(settings.database_url)
-    database.init_db()
-    with database.new_session() as db:
-        seed(db)
-        # OC-10 : semestre ORSEC appliqué dès le démarrage (même règle que la tâche de fond et le bouton démo).
-        CycleService(db).appliquer(demarrage=True)
-        if settings.demo_horloge:
-            log.warning("Mode démonstration de l'horloge actif : serveur de démonstration seulement.")
-        elif horloge_orsec.cycle(db).horloge_avancee:
-            log.warning("Base avancée par le mode démonstration : ne pas l'utiliser en production.")
+    # Suite 4, tâche 30 : avec plusieurs processus (WEB_CONCURRENCY), un seul à la fois prépare la base.
+    with database.verrou_demarrage():
+        database.init_db()
+        with database.new_session() as db:
+            seed(db)
+            # OC-10 : semestre ORSEC appliqué dès le démarrage (même règle que la tâche de fond et le bouton démo).
+            CycleService(db).appliquer(demarrage=True)
+            if settings.demo_horloge:
+                log.warning("Mode démonstration de l'horloge actif : serveur de démonstration seulement.")
+            elif horloge_orsec.cycle(db).horloge_avancee:
+                log.warning("Base avancée par le mode démonstration : ne pas l'utiliser en production.")
     log.info("Base prête.")
     # Suite, tâche 9 : les modèles de dictée et de traduction se chargent à la première demande et sont libérés après
     # MODELES_INACTIVITE_MINUTES sans usage. Préchargement en arrière-plan seulement si DICTEE_PRECHAUFFAGE ou

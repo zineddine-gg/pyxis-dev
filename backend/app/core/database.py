@@ -99,7 +99,15 @@ _session_factory: sessionmaker[Session] | None = None
 def configure(url: str) -> Engine:
     """Crée le moteur. Les tests l'appellent avec une base SQLite en mémoire."""
     global _engine, _session_factory
-    options: dict = {"pool_pre_ping": True}
+    settings = get_settings()
+    # Suite 4, tâche 30 : taille et attente du réservoir de connexions réglables (DB_POOL_SIZE, DB_MAX_OVERFLOW,
+    # DB_POOL_TIMEOUT).
+    options: dict = {
+        "pool_pre_ping": True,
+        "pool_size": settings.db_pool_size,
+        "max_overflow": settings.db_max_overflow,
+        "pool_timeout": settings.db_pool_timeout,
+    }
     if url.startswith("sqlite"):
         options = {"connect_args": {"check_same_thread": False}}
         if ":memory:" in url:
@@ -163,9 +171,85 @@ def ensure_database_exists(url: str) -> None:
                 text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": parsed.database}
             ).scalar()
             if not exists:
-                conn.execute(text(f'CREATE DATABASE "{parsed.database}"'))
+                try:
+                    conn.execute(text(f'CREATE DATABASE "{parsed.database}"'))
+                except Exception:
+                    # Suite 4, tâche 30 : plusieurs processus démarrent ensemble ; un autre l'a peut-être créée.
+                    if not conn.execute(
+                        text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": parsed.database}
+                    ).scalar():
+                        raise
     finally:
         admin.dispose()
+
+
+# Suite 4, tâche 30 : numéros des verrous consultatifs de PostgreSQL (choix de l'application, propres à CADM).
+VERROU_DEMARRAGE = 4_341_301
+VERROU_TACHES = 4_341_302
+
+
+@contextmanager
+def verrou_demarrage() -> Iterator[None]:
+    """Suite 4, tâche 30 : avec plusieurs processus `uvicorn`, un seul à la fois prépare la base au démarrage
+    (tables, colonnes ajoutées, données de référence). Verrou consultatif de PostgreSQL, attendu ; rien ailleurs."""
+    engine = get_engine()
+    if engine.dialect.name != "postgresql":
+        yield
+        return
+    with engine.connect() as conn:
+        conn.execute(text("SELECT pg_advisory_lock(:cle)"), {"cle": VERROU_DEMARRAGE})
+        conn.commit()
+        try:
+            yield
+        finally:
+            conn.execute(text("SELECT pg_advisory_unlock(:cle)"), {"cle": VERROU_DEMARRAGE})
+            conn.commit()
+
+
+class VerrouTaches:
+    """Suite 4, tâche 30 : les tâches de fond (relances, rappels, bascule) tournent dans un seul des processus
+    `uvicorn`. Le processus qui obtient le verrou consultatif le garde sur une connexion à lui (hors du réservoir) ;
+    les autres réessaient à chaque tour, et l'un d'eux reprend si ce processus s'arrête. Sans PostgreSQL (SQLite, un
+    seul processus) : toujours tenu."""
+
+    def __init__(self) -> None:
+        self._moteur: Engine | None = None
+        self._connexion = None
+
+    def tenir(self) -> bool:
+        engine = get_engine()
+        if engine.dialect.name != "postgresql":
+            return True
+        if self._connexion is not None:
+            try:
+                self._connexion.execute(text("SELECT 1"))
+                self._connexion.commit()
+                return True
+            except Exception:
+                self.lacher()
+        try:
+            if self._moteur is None:
+                from sqlalchemy.pool import NullPool
+
+                self._moteur = create_engine(engine.url, poolclass=NullPool)
+            connexion = self._moteur.connect()
+            obtenu = connexion.execute(text("SELECT pg_try_advisory_lock(:cle)"), {"cle": VERROU_TACHES}).scalar()
+            connexion.commit()
+        except Exception:
+            return False
+        if obtenu:
+            self._connexion = connexion
+            return True
+        connexion.close()
+        return False
+
+    def lacher(self) -> None:
+        if self._connexion is not None:
+            try:
+                self._connexion.close()
+            except Exception:
+                pass
+            self._connexion = None
 
 
 # Colonnes ajoutées après la première version : ajoutées aux tables existantes au démarrage,

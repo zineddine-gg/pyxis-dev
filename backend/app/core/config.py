@@ -34,6 +34,13 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/cadm"
     # Crée la base si elle n'existe pas encore (PostgreSQL uniquement).
     database_auto_create: bool = True
+    # Suite 4, tâche 30 (TESTS_DE_CHARGE.md, § 7, point 1) : connexions à PostgreSQL par processus. Choix de
+    # l'application : 10 connexions gardées, 10 de plus en pointe, et une attente de 10 s au plus pour en obtenir une
+    # (au lieu de 5, 10 et 30 s, les valeurs de SQLAlchemy) ; avec plusieurs processus, nombre de processus x
+    # (DB_POOL_SIZE + DB_MAX_OVERFLOW) doit rester sous max_connections de PostgreSQL (100 par défaut).
+    db_pool_size: int = 10
+    db_max_overflow: int = 10
+    db_pool_timeout: float = 10.0
 
     jwt_secret: str = "change-moi-en-production-avec-une-valeur-longue"
     jwt_algorithm: str = "HS256"

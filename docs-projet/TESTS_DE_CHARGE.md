@@ -11,6 +11,7 @@ de la CI sont des **choix de l'application**, à faire valider (voir `taches/SUI
 | `backend/charge/scenario.py` | prépare un serveur lancé, uniquement par l'API : plans déclenchés, citoyens d'essai, accord de position des comptes en service ; écrit `essai-charge.json` (sans mot de passe ni jeton) |
 | `backend/charge/locustfile.py` | scénario Locust (quatre sortes d'utilisateurs, ci-dessous) |
 | `backend/charge/resume.py` | tableau Markdown des mesures Locust, code de sortie 1 au-delà du nombre d'échecs permis |
+| `backend/charge/capacite.py` | suite 4, tâche 30 : paliers d'utilisateurs l'un après l'autre et capacité mesurée (§ 8) |
 | `backend/requirements-charge.txt` | Locust 2.48.0, hors de l'image du serveur |
 | job `charge` de `.github/workflows/ci.yml` | passage court à chaque exécution de la CI (§ 5) |
 
@@ -137,6 +138,10 @@ nouveau 144 s après la fin (relevé toutes les 10 s environ).
 
 ## 5. Passage court dans la CI
 
+Suite 4, tâche 30 : le job tourne désormais sur **PostgreSQL 16** (service de la CI) avec **deux processus**
+`uvicorn` ; il essaie d'abord les verrous des processus multiples sur cette base. Le texte ci-dessous décrit la
+version de la suite 3.
+
 Le job `charge` démarre le serveur sur **SQLite** avec le jeu de démonstration, prépare 20 citoyens et lance 20
 utilisateurs pendant 15 s (chaque écran garde son flux ouvert 5 s) ; il échoue s'il y a un seul échec. Il vérifie que le scénario marche de bout en bout, pas
 la tenue en charge : ses chiffres (publiés dans le résumé de l'exécution et dans l'artefact `essai-de-charge`) ne
@@ -165,10 +170,9 @@ SQLite est utilisé parce que, sur cette branche seule, le serveur ne s'installe
 5. **Un seul processus.** Le serveur tourne dans un seul processus `uvicorn` ; le processeur moyen reste sous un
    processeur entier même à 200 utilisateurs.
 
-## 7. Propositions (non faites, non mesurées)
+## 7. Propositions (suite 3)
 
-Ces propositions ne sont pas appliquées dans ce lot : elles changent le fonctionnement du serveur et demandent une
-validation, puis une nouvelle mesure avec ces mêmes scripts.
+Suite 4, tâche 30 : les points 1 à 5 sont appliqués et mesurés (§ 8) ; le point 6 reste à faire. Texte d'origine :
 
 1. Rendre réglables la taille et l'attente des connexions à la base (variables d'environnement), avec plus de
    connexions que de fils d'exécution, ou moins de fils que de connexions, et une attente courte (quelques
@@ -182,3 +186,116 @@ validation, puis une nouvelle mesure avec ces mêmes scripts.
 5. Chercher pourquoi `GET /api/plans/actifs` prend plus de 200 ms pour 4 plans (nombre de requêtes à la base).
 6. Mesurer de nouveau avec le générateur sur une autre machine que le serveur, sur une machine proche de celle du
    déploiement, avec PostGIS.
+
+
+## 8. Suite 4, tâche 30 : capacité mesurée avant et après les propositions 1 à 5
+
+Aucune cible n'est fixée (décision de la suite 4). La **capacité** est le plus grand nombre d'utilisateurs simulés
+pour lequel, sur tout le palier, le 95e centile de l'ensemble des requêtes reste à 2 000 ms ou moins et les échecs à
+1 % ou moins (`charge/capacite.py`). Tous les chiffres ci-dessous sont mesurés ; aucun n'est estimé.
+
+### 8.1 Ce qui a changé dans le serveur
+
+| Proposition (§ 7) | Ce qui est fait |
+|---|---|
+| 1. Réservoir de connexions | `DB_POOL_SIZE`, `DB_MAX_OVERFLOW`, `DB_POOL_TIMEOUT` (défauts : 10, 10, 10 s, au lieu de 5, 10, 30 s) |
+| 2. Connexion gardée pendant la route | le contrôle du compte termine sa lecture et rend la connexion avant la route |
+| 3. Flux temps réel | une seule lecture de la base par tour (2 s) et par processus pour tous les flux ouverts ; une lecture à l'ouverture d'un flux, comme avant, pour que le premier événement parte tout de suite |
+| 4. Plusieurs processus | `WEB_CONCURRENCY` (1 par défaut) ; préparation de la base un processus à la fois et tâches de fond dans un seul processus (verrous de PostgreSQL) |
+| 5. `GET /api/plans/actifs` | réglages, services et territoires du compte lus une fois par requête au lieu d'une fois par plan : **27 requêtes SQL au lieu de 48** pour 4 plans (compté sur la base des tests) ; mêmes réponses (test qui compare chaque plan de la liste au plan lu seul) |
+
+Aucune règle de l'application ne change : mêmes droits, mêmes réponses, mêmes événements des flux. Avec plusieurs
+processus, les limites comptées en mémoire (flux par compte, connexions ratées) sont comptées par processus (point
+à faire valider dans `taches/SUITE4-30_RAPPORT.md`).
+
+### 8.2 Machine et réglages (14 décembre 2026)
+
+| Élément | Valeur |
+|---|---|
+| Machine | la même qu'au § 3 : conteneur Linux, 4 processeurs virtuels, 15 Go de mémoire |
+| Logiciels | Python 3.13.18, FastAPI 0.168.0, uvicorn 0.56.0, SQLAlchemy 2.1.10, psycopg 3.3.10, Locust 2.48.0 |
+| Base | PostgreSQL 16.15 sur la même machine, sans PostGIS, `max_connections` = 100, **une base neuve par série** |
+| Code « avant » | `suite3-24-integration` (commit `0f60e6a`), réglages de connexion de SQLAlchemy (5 + 10, 30 s), 1 processus |
+| Code « après » | `suite4-30-charge` (commit `183ee7c`), réglages par défaut (10 + 10, 10 s), 1 puis 4 processus |
+| Générateur | Locust **sur la même machine** que le serveur et la base, un seul processus |
+| Préparation | `charge/scenario.py --citoyens 60` (même scénario qu'au § 2) |
+| Paliers | montée de 10 utilisateurs par seconde, puis 120 s au palier ; paliers l'un après l'autre sur la même base, arrêt au premier palier qui dépasse |
+
+### 8.3 Capacité
+
+| Série | Capacité mesurée | Premier palier dépassé |
+|---|---:|---|
+| Avant (1 processus) | **200 utilisateurs** | 250 : 26,1 % d'échecs, 95e centile 109 000 ms (serveur bloqué) |
+| Après, 1 processus | **300 utilisateurs** | 400 : 18,5 % d'échecs (attente d'une connexion à la base au-delà de 10 s), 95e centile 76 000 ms |
+| Après, 4 processus | **400 utilisateurs** | 500 : 95e centile 3 500 ms, 3 échecs sur 6 230 |
+
+Ensemble des requêtes, par palier (temps en millisecondes, mesurés par Locust du côté du client) :
+
+**Avant, 1 processus**
+
+| Utilisateurs | Requêtes | Échecs | Médiane | 95e centile | Maximum | Requêtes/s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 558 | 1 (0,2 %) | 54 | 750 | 1 348 | 4,5 |
+| 100 | 1 118 | 0 | 57 | 670 | 820 | 8,6 |
+| 150 | 1 718 | 0 | 62 | 730 | 1 767 | 12,7 |
+| 200 | 2 284 | 0 | 85 | 1 300 | 2 351 | 16,3 |
+| 250 | 717 | 187 (26,1 %) | 830 | 109 000 | 120 536 | 5,1 |
+
+À 250 utilisateurs : erreurs 500 à la connexion et sur la carte du suivi, connexions coupées, flux sans réponse ;
+le serveur traite moins de requêtes qu'à 200 (même blocage qu'au § 4).
+
+**Après, 1 processus**
+
+| Utilisateurs | Requêtes | Échecs | Médiane | 95e centile | Maximum | Requêtes/s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 558 | 0 | 52 | 730 | 1 046 | 4,5 |
+| 100 | 1 113 | 0 | 55 | 660 | 820 | 8,6 |
+| 150 | 1 713 | 1 (0,1 %) | 63 | 690 | 971 | 12,7 |
+| 200 | 2 326 | 3 (0,1 %) | 75 | 820 | 1 578 | 16,6 |
+| 250 | 2 949 | 0 | 91 | 1 200 | 3 436 | 20,3 |
+| 300 | 3 572 | 3 (0,1 %) | 170 | 1 700 | 4 021 | 23,8 |
+| 400 | 1 673 | 310 (18,5 %) | 2 200 | 76 000 | 115 948 | 10,5 |
+
+À 400 utilisateurs : 596 erreurs « QueuePool limit of size 10 overflow 10 reached, connection timed out, timeout
+10.00 » dans le journal du serveur ; les connexions d'utilisateurs ratées entraînent ensuite des 401.
+
+**Après, 4 processus**
+
+| Utilisateurs | Requêtes | Échecs | Médiane | 95e centile | Maximum | Requêtes/s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 50 | 544 | 0 | 51 | 970 | 2 046 | 4,4 |
+| 100 | 1 130 | 0 | 52 | 640 | 849 | 8,7 |
+| 150 | 1 719 | 0 | 55 | 630 | 934 | 12,7 |
+| 200 | 2 340 | 0 | 60 | 630 | 903 | 16,7 |
+| 250 | 2 976 | 0 | 61 | 690 | 1 852 | 20,5 |
+| 300 | 3 615 | 0 | 59 | 660 | 951 | 24,1 |
+| 400 | 4 984 | 0 | 73 | 690 | 2 128 | 31,1 |
+| 500 | 6 230 | 3 (0,05 %) | 99 | 3 500 | 9 003 | 36,6 |
+
+Processeur des processus du serveur (somme utilisateur + système, relevée toutes les 5 s, 100 % = un processeur
+entier) sur toute la série : avant 45 % en moyenne et 299 % au plus ; après, 1 processus : 68 % et 293 % ; après,
+4 processus : 88 % et 320 %. À 500 utilisateurs, le serveur, la base et le générateur se partagent les 4
+processeurs de la même machine : ce palier mesure aussi la machine, pas seulement le serveur.
+
+### 8.4 Détail à 200 utilisateurs (palier tenu par les trois séries)
+
+| Requête | Avant : médiane / 95e | Après, 1 processus | Après, 4 processus |
+|---|---:|---:|---:|
+| GPS : envoyer une position | 58 / 980 | 53 / 320 | 47 / 87 |
+| citoyen : mes signalements | 61 / 760 | 61 / 660 | 56 / 100 |
+| citoyen : signaler | 65 / 1 000 | 57 / 550 | 48 / 100 |
+| citoyen : situation | 150 / 1 200 | 130 / 510 | 130 / 180 |
+| connexion | 790 / 1 900 | 730 / 1 300 | 660 / 830 |
+| flux : ouverture | 14 / 520 | 12 / 150 | 11 / 28 |
+| flux : premier événement | 40 / 1 800 | 26 / 510 | 21 / 59 |
+| poste : carte du suivi | 84 / 970 | 75 / 600 | 68 / 120 |
+| poste : plans actifs | 270 / 1 400 | 200 / 520 | 200 / 270 |
+| **Ensemble** | 85 / 1 300 | 75 / 820 | 60 / 630 |
+
+### 8.5 Limites de ces mesures
+
+- Le générateur tourne sur la même machine que le serveur et la base (point 6 du § 7, toujours à faire).
+- Une seule série par réglage : les écarts de quelques dizaines de millisecondes ne sont pas significatifs.
+- `GET /api/plans/actifs` reste la lecture la plus lente (médiane 200 ms) malgré moins de requêtes SQL : le reste
+  du temps n'a pas été cherché dans cette tâche.
+- La connexion reste la requête la plus lente (calcul voulu du mot de passe haché).

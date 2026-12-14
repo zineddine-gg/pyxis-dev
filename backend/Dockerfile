@@ -15,4 +15,6 @@ COPY scripts ./scripts
 RUN mkdir -p uploads modeles
 
 EXPOSE 8000
+# Suite 4, tâche 30 : nombre de processus uvicorn par WEB_CONCURRENCY (lu par uvicorn ; 1 par défaut).
+ENV WEB_CONCURRENCY=1
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

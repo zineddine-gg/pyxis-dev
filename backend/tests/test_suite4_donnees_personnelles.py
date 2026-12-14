@@ -393,7 +393,8 @@ def test_chaque_tache_de_la_boucle_est_aussi_dans_le_planificateur_celery():
 
     from app import tasks
 
-    source = inspect.getsource(tasks.boucle_taches)
+    # Suite 4, tâche 30 : le corps de la boucle est dans `_un_tour_de_taches` (un tour sous le verrou).
+    source = inspect.getsource(tasks._un_tour_de_taches)
     appelees = {n.args[0].id for n in ast.walk(ast.parse(source))
                 if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "to_thread"}
     worker = (Path(tasks.__file__).parent / "worker.py").read_text(encoding="utf-8")
