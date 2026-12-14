@@ -118,3 +118,14 @@ def test_ci_essai_de_restauration():
     assert "docker compose" in etapes
     assert "sauvegarde sauvegarder" in etapes
     assert "restaurer" in etapes and "--oui" in etapes
+
+
+def test_ci_outils_postgresql_16_sans_paquet_du_systeme():
+    """Première CI : le système du runner n'avait pas de paquet postgresql-client-16. Les outils viennent de l'image
+    postgres:16, la même version majeure que le serveur."""
+    ci = yaml.safe_load(CI.read_text(encoding="utf-8"))
+    etapes = "\n".join(str(e.get("run", "")) for e in ci["jobs"]["sauvegarde"]["steps"])
+    assert "postgresql-client-16" not in etapes
+    for outil in ("pg_dump", "pg_restore", "psql"):
+        assert outil in etapes
+    assert "postgres:16 $outil" in etapes and "GITHUB_PATH" in etapes

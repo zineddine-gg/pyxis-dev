@@ -117,12 +117,22 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: python -m pip install -r requirements.txt
-      - name: Outils PostgreSQL 16 (même version que le serveur)
+      # Le système du runner ne fournit pas les outils de PostgreSQL 16 : ils sont pris dans l'image postgres:16 (même
+      # version que le serveur), par de petits lanceurs pg_dump, pg_restore et psql placés en tête du PATH.
+      - name: Outils PostgreSQL 16 (image postgres:16)
         run: |
-          if [ ! -x /usr/lib/postgresql/16/bin/pg_dump ]; then
-            sudo apt-get update && sudo apt-get install -y postgresql-client-16
-          fi
-          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+          mkdir -p "$RUNNER_TEMP/pg16"
+          for outil in pg_dump pg_restore psql; do
+            cat > "$RUNNER_TEMP/pg16/$outil" <<EOF
+          #!/bin/sh
+          exec docker run --rm -i --network host -u "\$(id -u):\$(id -g)" \\
+            -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE \\
+            -v /tmp:/tmp -v "\$PWD:\$PWD" -w "\$PWD" postgres:16 $outil "\$@"
+          EOF
+            chmod +x "$RUNNER_TEMP/pg16/$outil"
+          done
+          docker pull -q postgres:16
+          echo "$RUNNER_TEMP/pg16" >> "$GITHUB_PATH"
       - run: pg_dump --version && pg_restore --version
       - name: Essai de restauration (SQLite et PostgreSQL)
         run: |
