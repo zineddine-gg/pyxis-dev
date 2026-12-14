@@ -16,6 +16,9 @@ dist/
 .coverage
 .coverage.*
 htmlcov/
+# Rapport des tests produit par la CI (suite 2, tâche 17)
+backend/rapport-tests.xml
+backend/rapport-tests.md
 
 ai-service/vector_db/*
 !ai-service/vector_db/.gitkeep

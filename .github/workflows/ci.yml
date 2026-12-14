@@ -46,7 +46,24 @@ jobs:
       - run: python -m pip install -r requirements.txt faster-whisper ctranslate2 tokenizers
       - run: python -c "from app.main import app; print('app ok')"
       - run: python -m compileall -q app
-      - run: pytest -q
+      # Suite 2, tâche 17 : résultats au format JUnit XML, transformés en rapport Markdown (par fichier : réussis,
+      # échoués, sautés, durée ; totaux ; tests sautés et leur raison), affiché dans le résumé de l'exécution et
+      # publié comme artefact, même quand des tests échouent.
+      - run: pytest -q --junitxml=rapport-tests.xml
+      - name: Rapport des tests
+        if: always()
+        run: |
+          python scripts/rapport_tests.py rapport-tests.xml -o rapport-tests.md
+          cat rapport-tests.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publier le rapport des tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests
+          path: |
+            backend/rapport-tests.xml
+            backend/rapport-tests.md
+          if-no-files-found: warn
 
   frontend:
     runs-on: ubuntu-latest
