@@ -75,16 +75,23 @@ def test_history_of_reports_and_ban_of_an_abusive_author(client, demo, admin_tok
     assert ligne["auteur"]["email"] == "citoyen.a@cadm.dz" and ligne["auteur"]["rejetes"] == 1
 
     auteur = ligne["auteur"]["id"]
+    # Suite 3, tâche 18 : motif prédéfini obligatoire (plus de texte libre seul) ; « autre » exige une précision.
     assert client.post(f"/api/admin/signalements/auteurs/{auteur}/bannir", headers=auth(admin_token),
-                       json={"motif": ""}).status_code == 400
+                       json={"motif": ""}).status_code == 422
+    assert client.post(f"/api/admin/signalements/auteurs/{auteur}/bannir", headers=auth(admin_token),
+                       json={"motif": "Fausses alertes répétées."}).status_code == 422
+    assert client.post(f"/api/admin/signalements/auteurs/{auteur}/bannir", headers=auth(admin_token),
+                       json={"motif": "autre"}).status_code == 400
     ban = client.post(f"/api/admin/signalements/auteurs/{auteur}/bannir", headers=auth(admin_token),
-                      json={"motif": "Fausses alertes répétées."})
+                      json={"motif": "faux_repetes", "precision": "Fausses alertes répétées."})
     assert ban.status_code == 200 and ban.json()["actif"] is False
     # Le compte banni ne peut plus se connecter, ni utiliser un jeton déjà émis.
     assert client.get("/api/auth/me", headers=auth(citoyen)).status_code == 401
     assert client.post("/api/auth/login", json={"email": "citoyen.a@cadm.dz", "mot_de_passe": DEMO}).status_code == 403
     journal = client.get("/api/journal", headers=auth(admin_token), params={"action": "COMPTE_BANNI"}).json()
-    assert journal and journal[0]["details"]["motif"] == "Fausses alertes répétées."
+    details = journal[0]["details"]
+    assert details["motif"] == "faux_repetes" and details["precision"] == "Fausses alertes répétées."
+    assert details["motif_libelle"] == "Signalements faux à répétition"
 
     assert client.post(f"/api/admin/signalements/auteurs/{auteur}/reactiver", headers=auth(admin_token)).json()["actif"]
     assert login(client, "citoyen.a@cadm.dz", DEMO)

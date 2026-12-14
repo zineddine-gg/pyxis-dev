@@ -41,8 +41,7 @@ Travail présent dans le dépôt mais absent de la liste O1 à O7.
 | Suite 2, tâche 16 | Intégration des tâches 14 et 15 | `taches/SUITE2-16_RAPPORT.md` |
 | Suite 2, tâche 17 | Rapport des tests dans la CI ; ces trois documents | `taches/SUITE2-17_RAPPORT.md`, `test_rapport_tests.py` |
 
-Les numéros de tickets L1 à L6 suivent la liste EQ02-450 à EQ02-455. Le lot L4 est noté « EQ02-454 » dans plusieurs
-fichiers de tests : à vérifier dans Jira.
+Les numéros de tickets suivent la liste confirmée le 14/12/2026 : L1 EQ02-450 à L6 EQ02-455, OC-15 EQ02-456.
 
 ## 3. Indicateurs
 

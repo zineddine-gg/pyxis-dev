@@ -1,5 +1,5 @@
 /**
- * L4 (EQ02-454, tâche C) : textes, en français et en arabe, du registre des réquisitions (décret 19-59, art. 42 ; loi
+ * L4 (EQ02-453, tâche C) : textes, en français et en arabe, du registre des réquisitions (décret 19-59, art. 42 ; loi
  * 24-04, art. 70), du contrôle des moyens (décret 19-59, art. 46 al. 3) et des réserves de la wilaya (loi 24-04,
  * art. 77 à 79). Listes prédéfinies : choix de l'application.
  */

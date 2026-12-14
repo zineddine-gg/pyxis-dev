@@ -1,4 +1,4 @@
-"""Schémas du registre des réquisitions (L4, EQ02-454)."""
+"""Schémas du registre des réquisitions (L4, EQ02-453)."""
 
 from __future__ import annotations
 

@@ -27,6 +27,7 @@ from datetime import UTC, datetime
 from sqlalchemy import ColumnElement, false, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.access.permissions import RoleCode
 from app.modules.plans.models import Plan
 from app.modules.signalements.models import Signalement
 from app.modules.territoires.repository import TerritoireRepository
@@ -104,7 +105,13 @@ def exercice_seul_sur(db: Session, territoire_id: int | None) -> bool:
 
 
 def marqueur_exercice_objet(db: Session, objet_type: str | None, objet_id: int | None) -> bool:
-    """Marqueur d'exercice d'un signalement ou d'une intervention (et de ses relances) : voir `exercice_seul_sur`."""
+    """Marqueur d'exercice d'un signalement ou d'une intervention (et de ses relances) : voir `exercice_seul_sur`.
+
+    Suite 3, tâche 18 (décision de l'utilisateur du 14/12, sécurité) : un signalement fait par un citoyen n'est JAMAIS
+    marqué exercice, même si le seul plan actif du territoire est un exercice. Un vrai signalement arrive toujours comme
+    réel, avec son intervention et ses relances. Le marqueur reste sur ce qui appartient au plan d'exercice (objet
+    « plan » : voir `journaliser` et `notifier`). Aujourd'hui seuls les citoyens créent des signalements
+    (permission `signalement:creer`), donc aucun signalement ni intervention n'est marqué."""
     if objet_id is None or objet_type not in ("signalement", "intervention"):
         return False
     if objet_type == "intervention":
@@ -114,7 +121,9 @@ def marqueur_exercice_objet(db: Session, objet_type: str | None, objet_id: int |
         signalement = intervention.signalement if intervention is not None else None
     else:
         signalement = db.get(Signalement, objet_id)
-    return signalement is not None and exercice_seul_sur(db, signalement.commune_id)
+    if signalement is None or signalement.auteur is None or signalement.auteur.role_code == RoleCode.CITOYEN:
+        return False
+    return exercice_seul_sur(db, signalement.commune_id)
 
 
 __all__ = [

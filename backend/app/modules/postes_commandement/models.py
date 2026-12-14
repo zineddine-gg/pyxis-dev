@@ -1,4 +1,4 @@
-"""L4 (EQ02-454) : postes de commandement d'un plan déclenché, sur le terrain (tente du PCO) et au poste fixe (PCF).
+"""L4 (EQ02-453) : postes de commandement d'un plan déclenché, sur le terrain (tente du PCO) et au poste fixe (PCF).
 
 Décret 19-59, art. 31 (wilaya) et 38 (commune) : le dispositif de commandement comprend un poste de commandement fixe
 (PCF), dirigé par l'autorité, où se regroupent les directeurs des modules, et un poste de commandement opérationnel

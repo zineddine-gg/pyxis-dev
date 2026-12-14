@@ -188,7 +188,7 @@ def create_app() -> FastAPI:
         horloge_router,
         # L2 (11/12) : représentant du wali ou du président de l'APC (décret 19-59, art. 29 et 36).
         delegations_router,
-        # L4 (EQ02-454) : tente du PCO sur le terrain et poste fixe du PCF (décret 19-59, art. 31 et 38).
+        # L4 (EQ02-453) : tente du PCO sur le terrain et poste fixe du PCF (décret 19-59, art. 31 et 38).
         plan_postes_router,
         postes_router,
         demandes_pcf_router,

@@ -1,4 +1,4 @@
-// L4 (EQ02-454, tâche C) : registre des réquisitions d'un plan déclenché (décret 19-59, art. 42 ; loi 24-04, art. 70),
+// L4 (EQ02-453, tâche C) : registre des réquisitions d'un plan déclenché (décret 19-59, art. 42 ; loi 24-04, art. 70),
 // dans la console de l'autorité. Tenu par l'autorité du plan (P/APC ou wali, ou son représentant) ; lu aussi par les PCF
 // des modules mobilisés. Catégorie, motif et état au retour sont choisis dans des listes (choix de l'application) ;
 // la précision se dicte. Le serveur reste juge des droits, des dates et des saisies.

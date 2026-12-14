@@ -8,7 +8,8 @@
 6. Dictée : la tâche 9 reste telle quelle (rien à tester ici).
 7. Exercice d'un autre territoire : 404 partout.
 8. Anomalies d'évacuation : autorité, PCO et PCF de la Protection civile ; jamais les agents.
-9. Marqueur d'exercice sur les signalements quand le seul plan actif du territoire est un exercice.
+9. Marqueur d'exercice sur les signalements quand le seul plan actif du territoire est un exercice (revu par la
+   suite 3, tâche 18 : un signalement de citoyen n'est jamais marqué).
 10. Un exercice ne prend jamais de signalement réel.
 11. L'avis de levée va à tous les modules mobilisés pendant le plan, même libérés avant.
 12. Décisions du PCF : les PCO des modules concernés sont aussi prévenus.
@@ -253,15 +254,15 @@ def test_d8_anomalies_lues_par_l_autorite_et_la_protection_civile_pas_par_les_ag
 # ---------------------------------------------------------------------- 9 et 10. exercice et signalements
 
 
-def test_d9_marqueur_d_exercice_quand_le_seul_plan_actif_est_un_exercice(client, demo):
+def test_d9_signalement_citoyen_jamais_marque_meme_si_le_seul_plan_actif_est_un_exercice(client, demo):
+    # Suite 3, tâche 18 : la décision 9 est revue pour la sécurité. Un vrai signalement arrive toujours comme réel.
     _plan(client, demo, "C4", exercice=True)
     sid = _signaler(client, demo)
     notes = [n for n in _notifs(client, demo("resp.m1.elkseur"))
              if n["objet_type"] in ("signalement", "intervention") and n["objet_id"] == sid]
-    assert notes and all(n["message"].startswith("[EXERCICE]") for n in notes)
-    lignes = _journal("SIGNALEMENT_CREE", "signalement", sid) or [
-        j for j in _journal("SIGNALEMENT_CONFIRME", "signalement", sid)]
-    assert all(j.details.get("exercice") is True for j in lignes)
+    assert notes and not any(n["message"].startswith("[EXERCICE]") for n in notes)
+    lignes = _journal("SIGNALEMENT_CREE", "signalement", sid) + _journal("SIGNALEMENT_CONFIRME", "signalement", sid)
+    assert not any((j.details or {}).get("exercice") for j in lignes)
 
 
 def test_d9_pas_de_marqueur_quand_un_plan_reel_est_actif(client, demo):

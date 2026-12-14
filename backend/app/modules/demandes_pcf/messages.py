@@ -1,4 +1,4 @@
-"""L4 (EQ02-454, tâche A) : fil de messages entre les PCF d'un plan déclenché.
+"""L4 (EQ02-453, tâche A) : fil de messages entre les PCF d'un plan déclenché.
 
 Décision de l'utilisateur (11/12) : les PCF se parlent entre eux pendant la crise ; le détail est un choix de
 l'application :

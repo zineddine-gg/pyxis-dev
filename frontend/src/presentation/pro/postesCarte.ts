@@ -1,4 +1,4 @@
-// L4 (EQ02-454) : couleurs, légende et points des postes de commandement (tente du PCO, poste fixe du PCF) pour les
+// L4 (EQ02-453) : couleurs, légende et points des postes de commandement (tente du PCO, poste fixe du PCF) pour les
 // cartes de la console de l'autorité et de la situation.
 
 import { presents, type PosteCarte, type PosteCommandement } from "../../domain/postes";

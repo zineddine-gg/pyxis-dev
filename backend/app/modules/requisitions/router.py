@@ -1,4 +1,4 @@
-"""Routes du registre des réquisitions (L4, EQ02-454 ; décret 19-59, art. 42 ; loi 24-04, art. 70)."""
+"""Routes du registre des réquisitions (L4, EQ02-453 ; décret 19-59, art. 42 ; loi 24-04, art. 70)."""
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session

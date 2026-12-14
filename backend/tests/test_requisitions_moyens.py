@@ -1,4 +1,4 @@
-"""L4 (EQ02-454, tâche C) : registre des réquisitions (décret 19-59, art. 42 ; loi 24-04, art. 70), contrôle des moyens
+"""L4 (EQ02-453, tâche C) : registre des réquisitions (décret 19-59, art. 42 ; loi 24-04, art. 70), contrôle des moyens
 (décret 19-59, art. 46 al. 3) et réserves de la wilaya (loi 24-04, art. 77 à 79). Le détail (listes, délais, droits de
 lecture) est un choix de l'application.
 

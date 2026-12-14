@@ -1,4 +1,4 @@
-// Cas d'usage des postes de commandement (L4, EQ02-454). Chaque action prévient les écrans ouverts (announce).
+// Cas d'usage des postes de commandement (L4, EQ02-453). Chaque action prévient les écrans ouverts (announce).
 
 import { postesApi } from "../data/postesApi";
 import type {

@@ -171,7 +171,7 @@ class Evenement(StrEnum):
     # l'autorité la marque traitée (à la Protection civile).
     EVACUATION_NON_FAITE = "EVACUATION_NON_FAITE"
     ANOMALIE_EVACUATION_TRAITEE = "ANOMALIE_EVACUATION_TRAITEE"
-    # L4 (EQ02-454, décret 19-59, art. 31 et 38) : tente du PCO installée, déplacée ou fermée par la Protection
+    # L4 (EQ02-453, décret 19-59, art. 31 et 38) : tente du PCO installée, déplacée ou fermée par la Protection
     # civile ; un PCO rejoint ou quitte la tente ; position du poste fixe (PCF) déclarée ou changée.
     TENTE_PCO_INSTALLEE = "TENTE_PCO_INSTALLEE"
     TENTE_PCO_DEPLACEE = "TENTE_PCO_DEPLACEE"

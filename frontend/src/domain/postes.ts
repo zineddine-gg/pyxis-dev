@@ -1,4 +1,4 @@
-// L4 (EQ02-454) : postes de commandement d'un plan déclenché (décret 19-59, art. 31 et 38). Le PCO est une tente
+// L4 (EQ02-453) : postes de commandement d'un plan déclenché (décret 19-59, art. 31 et 38). Le PCO est une tente
 // installée sur le terrain par la Protection civile (les PCO des autres modules engagés la rejoignent) ; les PCF se
 // regroupent au poste fixe. Positions : GPS de l'appareil (avec l'accord du responsable) ou point choisi sur la carte,
 // avec l'historique des déplacements. Listes prédéfinies : choix de l'application.

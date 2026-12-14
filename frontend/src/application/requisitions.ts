@@ -1,4 +1,4 @@
-// Cas d'usage du registre des réquisitions (L4, EQ02-454, tâche C). Chaque action prévient les écrans ouverts.
+// Cas d'usage du registre des réquisitions (L4, EQ02-453, tâche C). Chaque action prévient les écrans ouverts.
 
 import { requisitionsApi } from "../data/requisitionsApi";
 import type { RequisitionSaisie, RestitutionSaisie } from "../domain/requisitions";

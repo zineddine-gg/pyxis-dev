@@ -1,4 +1,4 @@
-"""L4 (EQ02-454, tâche A) : ressources du PCF (agents par leur nom, inventaire) et demandes internes du PCO à son PCF.
+"""L4 (EQ02-453, tâche A) : ressources du PCF (agents par leur nom, inventaire) et demandes internes du PCO à son PCF.
 
 Voir models.py pour la décision de l'utilisateur. Droits (contrôlés ici, 403 / 404 / 409) :
 - demander : le PCO de l'intervention (`InterventionService._exiger_pco`), intervention en cours, module engagé sur le

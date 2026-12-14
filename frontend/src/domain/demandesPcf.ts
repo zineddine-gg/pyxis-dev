@@ -1,4 +1,4 @@
-// L4 (EQ02-454, tâche A) : ce que le PCF décide et envoie, et ce que les PCF se disent pendant un plan.
+// L4 (EQ02-453, tâche A) : ce que le PCF décide et envoie, et ce que les PCF se disent pendant un plan.
 // Décision de l'utilisateur (11/12) : les PCF parlent aux PCF et déploient les agents ; les PCO demandent.
 // - Renfort d'un autre module : validé par le PCF du module qui demande, il part au PCF du module demandé, qui envoie
 //   ses agents (choisis par leur nom) et ses moyens, ou refuse avec un motif prédéfini.

@@ -1,4 +1,4 @@
-"""Routes des postes de commandement (L4, EQ02-454) : tente du PCO sur le terrain, poste fixe du PCF (décret 19-59,
+"""Routes des postes de commandement (L4, EQ02-453) : tente du PCO sur le terrain, poste fixe du PCF (décret 19-59,
 art. 31 et 38 ; le détail est un choix de l'application, voir models.py et service.py)."""
 
 from fastapi import APIRouter, Depends, status

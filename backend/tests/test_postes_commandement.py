@@ -1,4 +1,4 @@
-"""L4 (EQ02-454) : tente du PCO sur le terrain et poste fixe du PCF (décret 19-59, art. 31 et 38 ; le détail est un
+"""L4 (EQ02-453) : tente du PCO sur le terrain et poste fixe du PCF (décret 19-59, art. 31 et 38 ; le détail est un
 choix de l'application).
 
 Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 (le module 5 ne

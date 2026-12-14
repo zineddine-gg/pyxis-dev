@@ -82,6 +82,11 @@ export type Parametres = {
 
 /* ---------- Historique des signalements (administrateur) ---------- */
 
+// Suite 3, tâche 18 : motifs prédéfinis du bannissement (même liste que le serveur ; choix de l'application).
+export const MOTIFS_BANNISSEMENT = ["faux_repetes", "malveillant", "propos_injurieux", "autre"] as const;
+export type MotifBannissement = (typeof MOTIFS_BANNISSEMENT)[number];
+export const PRECISION_BANNISSEMENT_MAX = 500;
+
 export type AuteurSignalement = {
   id: number;
   nom_complet: string;

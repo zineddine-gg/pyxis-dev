@@ -1,4 +1,4 @@
-// L4 (EQ02-454, tâche A) : les PCF parlent aux PCF et déploient les agents ; les PCO demandent (décision de
+// L4 (EQ02-453, tâche A) : les PCF parlent aux PCF et déploient les agents ; les PCO demandent (décision de
 // l'utilisateur du 11/12 ; décret 19-59, art. 32 et 39 pour la demande du PCO à son PCF, le reste est un choix de
 // l'application).
 // - « Demandes à traiter » du PCF : renforts demandés à son module par la Protection civile (validés par le PCF de

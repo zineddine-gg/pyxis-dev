@@ -1,4 +1,4 @@
-// Accès à l'API des postes de commandement (L4, EQ02-454) : tente du PCO, poste fixe du PCF, accord de géolocalisation.
+// Accès à l'API des postes de commandement (L4, EQ02-453) : tente du PCO, poste fixe du PCF, accord de géolocalisation.
 
 import type {
   AccordPosition,

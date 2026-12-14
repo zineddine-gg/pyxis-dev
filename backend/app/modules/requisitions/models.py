@@ -1,4 +1,4 @@
-"""L4 (EQ02-454) : registre des réquisitions d'un plan déclenché.
+"""L4 (EQ02-453) : registre des réquisitions d'un plan déclenché.
 
 Décret 19-59, art. 42 et loi 24-04, art. 70 : l'autorité qui conduit le plan peut réquisitionner des personnes et des
 moyens. La forme du registre est un choix de l'application (décision de l'utilisateur du 11/12, L4) :

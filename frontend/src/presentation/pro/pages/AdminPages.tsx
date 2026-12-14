@@ -17,7 +17,14 @@ import {
 } from "../../../application/orsec";
 import { errorMessage } from "../../../application/useAsync";
 import type { NiveauTerritoire } from "../../../domain/auth";
-import { type AuteurSignalement, type Parametres, type TypeCatastrophe } from "../../../domain/orsec";
+import {
+  MOTIFS_BANNISSEMENT,
+  PRECISION_BANNISSEMENT_MAX,
+  type AuteurSignalement,
+  type MotifBannissement,
+  type Parametres,
+  type TypeCatastrophe,
+} from "../../../domain/orsec";
 import { formatDateTime } from "../../format";
 import { useToast } from "../useToast";
 import { Badge, Chips, Drawer, Empty, Field, PageHead, Panel } from "../ui";
@@ -577,7 +584,9 @@ export function HistoriquePage() {
   const { run, error, pending } = useRunner();
   const [filtre, setFiltre] = useState<FiltreHistorique>("all");
   const [cible, setCible] = useState<AuteurSignalement | null>(null);
-  const [motif, setMotif] = useState("");
+  const [motif, setMotif] = useState<MotifBannissement | "">("");
+  const [precision, setPrecision] = useState("");
+  const motifValide = motif !== "" && (motif !== "autre" || precision.trim().length >= 5);
 
   const rows = historique.data ?? [];
   // Auteur à surveiller : au moins deux signalements rejetés dans la wilaya.
@@ -589,10 +598,11 @@ export function HistoriquePage() {
     rows.filter((s) => (f === "all" ? true : f === "abus" ? abusif(s.auteur) : s.statut === f)).length;
 
   async function bannir() {
-    if (!cible) return;
-    if (await run(() => adminActions.bannir(cible.id, motif.trim()), t("s2a.ad.hist.banni", { nom: cible.nom_complet }))) {
+    if (!cible || motif === "") return;
+    if (await run(() => adminActions.bannir(cible.id, motif, precision.trim()), t("s2a.ad.hist.banni", { nom: cible.nom_complet }))) {
       setCible(null);
       setMotif("");
+      setPrecision("");
     }
   }
 
@@ -671,7 +681,7 @@ export function HistoriquePage() {
           footer={
             <div className="ad-actions">
               <button type="button" className="ad-btn ad-btn--soft" onClick={() => setCible(null)}>{t("s2a.ad.annuler")}</button>
-              <button type="button" className="ad-btn ad-btn--primary" disabled={pending || motif.trim().length < 5} onClick={() => void bannir()}>
+              <button type="button" className="ad-btn ad-btn--primary" disabled={pending || !motifValide} onClick={() => void bannir()}>
                 {t("s2a.ad.hist.bannirCompte")}
               </button>
             </div>
@@ -680,8 +690,17 @@ export function HistoriquePage() {
           <p className="pro-sub">
             {t("s2a.ad.hist.resume", { email: cible.email, n: cible.signalements, r: cible.rejetes })} {t("s2a.ad.hist.effet")}
           </p>
-          <Field label={t("s2a.ad.hist.motifChamp")} wide>
-            <TexteDictable rows={3} maxLength={500} value={motif} onChange={setMotif} placeholder={t("s2a.ad.hist.motifExemple")} />
+          {/* Suite 3, tâche 18 : motif prédéfini (puces) + précision dictée ; plus de texte libre seul. */}
+          <Field label={t("s3.ban.motif")} wide>
+            <Chips<MotifBannissement | "">
+              label={t("s3.ban.motif")}
+              value={motif}
+              onChange={setMotif}
+              options={MOTIFS_BANNISSEMENT.map((m) => ({ value: m, label: t(`s3.ban.motif.${m}`) }))}
+            />
+          </Field>
+          <Field label={t("s3.ban.precision")} wide>
+            <TexteDictable rows={2} maxLength={PRECISION_BANNISSEMENT_MAX} value={precision} onChange={setPrecision} />
           </Field>
           {error && <p className="pro-banner tone-danger is-compact">{error}</p>}
         </Drawer>
