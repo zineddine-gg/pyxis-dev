@@ -46,7 +46,9 @@ en haut de `taches/SUITE.md`.
 
 - Tests voisins (visa, cycle du semestre, désignations, canevas, fiche 09, documentation) : 96 réussis, 8 sautés.
 - `tsc -b` et `oxlint` sur les écrans : sans erreur.
-- Suite complète sur la machine de travail : à compléter.
+- Suite complète sur la machine de travail : 870 réussis, 6 ignorés, aucun échec.
+- CI : plus aucun avertissement « Node.js 20 » dans les annotations des jobs (seuls restent deux avertissements
+  d'oxlint sur AssistantPage.tsx, partie IA non touchée).
 
 ## Points à faire valider
 
@@ -71,4 +73,6 @@ en haut de `taches/SUITE.md`.
 
 ## Résultat final
 
-À compléter après la CI.
+Tâche faite sur la branche `suite4-26-decisions` (base `suite3-24-integration`) : suite complète verte sur la
+machine de travail ; résultat de la CI : voir le dernier passage de la branche (jobs docker, charge, frontend et
+sauvegarde au vert au moment d'écrire, backend en cours).
