@@ -82,7 +82,7 @@ jobs:
       - run: npm run build
 
   # Suite 3, tâche 23 : passage court de l'essai de charge (charge/), pour vérifier que le scénario tourne de bout en
-  # bout : serveur sur SQLite avec le jeu de démonstration, 30 utilisateurs pendant 60 secondes, aucun échec permis.
+  # bout : serveur sur SQLite avec le jeu de démonstration, 20 utilisateurs pendant 15 secondes, aucun échec permis.
   # Ce n'est pas une mesure : les chiffres de référence sont dans docs-projet/TESTS_DE_CHARGE.md.
   charge:
     runs-on: ubuntu-latest
