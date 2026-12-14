@@ -56,4 +56,13 @@ Le commentaire du job `charge` est aussi corrigé (20 utilisateurs pendant 15 se
 
 ## Résultat final
 
-À compléter après la CI.
+- CI de la branche intégrée (exécution 49357381554, commit 37db434) : les cinq jobs au vert.
+  - `backend` : 861 réussis, 6 sautés.
+  - `sauvegarde` : essais SQLite et PostgreSQL 16 passés, aucun sauté.
+  - `docker` : installation par docker compose, sauvegarde, restauration et vérification passées.
+  - `charge` : passage court de 15 s, 50 requêtes, 0 échec.
+  - `frontend` : au vert.
+- Après cette CI, seuls les rapports des tâches 22 et 23 (résultats de leur CI) et le commentaire du job `charge`
+  de la tâche 23 ont été réunis ; aucun code ne change.
+- Le journal de la CI garde un avertissement Node 20 pour `actions/upload-artifact@v5` (forcé sur Node 24). Il est
+  traité par la tâche 26 de la suite 4.
