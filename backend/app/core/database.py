@@ -374,6 +374,28 @@ _ADDED_COLUMNS = {
 }
 
 
+# Suite 3, tâche 22 : colonnes élargies après coup (sans Alembic). SQLite ne contrôle pas la longueur des VARCHAR ;
+# PostgreSQL refusait l'installation (libellé de permission de 210 caractères dans une colonne de 160).
+_WIDENED_COLUMNS: dict[str, dict[str, int]] = {
+    "permissions": {"libelle": 255},
+}
+
+
+def _widen_columns(engine: Engine, colonnes: dict[str, dict[str, int]] | None = None) -> None:
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        for table, longueurs in (colonnes or _WIDENED_COLUMNS).items():
+            for name, longueur in longueurs.items():
+                actuelle = conn.execute(
+                    text("SELECT character_maximum_length FROM information_schema.columns "
+                         "WHERE table_schema = current_schema() AND table_name = :t AND column_name = :c"),
+                    {"t": table, "c": name},
+                ).scalar()
+                if actuelle is not None and actuelle < longueur:
+                    conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN {name} TYPE VARCHAR({int(longueur)})"))
+
+
 def _upgrade_schema(engine: Engine) -> None:
     inspector = inspect(engine)
     with engine.begin() as conn:
@@ -480,6 +502,7 @@ def init_db() -> None:
     """Crée les tables manquantes. Les modèles doivent être importés avant l'appel."""
     engine = get_engine()
     _upgrade_schema(engine)
+    _widen_columns(engine)
     Base.metadata.create_all(engine)
     _plusieurs_plans_par_territoire(engine)
     _alerte_autorite_par_nature(engine)

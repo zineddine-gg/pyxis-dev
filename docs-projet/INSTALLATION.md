@@ -1,0 +1,149 @@
+# Installation de CADM avec Docker Compose
+
+Suite 3, tâche 22. Ce document décrit l'installation du serveur local (base PostgreSQL, serveur, écrans), les profils
+facultatifs, la sauvegarde et la restauration. Les choix décrits ici sont des **choix de l'application** : aucun texte
+réglementaire n'impose une façon d'installer ou de sauvegarder le serveur.
+
+## 1. Ce qu'il faut sur la machine
+
+- Docker Engine avec le greffon `docker compose` (version 2).
+- `openssl` (ou tout autre moyen de tirer une clé au hasard).
+
+## 2. Préparer le fichier `.env`
+
+```bash
+cp .env.example .env
+openssl rand -hex 32     # à copier dans SECRET_KEY
+openssl rand -hex 16     # à copier dans POSTGRES_PASSWORD
+```
+
+Toutes les valeurs de `.env.example` sont **fausses** : elles montrent seulement le format. Remplacez au moins :
+
+| Variable | À mettre |
+|---|---|
+| `SECRET_KEY` | une clé d'au moins 32 octets tirée au hasard (signe les jetons de connexion) |
+| `POSTGRES_PASSWORD` | un mot de passe tiré au hasard |
+| `DEMO_PASSWORD`, `SEED_ADMIN_PASSWORD` | vos propres mots de passe ; sans `DEMO_PASSWORD`, aucun compte de démonstration n'est créé |
+| `PGADMIN_EMAIL`, `PGADMIN_PASSWORD` | seulement si vous utilisez pgAdmin (profil « outils ») |
+
+Le fichier `.env` reste sur la machine : il est ignoré par git et ne doit jamais être partagé.
+
+## 3. Démarrer les services par défaut
+
+```bash
+docker compose up -d --build --wait
+docker compose ps
+```
+
+Par défaut, quatre services démarrent :
+
+| Service | Rôle | Adresse sur la machine |
+|---|---|---|
+| `db` | PostgreSQL 16 avec PostGIS | non publiée (hôte `db` dans le réseau Compose) |
+| `redis` | cache et file de messages | non publiée |
+| `backend` | serveur (API FastAPI) | http://localhost:8001 (documentation : `/docs`, vivacité : `/api/health`) |
+| `frontend` | écrans (Vite) | http://localhost:8080 (port changeable avec `FRONTEND_PORT`) |
+
+Vérification rapide :
+
+```bash
+curl -fsS http://localhost:8001/api/health
+curl -fsS http://localhost:8080/api/health    # les écrans relaient /api vers le serveur
+```
+
+Au premier démarrage, le serveur crée les tables et les données de référence. Il n'y a pas d'Alembic : les colonnes
+ajoutées après coup sont créées au démarrage (`_ADDED_COLUMNS` dans `backend/app/core/database.py`), et les colonnes
+élargies sont agrandies (`_WIDENED_COLUMNS`, voir § 7).
+
+## 4. Profils facultatifs (désactivés par défaut)
+
+| Profil | Services | Commande |
+|---|---|---|
+| `ia` | `ollama`, `ai-db`, `ai-service` | `docker compose --profile ia up -d` |
+| `ia-outils` | `ingest`, `ollama-pull` (tâches ponctuelles) | `docker compose --profile ia-outils run --rm ingest` |
+| `outils` | `pgadmin`, `sauvegarde` | `docker compose --profile outils up -d pgadmin` |
+
+L'IA n'est ni démarrée ni nécessaire par défaut : le serveur et les écrans fonctionnent sans elle. Ce lot ne modifie
+pas l'IA ; le dossier `ai-service/` attendu par le profil `ia` n'est pas dans ce dépôt (voir le rapport de la tâche).
+
+## 5. Sauvegarder
+
+Le script `backend/scripts/sauvegarde.py` sauvegarde la base **et** les fichiers déposés (photos des signalements,
+scans signés). Avec Docker, il tourne dans le conteneur `sauvegarde`, qui contient `pg_dump` 16 (même version que
+le serveur) :
+
+```bash
+docker compose --profile outils run --rm sauvegarde sauvegarder
+```
+
+La sauvegarde est écrite dans `./sauvegardes/cadm-AAAAMMJJ-HHMMSS/` :
+
+- `base.dump` : la base (format personnalisé de `pg_dump`, sans propriétaire ni droits) ;
+- `fichiers.tar.gz` : le contenu du volume des fichiers déposés ;
+- `manifeste.json` : date, type de base, empreinte SHA-256 de chaque fichier et nombre de lignes de chaque table.
+
+Le mot de passe de la base passe par l'environnement (`PGPASSWORD`), jamais par la ligne de commande. Copiez le
+dossier `sauvegardes/` hors de la machine : une sauvegarde gardée sur le même disque ne protège pas d'une panne de
+ce disque. La fréquence et la durée de conservation sont à décider (voir le rapport).
+
+## 6. Restaurer
+
+La restauration **remplace** la base et les fichiers. Arrêtez d'abord le serveur pour qu'aucune écriture n'arrive
+pendant l'opération :
+
+```bash
+docker compose stop backend
+docker compose --profile outils run --rm sauvegarde restaurer /sauvegardes/cadm-AAAAMMJJ-HHMMSS --oui
+docker compose start backend
+```
+
+Le script :
+
+1. vérifie les empreintes du manifeste ; si un fichier est abîmé ou modifié, rien n'est touché ;
+2. refuse si le type de base diffère (sauvegarde PostgreSQL vers une base SQLite, ou l'inverse) ;
+3. refuse sans `--oui` ;
+4. restaure la base (`pg_restore --clean --if-exists --single-transaction` : tout ou rien) et les fichiers ;
+5. recompte les lignes de chaque table et les compare au manifeste : code de sortie 0 si tout concorde, 1 sinon
+   (les écarts sont affichés), 2 en cas d'erreur.
+
+## 7. Sans Docker (SQLite ou PostgreSQL local)
+
+Le même script fonctionne sans Docker, avec la bibliothèque standard de Python :
+
+```bash
+cd backend
+# SQLite (arrêter le serveur avant de restaurer)
+python scripts/sauvegarde.py sauvegarder --base sqlite:///./cadm.db --fichiers uploads
+python scripts/sauvegarde.py restaurer sauvegardes/cadm-AAAAMMJJ-HHMMSS --oui --base sqlite:///./cadm.db --fichiers uploads
+
+# PostgreSQL : pg_dump, pg_restore et psql de la même version majeure que le serveur
+export DATABASE_URL=postgresql+psycopg://cadm:MOT_DE_PASSE@localhost:5432/cadm
+python scripts/sauvegarde.py sauvegarder --fichiers uploads
+```
+
+Sans `--base`, la base est lue dans `DATABASE_URL`, sinon dans les variables `POSTGRES_*`. Sans `--fichiers`, le
+dossier est `UPLOAD_DIR` ; `--fichiers aucun` ne sauvegarde que la base.
+
+## 8. Essais de restauration dans la CI
+
+Deux jobs de `.github/workflows/ci.yml` font l'essai à chaque exécution :
+
+- **sauvegarde** : sur un vrai PostgreSQL 16, crée la base de l'application, la sauvegarde, la modifie, la restaure
+  et vérifie qu'elle est revenue à l'identique (et la même chose sur SQLite) ; un essai sauté fait échouer le job ;
+- **docker** : `cp .env.example .env` avec des secrets tirés au hasard, `docker compose up --build --wait`,
+  vérification du serveur et des écrans, sauvegarde par le conteneur `sauvegarde`, ajout d'une ligne, restauration
+  serveur arrêté, vérification que la ligne a disparu et que le serveur redémarre.
+
+L'essai PostgreSQL a trouvé un défaut à l'installation sur une base neuve : le libellé d'une permission (210
+caractères) dépassait la colonne `permissions.libelle` (160). La colonne passe à 255 ; sur une base existante, elle
+est élargie au démarrage (`_WIDENED_COLUMNS`).
+
+## 9. Problèmes fréquents
+
+| Symptôme | Cause | Solution |
+|---|---|---|
+| `définir SECRET_KEY dans .env` | variable absente | la renseigner (§ 2) |
+| le serveur refuse de démarrer à cause du secret (contrôle ajouté par la tâche 21) | valeur d’exemple ou trop courte | `openssl rand -hex 32` |
+| `password authentication failed` | volume `db_data` créé avec un autre mot de passe | remettre l'ancien mot de passe, ou `docker compose down -v` (efface les données) |
+| `Sauvegarde abîmée ou modifiée` | un fichier de la sauvegarde ne correspond plus au manifeste | prendre une autre sauvegarde ; rien n'a été restauré |
+| `pg_dump: server version mismatch` | outils PostgreSQL d'une autre version | utiliser le conteneur `sauvegarde` |

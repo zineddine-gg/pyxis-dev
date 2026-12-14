@@ -26,7 +26,8 @@ class Permission(Base):
     __tablename__ = "permissions"
 
     code: Mapped[str] = mapped_column(String(64), primary_key=True)
-    libelle: Mapped[str] = mapped_column(String(160))
+    # Suite 3, tâche 22 : 255 (160 coupait le libellé de exercice:avis, 210 caractères, sur PostgreSQL).
+    libelle: Mapped[str] = mapped_column(String(255))
 
 
 class Role(Base):

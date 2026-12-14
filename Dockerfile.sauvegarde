@@ -1,0 +1,8 @@
+# Suite 3, tâche 22 : outils de sauvegarde (pg_dump, pg_restore, psql de PostgreSQL 16, comme le serveur) et Python
+# pour backend/scripts/sauvegarde.py (bibliothèque standard seulement).
+FROM postgres:16-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+COPY backend/scripts/sauvegarde.py /outils/sauvegarde.py
+WORKDIR /sauvegardes
+ENTRYPOINT ["python3", "/outils/sauvegarde.py"]
+CMD ["--help"]

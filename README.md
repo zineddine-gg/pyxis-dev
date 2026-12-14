@@ -49,7 +49,8 @@ openssl rand -hex 32     # SECRET_KEY
 
 ### Se connecter à la base avec pgAdmin
 
-1. Ouvrez http://localhost:5050 et connectez-vous avec `PGADMIN_EMAIL` et `PGADMIN_PASSWORD`.
+1. Lancez pgAdmin (profil facultatif « outils ») : `docker compose --profile outils up -d pgadmin`.
+   Ouvrez http://localhost:5054 et connectez-vous avec `PGADMIN_EMAIL` et `PGADMIN_PASSWORD`.
 2. Ajoutez un serveur avec : hôte `db`, port `5432`, base `cadm`, utilisateur `cadm`, et le `POSTGRES_PASSWORD` de votre `.env`.
 
 L'hôte est `db` (et non `localhost`) parce que pgAdmin tourne lui aussi dans Docker.
@@ -69,20 +70,22 @@ L'hôte est `db` (et non `localhost`) parce que pgAdmin tourne lui aussi dans Do
 ```bash
 cp .env.example .env          # puis remplir les valeurs (ce fichier reste local, ne le partagez jamais)
 docker compose up -d --build
-docker compose ps             # attendre que db, redis et backend soient « healthy »
+docker compose ps             # attendre que db, redis, backend et frontend soient « healthy »
 ```
+
+> Installation pas à pas, profils facultatifs (IA, outils), sauvegarde et restauration : `docs-projet/INSTALLATION.md`.
 
 > Les comptes de démonstration (un par rôle) ne sont créés que si `DEMO_PASSWORD` est défini dans `.env`.
 > L'indexation des documents pour l'IA se fait à la demande : voir « IA locale » ci-dessous.
 
 | Service | Adresse | Remarque |
 |---|---|---|
-| Front-end | http://localhost | |
+| Front-end | http://localhost:8080 | port changeable avec `FRONTEND_PORT` |
 | API (documentation) | http://localhost:8001/docs | port 8001 sur votre machine, 8000 dans le conteneur |
 | Vivacité de l'API | http://localhost:8001/api/health | répond `ok` si le processus est actif |
-| pgAdmin | http://localhost:5050 | accessible depuis votre machine uniquement |
+| pgAdmin | http://localhost:5054 | profil « outils », accessible depuis votre machine uniquement |
 | PostgreSQL | non publié | joignable depuis les conteneurs, hôte `db` |
-| Service IA | http://localhost:8002/docs | API + documentation, base vectorielle dédiée `ai-db` |
+| Service IA | http://localhost:8004/docs | profil « ia » (désactivé par défaut), base vectorielle dédiée `ai-db` |
 
 Dans pgAdmin, pour ajouter la base : hôte `db`, port `5432`, base `cadm`, et les identifiants de votre `.env`.
 
@@ -91,9 +94,9 @@ Dans pgAdmin, pour ajouter la base : hôte `db`, port `5432`, base `cadm`, et le
 Le microservice `ai-service` génère des scénarios pédagogiques (`POST /scenarios`) et répond à des questions (`POST /ask`) à partir des documents placés dans `doc-plan-ia/`, indexés dans une base pgvector dédiée (`ai-db`). Il ne décide jamais seul : un scénario est enregistré en `brouillon` et validé par un humain (`PATCH /scenarios/{id}/statut`).
 
 ```bash
-docker compose up -d --build ai-service      # API : http://localhost:8002/docs
-docker compose run --rm --build ingest       # indexe doc-plan-ia/ (relançable sans doublon)
-curl http://localhost:8002/health
+docker compose --profile ia up -d --build ai-service            # API : http://localhost:8004/docs
+docker compose --profile ia-outils run --rm --build ingest     # indexe doc-plan-ia/ (relançable sans doublon)
+curl http://localhost:8004/health
 ```
 
 `doc-plan-ia/` accepte les `.pdf`, `.docx`, `.txt` et `.md`. Relancer l'ingestion après chaque ajout : les documents modifiés sont remplacés et ceux qui ont été retirés du dossier sont supprimés de la base.
@@ -101,7 +104,7 @@ curl http://localhost:8002/health
 Deux façons de faire tourner le modèle :
 
 - **Ollama installé sur la machine** (développement) : `docker-compose.override.yml` pointe vers `host.docker.internal:11434`. Ollama doit écouter sur le réseau et pas seulement sur `localhost` : lancer `OLLAMA_HOST=0.0.0.0 ollama serve`. Vérifier avec `curl http://localhost:11434/api/tags`.
-- **Ollama fourni par Docker** (collègues, sans Ollama installé) : `docker compose up -d ollama`, puis télécharger les modèles une fois avec `docker compose run --rm ollama-pull`. Sans `docker-compose.override.yml`, `ai-service` utilise automatiquement le conteneur `ollama`.
+- **Ollama fourni par Docker** (collègues, sans Ollama installé) : `docker compose --profile ia up -d ollama`, puis télécharger les modèles une fois avec `docker compose --profile ia-outils run --rm ollama-pull`. Sans `docker-compose.override.yml`, `ai-service` utilise automatiquement le conteneur `ollama`.
 
 Variables utiles : `EMBED_MODEL` (768 dimensions), `LLM_MODEL`, `AI_DB_NAME`, `LLM_TIMEOUT`, `LLM_CONCURRENCY`, `RETRIEVAL_K`, `MAX_DISTANCE` — voir `ai-service/.env.example`.
 
