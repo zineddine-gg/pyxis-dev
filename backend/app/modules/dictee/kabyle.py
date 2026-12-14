@@ -275,6 +275,12 @@ def _moteur() -> MoteurKabyle:
 _moteur.cache_clear = _charger.cache_clear  # type: ignore[attr-defined]  (tests)
 
 
+def liberer_modele() -> None:
+    """Suite, tâche 9 : libère le modèle kabyle (surveillance de la mémoire) ; la dictée suivante le recharge."""
+    with _verrou:
+        _charger.cache_clear()
+
+
 # ---------------------------------------------------------------------- calcul
 
 

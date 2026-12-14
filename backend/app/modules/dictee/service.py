@@ -52,6 +52,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
 
+from app.core import memoire_modeles
 from app.core.config import get_settings
 from app.core.exceptions import BusinessRuleError, DomainError
 from app.modules.dictee import kabyle
@@ -268,7 +269,8 @@ def prechauffer() -> None:
         return
     for role, usage in ((DETECTION, "reconnaissance de la langue"), (TRANSCRIPTION, "transcription")):
         try:
-            _moteur(role)
+            with memoire_modeles.utilisation(MEMOIRE_DICTEE):
+                _moteur(role)
             log.info("Modèle de dictée chargé : %s (%s).", _dossier_modele(role).name, usage)
         except Exception:  # la dictée se chargera à la première demande
             log.warning("Préchargement du modèle de dictée impossible (%s).", usage)
@@ -284,6 +286,24 @@ def _vider_cache() -> None:
 
 
 _moteur.cache_clear = _vider_cache  # type: ignore[attr-defined]  (tests)
+
+
+# ---------------------------------------------------------------------- mémoire (suite, tâche 9)
+
+MEMOIRE_DICTEE = "dictee"
+MEMOIRE_KABYLE = "dictee_kabyle"
+
+
+def liberer_modeles() -> None:
+    """Libère les modèles whisper chargés (appelée par la surveillance de la mémoire, jamais pendant un calcul) ;
+    la dictée suivante les recharge. Les échecs de chargement déjà constatés restent connus."""
+    _charger.cache_clear()
+    _calculs.clear()
+    _materiels.clear()
+
+
+memoire_modeles.enregistrer(MEMOIRE_DICTEE, liberer_modeles)
+memoire_modeles.enregistrer(MEMOIRE_KABYLE, kabyle.liberer_modele)
 
 
 # ---------------------------------------------------------------------- décodage de l'audio
@@ -433,7 +453,13 @@ def _sans_reprise(texte: str, contexte: str) -> str:
 
 
 def transcrire(contenu: bytes, duree: float | None, langue: str = "auto", contexte: str | None = None) -> dict:
-    """Un enregistrement entier ou un morceau de la dictée en direct (même traitement, serveur sans état)."""
+    """Un enregistrement entier ou un morceau de la dictée en direct (même traitement, serveur sans état).
+    Suite, tâche 9 : le modèle utilisé (whisper ou kabyle) ne peut pas être libéré pendant le calcul."""
+    with memoire_modeles.utilisation(MEMOIRE_KABYLE if langue == KABYLE else MEMOIRE_DICTEE):
+        return _transcrire(contenu, duree, langue, contexte)
+
+
+def _transcrire(contenu: bytes, duree: float | None, langue: str, contexte: str | None) -> dict:
     settings = get_settings()
     maximum = settings.dictee_duree_max_secondes
     if not contenu:

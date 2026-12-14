@@ -106,8 +106,14 @@ class Settings(BaseSettings):
 
     # Traduction locale français / arabe / kabyle : modèle NLLB-200 (CTranslate2, int8) déjà téléchargé ici.
     traduction_modele_dir: str = "modeles/nllb-200-600m"
-    # Charge le modèle de traduction au démarrage (en arrière-plan) : la première traduction n'attend pas.
-    traduction_prechauffage: bool = True
+    # Charge le modèle de traduction au démarrage (en arrière-plan) : la première traduction n'attend pas. Suite,
+    # tâche 9 : désactivé par défaut, le modèle se charge à la première traduction.
+    traduction_prechauffage: bool = False
+    # Suite, tâche 9 : même chose pour les modèles de dictée (small puis turbo), chargés sinon à la première dictée.
+    dictee_prechauffage: bool = False
+    # Suite, tâche 9 : modèles de dictée, de dictée kabyle et de traduction libérés après ce nombre de minutes sans
+    # usage (0 = gardés en mémoire jusqu'à l'arrêt du serveur, comme avant).
+    modeles_inactivite_minutes: int = Field(default=15, ge=0, le=1440)
 
     # Service IA local (RAG + Ollama)
     ai_service_url: str = "http://ai-service:8000"
