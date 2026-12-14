@@ -84,4 +84,4 @@ La branche partait de `suite3-24-integration`, dont la CI ne suivait pas encore 
 
 ## Résultat final
 
-À compléter après la CI.
+CI au vert sur `03a5441` (exécution 49389518538) : docker success, charge success, frontend success, backend success, sauvegarde success. Branche poussée, pas de push sur `main`.
