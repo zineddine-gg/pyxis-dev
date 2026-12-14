@@ -59,7 +59,7 @@ neuve, branches `suite4-*`).
 
 - Les 7 scripts lancés chacun contre un vrai serveur (uvicorn, port 8123) sur une base neuve, comme dans la CI :
   tous finissent sans erreur.
-- Suite complète sur la machine de travail : à compléter.
+- Suite complète sur la machine de travail : 862 réussis, 15 sautés, aucun échec.
 
 ## Points à faire valider
 
@@ -85,8 +85,11 @@ neuve, branches `suite4-*`).
 7. **Langue des consignes** : les fichiers `consignes_<n>.txt` sont en français, pour la personne qui teste ; la
    règle « fr et ar » vise les textes de l'application. À confirmer.
 8. **Vu pour la tâche 26** : le document arabe du plan ORSEC (CanevasFeuilles.tsx) imprime les consignes des types
-   de plan en français.
+   de plan en français. Réglé par la décision 3 de la suite 4 (annexes en français sous un titre arabe : validé),
+   rien à changer.
 
 ## Résultat final
 
-À compléter après la CI.
+CI de la branche (commit `238b5f1`, exécution 49371388206) : tous les jobs au vert, dont les 7 scripts
+`tests-ecran` lancés chacun sur une base neuve (port 8123), `backend`, `frontend`, `docker`, `charge` et
+`sauvegarde`.
