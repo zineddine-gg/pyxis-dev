@@ -14,6 +14,7 @@ import {
   type TableauSituation,
 } from "../../../domain/orsec";
 import { formatDateTime } from "../../format";
+import { PrioritesSecours } from "../PrioritesSecours";
 import { Badge, Dl, Empty, Kpi, KpiRow, PageHead, type Tone } from "../ui";
 
 const TONE_INTERVENTION: Record<EtatIntervention, Tone> = {
@@ -47,6 +48,8 @@ export default function TableauSituationPage() {
     return (
       <div className="rc-page">
         <PageHead title={t("tsit.titre")} lead={t("tsit.lead")} leadPlus={t("tsit.leadPlus")} />
+        {/* Suite 4, tâche 28 : ordre de priorité de la loi 24-04, art. 68 (aide, ne bloque rien). */}
+        <PrioritesSecours />
         <section className="op-section">
           <h2 className="op-h2">{t("tsit.plansActifs")}</h2>
           {plans.error && <p className="pro-banner tone-danger is-compact">{plans.error}</p>}
@@ -81,6 +84,7 @@ export default function TableauSituationPage() {
   return (
     <div className="rc-page">
       <PageHead title={t("tsit.titre")} lead={t("tsit.leadPlan")} />
+      <PrioritesSecours />
       {board.error && <p className="pro-banner tone-danger is-compact">{board.error}</p>}
       {board.data && (
         <>

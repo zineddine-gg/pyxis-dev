@@ -30,6 +30,7 @@ import { nomEtTitre } from "../autorite";
 import { ongletSuivi, type OngletSuivi } from "../../../domain/suiviPlan";
 import { ModulesMobilises, SuiviPlan } from "../suiviPlan";
 import { PostesCommandement } from "../postesCommandement";
+import { PrioritesSecours } from "../PrioritesSecours";
 import { SuiviEnDirect } from "../suiviGps";
 import { RegistreRequisitions } from "../requisitions";
 import { SuiviReleveMesures } from "../releve";
@@ -79,6 +80,8 @@ export default function PlanConsolePage() {
         lead={t("pc.lead")}
         leadPlus={t("pc.leadPlus")}
       />
+      {/* Suite 4, tâche 28 : ordre de priorité de la loi 24-04, art. 68 (aide, ne bloque rien). */}
+      <PrioritesSecours />
 
       {actifs.error && <p className="pro-banner tone-danger is-compact">{actifs.error}</p>}
       {actifs.data && mesPlans.length > 1 && (
