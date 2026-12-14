@@ -19,6 +19,7 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
+from app.core import memoire_modeles
 from app.core.config import get_settings
 from app.core.exceptions import BusinessRuleError, DomainError
 from app.modules.dictee.kabyle import normaliser_texte as normaliser_kabyle
@@ -140,10 +141,24 @@ def prechauffer() -> None:
     if not etat()[0]:
         return
     try:
-        _moteur()
+        with memoire_modeles.utilisation(MEMOIRE):
+            _moteur()
         log.info("Modèle de traduction chargé : %s.", dossier().name)
     except Exception:  # la traduction se chargera à la première demande
         log.warning("Préchargement du modèle de traduction impossible.")
+
+
+MEMOIRE = "traduction"
+
+
+def liberer_modele() -> None:
+    """Suite, tâche 9 : libère le moteur (surveillance de la mémoire, jamais pendant une traduction). Les traductions
+    déjà faites restent en cache ; la traduction suivante d'un nouveau texte recharge le moteur."""
+    with _verrou:
+        _charger.cache_clear()
+
+
+memoire_modeles.enregistrer(MEMOIRE, liberer_modele)
 
 
 def vider_caches() -> None:
@@ -249,7 +264,8 @@ def traduire(texte: str, source: str = "auto", cible: str = "fr") -> dict:
         return {"texte": texte, "source": source, "cible": cible}
     debut = time.perf_counter()
     try:
-        traduction = _traduire_texte(texte, source, cible)
+        with memoire_modeles.utilisation(MEMOIRE):
+            traduction = _traduire_texte(texte, source, cible)
     except DomainError:
         raise
     except Exception as exc:  # panne du moteur : le texte d'origine reste lisible

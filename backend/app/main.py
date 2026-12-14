@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core import database
+from app.core import database, memoire_modeles
 from app.core.config import get_settings
 from app.core import metrics
 from app.core.exceptions import register_exception_handlers
@@ -96,11 +96,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         elif horloge_orsec.cycle(db).horloge_avancee:
             log.warning("Base avancée par le mode démonstration : ne pas l'utiliser en production.")
     log.info("Base prête.")
-    # Dictée : modèles chargés en arrière-plan, small (langue) puis turbo (transcription), sans bloquer le démarrage
-    # ni les tests.
+    # Suite, tâche 9 : les modèles de dictée et de traduction se chargent à la première demande et sont libérés après
+    # MODELES_INACTIVITE_MINUTES sans usage. Préchargement en arrière-plan seulement si DICTEE_PRECHAUFFAGE ou
+    # TRADUCTION_PRECHAUFFAGE le demandent (sans bloquer le démarrage ni les tests).
     if settings.taches_periodiques:
+        memoire_modeles.demarrer_surveillance()
+    if settings.taches_periodiques and settings.dictee_prechauffage:
         threading.Thread(target=dictee_service.prechauffer, name="dictee-prechauffage", daemon=True).start()
-    # Traduction locale : même principe (facultatif, TRADUCTION_PRECHAUFFAGE).
     if settings.taches_periodiques and settings.traduction_prechauffage:
         threading.Thread(target=traduction_service.prechauffer, name="traduction-prechauffage", daemon=True).start()
     # Avec PLANIFICATEUR=celery (Docker), la relance tourne dans le worker Celery, pas dans l'API.
@@ -110,6 +112,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         else None
     )
     yield
+    memoire_modeles.arreter_surveillance()
     if task is not None:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):

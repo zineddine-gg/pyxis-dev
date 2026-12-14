@@ -166,7 +166,8 @@ le texte et le son ne quittent jamais le serveur et ne sont pas écrits dans les
   sous le texte avec la mention « Traduction automatique locale ». API : `POST /api/traduction`
   `{texte, source: auto|fr|ar|kab|en, cible: fr|ar|kab|en}`, `GET /api/traduction/etat` (tout compte connecté).
 - Sans modèle, rien ne change : le bouton n'apparaît pas et l'API répond 503 avec une explication. Réglages :
-  `DICTEE_MODELE_KAB_DIR`, `TRADUCTION_MODELE_DIR`, `TRADUCTION_PRECHAUFFAGE` (voir `backend/.env.example`).
+  `DICTEE_MODELE_KAB_DIR`, `TRADUCTION_MODELE_DIR`, `TRADUCTION_PRECHAUFFAGE`, `DICTEE_PRECHAUFFAGE`,
+  `MODELES_INACTIVITE_MINUTES` (modèles chargés à la demande et libérés après ce délai sans usage ; voir `backend/.env.example`).
 
 ## Organisation du dépôt
 
