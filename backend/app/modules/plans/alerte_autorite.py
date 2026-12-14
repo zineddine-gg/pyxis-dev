@@ -3,7 +3,9 @@
 Bases :
 - décret 19-59, art. 27 (wilaya) et 34 (commune) : le wali et le président de l'APC mettent leur territoire en alerte
   face à une menace ; art. 27 al. 2 : le wali en informe le ministre de l'Intérieur ;
-- loi 24-04, art. 2 et 21 : information de la population sur les risques et les consignes.
+- loi 24-04, art. 2 (définition de l'alerte) et 21 (dispositif national d'alerte « permettant l'information des
+  citoyens quant à la probabilité et/ou à l'imminence » d'un aléa) ; y joindre les consignes du type est un choix de
+  l'application.
 
 Ce que fait l'application (le reste relève de ses CHOIX, à faire valider) :
 - le wali (wilaya) ou le président de l'APC (commune), ou leur représentant en cours (L2), met son territoire en alerte
@@ -282,7 +284,8 @@ class AlerteAutoriteService:
         return len(notes)
 
     def _informer_citoyens(self, alerte: AlerteAutorite, levee: bool) -> None:
-        """Loi 24-04, art. 2 et 21 : citoyens du territoire (communes de la wilaya pour une alerte de wilaya), dans
+        """Loi 24-04, art. 2 et 21 (information des citoyens par le dispositif d'alerte) : citoyens du territoire
+        (communes de la wilaya pour une alerte de wilaya), dans
         l'application, avec les consignes du type saisies par l'administrateur (rien d'inventé). Pas de SMS.
         Alerte d'EXERCICE : rien au public (ni notification, ni bandeau, ni page publique), à la mise en alerte comme à
         la levée (relecture L3 du 12/12 ; choix de l'application, à faire valider)."""

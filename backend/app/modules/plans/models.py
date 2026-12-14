@@ -67,8 +67,8 @@ class Parametres(Base):
     point_situation_releve_minutes: Mapped[int] = mapped_column(Integer, default=120)
     point_superieur_critique_minutes: Mapped[int] = mapped_column(Integer, default=120)
     point_superieur_releve_minutes: Mapped[int] = mapped_column(Integer, default=1440)
-    # L4 (tâche C) : décret 19-59, art. 46 al. 3 (contrôle des moyens) ; délai de 6 mois par défaut, réglable par
-    # l'administrateur : choix de l'application (le texte ne fixe pas de fréquence).
+    # L4 (tâche C) : décret 19-59, art. 46 al. 3 (ressources « disponibles et opérationnelles à tout moment ») ; le
+    # contrôle et son délai de 6 mois par défaut, réglable par l'administrateur, sont des choix de l'application.
     controle_moyens_mois: Mapped[int] = mapped_column(Integer, default=6)
 
 
@@ -430,7 +430,7 @@ class PointSituation(Base):
 
     Décret 19-59, art. 32 (wilaya) et 39 (commune) : le directeur du PCO rend compte régulièrement au directeur du PCF
     de l'évolution de la situation. Les champs, l'intervalle et le rappel sont des choix de l'application (OC-13).
-    Des chiffres seulement, aucun nom de personne (loi 18-07 sur les données personnelles).
+    Des chiffres seulement, aucun nom de personne (choix de l'application ; loi 18-07, art. 9).
     """
 
     __tablename__ = "points_situation"

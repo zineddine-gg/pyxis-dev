@@ -2036,7 +2036,8 @@ function FicheRessources({ fiches, modules, signales = [], mois = 6, calculeLe }
 
 /** L4 (tâche C) : moyens de l'inventaire du module à signaler (indisponibles, jamais contrôlés ou contrôlés depuis plus
  * longtemps que le délai réglé par l'administrateur). Le délai et cette liste sont des choix de l'application ; le
- * décret 19-59 (art. 46 al. 3) demande le contrôle des moyens sans en fixer la fréquence. */
+ * décret 19-59 (art. 46 al. 3) demande que les ressources recensées soient « disponibles et opérationnelles à tout
+ * moment » ; il ne parle ni de contrôle ni de fréquence. */
 function MoyensSignales({ liste, mois, calculeLe }: { liste: MoyenSignale[]; mois: number; calculeLe?: string | null }) {
   const { ar, tr } = useDoc();
   const titre = (

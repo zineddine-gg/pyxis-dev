@@ -41,7 +41,8 @@ export function ongletSuivi(valeur: string | null): OngletSuivi | null {
 
 /* ---------- Points de situation (D37) ---------- */
 
-/** Chiffres d'un point de situation : des nombres, jamais un nom de personne (loi 18-07). */
+/** Chiffres d'un point de situation : des nombres, jamais un nom de personne (choix de l'application ;
+ * loi 18-07, art. 9). */
 export const CHIFFRES = ["deces", "blesses", "disparus", "sinistres", "heberges"] as const;
 export type Chiffre = (typeof CHIFFRES)[number];
 

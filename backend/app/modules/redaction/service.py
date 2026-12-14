@@ -864,7 +864,8 @@ class RedactionService:
                 deliberation_numero: str | None = None, deliberation_date: date | None = None) -> PlanOrsec:
         """Décision de l'autorité du territoire sur le plan soumis. Plan de wilaya : le wali l'approuve, il entre en
         vigueur (ou est approuvé pour le prochain semestre). Plan communal : l'approbation du P/APC le fait passer
-        « en attente du visa du wali » (décret 19-59, art. 10) ; c'est le visa qui le met en vigueur (`viser`)."""
+        « en attente du visa du wali » (décret 19-59, art. 10) ; c'est le visa qui le met en vigueur (`viser` ; choix de
+        l'application, le texte ne dit pas quand le plan entre en vigueur)."""
         plan = self.get_for(plan_id, autorite)
         if not est_autorite(autorite, plan.territoire):
             raise PermissionDeniedError("Seule l'autorité du territoire approuve ce plan.")
@@ -926,9 +927,10 @@ class RedactionService:
                 and plan.territoire.parent_id is not None and user.territoire_id == plan.territoire.parent_id)
 
     def viser(self, wali: User, plan_id: int) -> PlanOrsec:
-        """Visa du wali (décret 19-59, art. 10) : le plan entre en vigueur (ou est approuvé pour le prochain semestre)
-        et n'est plus modifiable. Le wali vise, il ne refuse pas (lettre de l'art. 10, choix du chef de projet du
-        10/12/2026, OC-15) : un plan qui ne lui convient pas se traite hors de l'application, avec le P/APC."""
+        """Visa du wali (décret 19-59, art. 10). Choix de l'application : le plan entre alors en vigueur (ou est
+        approuvé pour le prochain semestre) et n'est plus modifiable. Le wali vise, il ne refuse pas (lettre de
+        l'art. 10, choix du chef de projet du 10/12/2026, OC-15) : un plan qui ne lui convient pas se traite hors de
+        l'application, avec le P/APC."""
         plan = self.get_for(plan_id, wali)
         if plan.niveau != "commune" or wali.role_code != RoleCode.WALI or plan.territoire.parent_id != wali.territoire_id:
             raise PermissionDeniedError("Seul le wali de la wilaya vise le plan ORSEC communal.")

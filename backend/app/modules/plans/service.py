@@ -439,9 +439,10 @@ class PlanService:
         return alertes
 
     def _plusieurs_plans_wilaya(self, plan: Plan) -> bool:
-        """Décret 19-59, art. 22 : le niveau national passe en alerte quand la même catastrophe touche plusieurs
-        wilayas. L1 : on compte des wilayas distinctes sous un plan du même type (deux plans de types différents dans
-        une même wilaya ne font pas « plusieurs wilayas »)."""
+        """Décret 19-59, art. 22 : le plan ORSEC national est mis en état d'alerte « lorsqu'au moins, un plan ORSEC
+        inter-wilaya ou plusieurs plans ORSEC de wilayas sont déclenchés ». L1 (choix de l'application) : on compte des
+        wilayas distinctes sous un plan du même type (deux plans de types différents dans une même wilaya ne font pas
+        « plusieurs wilayas »)."""
         wilayas = {t.id for t in self.territoires.list("wilaya")}
         actifs = [
             p for p in self.repo.actives(wilayas, niveau="wilaya")

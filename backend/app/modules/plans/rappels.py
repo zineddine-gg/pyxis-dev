@@ -1,7 +1,8 @@
 """OC-13 C7 (D43) : rappels automatiques des comptes rendus de module non remis et des appels restés sans réponse.
 
-Base : décret 19-59, art. 37 (le directeur du PCF rend compte « régulièrement » à l'autorité) et art. 48 (rapport
-détaillé après chaque levée, qui reprend les comptes rendus des modules). Aucun texte ne fixe de délai ni ne prévoit
+Base : décret 19-59, art. 37 (le directeur du PCF de la commune rend compte « régulièrement » au wali) et art. 48
+(rapport détaillé après chaque levée). Demander un compte rendu à chaque module et le reprendre dans le rapport est un
+choix de l'application. Aucun texte ne fixe de délai ni ne prévoit
 de rappel : tout ce qui suit est un CHOIX DE L'APPLICATION (OC-13, C7), réglable par l'administrateur.
 
 Comptes rendus (demandés au PCF de chaque module engagé dans une phase, voir `RapportService.demander_comptes_rendus`) :
