@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from "react";
-import { ApiError } from "../data/http";
+import { ApiError, ecranEnArabe } from "../data/http";
 
 export type AsyncState<T> = {
   data: T | undefined;
@@ -14,7 +14,7 @@ export type AsyncState<T> = {
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
-  return "Une erreur inattendue est survenue.";
+  return ecranEnArabe() ? "حدث خطأ غير متوقع." : "Une erreur inattendue est survenue.";
 }
 
 /** Charge une donnée asynchrone et suit son état ; les réponses périmées sont ignorées. */

@@ -618,9 +618,9 @@ class PlanService:
             # refusée, pour que le PCF puisse le rédiger.
             with atomic(self.db):
                 rapports.demander_comptes_rendus(plan, "rehabilitation", [mm.module for mm in self.repo.active_modules(plan.id)])
-        possible, raison = rapports.controle_levee(plan)
+        possible, raison, raison_ar = rapports.controle_levee_bilingue(plan)
         if not possible:
-            raise ConflictError(raison)
+            raise ConflictError(raison, message_ar=raison_ar)
         with atomic(self.db):
             plan.etat = "leve"
             plan.leve_le = _now()

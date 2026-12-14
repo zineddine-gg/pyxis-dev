@@ -133,18 +133,19 @@ const CARD_TONE: Record<string, string> = {
 };
 
 /** Une carte de l'accueil : un écran, ou un groupe avec ses liens. */
-function carte(e: ProEntree, user: User) {
+/** `tc` : libellés et descriptions du menu dans la langue de l'écran (suite 2, tâche 15). */
+function carte(e: ProEntree, user: User, tc: (texte: string) => string) {
   if (e.type === "groupe") {
     return (
       <div key={e.groupe.cle} className="rc-quick-card rc-quick-card--journal rc-quick-card--groupe">
         <span className="rc-quick-card__icon" aria-hidden="true">
           <Icon name={e.groupe.icon} size={20} />
         </span>
-        <span className="rc-quick-card__label">{e.groupe.label}</span>
+        <span className="rc-quick-card__label">{tc(e.groupe.label)}</span>
         <span className="rc-quick-card__links">
           {e.items.map((i) => (
             <Link key={i.path} to={`/pro/${i.path}`}>
-              {navLabelOf(i, user)}
+              {tc(navLabelOf(i, user))}
               <MenuBadge path={i.path} user={user} />
             </Link>
           ))}
@@ -160,14 +161,14 @@ function carte(e: ProEntree, user: User) {
     <Link
       key={item.path}
       to={`/pro/${item.path}`}
-      title={description}
+      title={tc(description)}
       className={`rc-quick-card rc-quick-card--${CARD_TONE[item.path] ?? "journal"}`}
     >
       <span className="rc-quick-card__icon" aria-hidden="true">
         <Icon name={item.icon} size={20} />
       </span>
       <span className="rc-quick-card__label">
-        {label}
+        {tc(label)}
         <MenuBadge path={item.path} user={user} />
       </span>
       <span className="rc-quick-card__arrow" aria-hidden="true">
@@ -235,8 +236,8 @@ export default function HomePage() {
                     </span>
                     <span aria-hidden="true">→</span>
                   </span>
-                  <strong>{label}</strong>
-                  <p>{description}</p>
+                  <strong>{i18n.tc(label)}</strong>
+                  <p>{i18n.tc(description)}</p>
                 </Link>
               );
             })}
@@ -294,12 +295,12 @@ export default function HomePage() {
           </h2>
         </div>
         <div className="rc-quick__grid">
-          {principales.map((e) => carte(e, user))}
+          {principales.map((e) => carte(e, user, i18n.tc))}
         </div>
         {autres.length > 0 && (
           <details className="pro-plus">
             <summary>{i18n.t("home.autresEcrans")}</summary>
-            <div className="rc-quick__grid">{autres.map((e) => carte(e, user))}</div>
+            <div className="rc-quick__grid">{autres.map((e) => carte(e, user, i18n.tc))}</div>
           </details>
         )}
       </section>

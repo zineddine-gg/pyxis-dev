@@ -235,6 +235,7 @@ class RapportService:
                 "phase_libelle": PHASES_LIBELLE.get(phase, phase),
                 "module_numero": module.numero,
                 "module_nom": module.nom,
+                "module_nom_arabe": module.nom_arabe or "",
                 "etat": etat,
                 "compte_rendu_id": cr.id if cr else None,
                 "redacteur": cr.redacteur.nom_complet if cr and cr.redacteur else None,
@@ -248,46 +249,81 @@ class RapportService:
         """Le plan peut-il être levé ? Seulement depuis le relèvement, et une fois remis le compte rendu
         d'urgence de chaque module engagé dans la phase d'urgence et le compte rendu de relèvement de chaque
         module mobilisé pour le relèvement. Renvoie (possible, raison du refus)."""
+        possible, raison, _ = self.controle_levee_bilingue(plan, attendus)
+        return possible, raison
+
+    def controle_levee_bilingue(
+        self, plan: Plan, attendus: list[dict] | None = None
+    ) -> tuple[bool, str | None, str | None]:
+        """Comme `controle_levee`, avec la raison du refus aussi en arabe (suite 2, tâche 15). Les noms des modules
+        sont pris dans leur version arabe quand elle existe ; le nom du territoire n'est pas traduit."""
         if not plan.actif:
-            return False, "Ce plan est déjà levé."
+            return False, "Ce plan est déjà levé.", "تم رفع هذا المخطط من قبل."
         if plan.phase != "rehabilitation":
             return False, (
                 "Passez d'abord le plan en phase de relèvement : la levée n'intervient qu'à la fin de cette phase, "
                 "une fois remis les comptes rendus des modules pour les deux phases (urgence et relèvement)."
+            ), (
+                "انقل المخطط أولًا إلى مرحلة التعافي: لا يتم الرفع إلا في نهاية هذه المرحلة، "
+                "بعد تسليم تقارير الوحدات للمرحلتين (الاستعجال والتعافي)."
             )
         lignes = self.attendus(plan) if attendus is None else attendus
         manquants = [a for a in lignes if a.get("etat") != "remis"]
         if not manquants:
-            return True, None
+            return True, None, None
         etats = {"a_rediger": "non remis", "non_demande": "pas encore demandé", "a_venir": "pas encore demandé"}
-        parties = []
+        etats_ar = {"a_rediger": "لم يُسلَّم", "non_demande": "لم يُطلب بعد", "a_venir": "لم يُطلب بعد"}
+
+        def nom_ar(a: dict) -> str:
+            return a.get("module_nom_arabe") or a["module_nom"]
+
+        parties, parties_ar = [], []
         for phase in ("urgence", "rehabilitation"):
             liste = [a for a in manquants if a["phase"] == phase]
             if liste:
                 modules = ", ".join(
                     f"module {a['module_numero']} ({a['module_nom']}) : {etats.get(a['etat'], a['etat'])}" for a in liste
                 )
+                modules_ar = "، ".join(
+                    f"الوحدة {a['module_numero']} ({nom_ar(a)}): {etats_ar.get(a['etat'], a['etat'])}" for a in liste
+                )
                 nom = "d'urgence" if phase == "urgence" else "de relèvement"
+                nom_phase_ar = "مرحلة الاستعجال" if phase == "urgence" else "مرحلة التعافي"
                 parties.append(f"phase {nom} — {modules}")
+                parties_ar.append(f"{nom_phase_ar} — {modules_ar}")
         raison = (
             f"Levée impossible : {len(manquants)} compte(s) rendu(s) des modules manquant(s) ou non remis. "
             + " ; ".join(parties) + "."
         )
-        sans_pcf = sorted({(a["module_numero"], a["module_nom"]) for a in manquants if not a["pcf"]})
+        raison_ar = (
+            f"الرفع غير ممكن: {len(manquants)} من تقارير الوحدات ناقصة أو لم تُسلَّم. "
+            + "؛ ".join(parties_ar) + "."
+        )
+        sans_pcf = sorted({(a["module_numero"], a["module_nom"], nom_ar(a)) for a in manquants if not a["pcf"]})
         if sans_pcf:
             # Règle sûre : personne d'autre que le PCF ne rédige ; sans compte, la levée reste bloquée jusqu'à sa création.
             raison += (
                 f" Aucun compte de PCF (directeur de module) sur {plan.territoire.nom} pour "
-                + ", ".join(f"le module {n} ({nom})" for n, nom in sans_pcf)
+                + ", ".join(f"le module {n} ({nom})" for n, nom, _ in sans_pcf)
                 + " : créez-le dans l'administration des comptes pour qu'il rédige et remette son compte rendu."
             )
-        return False, raison
+            raison_ar += (
+                f" لا يوجد حساب PCF (مدير الوحدة) في {plan.territoire.nom} لـ"
+                + "، ".join(f"الوحدة {n} ({ar})" for n, _, ar in sans_pcf)
+                + ": أنشئه في إدارة الحسابات ليحرّر تقريره ويسلّمه."
+            )
+        return False, raison, raison_ar
 
     def suivi_levee(self, plan: Plan) -> dict:
         """État des comptes rendus et de la levée, pour la console du plan."""
         lignes = self.attendus(plan)
-        possible, raison = self.controle_levee(plan, lignes)
-        return {"comptes_rendus": lignes, "levee_possible": possible, "levee_raison": raison if plan.actif else None}
+        possible, raison, raison_ar = self.controle_levee_bilingue(plan, lignes)
+        return {
+            "comptes_rendus": lignes,
+            "levee_possible": possible,
+            "levee_raison": raison if plan.actif else None,
+            "levee_raison_ar": raison_ar if plan.actif else None,
+        }
 
     def _suiveurs(self, plan: Plan, rapport: RapportLevee | None) -> list[User]:
         """Autorité et secrétaire général du territoire du plan ; après la levée, aussi l'auteur et le destinataire du

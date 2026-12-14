@@ -5,12 +5,25 @@ import { sessionStore, storage } from "./storage";
 
 const TOKEN_KEY = "cadm-token";
 
+/** Langue de l'écran au moment de l'erreur (attribut lang posé par applyLanguage). */
+export function ecranEnArabe(): boolean {
+  return typeof document !== "undefined" && document.documentElement.lang === "ar";
+}
+
+/**
+ * Erreur d'appel à l'API. Suite 2, tâche 15 : le serveur renvoie le texte français (`detail`) et, quand il existe, sa
+ * version arabe (`detail_ar`) ; `message` est celle de la langue de l'écran, `detail` garde toujours le français.
+ */
 export class ApiError extends Error {
   readonly status: number;
+  readonly detail: string;
+  readonly detailAr: string | null;
 
-  constructor(status: number, message: string) {
-    super(message);
+  constructor(status: number, message: string, messageAr?: string | null) {
+    super(messageAr && ecranEnArabe() ? messageAr : message);
     this.status = status;
+    this.detail = message;
+    this.detailAr = messageAr ?? null;
   }
 }
 
@@ -95,20 +108,25 @@ async function send(path: string, { method = "GET", json, form, query, timeoutMs
   } catch {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     marquerJoignable(false);
-    throw new ApiError(0, "Serveur injoignable. Vérifiez que l'API est démarrée.");
+    throw new ApiError(0, "Serveur injoignable. Vérifiez que l'API est démarrée.", "الخادم غير متاح. تحقّق من أن الواجهة البرمجية قيد التشغيل.");
   } finally {
     window.clearTimeout(minuteur);
     signal?.removeEventListener("abort", onExternalAbort);
   }
   // Une passerelle (proxy de développement, serveur web) répond 502 ou 504 quand l'API ne répond plus.
   marquerJoignable(![502, 504].includes(response.status));
-  if ([502, 504].includes(response.status)) throw new ApiError(0, "Serveur injoignable.");
+  if ([502, 504].includes(response.status)) throw new ApiError(0, "Serveur injoignable.", "الخادم غير متاح.");
 
   if (!response.ok) {
     let message = `Erreur ${response.status}`;
+    let messageAr: string | null = `خطأ ${response.status}`;
     try {
       const body = await response.json();
-      if (typeof body?.detail === "string") message = body.detail;
+      if (typeof body?.detail === "string") {
+        message = body.detail;
+        // Pas de version arabe : le texte du serveur reste en français plutôt qu'un message vide.
+        messageAr = typeof body?.detail_ar === "string" ? body.detail_ar : null;
+      }
     } catch {
       // Réponse sans JSON.
     }
@@ -116,7 +134,7 @@ async function send(path: string, { method = "GET", json, form, query, timeoutMs
       tokenStore.clear();
       onUnauthorized?.();
     }
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, messageAr);
   }
   return response;
 }

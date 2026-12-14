@@ -13,7 +13,6 @@ import type { User } from "../../../domain/auth";
 import type { RenfortRecu } from "../../../domain/orsec";
 import {
   CONFIANCE_MIN_SUGGESTION,
-  GRAVITES,
   STATUTS_INTERVENABLES,
   type ActionsIA,
   type AlerteModule,
@@ -52,11 +51,24 @@ const STATUT_COLOR: Partial<Record<Statut, string>> = {
   hors_controle: MAP_COLORS.danger,
 };
 
-function ago(iso: string): string {
+function ago(iso: string, t: (cle: string, vars?: Record<string, string | number>) => string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 60) return t("s2a.al.agoMin", { n: minutes });
   const hours = Math.round(minutes / 60);
-  return hours < 24 ? `il y a ${hours} h` : `il y a ${Math.round(hours / 24)} j`;
+  return hours < 24 ? t("s2a.al.agoH", { n: hours }) : t("s2a.al.agoJ", { n: Math.round(hours / 24) });
+}
+
+type Traduire = (cle: string, vars?: Record<string, string | number>) => string;
+
+/** Gravité en minuscules dans la phrase (« vraie alerte — modérée »), dans la langue de l'écran. */
+function graviteMinuscule(t: Traduire, g: Gravite): string {
+  return t(`dom.gravite.${g}`).toLowerCase();
+}
+
+/** État d'une intervention dans la langue de l'écran ; le code tel quel s'il est inconnu. */
+function etatIntervention(t: Traduire, etat: string): string {
+  const texte = t(`s2a.al.ietat.${etat}`);
+  return texte === `s2a.al.ietat.${etat}` ? etat.replace("_", " ") : texte;
 }
 
 // État de la carte (couleur du liseré du front de l'équipe).
@@ -69,7 +81,7 @@ function ReportPhoto({ id, hasPhoto }: { id: number; hasPhoto: boolean }) {
 }
 
 export default function AlertesModulePage() {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const pc = user?.module_numero === 1;
@@ -108,38 +120,34 @@ export default function AlertesModulePage() {
   return (
     <div className="rc-page">
       <PageHead
-        eyebrow={`Module ${user.module_numero ?? ""} · ${user.territoire_nom ?? ""}`}
-        title={label}
-        lead={pc ? "Dites si c'est une vraie ou une fausse alerte." : "La Protection civile part en premier ; vous partez si elle vous demande."}
-        leadPlus={
-          pc
-            ? "Vous recevez seuls les signalements des citoyens. Dès que vous confirmez, les autres modules de l'intervention sont alertés."
-            : "Les alertes arrivent ici une fois confirmées par la Protection civile, si votre module intervient pour ce type de catastrophe."
-        }
+        eyebrow={t("s2a.al.eyebrow", { n: user.module_numero ?? "", territoire: user.territoire_nom ?? "" })}
+        title={tc(label)}
+        lead={pc ? t("s2a.al.leadPc") : t("s2a.al.leadAutre")}
+        leadPlus={pc ? t("s2a.al.plusPc") : t("s2a.al.plusAutre")}
         actions={
           <button type="button" className="rc-btn rc-btn--soft" onClick={() => setShowMap((v) => !v)} aria-pressed={showMap}>
-            {showMap ? "Masquer la carte" : "Voir sur la carte"}
+            {showMap ? t("s2a.al.carteMasquer") : t("s2a.al.carteVoir")}
           </button>
         }
       />
 
       <div className="rc-toolbar">
         <Chips<Filtre>
-          label="Filtrer par état"
+          label={t("s2a.al.filtrer")}
           value={filtre}
           onChange={setFiltre}
           options={
             pc
               ? [
-                  { value: "non_verifie", label: "À vérifier", count: count("non_verifie") },
-                  { value: "pris", label: "Pris en charge", count: count("pris") },
-                  { value: "hors_controle", label: "Hors de contrôle", count: count("hors_controle") },
-                  { value: "all", label: "Tous", count: all.data?.length },
+                  { value: "non_verifie", label: t("s2a.al.f.aVerifier"), count: count("non_verifie") },
+                  { value: "pris", label: t("s2a.al.f.pris"), count: count("pris") },
+                  { value: "hors_controle", label: t("s2a.al.f.hors"), count: count("hors_controle") },
+                  { value: "all", label: t("s2a.al.f.tous"), count: all.data?.length },
                 ]
               : [
-                  { value: "all", label: "Tous", count: all.data?.length },
-                  { value: "renfort", label: "Renforts demandés", count: count("renfort") },
-                  { value: "attente", label: "En alerte", count: count("attente") },
+                  { value: "all", label: t("s2a.al.f.tous"), count: all.data?.length },
+                  { value: "renfort", label: t("s2a.al.f.renfort"), count: count("renfort") },
+                  { value: "attente", label: t("s2a.al.f.attente"), count: count("attente") },
                 ]
           }
         />
@@ -148,9 +156,9 @@ export default function AlertesModulePage() {
       {showMap && <ProMap points={points} height={340} />}
 
       {all.error && <p className="pro-banner tone-danger is-compact">{all.error}</p>}
-      {all.loading && !all.data && <p className="pro-sub">Chargement…</p>}
+      {all.loading && !all.data && <p className="pro-sub">{t("s2a.al.chargement")}</p>}
       {all.data && rows.length === 0 && (
-        <Empty>{filtre === "non_verifie" ? "Rien à vérifier pour le moment." : "Aucun signalement pour ce filtre."}</Empty>
+        <Empty>{filtre === "non_verifie" ? t("s2a.al.videPc") : t("s2a.al.vide")}</Empty>
       )}
 
       <div className="rc-grid rc-grid--split">
@@ -168,8 +176,8 @@ export default function AlertesModulePage() {
                 </p>
                 <div className="rc-report__meta">
                   <span>{s.commune}</span>
-                  <span>{ago(s.cree_le)}</span>
-                  {s.nombre_personnes > 0 && <span>{s.nombre_personnes} personne(s)</span>}
+                  <span>{ago(s.cree_le, t)}</span>
+                  {s.nombre_personnes > 0 && <span>{t("s2a.al.personnes", { n: s.nombre_personnes })}</span>}
                 </div>
               </div>
             </div>
@@ -180,27 +188,27 @@ export default function AlertesModulePage() {
                 <>
                   <UrgenceBadge urgence={renfortDe(s.id)!.urgence} />
                   <button type="button" className="rc-btn rc-btn--primary rc-btn--small" onClick={() => setParams({ id: String(s.id) })}>
-                    Répondre à la demande de renfort
+                    {t("s2a.al.repondreRenfort")}
                   </button>
                 </>
               ) : pc && s.statut === "non_verifie" ? (
                 <>
                   <button type="button" className="rc-btn rc-btn--green rc-btn--small" onClick={() => setParams({ id: String(s.id) })}>
-                    Confirmer
+                    {t("s2a.al.confirmer")}
                   </button>
                   <button
                     type="button"
                     className="rc-btn rc-btn--outline-danger rc-btn--small"
                     onClick={() => setParams({ id: String(s.id) })}
                   >
-                    Rejeter
+                    {t("s2a.al.rejeter")}
                   </button>
                 </>
               ) : (
                 <>
                   {s.gravite && <StatutPill statut={s.statut} label={t(`statut.${s.statut}`)} />}
                   <button type="button" className="rc-btn rc-btn--soft rc-btn--small" onClick={() => setParams({ id: String(s.id) })}>
-                    Voir le détail
+                    {t("s2a.al.voirDetail")}
                   </button>
                 </>
               )}
@@ -228,24 +236,23 @@ function SuggestionPco({
   categorie: string;
   onReprendre: (g: Gravite, categorie: string) => void;
 }) {
+  const { t } = useI18n();
   const { data, error, loading } = useSuggestion(s);
   const referentiel = useReferentiel();
-  if (loading || referentiel.loading) return <p className="pro-sub">Recherche d'une suggestion…</p>;
+  if (loading || referentiel.loading) return <p className="pro-sub">{t("s2a.al.sug.recherche")}</p>;
   if (error || !data || data.confiance < CONFIANCE_MIN_SUGGESTION)
-    return <p className="pro-sub">Pas de suggestion pour ce texte : choisissez vous-même.</p>;
+    return <p className="pro-sub">{t("s2a.al.sug.aucune")}</p>;
 
   const libelle = referentiel.data?.types.flatMap((x) => x.evenements).find((e) => e.code === data.categorie)?.libelle;
   const memeType = data.categorie === s.categorie;
   const dejaChoisi = gravite === data.gravite && categorie === data.categorie;
   return (
-    <section className="pro-suggestion is-wide" aria-label="Suggestion">
+    <section className="pro-suggestion is-wide" aria-label={t("s2a.al.sug.aria")}>
       <p className="pro-suggestion__prop">
-        Suggestion : {libelle ?? data.categorie} · gravité {GRAVITES[data.gravite].toLowerCase()}
+        {t("s2a.al.sug.prop", { type: libelle ?? data.categorie, g: graviteMinuscule(t, data.gravite) })}
       </p>
       <p className="pro-sub">
-        {memeType
-          ? "Même type que celui choisi par le citoyen."
-          : `Le citoyen a choisi « ${s.categorie_libelle} » : vérifiez avant de confirmer.`}
+        {memeType ? t("s2a.al.sug.meme") : t("s2a.al.sug.autre", { type: s.categorie_libelle })}
       </p>
       <button
         type="button"
@@ -253,14 +260,17 @@ function SuggestionPco({
         disabled={dejaChoisi}
         onClick={() => onReprendre(data.gravite, data.categorie)}
       >
-        {dejaChoisi ? "Identique à votre choix" : `Reprendre « ${libelle ?? data.categorie}, ${GRAVITES[data.gravite].toLowerCase()} »`}
+        {dejaChoisi
+          ? t("s2a.al.sug.identique")
+          : t("s2a.al.sug.reprendre", { type: libelle ?? data.categorie, g: graviteMinuscule(t, data.gravite) })}
       </button>
-      <p className="pro-sources">Aide à la décision, calculée à partir du texte : la décision reste la vôtre.</p>
+      <p className="pro-sources">{t("s2a.al.sug.aide")}</p>
     </section>
   );
 }
 
 function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: Signalement; categorie: string; gravite: Gravite }) {
+  const { t } = useI18n();
   const [reponse, setReponse] = useState<ActionsIA | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
@@ -279,19 +289,16 @@ function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: 
   }
 
   return (
-    <section className="pro-suggestion is-wide" aria-label="Actions proposées par l’IA">
-      <h3 className="op-h3">Actions proposées par l’IA</h3>
-      <p className="pro-sub">
-        Aide à la décision fondée sur les documents ORSEC disponibles. Aucune mesure n’est appliquée automatiquement :
-        le PCO vérifie chaque proposition.
-      </p>
+    <section className="pro-suggestion is-wide" aria-label={t("s2a.al.ia.titre")}>
+      <h3 className="op-h3">{t("s2a.al.ia.titre")}</h3>
+      <p className="pro-sub">{t("s2a.al.ia.aide")}</p>
       <button type="button" className="rc-btn rc-btn--soft rc-btn--small" disabled={chargement} onClick={() => void proposer()}>
-        {chargement ? "Analyse en cours…" : reponse ? "Actualiser les propositions" : "Proposer des actions"}
+        {chargement ? t("s2a.al.ia.analyse") : reponse ? t("s2a.al.ia.actualiser") : t("s2a.al.ia.proposer")}
       </button>
       {erreur && <p className="pro-banner tone-danger is-compact">{erreur}</p>}
       {reponse?.abstention && (
         <p className="pro-banner tone-warning is-compact" aria-live="polite">
-          Aucune référence ORSEC ne permet de proposer une mesure étayée pour ce signalement.
+          {t("s2a.al.ia.abstention")}
         </p>
       )}
       {reponse && !reponse.abstention && (
@@ -301,12 +308,12 @@ function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: 
               <li key={`${index}-${m.mesure}`}>
                 <p className="pro-suggestion__prop">{m.mesure}</p>
                 <p className="pro-sub">{m.pertinence}</p>
-                {m.source && <p className="pro-sources">Source : {m.source}</p>}
+                {m.source && <p className="pro-sources">{t("s2a.al.ia.source", { s: m.source })}</p>}
               </li>
             ))}
           </ol>
-          {reponse.sources.length > 0 && <p className="pro-sources">Sources consultées : {reponse.sources.join(" · ")}</p>}
-          <p className="pro-sources">Proposition consultative : aucune donnée du signalement n’a été modifiée.</p>
+          {reponse.sources.length > 0 && <p className="pro-sources">{t("s2a.al.ia.sources", { s: reponse.sources.join(" · ") })}</p>}
+          <p className="pro-sources">{t("s2a.al.ia.consultatif")}</p>
         </div>
       )}
     </section>
@@ -330,8 +337,8 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
   const [err, setErr] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (error) return <Drawer title="Signalement" onClose={onClose}><p className="pro-banner tone-danger is-compact">{error}</p></Drawer>;
-  if (!s) return <Drawer title="Signalement" onClose={onClose}><p className="pro-sub">Chargement…</p></Drawer>;
+  if (error) return <Drawer title={t("s2a.al.signalement")} onClose={onClose}><p className="pro-banner tone-danger is-compact">{error}</p></Drawer>;
+  if (!s) return <Drawer title={t("s2a.al.signalement")} onClose={onClose}><p className="pro-sub">{t("s2a.al.chargement")}</p></Drawer>;
 
   const responsable = user.role_code === "responsable_module";
   const pc = responsable && user.module_numero === 1;
@@ -366,7 +373,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         renfort ? (
           <div className="rc-actions">
             <button type="button" className="rc-btn rc-btn--soft" disabled={pending} onClick={() => setRefus(true)}>
-              Impossible
+              {t("s2a.al.impossible")}
             </button>
             <button
               type="button"
@@ -376,10 +383,14 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
                 void run(async () => {
                   await renfortActions.accepter(renfort.id, choisis);
                   setChoisis([]);
-                }, "Renfort accepté : la Protection civile est prévenue")
+                }, t("s2a.al.renfortAccepte"))
               }
             >
-              {choisis.length ? `Accepter et envoyer ${choisis.length} agent(s)` : monIntervention ? "Accepter avec l'équipe déjà sur place" : "Choisissez vos agents"}
+              {choisis.length
+                ? t("s2a.al.accepterEnvoyer", { n: choisis.length })
+                : monIntervention
+                  ? t("s2a.al.accepterSurPlace")
+                  : t("s2a.al.choisissezAgents")}
             </button>
           </div>
         ) : pc && s.statut === "non_verifie" ? (
@@ -390,13 +401,13 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
               disabled={pending}
               onClick={() => {
                 if (motif.trim().length < 5) {
-                  setErr("Indiquez le motif du rejet (5 caractères au moins) : il sera visible par l'auteur.");
+                  setErr(t("s2a.al.motifRejet"));
                   return;
                 }
-                void run(() => signalementActions.rejeter(s.id, motif.trim()), `${s.reference} rejeté`);
+                void run(() => signalementActions.rejeter(s.id, motif.trim()), t("s2a.al.rejete", { ref: s.reference }));
               }}
             >
-              Fausse alerte
+              {t("s2a.al.fausseAlerte")}
             </button>
             <button
               type="button"
@@ -405,11 +416,11 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
               onClick={() =>
                 void run(
                   () => signalementActions.confirmer(s.id, gravite, motif.trim(), type ?? undefined),
-                  (r) => `${s.reference} confirmé : ${Math.max(0, r.modules_alertes.length - 1)} autre(s) module(s) alerté(s)`,
+                  (r) => t("s2a.al.confirme", { ref: s.reference, n: Math.max(0, r.modules_alertes.length - 1) }),
                 )
               }
             >
-              Vraie alerte — {GRAVITES[gravite].toLowerCase()}
+              {t("s2a.al.vraieAlerte", { g: graviteMinuscule(t, gravite) })}
             </button>
           </div>
         ) : peutLancer ? (
@@ -423,14 +434,14 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
                   void run(async () => {
                     await interventionActions.lancer(s.id, choisis);
                     setLaunching(false);
-                  }, `Intervention lancée avec ${choisis.length} agent(s)`)
+                  }, t("s2a.al.interventionLancee", { n: choisis.length }))
                 }
               >
-                Lancer avec {choisis.length} agent(s)
+                {t("s2a.al.lancerAvec", { n: choisis.length })}
               </button>
             ) : (
               <button type="button" className="rc-btn rc-btn--primary" onClick={() => setLaunching(true)}>
-                Lancer l'intervention
+                {t("s2a.al.lancer")}
               </button>
             )}
           </div>
@@ -444,46 +455,46 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         </div>
         {!pc && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && !monIntervention && !peutLancer && (
           <p className="pro-banner tone-warning is-compact">
-            <strong>Alerte confirmée par la Protection civile.</strong> Préparez votre équipe : vous partez si elle vous demande un renfort.
+            <strong>{t("s2a.al.confirmeePc")}</strong> {t("s2a.al.preparer")}
           </p>
         )}
         {renfort && <RenfortDemande renfort={renfort} signalement={renfort.signalement} />}
         {renfort && (
           <section>
-            <h3 className="op-h3">Vos agents à envoyer</h3>
+            <h3 className="op-h3">{t("s2a.al.agentsEnvoyer")}</h3>
             <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} />
           </section>
         )}
         <TexteTraduisible className="op-drawer__desc" texte={s.description} />
         <Dl
           items={[
-            ["Lieu", [s.adresse, s.commune, s.wilaya].filter(Boolean).join(", ")],
-            ["Personnes concernées", String(s.nombre_personnes)],
-            ["Signalé", `${formatDateTime(s.cree_le, lang)} par ${s.auteur.nom_complet}`],
-            ...(s.motif_decision ? ([["Motif", s.motif_decision]] as [string, string][]) : []),
+            [t("s2a.al.lieu"), [s.adresse, s.commune, s.wilaya].filter(Boolean).join(", ")],
+            [t("s2a.al.personnesConcernees"), String(s.nombre_personnes)],
+            [t("s2a.al.signale"), t("s2a.al.signalePar", { date: formatDateTime(s.cree_le, lang), nom: s.auteur.nom_complet })],
+            ...(s.motif_decision ? ([[t("s2a.al.motif"), s.motif_decision]] as [string, string][]) : []),
           ]}
         />
         <details className="pro-plus">
-          <summary>Plus de détails</summary>
+          <summary>{t("s2a.al.plusDetails")}</summary>
           <Dl
             items={[
-              ...(s.type_libelle ? ([["Type", `${s.type_code} · ${s.type_libelle}`]] as [string, string][]) : []),
-              ["Modules alertés", s.modules_alertes.map((n) => `n° ${n}`).join(", ") || "—"],
-              ...(s.module_nom ? ([["Pris en charge par", s.module_nom]] as [string, string][]) : []),
+              ...(s.type_libelle ? ([[t("s2a.al.type"), `${s.type_code} · ${s.type_libelle}`]] as [string, string][]) : []),
+              [t("s2a.al.modulesAlertes"), s.modules_alertes.map((n) => t("s2a.al.numero", { n })).join(", ") || "—"],
+              ...(s.module_nom ? ([[t("s2a.al.prisEnChargePar"), s.module_nom]] as [string, string][]) : []),
             ]}
           />
         </details>
         {s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
-        {photo && <img className="mvp-drawer__photo" src={photo} alt="Photo jointe au signalement" />}
+        {photo && <img className="mvp-drawer__photo" src={photo} alt={t("s2a.al.photo")} />}
 
         {s.interventions.length > 0 && (
           <section>
-            <h3 className="op-h3">Interventions</h3>
+            <h3 className="op-h3">{t("s2a.al.interventions")}</h3>
             <ul className="pro-list">
               {s.interventions.map((i) => (
                 <li key={i.id}>
                   <Link className="pro-link" to={`/pro/interventions?id=${i.id}`}>
-                    {i.reference} — module {i.module_numero} ({i.responsable}) · {i.etat.replace("_", " ")}
+                    {t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })}
                   </Link>
                 </li>
               ))}
@@ -506,7 +517,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
                 setType(c === s.categorie ? null : c);
               }}
             />
-            <Field label="Type de catastrophe" hint="Il décide des modules alertés : corrigez-le si le citoyen s'est trompé." wide>
+            <Field label={t("s2a.al.typeCatastrophe")} hint={t("s2a.al.typeHint")} wide>
               <select className="pro-input" value={categorie} onChange={(e) => setType(e.target.value === s.categorie ? null : e.target.value)}>
                 {!evenements.some((e) => e.code === s.categorie) && <option value={s.categorie}>{s.categorie_libelle}</option>}
                 {evenements.map((e) => (
@@ -516,16 +527,16 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
                 ))}
               </select>
             </Field>
-            <Field label="Gravité" wide>
-              <div className="pro-segmented" role="group" aria-label="Gravité">
+            <Field label={t("s2a.al.gravite")} wide>
+              <div className="pro-segmented" role="group" aria-label={t("s2a.al.gravite")}>
                 {([1, 2, 3, 4] as Gravite[]).map((g) => (
                   <button key={g} type="button" className={gravite === g ? "is-active" : ""} aria-pressed={gravite === g} onClick={() => setGravite(g)}>
-                    {GRAVITES[g]}
+                    {t(`dom.gravite.${g}`)}
                   </button>
                 ))}
               </div>
             </Field>
-            <Field label="Motif" hint="Obligatoire pour une fausse alerte ; visible par l'auteur." wide>
+            <Field label={t("s2a.al.motif")} hint={t("s2a.al.motifHint")} wide>
               <PhrasesRapides groupe="motifAlerte" value={motif} onChange={setMotif} maxLength={1000} />
               <TexteDictable rows={3} maxLength={1000} value={motif} onChange={setMotif} />
             </Field>
@@ -534,22 +545,22 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
 
         {refus && renfort && (
           <ReasonDialog
-            title="Renfort impossible"
-            label="Pourquoi votre module ne peut-il pas venir ?"
+            title={t("s2a.al.refus.titre")}
+            label={t("s2a.al.refus.label")}
             phrases="renfortImpossible"
-            hint="Obligatoire. La Protection civile le sait aussitôt et peut s'organiser autrement."
-            confirmLabel="Prévenir la Protection civile"
+            hint={t("s2a.al.refus.hint")}
+            confirmLabel={t("s2a.al.refus.confirmer")}
             danger
             onConfirm={async (texte) => {
               await renfortActions.refuser(renfort.id, texte);
-              notify("Réponse envoyée à la Protection civile.");
+              notify(t("s2a.al.refus.envoye"));
             }}
             onClose={() => setRefus(false)}
           />
         )}
         {launching && (
           <section>
-            <h3 className="op-h3">Agents à affecter</h3>
+            <h3 className="op-h3">{t("s2a.al.agentsAffecter")}</h3>
             <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} />
           </section>
         )}

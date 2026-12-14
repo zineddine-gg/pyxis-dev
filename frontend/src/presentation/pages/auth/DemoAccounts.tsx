@@ -10,67 +10,77 @@ const ADMIN: string = import.meta.env.VITE_ADMIN_PASSWORD ?? "";
 
 export type DemoSpace = "citizen" | "crisis" | "admin";
 
-type Groupe = { groupe: string; space: DemoSpace; comptes: [string, string, string][] };
+// Suite 2, tâche 15 : libellés en clés de traduction (fr et ar) ; les noms de communes et de wilaya restent tels quels.
+type Compte = { cle: string; lieu?: string; mail: string; pwd: string };
+type Groupe = { id: string; cle: string; lieu?: string; space: DemoSpace; comptes: Compte[] };
+
+const EK = "El Kseur";
+const BJ = "Béjaïa";
+const c = (cle: string, mail: string, pwd: string, lieu?: string): Compte => ({ cle: `s2a.demo.${cle}`, lieu, mail, pwd });
 
 const DEMO_ACCOUNTS: Groupe[] = [
   {
-    groupe: "Population",
+    id: "population",
+    cle: "s2a.demo.g.population",
     space: "citizen",
-    comptes: [
-      ["Citoyen — El Kseur", "citoyen.elkseur@cadm.dz", DEMO],
-      ["Citoyen — Béjaïa", "citoyen.bejaia@cadm.dz", DEMO],
-    ],
+    comptes: [c("citoyen", "citoyen.elkseur@cadm.dz", DEMO, EK), c("citoyen", "citoyen.bejaia@cadm.dz", DEMO, BJ)],
   },
   {
-    groupe: "Plan ORSEC — secrétaires généraux et directeurs des modules",
+    id: "orsec",
+    cle: "s2a.demo.g.orsec",
     space: "crisis",
     comptes: [
-      ["Secrétaire général — El Kseur", "sg.elkseur@cadm.dz", DEMO],
-      ["Secrétaire général — Béjaïa", "sg.bejaia@cadm.dz", DEMO],
-      ["Secrétaire général — wilaya de Béjaïa", "sg.wilaya@cadm.dz", DEMO],
+      c("sg", "sg.elkseur@cadm.dz", DEMO, EK),
+      c("sg", "sg.bejaia@cadm.dz", DEMO, BJ),
+      c("sgWilaya", "sg.wilaya@cadm.dz", DEMO, BJ),
       // Interlocuteurs du président de l'APC et du wali pour l'information de la population (module 4, D16).
-      ["Cabinet du président de l'APC · PCF module 4 — El Kseur", "pcf.m4.elkseur@cadm.dz", DEMO],
-      ["Cabinet de wilaya · PCF module 4 (wilaya)", "directeur.m4@cadm.dz", DEMO],
-      ["Directeur du Commerce · PCF module 5 — El Kseur", "pcf.m5.elkseur@cadm.dz", DEMO],
-      ["Commission de sécurité de la commune · PCF module 2 — El Kseur", "pcf.m2.elkseur@cadm.dz", DEMO],
-      ["Directeur du Logement · PCF module 7 — Béjaïa", "pcf.m7.bejaia@cadm.dz", DEMO],
+      c("cabApc", "pcf.m4.elkseur@cadm.dz", DEMO, EK),
+      c("cabWilaya", "directeur.m4@cadm.dz", DEMO),
+      c("commerce", "pcf.m5.elkseur@cadm.dz", DEMO, EK),
+      c("commSecu", "pcf.m2.elkseur@cadm.dz", DEMO, EK),
+      c("logement", "pcf.m7.bejaia@cadm.dz", DEMO, BJ),
     ],
   },
   {
-    groupe: "El Kseur — un PCO et un agent par module",
+    id: "elkseur",
+    cle: "s2a.demo.g.parModule",
+    lieu: EK,
     space: "crisis",
     comptes: [
-      ["PCO module 1 (Protection civile)", "resp.m1.elkseur@cadm.dz", DEMO],
-      ["Agent module 1", "agent.m1.elkseur@cadm.dz", DEMO],
-      ["Agent 2 module 1 (6 agents de la Protection civile)", "agent2.m1.elkseur@cadm.dz", DEMO],
-      ["Directeur de la Protection civile · PCF module 1 de la commune", "pcf.elkseur@cadm.dz", DEMO],
-      ["PCO module 2 (Sécurité)", "resp.m2.elkseur@cadm.dz", DEMO],
-      ["PCO module 3 (Santé)", "resp.m3.elkseur@cadm.dz", DEMO],
-      ["PCO module 10 (Matériels, forêts)", "resp.m10.elkseur@cadm.dz", DEMO],
+      c("pco1", "resp.m1.elkseur@cadm.dz", DEMO),
+      c("agent1", "agent.m1.elkseur@cadm.dz", DEMO),
+      c("agent2", "agent2.m1.elkseur@cadm.dz", DEMO),
+      c("pcfPc", "pcf.elkseur@cadm.dz", DEMO),
+      c("pco2", "resp.m2.elkseur@cadm.dz", DEMO),
+      c("pco3", "resp.m3.elkseur@cadm.dz", DEMO),
+      c("pco10", "resp.m10.elkseur@cadm.dz", DEMO),
     ],
   },
   {
-    groupe: "Béjaïa — un PCO et un agent par module",
+    id: "bejaia",
+    cle: "s2a.demo.g.parModule",
+    lieu: BJ,
     space: "crisis",
     comptes: [
-      ["PCO module 1 (Protection civile)", "resp.m1.bejaia@cadm.dz", DEMO],
-      ["Agent module 1", "agent.m1.bejaia@cadm.dz", DEMO],
-      ["Directeur de la Protection civile · PCF module 1 de la commune", "pcf.bejaia@cadm.dz", DEMO],
-      ["PCO module 3 (Santé)", "resp.m3.bejaia@cadm.dz", DEMO],
+      c("pco1", "resp.m1.bejaia@cadm.dz", DEMO),
+      c("agent1", "agent.m1.bejaia@cadm.dz", DEMO),
+      c("pcfPc", "pcf.bejaia@cadm.dz", DEMO),
+      c("pco3", "resp.m3.bejaia@cadm.dz", DEMO),
     ],
   },
   {
-    groupe: "Commandement et autorités",
+    id: "commandement",
+    cle: "s2a.demo.g.commandement",
     space: "crisis",
     comptes: [
-      ["Directeur de la Protection civile · PCF module 1 (wilaya)", "directeur.m1@cadm.dz", DEMO],
-      ["Président de l'APC — El Kseur", "apc.elkseur@cadm.dz", DEMO],
-      ["Président de l'APC — Béjaïa", "apc.bejaia@cadm.dz", DEMO],
-      ["Wali de Béjaïa", "wali@cadm.dz", DEMO],
-      ["Ministre de l'Intérieur", "ministre@cadm.dz", DEMO],
+      c("pcfPcWilaya", "directeur.m1@cadm.dz", DEMO),
+      c("apc", "apc.elkseur@cadm.dz", DEMO, EK),
+      c("apc", "apc.bejaia@cadm.dz", DEMO, BJ),
+      c("wali", "wali@cadm.dz", DEMO, BJ),
+      c("ministre", "ministre@cadm.dz", DEMO),
     ],
   },
-  { groupe: "Administration", space: "admin", comptes: [["Administrateur — wilaya de Béjaïa", "admin@cadm.dz", ADMIN]] },
+  { id: "admin", cle: "s2a.demo.g.administration", space: "admin", comptes: [c("admin", "admin@cadm.dz", ADMIN, BJ)] },
 ];
 
 export default function DemoAccounts({ space, onPick }: { space?: DemoSpace; onPick: (email: string, password: string) => void }) {
@@ -81,14 +91,14 @@ export default function DemoAccounts({ space, onPick }: { space?: DemoSpace; onP
       <summary>{t("login.demoTitle")}</summary>
       <p>{t("login.demoHint")}</p>
       {groupes.map((g) => (
-        <div key={g.groupe} className="auth-demo__group">
-          <h3>{g.groupe}</h3>
+        <div key={g.id} className="auth-demo__group">
+          <h3>{t(g.cle, { lieu: g.lieu ?? "" })}</h3>
           <ul>
-            {g.comptes.map(([role, mail, pwd]) => (
-              <li key={mail}>
-                <button type="button" onClick={() => onPick(mail, pwd)}>
-                  <strong>{role}</strong>
-                  <span>{mail}</span>
+            {g.comptes.map((cp) => (
+              <li key={cp.mail}>
+                <button type="button" onClick={() => onPick(cp.mail, cp.pwd)}>
+                  <strong>{t(cp.cle, { lieu: cp.lieu ?? "" })}</strong>
+                  <span>{cp.mail}</span>
                 </button>
               </li>
             ))}
