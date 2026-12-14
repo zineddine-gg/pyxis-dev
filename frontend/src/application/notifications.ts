@@ -99,6 +99,8 @@ const ONGLET_POINT: Record<string, string> = {
   APPELS_SANS_REPONSE: "agents",
   // L4 : message d'un PCF du plan, sur l'onglet du fil des PCF.
   MESSAGE_PCF: "messages-pcf",
+  // Suite, tâche 8 : décision d'un PCF, sur l'onglet du registre des décisions.
+  DECISION_PCF: "decisions-pcf",
 };
 
 /** Notifications des écrans de suivi de crise (OC-12, OC-13) : écran propre à l'événement. `undefined` : la règle
@@ -114,6 +116,7 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     case "COMPTES_RENDUS_EN_RETARD":
     case "APPELS_SANS_REPONSE":
     case "MESSAGE_PCF":
+    case "DECISION_PCF":
     case "MODULE_SUPPLEMENTAIRE": {
       if (!id) return null;
       if (user.role_code === "agent_module") return "/pro/appels";

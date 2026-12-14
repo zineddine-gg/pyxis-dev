@@ -200,6 +200,8 @@ class Evenement(StrEnum):
     EXERCICE_AVIS_DEMANDE = "EXERCICE_AVIS_DEMANDE"
     EXERCICE_AVIS_DONNE = "EXERCICE_AVIS_DONNE"
     EXERCICE_ARRETE = "EXERCICE_ARRETE"
+    # Suite, tâche 8 : décision d'un PCF qui concerne d'autres modules du plan (leurs PCF sont prévenus).
+    DECISION_PCF = "DECISION_PCF"
 
 
 EVENEMENTS_DE_PLAN = {

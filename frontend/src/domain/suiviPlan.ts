@@ -17,6 +17,7 @@ export type OngletSuivi =
   | "evacuations"
   | "main-courante"
   | "messages-pcf"
+  | "decisions-pcf"
   | "retards"
   | "agents"
   | "superieur";
@@ -28,6 +29,7 @@ export const ONGLETS_SUIVI: OngletSuivi[] = [
   "evacuations",
   "main-courante",
   "messages-pcf",
+  "decisions-pcf",
   "retards",
   "agents",
   "superieur",
@@ -207,6 +209,8 @@ export const CATEGORIES_MAIN_COURANTE = [
   "message",
   // L4 (tâche C) : réquisitions de l'autorité (lues par les PCF et l'autorité ; le serveur les retire pour un PCO)
   "requisition",
+  // Suite, tâche 8 : décisions des PCF (un PCO ne lit que celles qui concernent son module)
+  "decision",
 ] as const;
 export type CategorieMainCourante = (typeof CATEGORIES_MAIN_COURANTE)[number];
 

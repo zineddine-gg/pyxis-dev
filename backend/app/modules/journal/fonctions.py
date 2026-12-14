@@ -40,6 +40,8 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     # L4 (tâche A) : demandes internes du PCO à son PCF, messages entre PCF
     "DEMANDE_INTERNE_CREEE", "DEMANDE_INTERNE_SERVIE", "DEMANDE_INTERNE_REFUSEE", "MESSAGE_PCF",
     "DEMANDE_INTERNE_ANNULEE",
+    # Suite, tâche 8 : décisions des PCF
+    "DECISION_PCF",
     # L4 (tâche C) : registre des réquisitions de l'autorité du plan
     "REQUISITION_ENREGISTREE", "REQUISITION_RESTITUEE",
     # L5 : mesure de relèvement suivie par un module

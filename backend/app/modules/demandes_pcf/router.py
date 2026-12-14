@@ -9,9 +9,12 @@ from app.core.access.permissions import RoleCode
 from app.core.database import get_db
 from app.core.exceptions import PermissionDeniedError
 from app.modules.auth.models import User
+from app.modules.demandes_pcf.decisions import DecisionPcfService
 from app.modules.demandes_pcf.messages import MessagePcfService
 from app.modules.demandes_pcf.schemas import (
     AgentChoixOut,
+    DecisionPcfIn,
+    DecisionPcfOut,
     DemandeInterneIn,
     EnvoiIn,
     FilPcfOut,
@@ -20,10 +23,11 @@ from app.modules.demandes_pcf.schemas import (
     MoyenInventaireOut,
     OptionsDemandeInterneOut,
     RefusIn,
+    RegistreDecisionsOut,
     RessourcesPcfOut,
 )
 from app.modules.demandes_pcf.service import DemandeInterneService, RessourcesPcf
-from app.modules.interventions.schemas import AgentRef, DemandeInterneOut, DemandeInterneRecueOut
+from app.modules.interventions.schemas import AgentRef, DemandeInterneOut, DemandeInterneRecueOut, ModuleRef
 
 router = APIRouter(tags=["Demandes au PCF"])
 
@@ -101,3 +105,25 @@ def envoyer_message(
     plan_id: int, data: MessagePcfIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> MessagePcfOut:
     return MessagePcfOut.of(MessagePcfService(db).envoyer(plan_id, user, data.phrase_code, data.precision), user)
+
+
+@router.get("/api/plans/{plan_id}/decisions-pcf", response_model=RegistreDecisionsOut)
+def lire_decisions(plan_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> RegistreDecisionsOut:
+    """Suite, tâche 8 : registre des décisions des PCF du plan (autorité et PCF : tout ; PCO : son module)."""
+    service = DecisionPcfService(db)
+    plan, decisions = service.lire(plan_id, user)
+    peut = service.peut_decider(user, plan)
+    return RegistreDecisionsOut(
+        plan_id=plan.id, actif=plan.actif, exercice=bool(plan.exercice), peut_decider=peut,
+        modules_possibles=[ModuleRef.of(m) for m in service.modules_possibles(plan)] if peut else [],
+        decisions=[DecisionPcfOut.of(d, user) for d in decisions],
+    )
+
+
+@router.post("/api/plans/{plan_id}/decisions-pcf", response_model=DecisionPcfOut, status_code=status.HTTP_201_CREATED)
+def decider(
+    plan_id: int, data: DecisionPcfIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> DecisionPcfOut:
+    """Suite, tâche 8 : le PCF d'un module mobilisé enregistre une décision (motif, précision dictée, modules)."""
+    decision = DecisionPcfService(db).decider(plan_id, user, data.motif_code, data.precision, data.modules)
+    return DecisionPcfOut.of(decision, user)

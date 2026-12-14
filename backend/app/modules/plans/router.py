@@ -91,6 +91,7 @@ _autorite = require_permission(Perm.PLAN_DECLENCHER)
 
 
 def _plan_out(service: PlanService, user: User, plan) -> PlanOut:
+    from app.modules.demandes_pcf.decisions import DecisionPcfService
     from app.modules.demandes_pcf.messages import MessagePcfService
 
     return PlanOut.of(
@@ -100,6 +101,8 @@ def _plan_out(service: PlanService, user: User, plan) -> PlanOut:
         params=service.repo.parametres(),
         # L4 : l'onglet « Messages des PCF » n'est montré qu'à ceux que le serveur laisse lire le fil.
         peut_lire_messages_pcf=MessagePcfService(service.db).peut_lire(user, plan),
+        # Suite, tâche 8 : l'onglet « Décisions des PCF », de même.
+        peut_lire_decisions_pcf=DecisionPcfService(service.db).peut_lire(user, plan),
     )
 
 

@@ -245,6 +245,20 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
                 if r.get("etat_retour_precision"):
                     etat = f"{etat} ({r['etat_retour_precision']})"
                 _ligne(pdf, "État au retour", f"{qui} - {etat}")
+    # Suite, tâche 8 : décisions des PCF (absent des rapports levés avant : la section n'apparaît alors pas).
+    decisions = contenu.get("decisions_pcf")
+    if decisions is not None:
+        _section(pdf, f"{numero}. Décisions des PCF ({len(decisions)})")
+        numero += 1
+        _tableau(
+            pdf, ["Le", "Décidé par", "Motif", "Modules concernés"],
+            [[_date(dc["date"]), dc["fonction"], dc["motif"], ", ".join(str(n) for n in dc["modules"])]
+             for dc in decisions],
+            [30, 60, 60, 30],
+        )
+        for dc in decisions:
+            if dc.get("precision"):
+                _ligne(pdf, f"{_date(dc['date'])} - M{dc['module']}", f"{dc['motif']} : {dc['precision']}")
     # L5 : suivi des mesures de relèvement (absent si le plan n'est pas passé en relèvement).
     releve = contenu.get("releve")
     if releve:

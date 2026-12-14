@@ -74,6 +74,8 @@ CATEGORIES = {
     "message": "Messages entre PCF",
     # L4 (tâche C) : registre des réquisitions de l'autorité du plan
     "requisition": "Réquisitions",
+    # Suite, tâche 8 : registre des décisions des PCF
+    "decision": "Décisions des PCF",
 }
 
 # Actions de la main courante : catégorie et titre court. Le titre est aussi l'« action » de la chronologie du rapport
@@ -126,6 +128,8 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "POSTES_FERMES_LEVEE": ("poste", "Postes de commandement fermés à la levée"),
     # L4 (tâche A) : messages entre PCF (phrase prédéfinie seulement, jamais la précision dictée)
     "MESSAGE_PCF": ("message", "Message entre PCF"),
+    # Suite, tâche 8 : décision d'un PCF (motif prédéfini et modules concernés ; jamais la précision dictée)
+    "DECISION_PCF": ("decision", "Décision d'un PCF"),
     # L4 (tâche C) : réquisitions de l'autorité (catégorie, quantité, motif ou état au retour choisis dans les listes ;
     # jamais la désignation, le propriétaire, l'arrêté ni la précision dictée)
     "REQUISITION_ENREGISTREE": ("requisition", "Réquisition enregistrée"),
@@ -183,6 +187,9 @@ _ACTIONS_APPELS = ("APPELS_SANS_REPONSE", "APPELS_RELANCES")
 _ACTIONS_MESSAGES = ("MESSAGE_PCF",)
 # - réquisitions (L4, route /requisitions) : autorité et PCF ; un PCO ne les lit pas.
 _ACTIONS_REQUISITIONS = ("REQUISITION_ENREGISTREE", "REQUISITION_RESTITUEE")
+# - décisions des PCF (suite, tâche 8, route /decisions-pcf) : un PCO ne lit que celles qui concernent son module ou
+#   qui viennent de son PCF.
+_ACTIONS_DECISIONS = ("DECISION_PCF",)
 
 _PHASE_NOM = {"urgence": "phase d'urgence", "evaluation": "phase d'évaluation et de contrôle",
               "rehabilitation": "phase de relèvement"}
@@ -298,6 +305,12 @@ class MainCouranteService:
         if module_seul is not None:
             # PCO : la route des comptes rendus en retard lui répond 403, celle des messages entre PCF aussi.
             stmt = stmt.where(Journal.action.not_in(_ACTIONS_RETARD_CR + _ACTIONS_MESSAGES + _ACTIONS_REQUISITIONS))
+            from app.modules.demandes_pcf.decisions import DecisionPcfService
+
+            decisions = DecisionPcfService(self.db)
+            lisibles_d = [d.id for d in decisions.lisibles(plan, user.module.numero)]
+            stmt = stmt.where(or_(Journal.action.not_in(_ACTIONS_DECISIONS),
+                                  Journal.details["decision"].as_integer().in_(lisibles_d)))
         numero = user.module.numero if user.module is not None else None
         return stmt.where(or_(Journal.action.not_in(_ACTIONS_APPELS), Journal.details["module"].as_integer() == numero))
 
@@ -502,6 +515,15 @@ class MainCouranteService:
             phrase = PHRASES_MESSAGE_PCF.get(str(d.get("phrase_code")), "")
             e.libelle = (f"Message du PCF du {self._nom_module(e.module, d.get('module'))} aux PCF du plan"
                          + (f" : « {phrase} »." if phrase else "."))
+        elif e.action == "DECISION_PCF":
+            from app.modules.demandes_pcf.models import MOTIFS_DECISION_PCF
+
+            e.module = self._module(d.get("module"))
+            motif = MOTIFS_DECISION_PCF.get(str(d.get("motif_code")), "")
+            concernes = _numeros(d.get("modules"))
+            e.libelle = (f"Décision du PCF du {self._nom_module(e.module, d.get('module'))}"
+                         + (f" : « {motif} »" if motif else "")
+                         + (f" (modules concernés : {concernes})" if concernes else "") + ".")
         elif e.action == "APPELS_RELANCES":
             e.module = self._module(d.get("module"))
             e.libelle = (f"Le PCO du {self._nom_module(e.module, d.get('module'))} relance "

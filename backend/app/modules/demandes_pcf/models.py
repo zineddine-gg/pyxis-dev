@@ -13,6 +13,8 @@ choix de l'application) :
   situation, envoyer un moyen ne change pas son état (choix de l'application) ;
 - MESSAGES ENTRE PCF : un fil de messages par plan actif entre les PCF des modules mobilisés ; l'autorité du plan et son
   représentant le lisent ; phrase prédéfinie et précision dictée.
+- DÉCISIONS DES PCF (suite, tâche 8) : registre des décisions prises par les PCF pendant un plan (motif prédéfini,
+  précision dictée, modules concernés), repris par la main courante et le rapport de levée (decisions.py).
 """
 
 from __future__ import annotations
@@ -60,6 +62,19 @@ PHRASES_MESSAGE_PCF: dict[str, str] = {
     "coordination_terrain": "Coordination à organiser sur le terrain",
     "releve_equipes": "Relève de nos équipes prévue",
     "bien_recu": "Bien reçu",
+    "autre": "Autre",
+}
+
+# Suite, tâche 8 : motifs prédéfinis des décisions d'un PCF (choix de l'application, à faire relire ; aucun texte ne
+# les fixe) ; « autre » exige une précision.
+MOTIFS_DECISION_PCF: dict[str, str] = {
+    "engager_agents": "Engager des agents supplémentaires",
+    "redeployer_moyens": "Redéployer des moyens vers un autre secteur",
+    "demander_renfort": "Demander un renfort à un autre module",
+    "suspendre_action": "Suspendre une action en cours",
+    "reprendre_action": "Reprendre une action suspendue",
+    "relever_equipes": "Relever les équipes sur le terrain",
+    "coordonner_modules": "Coordonner l'action avec d'autres modules",
     "autre": "Autre",
 }
 
@@ -158,3 +173,31 @@ class MessagePcf(Base):
     @property
     def phrase(self) -> str:
         return PHRASES_MESSAGE_PCF.get(self.phrase_code, "")
+
+
+class DecisionPcf(Base):
+    """Suite, tâche 8 : décision d'un PCF pendant un plan (motif prédéfini, précision dictée, modules concernés)."""
+
+    __tablename__ = "decisions_pcf"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id", ondelete="CASCADE"), index=True)
+    auteur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    module_id: Mapped[int] = mapped_column(ForeignKey("modules.id"))
+    territoire_id: Mapped[int | None] = mapped_column(ForeignKey("territoires.id"), nullable=True)
+    motif_code: Mapped[str] = mapped_column(String(30))
+    precision: Mapped[str] = mapped_column(String(500), default="")
+    # Numéros des modules concernés (1 à 13), triés.
+    modules_concernes: Mapped[list[int]] = mapped_column(JSON, default=list)
+    # Fonction de l'auteur au moment de la décision (jamais son nom), pour le rapport de levée.
+    fonction: Mapped[str] = mapped_column(String(200), default="")
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+    auteur: Mapped[User] = relationship(lazy="joined")
+    module: Mapped[Module] = relationship(lazy="joined")
+    territoire: Mapped[Territoire | None] = relationship(lazy="joined")
+
+    @property
+    def motif(self) -> str:
+        return MOTIFS_DECISION_PCF.get(self.motif_code, "")

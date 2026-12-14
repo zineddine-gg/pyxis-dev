@@ -316,6 +316,33 @@ function ContenuRapportVue({ contenu: c, destinataire }: { contenu: ContenuRappo
         </details>
       )}
 
+      {/* Suite, tâche 8 : registre des décisions des PCF (comme la section du PDF, avec la précision dictée). */}
+      {c.decisions_pcf && (
+        <details className="pro-plus">
+          <summary>{t("dpcf.rap.title", { n: c.decisions_pcf.length })}</summary>
+          {c.decisions_pcf.length === 0 ? (
+            <p className="pro-sub">{t("dpcf.vide")}</p>
+          ) : (
+            <ul className="pro-list">
+              {c.decisions_pcf.map((dc, i) => (
+                <li key={`${dc.date}-${i}`}>
+                  {dc.precision ? (
+                    <TexteTraduisible as="div" avant={<strong>{t(`dpcf.motif.${dc.motif_code}`)} : </strong>}
+                      texte={dc.precision} />
+                  ) : (
+                    <strong>{t(`dpcf.motif.${dc.motif_code}`)}</strong>
+                  )}
+                  <small>
+                    {d(dc.date, lang)} · {t("mp.auteur", { n: dc.module, nom: dc.fonction })} ·{" "}
+                    {t("dpcf.concernes", { liste: dc.modules.map((n) => t("dpcf.module", { n })).join(", ") })}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
+      )}
+
       {/* L4 (tâche C) : registre des réquisitions de l'autorité, mis à jour par une restitution faite après la levée. */}
       {c.requisitions && (
         <details className="pro-plus">

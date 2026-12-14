@@ -482,6 +482,8 @@ class RapportService:
             # L4 (tâche C) : registre des réquisitions de l'autorité (décret 19-59, art. 42 ; loi 24-04, art. 70), mis
             # à jour par une restitution faite après la levée.
             "requisitions": self._requisitions(plan),
+            # Suite, tâche 8 : registre des décisions des PCF (motif, précision dictée, modules concernés).
+            "decisions_pcf": self._decisions_pcf(plan),
             # L5 : suivi des mesures de relèvement par module (absent si le plan n'est pas passé en relèvement).
             "releve": self._releve(plan),
             # Format lu par le PDF : date, action (titre), acteur (nom) ; « detail » donne la phrase de la main courante.
@@ -528,6 +530,11 @@ class RapportService:
         from app.modules.requisitions.service import RequisitionService
 
         return RequisitionService(self.db).section_rapport(plan)
+    def _decisions_pcf(self, plan: Plan) -> list[dict]:
+        from app.modules.demandes_pcf.decisions import DecisionPcfService
+
+        return DecisionPcfService(self.db).section_rapport(plan)
+
     def _releve(self, plan: Plan) -> list[dict] | None:
         from app.modules.releve.service import ReleveService
 
