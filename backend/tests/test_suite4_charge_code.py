@@ -273,3 +273,14 @@ def test_installation_explique_les_processus_et_les_connexions():
     for nom in ("WEB_CONCURRENCY", "DB_POOL_SIZE", "DB_MAX_OVERFLOW", "DB_POOL_TIMEOUT", "max_connections"):
         assert nom in partie
     assert "par processus" in partie
+
+
+def test_tests_de_charge_donne_la_capacite_mesuree_avant_et_apres():
+    from pathlib import Path
+
+    doc = (Path(__file__).resolve().parents[2] / "docs-projet" / "TESTS_DE_CHARGE.md").read_text(encoding="utf-8")
+    partie = doc.split("## 8. Suite 4, tâche 30", 1)[1]
+    assert "95e centile" in partie and "1 %" in partie and "PostgreSQL 16" in partie
+    for serie in ("Avant (1 processus)", "Après, 1 processus", "Après, 4 processus"):
+        assert serie in partie
+    assert "Aucune cible n'est fixée" in partie

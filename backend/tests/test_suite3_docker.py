@@ -92,8 +92,14 @@ def test_env_exemple_valeurs_fausses():
             assert "changer-moi" in valeur or "remplacer" in valeur, cle
     # Les variables décrites existent dans le serveur (plus de nom ancien ignoré en silence).
     assert "ACCESS_TOKEN_MINUTES" in exemple
-    for ancienne in ("ACCESS_TOKEN_EXPIRE_MINUTES", "REFRESH_TOKEN_EXPIRE_DAYS", "DB_POOL_SIZE", "DB_MAX_OVERFLOW"):
+    for ancienne in ("ACCESS_TOKEN_EXPIRE_MINUTES", "REFRESH_TOKEN_EXPIRE_DAYS"):
         assert ancienne not in exemple
+    # Suite 4, tâche 30 : DB_POOL_SIZE et DB_MAX_OVERFLOW sont de nouveau lus par le serveur.
+    from app.core.config import Settings
+
+    for cle in ("DB_POOL_SIZE", "DB_MAX_OVERFLOW", "DB_POOL_TIMEOUT"):
+        if cle in exemple:
+            assert cle.lower() in Settings.model_fields, cle
 
 
 def test_access_token_minutes_est_lu_par_le_serveur(monkeypatch):
