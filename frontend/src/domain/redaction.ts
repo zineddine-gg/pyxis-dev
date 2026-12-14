@@ -451,6 +451,19 @@ export type DocumentPlan = {
   controle_moyens_mois?: number;
   /** Date du calcul de la liste ; null : non calculée (plan ni en rédaction ni en vigueur). */
   moyens_calcules_le?: string | null;
+  /** Suite 3, tâche 20 : plan de wilaya, réserves de la wilaya (fiche 10 du canevas de wilaya). */
+  reserves?: ReserveDoc[];
+};
+
+/** Réserve de la wilaya (moyen de type « reserve ») : l'aspect (hébergement, secours en nature, médical) n'est pas
+ * enregistré dans l'application. */
+export type ReserveDoc = {
+  moyen_id: number;
+  module_numero: number | null;
+  designation: string;
+  quantite: number;
+  commune: string;
+  etat: string;
 };
 
 /** L5 : une ligne de l'historique des catastrophes du territoire (fiche 01). */
