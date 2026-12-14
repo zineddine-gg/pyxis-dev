@@ -391,3 +391,12 @@ def test_impression_a4_mesuree_avant_d_imprimer():
     assert "pagesQuiDebordent()" in page
     assert ".canv-document.is-printing .canv-sheet[data-page]" in page
     assert "data-page={numero ?? undefined}" in FEUILLES.read_text(encoding="utf-8")
+
+
+def test_ci_installe_les_modules_du_frontend_pour_ce_test():
+    """Le job backend de la CI installe frontend/node_modules, sans quoi le plan des pages échoue en CI."""
+    ci = (RACINE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    job_backend = ci.split("\n  backend:\n", 1)[1].split("\n  frontend:\n", 1)[0]
+    assert "actions/setup-node" in job_backend
+    assert "- run: npm ci\n        working-directory: frontend" in job_backend
+    assert job_backend.index("npm ci") < job_backend.index("pytest")

@@ -117,4 +117,8 @@ navigation de l'écran suivent la langue de l'interface (fr et ar).
 
 ## Résultat final
 
-À compléter après la CI.
+- Première CI (exécution 49334212122) : 767 réussis, 8 échecs, tous dans `test_suite3_canevas.py` pour la même
+  raison : le job `backend` n'installait pas `frontend/node_modules`, dont le test du plan des pages a besoin (il
+  échoue volontairement en CI plutôt que d'être sauté). Le job `backend` installe maintenant Node et lance `npm ci`
+  dans `frontend` avant les tests ; un test vérifie cette étape.
+- CI après correction : à compléter.
