@@ -56,8 +56,8 @@ class DelegationService:
         return territoire
 
     def candidats(self, autorite: User) -> list[User]:
-        """Comptes que l'autorité peut désigner : actifs, de son territoire, secrétaire général, directeur ou suppléant
-        d'un module (jamais un citoyen, un agent, l'administrateur ou une autre autorité)."""
+        """Comptes que l'autorité peut désigner : actifs, de son territoire, secrétaire général, directeur (PCF)
+        ou responsable de module (PCO) (jamais un citoyen, un agent, l'administrateur ou une autre autorité)."""
         territoire = self.territoire_de(autorite)
         return [u for u in self.users.active(set(ROLES_DELEGUES), territoire_ids={territoire.id}) if u.id != autorite.id]
 
@@ -78,7 +78,8 @@ class DelegationService:
             raise BusinessRuleError("Le représentant doit être un compte de votre territoire.")
         if delegue.role_code in AUTORITES or delegue.role_code not in ROLES_DELEGUES:
             raise BusinessRuleError(
-                "Le représentant est le secrétaire général, un directeur ou un suppléant de module de votre territoire "
+                "Le représentant est le secrétaire général, un directeur (PCF) ou un responsable de module (PCO) de votre "
+                "territoire "
                 "(ni citoyen, ni agent, ni administrateur, ni autre autorité)."
             )
         if motif not in MOTIFS_DELEGATION:

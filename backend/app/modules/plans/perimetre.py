@@ -71,8 +71,10 @@ def crises_reelles_pendant(db: Session, plan: Plan) -> list[Plan]:
 
 def condition_signalements(db: Session, plan: Plan) -> ColumnElement[bool] | None:
     """Condition sur Signalement pour ne garder que ceux du plan ; None : aucun plan concurrent, tout le territoire."""
-    if crises_reelles_pendant(db, plan):
-        # Suite 1 : les signalements d'une crise réelle en cours ne vont jamais à un exercice.
+    if plan.exercice:
+        # Suite 1 : les signalements d'une crise réelle en cours ne vont jamais à un exercice. Suite 2, tâche 14
+        # (décision de l'utilisateur) : un exercice ne prend jamais de signalement réel, même sans crise réelle en cours
+        # (les signalements viennent des citoyens : ils sont toujours réels).
         return false()
     concurrents = plans_concurrents(db, plan)
     if not concurrents:
@@ -86,4 +88,36 @@ def condition_signalements(db: Session, plan: Plan) -> ColumnElement[bool] | Non
     return condition
 
 
-__all__ = ["condition_signalements", "crises_reelles_pendant", "plans_concurrents"]
+def exercice_seul_sur(db: Session, territoire_id: int | None) -> bool:
+    """Suite 2, tâche 14 (décision de l'utilisateur) : vrai quand le territoire (ou un territoire qui le contient) a au
+    moins un plan déclenché et que tous ses plans déclenchés sont des exercices. Les relances, interventions et
+    signalements de ce territoire portent alors le marqueur d'exercice (notifications et journal)."""
+    if territoire_id is None:
+        return False
+    territoires = TerritoireRepository(db)
+    territoire = territoires.get(territoire_id)
+    if territoire is None:
+        return False
+    ids = {territoire.id} | {a.id for a in territoires.ancestors(territoire)}
+    plans = list(db.scalars(select(Plan).where(Plan.territoire_id.in_(ids), Plan.etat == "declenche")))
+    return bool(plans) and all(p.exercice for p in plans)
+
+
+def marqueur_exercice_objet(db: Session, objet_type: str | None, objet_id: int | None) -> bool:
+    """Marqueur d'exercice d'un signalement ou d'une intervention (et de ses relances) : voir `exercice_seul_sur`."""
+    if objet_id is None or objet_type not in ("signalement", "intervention"):
+        return False
+    if objet_type == "intervention":
+        from app.modules.interventions.models import Intervention
+
+        intervention = db.get(Intervention, objet_id)
+        signalement = intervention.signalement if intervention is not None else None
+    else:
+        signalement = db.get(Signalement, objet_id)
+    return signalement is not None and exercice_seul_sur(db, signalement.commune_id)
+
+
+__all__ = [
+    "condition_signalements", "crises_reelles_pendant", "exercice_seul_sur", "marqueur_exercice_objet",
+    "plans_concurrents",
+]

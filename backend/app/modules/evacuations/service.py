@@ -228,8 +228,8 @@ class EvacuationService:
     def peut_lire_anomalies(self, user: User, plan: Plan) -> bool:
         """L3 (relecture du 12/12) : les anomalies « évacuation non faite » (précision dictée, position) sont réservées à
         l'autorité du plan (ou d'un niveau supérieur) et à la Protection civile concernée, comme dans la main courante
-        (`main_courante._droits_des_routes`). Les autres modules prévenus de l'évacuation ne les voient pas. Choix de
-        l'application, à faire valider."""
+        (`main_courante._droits_des_routes`). Les autres modules prévenus de l'évacuation ne les voient pas, ni les
+        agents (même de la Protection civile) : décision de l'utilisateur du 14/12 (suite 2, tâche 14)."""
         return self._autorite_lectrice(user, plan) or self._secours_du_plan(user, plan)
 
     def peut_proposer(self, user: User, plan: Plan) -> bool:

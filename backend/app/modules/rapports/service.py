@@ -49,7 +49,7 @@ from app.modules.auth.models import User
 from app.modules.notifications.service import Evenement, notifier
 from app.modules.plans.destinataires import autorites_crise, autorites_de
 from app.modules.plans.historique import a_confirme, lignes_par_module
-from app.modules.plans.main_courante import TITRES, MainCouranteService
+from app.modules.plans.main_courante import ACTIONS_SUIVI, TITRES, MainCouranteService
 from app.modules.plans.models import ORIGINES, DemandeDeclenchement, ModuleMobilise, Plan, PointSituation
 from app.modules.plans.points_situation import CHIFFRES
 from app.modules.rapports.models import DESTINATAIRE_DU_NIVEAU, CompteRenduModule, RapportLevee
@@ -367,7 +367,7 @@ class RapportService:
     def _contenu(self, plan: Plan) -> dict:
         participations = self.repo.participations(plan.id)
         chronologie = MainCouranteService(self.db).entrees(
-            plan, sauf=ACTIONS_POINT_SITUATION + ACTIONS_RAPPEL_COMPTE_RENDU, rapport=True
+            plan, sauf=ACTIONS_POINT_SITUATION + ACTIONS_RAPPEL_COMPTE_RENDU + ACTIONS_SUIVI, rapport=True
         )
         fin = plan.leve_le
 

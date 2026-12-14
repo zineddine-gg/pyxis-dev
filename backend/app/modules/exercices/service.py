@@ -100,6 +100,21 @@ class ExerciceService:
     def _sg(self, territoire: Territoire) -> list[User]:
         return self.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={territoire.id})
 
+    def _du_territoire(self, exercice_id: int, user: User) -> ExerciceProgramme:
+        """Suite 2, tâche 14 (décision de l'utilisateur) : un exercice d'un autre territoire répond 404 partout
+        (/lancer, /avis, /arreter), avant tout contrôle de rôle ou d'état. Le territoire du compte, et pour un compte de
+        wilaya ses communes, comme pour la lecture."""
+        exercice = self.db.get(ExerciceProgramme, exercice_id)
+        territoire = user.territoire
+        ids = set()
+        if territoire is not None:
+            ids = {territoire.id}
+            if territoire.type == "wilaya":
+                ids |= {c.id for c in self.territoires.children(territoire.id)}
+        if exercice is None or exercice.territoire_id not in ids:
+            raise NotFoundError("Exercice introuvable.")
+        return exercice
+
     def get_for(self, exercice_id: int, user: User) -> ExerciceProgramme:
         exercice = self.db.get(ExerciceProgramme, exercice_id)
         if exercice is None or exercice.territoire_id not in self.territoires_lisibles(user):
@@ -163,6 +178,7 @@ class ExerciceService:
         return exercice
 
     def annuler(self, exercice_id: int, user: User, motif: str, precision: str = "") -> ExerciceProgramme:
+        self._du_territoire(exercice_id, user)
         territoire = self._territoire_autorite(user)
         exercice = self.db.get(ExerciceProgramme, exercice_id)
         if exercice is None or exercice.territoire_id != territoire.id:
@@ -200,6 +216,7 @@ class ExerciceService:
     def donner_avis(self, exercice_id: int, user: User, avis: str, precision: str = "") -> ExerciceProgramme:
         """PCF du module 1 du territoire de l'exercice : avis favorable, ou avec réserves (précision obligatoire).
         Il peut le changer tant que l'autorité n'a pas arrêté l'exercice."""
+        self._du_territoire(exercice_id, user)
         if not self._pcf_secours(user):
             raise PermissionDeniedError("Seul le PCF de la Protection civile (module 1) donne son avis sur un exercice.")
         exercice = self.db.get(ExerciceProgramme, exercice_id)
@@ -250,6 +267,7 @@ class ExerciceService:
     def relancer_avis(self, exercice_id: int, user: User) -> ExerciceProgramme:
         """L'autorité redemande l'avis de la Protection civile tant qu'il manque (exercice programmé avant la
         correction, PCF désigné après la programmation, ou demande restée sans suite)."""
+        self._du_territoire(exercice_id, user)
         territoire = self._territoire_autorite(user)
         exercice = self.db.get(ExerciceProgramme, exercice_id)
         if exercice is None or exercice.territoire_id != territoire.id:
@@ -273,6 +291,7 @@ class ExerciceService:
 
     def arreter(self, exercice_id: int, user: User) -> ExerciceProgramme:
         """L'autorité arrête l'exercice au programme, après l'avis de la Protection civile."""
+        self._du_territoire(exercice_id, user)
         territoire = self._territoire_autorite(user)
         exercice = self.db.get(ExerciceProgramme, exercice_id)
         if exercice is None or exercice.territoire_id != territoire.id:
@@ -303,9 +322,7 @@ class ExerciceService:
     def lancer(self, exercice_id: int, user: User, gravite: str | None = None) -> ExerciceProgramme:
         """Déclenche le plan du territoire en exercice (mêmes droits et règles que le déclenchement : l'autorité ou son
         représentant en cours, un plan actif par type et par territoire)."""
-        exercice = self.db.get(ExerciceProgramme, exercice_id)
-        if exercice is None:
-            raise NotFoundError("Exercice introuvable.")
+        exercice = self._du_territoire(exercice_id, user)
         territoire = exercice.territoire
         if exercice.statut != "prevu":
             raise ConflictError("Cet exercice est déjà lancé ou annulé.")

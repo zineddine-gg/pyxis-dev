@@ -149,7 +149,8 @@ class DemandeService:
         type_ = self.plans.modules.get_type(type_code) if type_code else None
         if type_ is None:
             raise NotFoundError("Précisez le type de catastrophe.")
-        if self.repo.actif_du_type(cible.id, type_code) is not None:
+        # Suite 2, tâche 14 : un exercice en cours au niveau supérieur ne bloque pas la demande du plan réel.
+        if self.repo.actif_du_type(cible.id, type_code, exercice=False) is not None:
             raise ConflictError(f"Un plan « {type_.libelle.lower()} » est déjà actif sur {cible.nom}.")
         if any(d.type_code in (None, type_code) for d in self.repo.pending(cible.id, any_signalement=True)):
             raise ConflictError(f"Une demande « {type_.libelle.lower()} » est déjà en attente pour {cible.nom}.")

@@ -326,3 +326,27 @@ Autres ajouts, sans nouvelle route :
   30 jours après la levée) ; le rapport de levée garde un résumé par module (`suivi_gps`), jamais les positions.
 
 **Choix de l'application** : tout ce qui précède est un choix de l'application, à faire valider (voir les rapports).
+
+## Suite 2, tâche 14 : décisions de l'utilisateur du 14/12
+
+Branche `suite2-14-decisions` ; le détail est dans `taches/SUITE2-14_RAPPORT.md`. Aucune nouvelle route.
+
+| Méthode | Route | Changement |
+|---|---|---|
+| POST | /api/plans | un plan réel se déclenche même si un exercice du même type est en cours (index `uq_plan_actif_type` sur `territoire_id, type_code, exercice`) ; l'autorité est invitée à arrêter l'exercice |
+| GET | /api/plans/{plan_id}/suivi | le PCO voit aussi les agents de son module venus d'une autre commune en renfort sur une intervention qu'il dirige, tant que dure ce renfort ; `peut_telecharger` suit la route des traces |
+| GET | /api/plans/{plan_id}/suivi/traces.{format_} | aussi le wali (ou son représentant) pour un plan communal rattaché à son plan de wilaya (journalisé `par_wali`, P/APC prévenu) ; un niveau supérieur sans rattachement lit la carte sans télécharger (403) |
+| GET | /api/suivi/agents-proches | une position de plus de 30 minutes ne donne plus de distance (l'agent reste, en fin de liste) |
+| POST | /api/exercices/{exercice_id}/(annuler, avis, avis/relancer, arreter, lancer) | 404 pour un exercice d'un autre territoire |
+| GET | /api/plans/{plan_id}/main-courante | nouvelle catégorie `suivi` (début du suivi d'un compte, traces téléchargées ou supprimées) |
+| GET | /api/notifications/flux | nouvel événement `suivi` (numéro de la dernière position d'un plan déclenché de ses territoires) |
+
+**Événements de notification** : `EXERCICE_A_ARRETER`, `TRACES_SUIVI_TELECHARGEES` (à la fin de l'énumération).
+
+Événements du journal : `EXERCICE_A_ARRETER`.
+
+Autres changements : marqueur d'exercice sur les notifications et le journal d'un signalement ou d'une intervention
+quand le seul plan actif du territoire est un exercice ; un plan d'exercice ne prend jamais de signalement réel ;
+l'avis de levée va à tous les modules mobilisés pendant le plan ; les PCO des modules concernés reçoivent les
+décisions du PCF ; la période des indicateurs glisse d'elle-même pendant une crise ; libellés de la délégation
+(« responsable de module (PCO) »).

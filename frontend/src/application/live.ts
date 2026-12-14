@@ -1,7 +1,7 @@
 // Rafraîchissement des écrans ouverts : une action (décision, mission, alerte…) prévient les listes
 // et les compteurs qui se rechargent alors d'eux-mêmes.
 
-import { useEffect, useRef, type DependencyList } from "react";
+import { useEffect, useRef, useState, type DependencyList } from "react";
 import { useAsync, type AsyncState } from "./useAsync";
 
 const CHANGED = "cadm:data-changed";
@@ -44,4 +44,56 @@ export function useRafraichissement(actif: boolean, recharger: () => void, inter
       document.removeEventListener("visibilitychange", surRetour);
     };
   }, [actif, intervalMs]);
+}
+
+/* ---------- Suite 2, tâche 14 : la carte du suivi en direct suit le flux en temps réel (tâche 7) ---------- */
+
+const FLUX = "cadm:flux";
+const SUIVI = "cadm:suivi";
+let fluxEnDirect = false;
+
+/** Le flux en temps réel vient de s'ouvrir ou de se couper. */
+export function signalerFlux(ouvert: boolean) {
+  if (fluxEnDirect === ouvert) return;
+  fluxEnDirect = ouvert;
+  window.dispatchEvent(new Event(FLUX));
+}
+
+/** Une position du suivi est arrivée : les cartes du suivi ouvertes se rechargent. */
+export function annoncerSuivi() {
+  window.dispatchEvent(new Event(SUIVI));
+}
+
+/** Vrai tant que le flux en temps réel est ouvert. */
+export function useFluxOuvert(): boolean {
+  const [ouvert, setOuvert] = useState(fluxEnDirect);
+  useEffect(() => {
+    const surChangement = () => setOuvert(fluxEnDirect);
+    window.addEventListener(FLUX, surChangement);
+    surChangement();
+    return () => window.removeEventListener(FLUX, surChangement);
+  }, []);
+  return ouvert;
+}
+
+/**
+ * Carte du suivi : rechargée à chaque position annoncée par le flux ; quand le flux est coupé, l'interrogation
+ * périodique (`useRafraichissement`) reprend en secours.
+ */
+export function useSuiviEnDirect(actif: boolean, recharger: () => void, intervalMs: number) {
+  const ouvert = useFluxOuvert();
+  const recharge = useRef(recharger);
+  useEffect(() => {
+    recharge.current = recharger;
+  }, [recharger]);
+  useEffect(() => {
+    if (!actif) return;
+    const surPosition = () => {
+      if (document.visibilityState !== "hidden") recharge.current();
+    };
+    window.addEventListener(SUIVI, surPosition);
+    return () => window.removeEventListener(SUIVI, surPosition);
+  }, [actif]);
+  useRafraichissement(actif && !ouvert, recharger, intervalMs);
+  return ouvert;
 }

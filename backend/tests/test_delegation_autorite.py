@@ -1,8 +1,8 @@
 """L2 (11/12) : représentant du wali ou du président de l'APC (décret 19-59, art. 29 et 36 : le PCF est dirigé par
 l'autorité « ou son représentant »).
 
-Choix de l'application : délégation datée (30 jours au plus) à un compte du même territoire (SG, directeur ou suppléant
-de module), une seule à la fois, révocable, journalisée. Pendant la délégation, le représentant conduit la crise au nom
+Choix de l'application : délégation datée (30 jours au plus) à un compte du même territoire (SG, directeur (PCF) ou responsable
+de module (PCO)), une seule à la fois, révocable, journalisée. Pendant la délégation, le représentant conduit la crise au nom
 de l'autorité (plans d'intervention, demandes, évacuations, points au niveau supérieur) et reçoit ses notifications de
 crise ; jamais les désignations, l'approbation ou le visa du plan ORSEC, ni la commission.
 """

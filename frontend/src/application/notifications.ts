@@ -9,7 +9,7 @@ import { notificationsApi } from "../data/orsecApi";
 import { storage } from "../data/storage";
 import { can, roleDeCrise, type User } from "../domain/auth";
 import type { Notification } from "../domain/orsec";
-import { announce } from "./live";
+import { announce, annoncerSuivi, signalerFlux } from "./live";
 
 const INTERVAL_MS = 10_000;
 /** À l'ouverture de l'application, on alerte encore pour les notifications non lues de moins d'une heure. */
@@ -68,7 +68,9 @@ export function useNotifications(user: User | null, onNew?: (notifications: Noti
     const fermer = ouvrirFluxNotifications({
       onConnexion: (ouvert) => {
         fluxOuvert.current = ouvert;
+        signalerFlux(ouvert);
       },
+      onSuivi: () => annoncerSuivi(),
       onNotifications: ({ non_lues }) => {
         if (non_lues !== previous.current) void refresh();
       },
@@ -78,6 +80,7 @@ export function useNotifications(user: User | null, onNew?: (notifications: Noti
       window.clearInterval(timer);
       fermer();
       fluxOuvert.current = false;
+      signalerFlux(false);
     };
   }, [userId, refresh]);
 
