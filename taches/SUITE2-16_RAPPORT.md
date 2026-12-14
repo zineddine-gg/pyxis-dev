@@ -30,7 +30,10 @@ Branche : `suite2-16-integration`, partie de `integration-suite` (commit `4499e1
   sur la machine locale).
 - Frontend : `tsc -b` sans erreur, lint 2 avertissements (ceux d'AssistantPage, inchangés), `npm run build` réussi,
   parité fr/ar sans nouvel écart, aucune clé utilisée absente, 140 textes du menu tous traduits.
-- CI GitHub : RESULTAT_CI
+- CI GitHub : **verte**. Run n° 4 (`suite2-16-integration`, commit `17feb8c`, 14/12/2026) : serveur 749 réussis,
+  5 sautés, 0 échec (38 min 44 s, un seul processus) ; écrans : lint 0 erreur et 2 avertissements (AssistantPage),
+  build réussi. Un sauté de plus que sur la machine locale : `test_lint_suite11.py::test_oxlint_only_warns_on_the_untouched_ai_assistant`
+  (« oxlint non installé » dans le travail serveur de la CI ; le lint tourne dans le travail écrans).
 
 ## Points à faire valider
 
