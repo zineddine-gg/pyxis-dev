@@ -66,4 +66,4 @@ les tâches 25 et 26), avec un test (`test_suite4_textes.py::test_la_ci_suit_les
 
 ## Résultat final
 
-À compléter après la CI.
+CI au vert sur `875dc86` (exécution 49387220037) : sauvegarde success, docker success, charge success, backend success, frontend success. Branche poussée, pas de push sur `main`.
