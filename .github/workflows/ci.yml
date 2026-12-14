@@ -6,6 +6,9 @@ name: CI
 # retiré des exécuteurs GitHub) ; oxlint installé dans le travail serveur pour que test_lint_suite11.py ne soit plus
 # sauté.
 # Suite 3, tâche 22 : branches suite3-* aussi, et deux essais de restauration (jobs « sauvegarde » et « docker »).
+# Suite 3, tâche 23 : passage court de l'essai de charge (job « charge »).
+# Intégration de la suite 3 : une seule installation de Node dans le job backend, versions récentes des actions
+# (tâche 18) dans tous les jobs.
 on:
   push:
     branches:
@@ -123,8 +126,8 @@ jobs:
       # Mot de passe d'essai du service ci-dessus, sans valeur hors de ce job.
       CADM_ESSAI_POSTGRES_URL: "postgresql+psycopg://cadm:essai-ci@localhost:5432/cadm_essai"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -157,7 +160,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Préparer .env à partir de .env.example
         run: |
           cp .env.example .env
@@ -204,3 +207,56 @@ jobs:
       - name: Arrêter
         if: always()
         run: docker compose --profile outils down -v
+
+  # Suite 3, tâche 23 : passage court de l'essai de charge (charge/), pour vérifier que le scénario tourne de bout en
+  # bout : serveur sur SQLite avec le jeu de démonstration, 20 utilisateurs pendant 15 secondes, aucun échec permis.
+  # Ce n'est pas une mesure : les chiffres de référence sont dans docs-projet/TESTS_DE_CHARGE.md.
+  charge:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SECRET_KEY: "ci-secret-key-not-used-in-production-0123456789abcdef"
+      POSTGRES_PASSWORD: "ci-password"
+      JWT_SECRET: "ci-jwt-secret-essai-de-charge-0123456789abcdef"
+      DATABASE_URL: "sqlite:////tmp/cadm-charge.db"
+      UPLOAD_DIR: "/tmp/cadm-charge-fichiers"
+      # Mot de passe d'essai des comptes de démonstration, sans valeur hors de ce job.
+      DEMO_PASSWORD: "Ci-Charge-2026!"
+      CADM_CHARGE_MOT_DE_PASSE: "Ci-Charge-2026!"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-charge.txt
+      - run: python -m pip install -r requirements.txt -r requirements-charge.txt
+      - name: Démarrer le serveur
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8000 > serveur-charge.log 2>&1 &
+          for i in $(seq 90); do curl -fsS http://127.0.0.1:8000/api/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8000/api/health
+      - run: python -m charge.scenario --serveur http://127.0.0.1:8000 --citoyens 20 --sortie essai-charge.json
+      - name: Passage court (20 utilisateurs, 15 secondes)
+        run: |
+          set +e
+          PYTHONPATH=. CADM_CHARGE_ESSAI=essai-charge.json CADM_CHARGE_DUREE_FLUX_S=5 locust -f charge/locustfile.py --host http://127.0.0.1:8000 \
+            --headless -u 20 -r 10 --run-time 15s --csv charge-ci --only-summary
+          python charge/resume.py charge-ci_stats.csv --max-echecs 0 --sortie charge-ci.md
+          code=$?
+          cat charge-ci.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: Publier les mesures du passage court
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: essai-de-charge
+          path: |
+            backend/charge-ci*.csv
+            backend/charge-ci.md
+            backend/serveur-charge.log
+          if-no-files-found: warn
