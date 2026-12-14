@@ -175,3 +175,19 @@ export function useKpi(
     reload: state.reload,
   };
 }
+
+/** Suite 2, tâche 14 (décision de l'utilisateur) : pendant une crise, une période qui finit « aujourd'hui » glisse
+ * d'elle-même au changement de jour (même durée, fin le nouveau jour). Une période choisie dans le passé ne bouge pas.
+ * Dates au format AAAA-MM-JJ ; renvoie null quand rien ne change. */
+export function periodeGlissee(
+  debut: string,
+  fin: string,
+  jourSuivi: string,
+  aujourdhui: string,
+): { debut: string; fin: string } | null {
+  if (fin !== jourSuivi || aujourdhui <= jourSuivi) return null;
+  const jour = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+  const decalage = jour(aujourdhui) - jour(jourSuivi);
+  const nouveauDebut = new Date(jour(debut) + decalage).toISOString().slice(0, 10);
+  return { debut: nouveauDebut, fin: aujourdhui };
+}

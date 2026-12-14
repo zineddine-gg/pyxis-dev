@@ -128,10 +128,13 @@ class Plan(Base):
         # L1 (11/12) : plusieurs plans actifs peuvent coexister sur un même territoire (inondation et feu en même temps),
         # mais un seul par type de catastrophe. (Ancien index « uq_plan_actif », un seul plan par territoire : retiré
         # des bases existantes au démarrage, voir core/database.py.)
+        # Suite 2, tâche 14 (décision de l'utilisateur) : un plan d'exercice ne bloque jamais le vrai plan du même type ;
+        # l'index porte donc aussi sur la nature (un plan réel et un exercice au plus, par type et par territoire).
         Index(
             "uq_plan_actif_type",
             "territoire_id",
             "type_code",
+            "exercice",
             unique=True,
             sqlite_where=text("etat = 'declenche'"),
             postgresql_where=text("etat = 'declenche'"),

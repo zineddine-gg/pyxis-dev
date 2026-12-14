@@ -1,5 +1,9 @@
 """Suite, tâche 7 : notifications en temps réel par Server-Sent Events (`GET /api/notifications/flux`).
 
+Suite 2, tâche 14 (décision de l'utilisateur du 14/12) : le même flux annonce aussi (événement `suivi`, un numéro
+seulement) qu'une position du suivi en direct est arrivée sur un plan déclenché de ses territoires ; la carte du suivi
+se recharge alors par sa route, l'interrogation toutes les 15 secondes restant le secours quand le flux est coupé.
+
 Le flux prévient le navigateur dès qu'une notification arrive ; le front relit alors le compteur et la liste par les
 routes existantes. L'interrogation toutes les 10 secondes reste en place : elle reprend dès que le flux est coupé.
 
@@ -89,6 +93,33 @@ def etat_du_compte(user_id: int) -> tuple[int, int] | None:
         return non_lues, dernier
 
 
+def territoires_du_suivi(user_id: int) -> set[int] | None:
+    """Suite 2, tâche 14 (décision de l'utilisateur du 14/12 : la carte du suivi utilise ce flux) : territoires dont
+    les plans peuvent montrer une carte du suivi à ce compte (les siens, ceux qu'il couvre et les niveaux supérieurs).
+    None pour un citoyen ou un agent, qui ne lisent pas la carte. Calculé une fois à l'ouverture du flux."""
+    from app.core.access.permissions import RoleCode
+    from app.modules.territoires.scope import territoires_concernes
+
+    with database.new_session() as db:
+        user = db.get(User, user_id)
+        if user is None or user.role_code in (RoleCode.CITOYEN, RoleCode.AGENT_MODULE):
+            return None
+        return territoires_concernes(db, user) or None
+
+
+def dernier_suivi(territoire_ids: set[int]) -> int:
+    """Numéro de la dernière position reçue sur un plan déclenché de ces territoires (jamais la position elle-même :
+    la carte relit les positions par sa route, avec ses droits)."""
+    from app.modules.plans.models import Plan
+    from app.modules.suivi_gps.models import PositionSuivi
+
+    with database.new_session() as db:
+        return db.scalar(
+            select(func.max(PositionSuivi.id)).join(Plan, Plan.id == PositionSuivi.plan_id)
+            .where(Plan.territoire_id.in_(territoire_ids), Plan.etat == "declenche")
+        ) or 0
+
+
 def _evenement(nom: str, donnees: dict) -> str:
     return f"event: {nom}\ndata: {json.dumps(donnees)}\n\n"
 
@@ -103,6 +134,8 @@ async def evenements(request: Request, user_id: int) -> AsyncIterator[str]:
         yield f"retry: {REOUVERTURE_MS}\n\n"
         debut = dernier_envoi = time.monotonic()
         precedent: tuple[int, int] | None = None
+        suivi = await anyio.to_thread.run_sync(territoires_du_suivi, user_id)
+        suivi_precedent: int | None = None
         while True:
             etat = await anyio.to_thread.run_sync(etat_du_compte, user_id)
             maintenant = time.monotonic()
@@ -113,7 +146,15 @@ async def evenements(request: Request, user_id: int) -> AsyncIterator[str]:
                 precedent = etat
                 dernier_envoi = maintenant
                 yield _evenement("notifications", {"non_lues": etat[0], "dernier_id": etat[1]})
-            elif maintenant - dernier_envoi >= MAINTIEN_S:
+            if suivi:
+                position = await anyio.to_thread.run_sync(dernier_suivi, suivi)
+                if position != suivi_precedent:
+                    # Pas d'événement à l'ouverture : la carte vient d'être chargée par sa route.
+                    if suivi_precedent is not None:
+                        dernier_envoi = maintenant
+                        yield _evenement("suivi", {"dernier_id": position})
+                    suivi_precedent = position
+            if dernier_envoi != maintenant and maintenant - dernier_envoi >= MAINTIEN_S:
                 dernier_envoi = maintenant
                 yield ": maintien\n\n"
             if maintenant - debut >= DUREE_MAX_S or await request.is_disconnected():

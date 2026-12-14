@@ -211,6 +211,8 @@ export const CATEGORIES_MAIN_COURANTE = [
   "requisition",
   // Suite, tâche 8 : décisions des PCF (un PCO ne lit que celles qui concernent son module)
   "decision",
+  // Suite 2, tâche 14 : suivi en direct (début du suivi d'un compte ; traces lues par l'autorité seulement)
+  "suivi",
 ] as const;
 export type CategorieMainCourante = (typeof CATEGORIES_MAIN_COURANTE)[number];
 

@@ -14,11 +14,17 @@ données personnelles) :
   du plan, précision) ;
 - visibilité (contrôlée ici) : le PCF voit les agents de son module sur son territoire (et, pour choisir les agents
   d'un renfort, les plus proches du lieu, d'après les plans réels seulement) ; le PCO voit les agents de son
-  module sur sa commune (ceux qu'il dirige) ; l'autorité du plan et son représentant voient les PCO et les PCF ; chacun
+  module sur sa commune (ceux qu'il dirige) et, décision de l'utilisateur du 14/12, les agents de son module venus d'une
+  autre commune en renfort sur une intervention qu'il dirige, seulement tant que ce renfort dure (intervention active,
+  agent pas encore libéré) ; l'autorité du plan et son représentant voient les PCO et les PCF ; chacun
   voit aussi sa propre position ; un plan d'exercice n'est jamais mêlé à un plan réel (une position appartient à un
   plan et porte son marqueur d'exercice) ;
+- agents proches (renforts) : décision de l'utilisateur du 14/12, une position de plus de 30 minutes ne sert pas au
+  calcul de la distance (l'agent reste dans la liste, sans distance) ;
 - conservation : 30 jours après la levée, puis suppression par une tâche périodique ; l'autorité (ou son représentant)
-  peut télécharger les traces en CSV ou GPX tant qu'elles existent ; le rapport de levée ne garde qu'un résumé par
+  peut télécharger les traces en CSV ou GPX tant qu'elles existent ; décision de l'utilisateur du 14/12, le wali (ou
+  son représentant) peut aussi télécharger celles d'un plan communal rattaché à son plan de wilaya : c'est journalisé
+  et le P/APC de la commune est prévenu ; le rapport de levée ne garde qu'un résumé par
   module.
 Chaque action est journalisée : début du suivi d'un compte sur un plan, téléchargement, suppression.
 """
@@ -55,6 +61,8 @@ ECART_MIN_SECONDES = 10
 ANCIENNETE_MAX = timedelta(hours=24)
 AVANCE_MAX = timedelta(minutes=2)
 RAFRAICHISSEMENT_SECONDES = 15
+# Décision de l'utilisateur du 14/12 : au-delà, une position ne sert plus à proposer les agents les plus proches.
+POSITION_RECENTE = timedelta(minutes=30)
 
 _FONCTIONS = {RoleCode.RESPONSABLE_MODULE: PCO, RoleCode.DIRECTEUR_MODULE: PCF, RoleCode.AGENT_MODULE: AGENT}
 
@@ -194,6 +202,22 @@ class SuiviService:
 
     # ------------------------------------------------------------------ lecture (carte du plan)
 
+    def agents_en_renfort(self, pco: User) -> set[int]:
+        """Décision de l'utilisateur du 14/12 : agents de son module (venus d'une autre commune) affectés à une
+        intervention active que ce PCO dirige parce qu'elle répond à un renfort accepté ; un agent libéré (« terminé »)
+        ou une intervention close sortent de la liste."""
+        from app.modules.interventions.models import ACTIVES, AffectationAgent, DemandeAppui, Intervention
+
+        return set(self.db.scalars(
+            select(AffectationAgent.agent_id)
+            .join(Intervention, Intervention.id == AffectationAgent.intervention_id)
+            .join(DemandeAppui, DemandeAppui.intervention_renfort_id == Intervention.id)
+            .where(
+                Intervention.responsable_id == pco.id, Intervention.module_id == pco.module_id,
+                Intervention.etat.in_(ACTIVES), AffectationAgent.etat != "termine", DemandeAppui.etat == "acceptee",
+            )
+        ))
+
     def _portee(self, user: User, plan: Plan) -> tuple[str, set[str], int | None, set[int] | None]:
         """(portée, fonctions visibles, module visible, territoires des agents visibles) ; 403 sinon."""
         if self.points._est_autorite(user, plan):
@@ -221,9 +245,13 @@ class SuiviService:
     def lire(self, plan_id: int, user: User) -> dict:
         plan = self.points._plan_lisible(plan_id, user)
         portee, fonctions, module_id, territoires = self._portee(user, plan)
+        renfort = self.agents_en_renfort(user) if portee == "pco" else set()
         visibles = []
         for p in self._dernieres(plan):
             if p.compte_id == user.id:
+                visibles.append(p)
+                continue
+            if p.compte_id in renfort and p.fonction == AGENT and p.module_id == module_id:
                 visibles.append(p)
                 continue
             if p.fonction not in fonctions:
@@ -236,7 +264,7 @@ class SuiviService:
         visibles.sort(key=lambda p: ((p.module.numero if p.module else 99), p.fonction, p.compte.nom_complet))
         return {
             "plan": plan, "portee": portee, "positions": visibles,
-            "peut_telecharger": portee == "autorite" and plan.traces_suivi_supprimees_le is None,
+            "peut_telecharger": self._peut_telecharger(user, plan)[0] and plan.traces_suivi_supprimees_le is None,
             "traces_supprimees_le": _aware(plan.traces_suivi_supprimees_le),
             "rafraichissement_secondes": RAFRAICHISSEMENT_SECONDES, "lu_le": _now(),
         }
@@ -247,7 +275,8 @@ class SuiviService:
         """Le PCF, quand il choisit les agents d'un renfort ou d'une demande interne : les agents de son module sur son
         territoire, du plus proche au plus loin du lieu, d'après leur dernière position sur un plan RÉEL déclenché (les
         interventions ne portent pas de marqueur d'exercice : une position d'exercice ne sert jamais ici) ; sans
-        position, à la fin."""
+        position, ou avec une position de plus de 30 minutes (décision de l'utilisateur du 14/12), à la fin, sans
+        distance (la position trop ancienne reste affichée avec son heure)."""
         if user.role_code != RoleCode.DIRECTEUR_MODULE or user.module_id is None:
             raise PermissionDeniedError("Seul le PCF du module choisit les agents d'un renfort.")
         from app.modules.auth.repository import UserRepository
@@ -261,22 +290,69 @@ class SuiviService:
         ).group_by(PositionSuivi.compte_id)
         dernieres = {p.compte_id: p for p in self.db.scalars(select(PositionSuivi).where(PositionSuivi.id.in_(ids)))}
         occupes = agents_occupes(self.db, {a.id for a in agents})
+        limite = _now() - POSITION_RECENTE
         lignes = []
         for agent in agents:
             pos = dernieres.get(agent.id)
+            recente = pos is not None and _aware(pos.releve_le) >= limite
             lignes.append({
-                "agent": agent, "occupe": agent.id in occupes, "position": pos,
-                "distance_km": round(distance_km(latitude, longitude, pos.latitude, pos.longitude), 2) if pos else None,
+                "agent": agent, "occupe": agent.id in occupes, "position": pos, "position_recente": recente,
+                "distance_km": round(distance_km(latitude, longitude, pos.latitude, pos.longitude), 2)
+                if recente else None,
             })
         lignes.sort(key=lambda x: (x["distance_km"] is None, x["distance_km"] or 0, x["agent"].nom_complet))
         return lignes
 
     # ------------------------------------------------------------------ traces (CSV, GPX) pour l'autorité
 
-    def _traces(self, plan_id: int, user: User) -> tuple[Plan, list[PositionSuivi]]:
+    def _wali_du_plan_rattache(self, user: User, plan: Plan) -> bool:
+        """Décision de l'utilisateur du 14/12 : le plan est un plan communal rattaché (`plan_englobant_id`, même type
+        et même nature) à un plan de wilaya dont ce compte est l'autorité (le wali) ou son représentant. Vrai aussi
+        après la levée, tant que les traces existent."""
+        from app.modules.plans.destinataires import conduit_crise
+
+        parent = plan.plan_englobant
+        if parent is None or parent.type_code != plan.type_code or bool(parent.exercice) != bool(plan.exercice):
+            return False
+        if conduit_crise(user, plan.territoire, self.db):
+            return False
+        return conduit_crise(user, parent.territoire, self.db)
+
+    def _prevenir_apc(self, plan: Plan, user: User, format_: str) -> None:
+        """Le P/APC (et son représentant en cours) apprend que le wali a téléchargé les traces de son plan."""
+        from app.modules.journal.fonctions import fonction
+        from app.modules.notifications.service import Evenement, notifier
+        from app.modules.plans.destinataires import autorites_crise
+
+        notifier(
+            self.db, [u for u in autorites_crise(self.db, plan.territoire) if u.id != user.id],
+            Evenement.TRACES_SUIVI_TELECHARGEES,
+            f"{user.nom_complet} ({fonction(user)}) a téléchargé les traces du suivi en direct de votre plan "
+            f"{plan.reference} ({format_.upper()}), au titre du plan de wilaya qui l'englobe.",
+            "plan", plan.id, exercice=plan.exercice,
+        )
+
+    def _peut_telecharger(self, user: User, plan: Plan) -> tuple[bool, bool]:
+        """(peut télécharger, au titre du plan de wilaya qui englobe ce plan). L'autorité du plan ou son représentant ;
+        décision de l'utilisateur du 14/12 : aussi le wali (ou son représentant) pour un plan communal rattaché à son
+        plan de wilaya. Un niveau supérieur qui lit la carte sans ce rattachement ne télécharge pas."""
+        from app.modules.plans.destinataires import conduit_crise
+
+        if conduit_crise(user, plan.territoire, self.db):
+            return True, False
+        if self._wali_du_plan_rattache(user, plan):
+            return True, True
+        return False, False
+
+    def _traces(self, plan_id: int, user: User) -> tuple[Plan, list[PositionSuivi], bool]:
+        """(plan, positions, par le wali d'un plan rattaché)."""
         plan = self.points._plan_lisible(plan_id, user)
-        if not self.points._est_autorite(user, plan):
-            raise PermissionDeniedError("Les traces du suivi sont réservées à l'autorité du plan et à son représentant.")
+        permis, par_wali = self._peut_telecharger(user, plan)
+        if not permis:
+            raise PermissionDeniedError(
+                "Les traces du suivi sont réservées à l'autorité du plan et à son représentant (et au wali pour un "
+                "plan communal rattaché à son plan de wilaya)."
+            )
         if plan.traces_suivi_supprimees_le is not None:
             raise ConflictError(
                 f"Les traces de ce plan ont été supprimées ({CONSERVATION_JOURS} jours après la levée)."
@@ -286,7 +362,7 @@ class SuiviService:
             .where(PositionSuivi.plan_id == plan.id, PositionSuivi.exercice.is_(bool(plan.exercice)))
             .order_by(PositionSuivi.compte_id, PositionSuivi.releve_le, PositionSuivi.id)
         ))
-        return plan, positions
+        return plan, positions, par_wali
 
     @staticmethod
     def _qui(p: PositionSuivi) -> str:
@@ -298,7 +374,7 @@ class SuiviService:
         """(nom du fichier, type, contenu) ; journalisé."""
         if format_ not in ("csv", "gpx"):
             raise BusinessRuleError("Format inconnu : csv ou gpx.")
-        plan, positions = self._traces(plan_id, user)
+        plan, positions, par_wali = self._traces(plan_id, user)
         if format_ == "csv":
             tampon = io.StringIO()
             ecrit = csv.writer(tampon, delimiter=";")
@@ -334,7 +410,10 @@ class SuiviService:
             type_ = "application/gpx+xml"
         with atomic(self.db):
             journaliser(self.db, user, "SUIVI_TRACES_TELECHARGEES", "plan", plan.id, format=format_,
-                        positions=len(positions), exercice=plan.exercice or None)
+                        positions=len(positions), exercice=plan.exercice or None,
+                        par_wali=True if par_wali else None)
+            if par_wali:
+                self._prevenir_apc(plan, user, format_)
         return f"suivi-{plan.reference}.{format_}", type_, contenu
 
     # ------------------------------------------------------------------ rapport de levée : résumé par module

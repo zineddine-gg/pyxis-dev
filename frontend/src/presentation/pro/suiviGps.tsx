@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useI18n } from "../../application/i18n";
-import { useLiveAsync, useRafraichissement } from "../../application/live";
+import { useLiveAsync, useSuiviEnDirect } from "../../application/live";
 import { useSuiviPosition } from "../../application/suiviGps";
 import { errorMessage } from "../../application/useAsync";
 import { suiviGpsApi } from "../../data/suiviGpsApi";
@@ -116,7 +116,8 @@ export function SuiviEnDirect({ plan }: { plan: Plan }) {
   const { fail } = useToast();
   const etat = useLiveAsync(() => suiviGpsApi.lire(plan.id), [plan.id]);
   const d = etat.data;
-  useRafraichissement(plan.etat === "declenche", etat.reload, (d?.rafraichissement_secondes ?? 15) * 1000);
+  // Suite 2, tâche 14 : flux en temps réel de la tâche 7 ; interrogation toutes les 15 s en secours.
+  useSuiviEnDirect(plan.etat === "declenche", etat.reload, (d?.rafraichissement_secondes ?? 15) * 1000);
   const maintenant = useMaintenant();
   if (etat.error) return null; // Compte sans droit de lecture : rien à montrer.
   const positions = d?.positions ?? [];

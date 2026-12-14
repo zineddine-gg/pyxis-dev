@@ -49,6 +49,8 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     # Chronologie du rapport de levée seulement
     "DEMANDE_CREEE", "DEMANDE_RELANCEE", "DEMANDE_ACCEPTEE", "DEMANDE_SATISFAITE", "PARTICIPATION_CONFIRME",
     "PARTICIPATION_INDISPONIBLE",
+    # Suite 2, tâche 14 : suivi en direct (main courante)
+    "SUIVI_DEBUT", "SUIVI_TRACES_TELECHARGEES", "SUIVI_TRACES_SUPPRIMEES",
 })
 
 # Compte réel dont la fonction n'est pas connue (sans rôle, rôle inconnu) : jamais « Plateforme », qui désigne une

@@ -30,6 +30,7 @@ from app.modules.notifications.service import Evenement, notifier
 from app.modules.plans.engagement import EngagementService, mobilisation_active, texte_motif
 from app.modules.plans.models import Plan
 from app.modules.plans.points_situation import PointSituationService
+from app.modules.territoires.repository import TerritoireRepository
 
 DECISIONS_MAX = 300
 
@@ -129,6 +130,13 @@ class DecisionPcfService:
                 u.id: u for n in numeros if n != module.numero
                 for u in self.engagement.pcf_competents(plan, possibles[n].id) if u.id != user.id
             }
+            # Suite 2, tâche 14 (décision de l'utilisateur) : les PCO des modules concernés (le sien compris) sont aussi
+            # prévenus, sur le territoire du plan et ses communes.
+            territoires = {plan.territoire_id} | TerritoireRepository(self.db).descendant_ids(plan.territoire)
+            for n in numeros:
+                for u in self.engagement.users.active({RoleCode.RESPONSABLE_MODULE}, {possibles[n].id}, territoires):
+                    if u.actif and u.id != user.id:
+                        destinataires[u.id] = u
             if destinataires:
                 notifier(
                     self.db, destinataires.values(), Evenement.DECISION_PCF,

@@ -349,7 +349,9 @@ function EnvoiPcfDialog({ cible, onClose }: { cible: Cible; onClose: () => void 
                                 km: proche.distance_km.toLocaleString(undefined, { maximumFractionDigits: 1 }),
                                 quand: ilYa(proche.position_le, maintenant, t),
                               })
-                            : null,
+                            : proche && proche.position_le
+                              ? t("gps.proches.ancienne", { quand: ilYa(proche.position_le, maintenant, t) })
+                              : null,
                           !a.disponible ? t("dp.envoi.indispo") : a.occupe ? t("dp.envoi.occupe") : null,
                         ]
                           .filter(Boolean)

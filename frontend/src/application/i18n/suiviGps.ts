@@ -47,7 +47,12 @@ export const GPS_FR: Record<string, string> = {
   "gps.ilya.instant": "à l'instant",
   "gps.ilya.min": "il y a {n} min",
   "gps.ilya.h": "il y a {h} h {m} min",
-  "gps.proches.aide": "Agents rangés du plus proche au plus loin du lieu, d'après leur dernière position.",
+  "gps.proches.aide":
+    "Agents rangés du plus proche au plus loin du lieu, d'après leur dernière position ; une position de plus de 30 minutes ne compte pas (l'agent reste en fin de liste, sans distance).",
+  "gps.proches.ancienne": "position trop ancienne ({quand})",
+  "sp.mc.cat.suivi": "Suivi en direct",
+  "alerte.titre.EXERCICE_A_ARRETER": "Plan réel déclenché pendant un exercice : arrêtez l'exercice",
+  "alerte.titre.TRACES_SUIVI_TELECHARGEES": "Traces du suivi de votre plan téléchargées par le wali",
   "gps.proches.distance": "à {km} km ({quand})",
 };
 
@@ -94,6 +99,11 @@ export const GPS_AR: Record<string, string> = {
   "gps.ilya.instant": "الآن",
   "gps.ilya.min": "منذ {n} د",
   "gps.ilya.h": "منذ {h} سا {m} د",
-  "gps.proches.aide": "الأعوان مرتبون من الأقرب إلى الأبعد عن المكان، حسب آخر موقع لهم.",
+  "gps.proches.aide":
+    "الأعوان مرتبون من الأقرب إلى الأبعد عن المكان، حسب آخر موقع لهم؛ ولا يُحتسب موقع مضى عليه أكثر من 30 دقيقة (يبقى العون في آخر القائمة، دون مسافة).",
+  "gps.proches.ancienne": "موقع قديم جدًا ({quand})",
+  "sp.mc.cat.suivi": "التتبّع المباشر",
+  "alerte.titre.EXERCICE_A_ARRETER": "تفعيل مخطط حقيقي أثناء تمرين: أوقفوا التمرين",
+  "alerte.titre.TRACES_SUIVI_TELECHARGEES": "قام الوالي بتنزيل مسارات تتبّع مخططكم",
   "gps.proches.distance": "على بعد {km} كم ({quand})",
 };

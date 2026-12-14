@@ -205,6 +205,10 @@ class Evenement(StrEnum):
     DECISION_AUTORITE_ENGLOBANTE = "DECISION_AUTORITE_ENGLOBANTE"
     # Suite, tâche 8 : décision d'un PCF qui concerne d'autres modules du plan (leurs PCF sont prévenus).
     DECISION_PCF = "DECISION_PCF"
+    # Suite 2, tâche 14 : plan réel déclenché pendant un exercice du même type ; l'autorité est invitée à l'arrêter.
+    EXERCICE_A_ARRETER = "EXERCICE_A_ARRETER"
+    # Suite 2, tâche 14 : le wali a téléchargé les traces du suivi d'un plan communal rattaché ; le P/APC est prévenu.
+    TRACES_SUIVI_TELECHARGEES = "TRACES_SUIVI_TELECHARGEES"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -274,6 +278,10 @@ EVENEMENTS_AUTORITES |= {
 # Suite 3 : le président de l'APC apprend les décisions du wali sur son plan rattaché au plan de wilaya.
 EVENEMENTS_AUTORITES |= {Evenement.DECISION_AUTORITE_ENGLOBANTE}
 
+# Suite 2, tâche 14 : l'autorité est invitée à arrêter un exercice quand le plan réel du même type est déclenché ; le
+# président de l'APC apprend que le wali a téléchargé les traces du suivi de son plan rattaché.
+EVENEMENTS_AUTORITES |= {Evenement.EXERCICE_A_ARRETER, Evenement.TRACES_SUIVI_TELECHARGEES}
+
 PREFIXE_EXERCICE = "[EXERCICE] "
 
 
@@ -286,7 +294,13 @@ def notifier(
     objet_id: int | None = None,
     exercice: bool = False,
 ) -> list[Notification]:
-    """Crée une notification par destinataire (sans doublon) ; les exercices sont préfixés."""
+    """Crée une notification par destinataire (sans doublon) ; les exercices sont préfixés.
+    Suite 2, tâche 14 (décision de l'utilisateur) : un signalement ou une intervention (et ses relances) porte aussi le
+    marqueur quand le seul plan actif de son territoire est un exercice (plans/perimetre.py)."""
+    if not exercice and objet_type in ("signalement", "intervention"):
+        from app.modules.plans.perimetre import marqueur_exercice_objet
+
+        exercice = marqueur_exercice_objet(db, objet_type, objet_id)
     texte = f"{PREFIXE_EXERCICE}{message}" if exercice else message
     vus: set[int] = set()
     created = []

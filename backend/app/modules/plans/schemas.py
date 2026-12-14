@@ -836,7 +836,7 @@ class BilanOut(BaseModel):
 
 CategorieMainCourante = Literal[
     "phase", "signalement", "intervention", "renfort", "hors_controle", "point_situation", "compte_rendu", "module",
-    "evacuation", "poste", "message", "requisition", "decision",
+    "evacuation", "poste", "message", "requisition", "decision", "suivi",
 ]
 
 

@@ -76,6 +76,8 @@ CATEGORIES = {
     "requisition": "Réquisitions",
     # Suite, tâche 8 : registre des décisions des PCF
     "decision": "Décisions des PCF",
+    # Suite 2, tâche 14 (décision de l'utilisateur du 14/12) : suivi en direct (tâche 13)
+    "suivi": "Suivi en direct",
 }
 
 # Actions de la main courante : catégorie et titre court. Le titre est aussi l'« action » de la chronologie du rapport
@@ -155,6 +157,10 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "DEMANDE_INTERNE_ANNULEE": ("renfort", "Demande d'agents et de moyens annulée : intervention close"),
     "HORS_CONTROLE": ("hors_controle", "Situation déclarée hors de contrôle"),
     "PLAN_DEMANDE_PAR_PCF": ("hors_controle", "Déclenchement du plan demandé par le PCF"),
+    # Suite 2, tâche 14 (décision de l'utilisateur du 14/12) : les journaux du suivi en direct (tâche 13)
+    "SUIVI_DEBUT": ("suivi", "Suivi en direct commencé"),
+    "SUIVI_TRACES_TELECHARGEES": ("suivi", "Traces du suivi téléchargées"),
+    "SUIVI_TRACES_SUPPRIMEES": ("suivi", "Traces du suivi supprimées"),
 }
 # Reprises par la chronologie du rapport de levée seulement (comme avant l'OC-13) : la demande d'origine, antérieure au
 # déclenchement, et les réponses des agents à leur appel (une ligne par agent, trop nombreuses pour la main courante).
@@ -190,6 +196,10 @@ _ACTIONS_REQUISITIONS = ("REQUISITION_ENREGISTREE", "REQUISITION_RESTITUEE")
 # - décisions des PCF (suite, tâche 8, route /decisions-pcf) : un PCO ne lit que celles qui concernent son module ou
 #   qui viennent de son PCF.
 _ACTIONS_DECISIONS = ("DECISION_PCF",)
+# - suivi en direct (suite 2, tâche 14) : les traces (téléchargement, suppression) suivent la route /traces, réservée à
+#   l'autorité ; le début du suivi d'un compte suit la carte du suivi : un PCF ou un PCO ne lit que ceux de son module.
+ACTIONS_SUIVI = tuple(code for code, (cat, _) in ACTIONS.items() if cat == "suivi")
+_ACTIONS_SUIVI_TRACES = ("SUIVI_TRACES_TELECHARGEES", "SUIVI_TRACES_SUPPRIMEES")
 
 _PHASE_NOM = {"urgence": "phase d'urgence", "evaluation": "phase d'évaluation et de contrôle",
               "rehabilitation": "phase de relèvement"}
@@ -312,6 +322,8 @@ class MainCouranteService:
             stmt = stmt.where(or_(Journal.action.not_in(_ACTIONS_DECISIONS),
                                   Journal.details["decision"].as_integer().in_(lisibles_d)))
         numero = user.module.numero if user.module is not None else None
+        stmt = stmt.where(Journal.action.not_in(_ACTIONS_SUIVI_TRACES))
+        stmt = stmt.where(or_(Journal.action != "SUIVI_DEBUT", Journal.details["module"].as_integer() == numero))
         return stmt.where(or_(Journal.action.not_in(_ACTIONS_APPELS), Journal.details["module"].as_integer() == numero))
 
     # ------------------------------------------------------------------ source commune (rapport de levée)
@@ -508,6 +520,8 @@ class MainCouranteService:
             from app.modules.requisitions.service import libelle_main_courante
 
             e.libelle = libelle_main_courante(e.action, d)
+        elif e.action in ACTIONS_SUIVI:
+            self._suivi(e, d)
         elif e.action == "MESSAGE_PCF":
             from app.modules.demandes_pcf.models import PHRASES_MESSAGE_PCF
 
@@ -528,6 +542,24 @@ class MainCouranteService:
             e.module = self._module(d.get("module"))
             e.libelle = (f"Le PCO du {self._nom_module(e.module, d.get('module'))} relance "
                          f"{d.get('agents', '?')} agent(s) sans réponse à l'appel.")
+
+    def _suivi(self, e: Entree, d: dict) -> None:
+        """Suite 2, tâche 14 : suivi en direct ; jamais une position ni un nom de fichier, seulement qui et combien."""
+        if e.action == "SUIVI_DEBUT":
+            e.module = self._module(d.get("module"))
+            qui = {"pco": "du PCO", "pcf": "du PCF", "agent": "d'un agent"}.get(str(d.get("fonction")), "d'un compte")
+            module = f" du {self._nom_module(e.module, d.get('module'))}" if d.get("module") is not None else ""
+            e.libelle = f"Suivi en direct {qui}{module} commencé (premières positions reçues)."
+        elif e.action == "SUIVI_TRACES_TELECHARGEES":
+            format_ = str(d.get("format") or "").upper()
+            nb = d.get("positions")
+            par = " par l'autorité du plan de wilaya qui englobe ce plan" if d.get("par_wali") else ""
+            e.libelle = (f"Traces du suivi téléchargées{par}" + (f" ({format_})" if format_ else "")
+                         + (f" : {nb} position(s)." if isinstance(nb, int) else "."))
+        else:
+            nb = d.get("positions")
+            e.libelle = ("Traces du suivi supprimées 30 jours après la levée"
+                         + (f" ({nb} position(s))." if isinstance(nb, int) else "."))
 
     def _poste(self, e: Entree, d: dict) -> None:
         """L4 : tente du PCO et poste fixe ; emplacement et motif choisis dans les listes (jamais la précision dictée

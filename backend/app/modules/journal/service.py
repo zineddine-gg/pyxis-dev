@@ -13,6 +13,11 @@ from app.modules.journal.models import Journal
 def _plan_exercice(db: Session, objet_type: str, objet_id: int | None, plan_id: object) -> bool:
     from app.modules.plans.models import Plan
 
+    if objet_type in ("signalement", "intervention") and not isinstance(plan_id, int):
+        # Suite 2, tâche 14 : seul plan actif du territoire = un exercice (plans/perimetre.py).
+        from app.modules.plans.perimetre import marqueur_exercice_objet
+
+        return marqueur_exercice_objet(db, objet_type, objet_id)
     pid = objet_id if objet_type == "plan" else plan_id
     if not isinstance(pid, int):
         return False

@@ -4,7 +4,7 @@ Quand le wali déclenche le plan de wilaya d'un type, les plans communaux actifs
 (`plan_englobant_id`). Le wali (ou son représentant) décide alors sur ces plans : évacuation, anomalies d'évacuation,
 gravité, phase, réquisitions, et il lit tout. Le président de l'APC garde ses droits sur son plan et il est prévenu de
 chaque décision du wali (DECISION_AUTORITE_ENGLOBANTE). Chaque décision est journalisée avec le plan au titre duquel
-elle est prise. La levée du plan communal reste au président de l'APC (point à faire valider). Un plan communal d'un
+elle est prise. La levée du plan communal reste au président de l'APC (décision de l'utilisateur du 14/12). Un plan communal d'un
 autre type n'est pas rattaché : le wali le lit sans décider."""
 
 from datetime import UTC, datetime, timedelta

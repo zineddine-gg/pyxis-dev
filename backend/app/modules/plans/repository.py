@@ -36,10 +36,15 @@ class PlanRepository:
             stmt = stmt.where(Plan.type_code == type_code)
         return list(self.db.scalars(stmt.order_by(Plan.declenche_le.desc(), Plan.id.desc())))
 
-    def actif_du_type(self, territoire_id: int, type_code: str) -> Plan | None:
-        """Le plan déclenché de ce type sur ce territoire (au plus un : index uq_plan_actif_type)."""
+    def actif_du_type(self, territoire_id: int, type_code: str, exercice: bool | None = None) -> Plan | None:
+        """Le plan déclenché de ce type sur ce territoire (index uq_plan_actif_type : au plus un réel et un exercice).
+        Suite 2, tâche 14 (décision de l'utilisateur) : un exercice ne bloque jamais le plan réel du même type, les deux
+        peuvent donc coexister. `exercice` choisit la nature ; sans elle, le plan réel passe avant l'exercice."""
         plans = self.actifs_sur(territoire_id, type_code)
-        return plans[0] if plans else None
+        if exercice is not None:
+            plans = [p for p in plans if p.exercice == exercice]
+        reels = [p for p in plans if not p.exercice]
+        return (reels or plans)[0] if plans else None
 
     def actives(
         self,

@@ -764,5 +764,7 @@ export const EVENEMENTS_BIP = [
   "EXERCICE_ARRETE", // SG, PCF du module 1 : exercice arrêté au programme par l'autorité (L6)
   "DECISION_AUTORITE_ENGLOBANTE", // président de l'APC : décision du wali sur son plan rattaché (suite 3)
   "DECISION_PCF", // PCF d'un module concerné : décision d'un autre PCF du plan (suite, tâche 8)
+  "EXERCICE_A_ARRETER", // autorité : plan réel déclenché pendant un exercice du même type (suite 2, tâche 14)
+  "TRACES_SUIVI_TELECHARGEES", // président de l'APC : traces du suivi de son plan téléchargées par le wali (suite 2)
 ];
 

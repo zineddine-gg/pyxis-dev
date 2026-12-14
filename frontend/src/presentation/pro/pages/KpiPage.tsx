@@ -1,8 +1,8 @@
 // Tableau de bord des indicateurs clés (KPI) de la chaîne ORSEC.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../../../application/i18n";
-import { useKpi, type KpiFiltres, type KpiGravite } from "../../../application/kpi";
+import { periodeGlissee, useKpi, type KpiFiltres, type KpiGravite } from "../../../application/kpi";
 import { useRafraichissement } from "../../../application/live";
 import { useReferentiel, useTerritoires } from "../../../application/orsec";
 import { btn, useSpace } from "../space";
@@ -340,6 +340,24 @@ export default function KpiPage() {
   const crise = kpi.crise;
   const enCrise = kpi.crise.plans_actifs + kpi.crise.exercices_actifs > 0;
   useRafraichissement(enCrise, reload, crise.rafraichissement_secondes * 1000);
+  // Suite 2, tâche 14 : pendant une crise, une période qui finit aujourd'hui glisse d'elle-même au changement de jour.
+  const jourSuivi = useRef(defaut.fin);
+  const periodeLue = useRef(periode);
+  useEffect(() => {
+    periodeLue.current = periode;
+  }, [periode]);
+  useEffect(() => {
+    if (!enCrise) return;
+    const id = window.setInterval(() => {
+      const aujourdhui = isoLocal(new Date());
+      const g = periodeGlissee(periodeLue.current.debut, periodeLue.current.fin, jourSuivi.current, aujourdhui);
+      jourSuivi.current = aujourdhui;
+      if (!g) return;
+      setPeriode((p) => ({ ...p, ...g }));
+      setBrouillon((b) => ({ ...b, ...g }));
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, [enCrise]);
   const heureLecture = kpi.lu_le
     ? new Date(kpi.lu_le).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     : "";

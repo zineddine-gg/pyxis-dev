@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
@@ -103,7 +104,7 @@ class PlanService:
 
     def peut_lever(self, user: User, plan: Plan) -> bool:
         """La levée reste à l'autorité du plan (ou son représentant) : le wali ne lève pas un plan communal rattaché
-        (suite 3, la consigne ne cite pas la levée : à faire valider)."""
+        (suite 3 ; décision de l'utilisateur du 14/12 : on garde ce choix, la levée reste au P/APC)."""
         return plan.actif and conduit_crise(user, plan.territoire, self.db)
 
     def situation_publique(self) -> tuple[list[Plan], list[MiseEnAlerte]]:
@@ -169,7 +170,10 @@ class PlanService:
         if gravite is not None and gravite not in GRAVITES_PLAN:
             raise NotFoundError("Gravité inconnue (normale ou critique).")
         # L1 : un autre type de catastrophe peut avoir son plan en même temps ; le même type, non (doublon).
-        deja = self.repo.actif_du_type(territoire.id, type_.code)
+        # Suite 2, tâche 14 (décision de l'utilisateur) : un exercice ne bloque jamais le plan réel du même type ; un
+        # exercice, lui, est refusé par tout plan du même type (réel ou exercice), comme l'alerte d'exercice.
+        deja = self.repo.actif_du_type(territoire.id, type_.code, exercice=None if exercice else False)
+        exercice_en_cours = None if exercice else self.repo.actif_du_type(territoire.id, type_.code, exercice=True)
         if deja is not None:
             raise ConflictError(
                 f"Un plan « {type_.libelle.lower()} » est déjà actif sur {territoire.nom} ({deja.reference}) : "
@@ -215,6 +219,8 @@ class PlanService:
             englobant = self._informer_wali(plan)
             alertes = self._cascade(plan)
             self._clore_demandes(plan, autorite, demande)
+            if exercice_en_cours is not None:
+                self._inviter_a_lever_exercice(plan, exercice_en_cours, autorite)
             journaliser(
                 self.db, autorite, "PLAN_DECLENCHE", "plan", plan.id,
                 niveau=plan.niveau, territoire=territoire.nom, type=type_.code, exercice=exercice,
@@ -238,6 +244,23 @@ class PlanService:
             )
         self.db.refresh(plan)
         return plan
+
+    def _inviter_a_lever_exercice(self, plan: Plan, exercice: Plan, autorite: User) -> None:
+        """Suite 2, tâche 14 (décision de l'utilisateur) : le plan réel est déclenché alors qu'un exercice du même type
+        est en cours sur le territoire. Les deux restent séparés (rien n'est mélangé) ; l'autorité, et son représentant
+        en cours, sont invités à arrêter l'exercice (lever le plan d'exercice). Choix de l'application : invitation
+        seulement, l'exercice n'est pas levé d'office."""
+        notifier(
+            self.db, autorites_crise(self.db, plan.territoire), Evenement.EXERCICE_A_ARRETER,
+            f"{plan.libelle} déclenché ({plan.type_ref.libelle.lower()}) alors que l'exercice {exercice.reference} du "
+            f"même type est en cours sur {plan.territoire.nom} : arrêtez l'exercice (levée du plan d'exercice). Les "
+            "deux plans restent séparés.",
+            "plan", exercice.id, exercice=True,
+        )
+        journaliser(
+            self.db, autorite, "EXERCICE_A_ARRETER", "plan", exercice.id, plan_reel=plan.id, type=plan.type_code,
+            territoire=plan.territoire.nom, exercice=True,
+        )
 
     def _gravite_initiale(self, choisie: str | None, demande: DemandeDeclenchement | None) -> tuple[str, str]:
         """L1 : gravité du nouveau plan et sa source. Choix de l'autorité d'abord ; sinon « critique » si le signalement
@@ -362,7 +385,9 @@ class PlanService:
         wilaya = plan.territoire.parent
         if plan.niveau != "commune" or wilaya is None:
             return None
-        plan_wilaya = self.repo.actif_du_type(wilaya.id, plan.type_code)
+        # Suite 2, tâche 14 : un réel et un exercice du même type peuvent coexister ; le plan de même nature d'abord.
+        plan_wilaya = (self.repo.actif_du_type(wilaya.id, plan.type_code, exercice=plan.exercice)
+                       or self.repo.actif_du_type(wilaya.id, plan.type_code))
         if plan_wilaya is None:
             return None
         rattache = plan_wilaya.exercice == plan.exercice
@@ -398,7 +423,8 @@ class PlanService:
             cibles.append((parent, "niveau_superieur"))
         alertes = []
         for cible, raison in cibles:
-            if self.repo.actif_du_type(cible.id, plan.type_code) is not None:
+            # Suite 2, tâche 14 : un exercice en cours chez le voisin n'empêche pas l'alerte d'un plan réel.
+            if self.repo.actif_du_type(cible.id, plan.type_code, exercice=None if plan.exercice else False) is not None:
                 continue
             alerte = self.repo.add(MiseEnAlerte(territoire_id=cible.id, plan_source_id=plan.id, raison=raison))
             alertes.append(alerte)
@@ -626,7 +652,11 @@ class PlanService:
             plan.leve_le = _now()
             plan.leve_par_id = autorite.id
             plan.motif_levee = texte
-            module_ids = {mm.module_id for mm in self.repo.active_modules(plan.id)}
+            # Suite 2, tâche 14 (décision de l'utilisateur) : l'avis de levée va à tous les modules mobilisés pendant le
+            # plan, même ceux libérés avant (au passage en relèvement, par exemple).
+            module_ids = set(self.db.scalars(
+                select(ModuleMobilise.module_id).where(ModuleMobilise.plan_id == plan.id)
+            ))
             for mm in self.repo.active_modules(plan.id):
                 mm.libere_le = _now()
             agents = self._liberer(plan)

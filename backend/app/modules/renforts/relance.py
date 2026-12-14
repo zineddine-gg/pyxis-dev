@@ -33,8 +33,9 @@ PCF (agents et moyens en plus, demandes_pcf) suivent les mêmes délais : le PCF
 fois, une par délai ; passés deux délais, le PCO qui a demandé est prévenu une fois que la demande reste sans réponse
 (choix de l'application : le PCF seul choisit les agents, la demande ne peut pas partir d'office).
 
-Pas de marqueur d'exercice : ni les signalements ni les interventions n'en portent (il n'existe que sur les plans) ;
-les relances suivent la demande de renfort d'origine, qui n'en a pas non plus.
+Marqueur d'exercice (suite 2, tâche 14, décision de l'utilisateur) : les signalements et les interventions n'en portent
+pas en base ; leurs notifications et leurs lignes du journal, relances comprises, le reçoivent quand le seul plan actif de
+leur territoire est un exercice (`notifier`, `journaliser`, plans/perimetre.py).
 """
 
 from __future__ import annotations

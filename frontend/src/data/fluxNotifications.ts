@@ -12,6 +12,8 @@ type Rappels = {
   onConnexion: (ouvert: boolean) => void;
   /** Le compteur a changé (et une fois à l'ouverture). */
   onNotifications: (etat: EtatFlux) => void;
+  /** Suite 2, tâche 14 : une position du suivi en direct est arrivée sur un plan de ses territoires. */
+  onSuivi?: (dernierId: number) => void;
 };
 
 // Choix de l'application : nouvel essai après 5 s, puis de plus en plus espacé jusqu'à 1 min si le serveur refuse ;
@@ -39,7 +41,7 @@ export function lireEvenements(tampon: string, surEvenement: (nom: string, donne
 }
 
 /** Ouvre le flux et le rouvre tant qu'on ne l'arrête pas. Renvoie la fonction qui l'arrête. */
-export function ouvrirFluxNotifications({ onConnexion, onNotifications }: Rappels): () => void {
+export function ouvrirFluxNotifications({ onConnexion, onNotifications, onSuivi }: Rappels): () => void {
   let arrete = false;
   let controleur: AbortController | null = null;
   let minuterie: number | undefined;
@@ -82,6 +84,7 @@ export function ouvrirFluxNotifications({ onConnexion, onNotifications }: Rappel
         if (done) break;
         tampon = lireEvenements(tampon + value, (nom, donnees) => {
           if (nom === "notifications") onNotifications(JSON.parse(donnees) as EtatFlux);
+          if (nom === "suivi") onSuivi?.((JSON.parse(donnees) as { dernier_id: number }).dernier_id);
           if (nom === "fin") {
             fin = true;
             const { raison } = JSON.parse(donnees) as { raison?: string };

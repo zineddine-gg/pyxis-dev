@@ -442,13 +442,19 @@ def _plusieurs_plans_par_territoire(engine: Engine) -> None:
     inspector = inspect(engine)
     if not inspector.has_table("plans"):
         return
-    index = {i["name"] for i in inspector.get_indexes("plans")}
+    index = {i["name"]: i.get("column_names") or [] for i in inspector.get_indexes("plans")}
     with engine.begin() as conn:
         if "uq_plan_actif" in index:
             conn.execute(text("DROP INDEX uq_plan_actif"))
+        # Suite 2, tâche 14 : l'index porte aussi sur la nature (réel ou exercice) ; l'ancien, sans elle, est remplacé.
+        # Les données ne changent pas : l'ancienne règle était plus stricte que la nouvelle.
+        if "uq_plan_actif_type" in index and "exercice" not in index["uq_plan_actif_type"]:
+            conn.execute(text("DROP INDEX uq_plan_actif_type"))
+            del index["uq_plan_actif_type"]
         if "uq_plan_actif_type" not in index:
             conn.execute(text(
-                "CREATE UNIQUE INDEX uq_plan_actif_type ON plans (territoire_id, type_code) WHERE etat = 'declenche'"
+                "CREATE UNIQUE INDEX uq_plan_actif_type ON plans (territoire_id, type_code, exercice) "
+                "WHERE etat = 'declenche'"
             ))
 
 
