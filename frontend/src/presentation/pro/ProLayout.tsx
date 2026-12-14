@@ -15,6 +15,7 @@ import { RequireAuth } from "../layouts/guards";
 import { MenuBadge } from "./badges";
 import { navigationFor, navLabelOf, sousSectionsDe } from "./menu";
 import { BandeauDelegation } from "./delegation";
+import { BandeauSuivi } from "./suiviGps";
 import { SpaceContext } from "./space";
 import { ToastProvider } from "./toast";
 import { useDeconnexion } from "./useDeconnexion";
@@ -104,7 +105,12 @@ function ProShell({ user }: { user: User }) {
       navGroupLabel={admin ? undefined : rattachement || user.role_groupe}
       roleLabel={user.role_libelle}
       // L2 : le représentant en cours du wali ou du président de l'APC le voit sur tout l'espace.
-      banner={<BandeauDelegation user={user} />}
+      banner={
+        <>
+          <BandeauDelegation user={user} />
+          <BandeauSuivi user={user} />
+        </>
+      }
       navItems={navigationFor(user).map((e) =>
         e.type === "item"
           ? {

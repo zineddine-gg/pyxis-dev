@@ -171,6 +171,8 @@ class Plan(Base):
     # rythme des points de situation (plans/delais.py) ; en relèvement, le délai du relèvement prime.
     gravite: Mapped[str] = mapped_column(String(10), default="normale")
     gravite_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Suite, tâche 13 : traces du suivi en direct supprimées (30 jours après la levée ; choix de l'application).
+    traces_suivi_supprimees_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     territoire: Mapped[Territoire] = relationship(lazy="joined")
     type_ref: Mapped[TypeCatastrophe] = relationship(lazy="joined")

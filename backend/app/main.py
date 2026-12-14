@@ -23,6 +23,7 @@ from app.modules.designations.bascule import CycleService
 from app.modules.designations.router import designations_router, horloge_router, periodes_router
 from app.modules.delegations.router import router as delegations_router
 from app.modules.postes_commandement.router import plan_postes_router, postes_router
+from app.modules.suivi_gps.router import plan_suivi_router, suivi_router
 from app.modules.demandes_pcf.router import router as demandes_pcf_router
 from app.modules.requisitions.router import plan_requisitions_router, requisitions_router
 from app.modules.dictee import service as dictee_service
@@ -196,6 +197,9 @@ def create_app() -> FastAPI:
         exercices_router,
         veille_router,
         hebergement_router,
+        # Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché.
+        suivi_router,
+        plan_suivi_router,
     ):
         app.include_router(router)
 

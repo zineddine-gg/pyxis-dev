@@ -19,7 +19,10 @@ import {
   useRessourcesPcf,
 } from "../../application/demandesPcf";
 import { useI18n } from "../../application/i18n";
-import { errorMessage } from "../../application/useAsync";
+import { errorMessage, useAsync } from "../../application/useAsync";
+import { suiviGpsApi } from "../../data/suiviGpsApi";
+import { ordonnerParProximite } from "../../domain/suiviGps";
+import { ilYa } from "./suiviGpsCarte";
 import {
   MOTIFS_DEMANDE_INTERNE,
   MOTIFS_REFUS_PCF,
@@ -258,6 +261,18 @@ function EnvoiPcfDialog({ cible, onClose }: { cible: Cible; onClose: () => void 
   const [err, setErr] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const moyens = ressources.data?.moyens ?? [];
+  // Suite, tâche 13 : les agents du plus proche au plus loin du lieu, d'après leur dernière position sur un plan réel
+  // (choix de l'application ; le serveur ne renvoie que les agents du module du PCF).
+  const lieu = cible.nature === "renfort" ? cible.renfort.signalement : cible.demande.signalement;
+  const proches = useAsync(
+    () =>
+      lieu.latitude !== null && lieu.longitude !== null
+        ? suiviGpsApi.agentsProches(lieu.latitude, lieu.longitude)
+        : Promise.resolve(undefined),
+    [lieu.latitude, lieu.longitude],
+  );
+  const parId = new Map((proches.data?.agents ?? []).map((p) => [p.id, p]));
+  const [maintenant] = useState(() => Date.now());
 
   async function envoyer() {
     const choisis = versMoyens(choix, moyens);
@@ -310,10 +325,12 @@ function EnvoiPcfDialog({ cible, onClose }: { cible: Cible; onClose: () => void 
         <div className={`${space}-field is-wide`} role="group" aria-label={t("dp.envoi.agents", { n: agents.length })}>
           <span className={`${space}-field__label`}>{t("dp.envoi.agents", { n: agents.length })}</span>
           {ressources.data && ressources.data.agents.length === 0 && <p className="pro-sub">{t("dp.envoi.aucunAgent")}</p>}
+          {proches.data && <p className="pro-sub">{t("gps.proches.aide")}</p>}
           <ul className="agent-picker">
-            {(ressources.data?.agents ?? []).map((a) => {
+            {ordonnerParProximite(ressources.data?.agents ?? [], proches.data?.agents).map((a) => {
               const possible = agentEnvoyable(a);
               const pris = agents.includes(a.id);
+              const proche = parId.get(a.id);
               return (
                 <li key={a.id}>
                   <label className={possible ? "" : "is-off"}>
@@ -322,7 +339,16 @@ function EnvoiPcfDialog({ cible, onClose }: { cible: Cible; onClose: () => void 
                     <span className="agent-picker__who">
                       <strong>{a.nom_complet}</strong>
                       <span>
-                        {[a.commune, !a.disponible ? t("dp.envoi.indispo") : a.occupe ? t("dp.envoi.occupe") : null]
+                        {[
+                          a.commune,
+                          proche && proche.distance_km !== null && proche.position_le
+                            ? t("gps.proches.distance", {
+                                km: proche.distance_km.toLocaleString(undefined, { maximumFractionDigits: 1 }),
+                                quand: ilYa(proche.position_le, maintenant, t),
+                              })
+                            : null,
+                          !a.disponible ? t("dp.envoi.indispo") : a.occupe ? t("dp.envoi.occupe") : null,
+                        ]
                           .filter(Boolean)
                           .join(" · ")}
                       </span>
