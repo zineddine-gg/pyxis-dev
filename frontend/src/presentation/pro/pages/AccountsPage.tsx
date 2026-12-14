@@ -41,15 +41,38 @@ const GROUP_TONE: Record<string, Tone> = {
   Administration: "dark",
 };
 
+type Traduire = (key: string, vars?: Record<string, string | number>) => string;
+
+// Suite 2, tâche 15 : groupes et rôles affichés en français ou en arabe (le code et le groupe français restent la clé).
+const GROUPE_CLE: Record<string, string> = {
+  "En attente de désignation": "attente",
+  Population: "population",
+  "Module d'intervention": "module",
+  Autorité: "autorite",
+  Administration: "administration",
+};
+
+/** Libellé du rôle dans la langue de l'écran ; un rôle retiré (OC-04) garde le libellé donné par le serveur. */
+function roleLibelle(t: Traduire, code: string, libelle?: string): string {
+  return code in ROLE_LABELS ? t(`s2a.role.${code}`) : (libelle ?? code);
+}
+
+/** Niveau de territoire (commune, wilaya, national) dans la langue de l'écran. */
+function niveauLibelle(t: Traduire, niveau: string): string {
+  return ["commune", "wilaya", "national"].includes(niveau) ? t(`s2a.ad.niveau.${niveau}`) : niveau;
+}
+
 function RoleOptions({ only }: { only?: RoleCode[] }) {
+  const { t } = useI18n();
   return (
     <>
       {ROLE_GROUPS.map((g) => {
         const roles = g.roles.filter(([code]) => !only || only.includes(code));
+        const cle = GROUPE_CLE[g.groupe];
         return roles.length === 0 ? null : (
-          <optgroup key={g.groupe} label={g.groupe}>
+          <optgroup key={g.groupe} label={cle ? t(`s2a.groupe.${cle}`) : g.groupe}>
             {roles.map(([code, label]) => (
-              <option key={code} value={code}>{label}</option>
+              <option key={code} value={code}>{roleLibelle(t, code, label)}</option>
             ))}
           </optgroup>
         );
@@ -71,7 +94,7 @@ function initials(name: string): string {
 }
 
 export default function AccountsPage() {
-  const { lang, tc } = useI18n();
+  const { lang, t, tc } = useI18n();
   const { user: me } = useAuth();
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<RoleCode | "">("");
@@ -91,28 +114,24 @@ export default function AccountsPage() {
     <main className="ad-page">
       <section className="ad-hero">
         <div className="ad-hero__text">
-          <p className="ad-eyebrow">Comptes &amp; rôles</p>
-          <h1>{me?.territoire_nom ? `Comptes de la wilaya de ${me.territoire_nom}` : "Utilisateurs, rôles et rattachements"}</h1>
-          <p className="ad-hero__lead">
-            Vous gérez les comptes de votre wilaya et de ses communes. Les agents, responsables et directeurs sont rattachés
-            à un module et à un territoire ; le président de l’APC à sa commune, le wali à la wilaya. Un administrateur ne
-            peut pas créer d’autre administrateur.
-          </p>
+          <p className="ad-eyebrow">{t("s2a.cp.eyebrow")}</p>
+          <h1>{me?.territoire_nom ? t("s2a.cp.titreWilaya", { nom: me.territoire_nom }) : t("s2a.cp.titre")}</h1>
+          <p className="ad-hero__lead">{t("s2a.cp.lead")}</p>
           <div className="ad-hero__meta">
             <span className="ad-chip">
               <AdminIcon name="users" />
-              {all.length} comptes
+              {t("s2a.cp.nbComptes", { n: all.length })}
             </span>
             <span className="ad-chip">
               <AdminIcon name="userCheck" />
-              {actifs} comptes actifs
+              {t("s2a.cp.nbActifs", { n: actifs })}
             </span>
           </div>
         </div>
         <div className="ad-hero__aside">
           <Link className="ad-btn ad-btn--primary" to="/pro/comptes/nouveau">
             <AdminIcon name="userPlus" />
-            Créer un compte
+            {t("s2a.cp.creer")}
           </Link>
         </div>
       </section>
@@ -124,8 +143,8 @@ export default function AccountsPage() {
             <input
               type="search"
               value={query}
-              placeholder="Rechercher un nom ou un e-mail…"
-              aria-label="Rechercher un compte"
+              placeholder={t("s2a.cp.recherche")}
+              aria-label={t("s2a.cp.rechercheAria")}
               onChange={(e) => {
                 setQuery(e.target.value);
                 resetPage();
@@ -134,7 +153,7 @@ export default function AccountsPage() {
           </label>
 
           <label className="ad-filter">
-            <span>Rôle</span>
+            <span>{t("s2a.cp.role")}</span>
             <select
               value={role}
               onChange={(e) => {
@@ -142,13 +161,13 @@ export default function AccountsPage() {
                 resetPage();
               }}
             >
-              <option value="">Tous les rôles</option>
+              <option value="">{t("s2a.cp.tousRoles")}</option>
               <RoleOptions />
             </select>
           </label>
 
           <label className="ad-filter">
-            <span>Statut</span>
+            <span>{t("s2a.cp.statut")}</span>
             <select
               value={etat}
               onChange={(e) => {
@@ -156,14 +175,14 @@ export default function AccountsPage() {
                 resetPage();
               }}
             >
-              <option value="all">Tous les statuts</option>
-              <option value="actifs">Actifs</option>
-              <option value="inactifs">Désactivés</option>
+              <option value="all">{t("s2a.cp.tousStatuts")}</option>
+              <option value="actifs">{t("s2a.cp.actifs")}</option>
+              <option value="inactifs">{t("s2a.cp.desactives")}</option>
             </select>
           </label>
 
           <span className="ad-toolbar__spacer" />
-          <span className="ad-toolbar__count">{all.length === 1 ? "1 compte" : `${all.length} comptes`}</span>
+          <span className="ad-toolbar__count">{all.length === 1 ? t("s2a.cp.unCompte") : t("s2a.cp.nbComptes", { n: all.length })}</span>
         </div>
 
         {comptes.error && <p className="ad-inline-note ad-inline-note--danger">{comptes.error}</p>}
@@ -173,8 +192,8 @@ export default function AccountsPage() {
             <span className="ad-empty__icon">
               <AdminIcon name="search" />
             </span>
-            <strong>Aucun compte ne correspond.</strong>
-            <p>Modifiez la recherche ou les filtres.</p>
+            <strong>{t("s2a.cp.aucun")}</strong>
+            <p>{t("s2a.cp.aucunAide")}</p>
           </div>
         ) : (
           <>
@@ -182,13 +201,13 @@ export default function AccountsPage() {
               <table className="ad-table ad-table--accounts">
                 <thead>
                   <tr>
-                    <th>Utilisateur</th>
-                    <th>Rôle</th>
-                    <th>Module</th>
-                    <th>Territoire</th>
-                    <th>Statut</th>
-                    <th>Création</th>
-                    <th>Actions</th>
+                    <th>{t("s2a.cp.col.utilisateur")}</th>
+                    <th>{t("s2a.cp.role")}</th>
+                    <th>{t("s2a.cp.col.module")}</th>
+                    <th>{t("s2a.cp.col.territoire")}</th>
+                    <th>{t("s2a.cp.statut")}</th>
+                    <th>{t("s2a.cp.col.creation")}</th>
+                    <th>{t("s2a.cp.col.actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -200,14 +219,14 @@ export default function AccountsPage() {
                           <span className="ad-user-cell__text">
                             <span className="ad-user-cell__name">
                               {u.nom_complet}
-                              {u.id === me?.id && " (vous)"}
+                              {u.id === me?.id && t("s2a.cp.vous")}
                             </span>
                             <span className="ad-user-cell__mail">{u.email}</span>
                           </span>
                         </span>
                       </td>
                       <td>
-                        <Badge tone={GROUP_TONE[u.role_groupe] ?? "neutral"}>{u.role_libelle}</Badge>
+                        <Badge tone={GROUP_TONE[u.role_groupe] ?? "neutral"}>{roleLibelle(t, u.role_code, u.role_libelle)}</Badge>
                         {/* PCF : le vrai titre de l'autorité du module, sur une ligne discrète. */}
                         {u.role_code === "directeur_module" && u.module_autorite && (
                           <span className="ad-muted" style={{ display: "block", marginTop: 4 }}>{tc(u.module_autorite)}</span>
@@ -216,7 +235,7 @@ export default function AccountsPage() {
                       <td>
                         {u.module_nom ? (
                           <span className="ad-territory">
-                            <strong>Module {u.module_numero}</strong>
+                            <strong>{t("s2a.cp.moduleN", { n: u.module_numero ?? "" })}</strong>
                             <span>{u.module_nom}</span>
                           </span>
                         ) : (
@@ -227,14 +246,14 @@ export default function AccountsPage() {
                         {u.territoire_nom ? (
                           <span className="ad-territory">
                             <strong>{u.territoire_nom}</strong>
-                            <span>{u.territoire_niveau}</span>
+                            <span>{u.territoire_niveau ? niveauLibelle(t, u.territoire_niveau) : ""}</span>
                           </span>
                         ) : (
                           <span className="ad-muted">—</span>
                         )}
                       </td>
                       <td>
-                        <Badge tone={u.actif ? "success" : "danger"}>{u.actif ? "Actif" : "Désactivé"}</Badge>
+                        <Badge tone={u.actif ? "success" : "danger"}>{u.actif ? t("s2a.cp.actif") : t("s2a.cp.desactive")}</Badge>
                       </td>
                       <td className="ad-table__num">{formatDateTime(u.cree_le, lang)}</td>
                       <td>
@@ -242,8 +261,8 @@ export default function AccountsPage() {
                           <button
                             type="button"
                             className="ad-icon-btn"
-                            title="Modifier"
-                            aria-label={`Modifier ${u.nom_complet}`}
+                            title={t("s2a.cp.modifier")}
+                            aria-label={t("s2a.cp.modifierNom", { nom: u.nom_complet })}
                             onClick={() => setEditing(u)}
                           >
                             <AdminIcon name="edit" />
@@ -258,9 +277,7 @@ export default function AccountsPage() {
 
             {pageCount > 1 && (
               <div className="ad-pagination">
-                <span>
-                  Page {safePage} sur {pageCount}
-                </span>
+                <span>{t("s2a.cp.page", { page: safePage, total: pageCount })}</span>
                 <span className="ad-pagination__pages">
                   <button type="button" className="ad-page-btn" disabled={safePage === 1} onClick={() => setPage(safePage - 1)}>
                     <AdminIcon name="arrow" />
@@ -306,19 +323,20 @@ export default function AccountsPage() {
 export function NouveauComptePage() {
   const navigate = useNavigate();
   const { user: me } = useAuth();
+  const { t } = useI18n();
   return (
     <main className="ad-page">
       <section className="ad-hero">
         <div className="ad-hero__text">
-          <p className="ad-eyebrow">Comptes &amp; rôles</p>
-          <h1>Créer un compte</h1>
+          <p className="ad-eyebrow">{t("s2a.cp.eyebrow")}</p>
+          <h1>{t("s2a.cp.creer")}</h1>
           <p className="ad-hero__lead">
-            {me?.territoire_nom ? `Le compte sera rattaché à la wilaya de ${me.territoire_nom} ou à l’une de ses communes. ` : ""}
-            Choisissez le rôle : le formulaire demande le module et le territoire exigés par ce rôle.
+            {me?.territoire_nom ? t("s2a.cp.nouveau.lead1", { nom: me.territoire_nom }) : ""}
+            {t("s2a.cp.nouveau.lead2")}
           </p>
         </div>
         <div className="ad-hero__aside">
-          <Link className="ad-btn ad-btn--soft" to="/pro/comptes">Retour à la liste</Link>
+          <Link className="ad-btn ad-btn--soft" to="/pro/comptes">{t("s2a.ad.retourListe")}</Link>
         </div>
       </section>
       <AccountDrawer account={null} isSelf={false} inline onClose={() => navigate("/pro/comptes")} />
@@ -346,7 +364,7 @@ function AccountDrawer({
   const territoires = useTerritoires();
   // Territoires que l'administrateur peut attribuer : sa wilaya et ses communes.
   const wilayaId = me?.territoire_niveau === "wilaya" ? me.territoire_id : null;
-  const dansSaWilaya = (t: { id: number; parent_id: number | null }) => t.id === wilayaId || t.parent_id === wilayaId;
+  const dansSaWilaya = (te: { id: number; parent_id: number | null }) => te.id === wilayaId || te.parent_id === wilayaId;
   const [form, setForm] = useState({
     nom_complet: account?.nom_complet ?? "",
     email: account?.email ?? "",
@@ -404,7 +422,7 @@ function AccountDrawer({
   const indicatifs = referentiel.data?.indicatifs_fixe?.length ? referentiel.data.indicatifs_fixe : INDICATIFS_FIXE_DEFAUT;
   const territoireChoices =
     territoires.data?.filter(
-      (t) => dansSaWilaya(t) && (needsTerritoire ? needsTerritoire.includes(t.type) : t.type === "commune"),
+      (te) => dansSaWilaya(te) && (needsTerritoire ? needsTerritoire.includes(te.type) : te.type === "commune"),
     ) ?? [];
   // Rôles proposés : jamais administrateur ni ministre, sauf le rôle actuel de son propre compte.
   const rolesProposes: RoleCode[] = account?.role_code === "admin" ? [...ROLES_ATTRIBUABLES, "admin"] : ROLES_ATTRIBUABLES;
@@ -460,21 +478,21 @@ function AccountDrawer({
       territoire_id: form.territoire_id ? Number(form.territoire_id) : null,
     };
     if (!account) {
-      void run(() => compteActions.creer({ ...payload, mot_de_passe: form.mot_de_passe }), `Compte créé : ${form.nom_complet} (${ROLE_LABELS[form.role_code]})`);
+      void run(() => compteActions.creer({ ...payload, mot_de_passe: form.mot_de_passe }), t("s2a.cp.toast.cree", { nom: form.nom_complet, role: roleLibelle(t, form.role_code) }));
       return;
     }
     void run(
       () => compteActions.modifier(account.id, { ...payload, ...(form.mot_de_passe ? { mot_de_passe: form.mot_de_passe } : {}) }),
-      `Compte mis à jour : ${form.nom_complet}`,
+      t("s2a.cp.toast.modifie", { nom: form.nom_complet }),
     );
   }
 
   function toggleActive() {
     if (!account) return;
-    if (account.actif && !window.confirm(`Désactiver le compte de ${account.nom_complet} ? Il ne pourra plus se connecter.`)) return;
+    if (account.actif && !window.confirm(t("s2a.cp.confirmDesactiver", { nom: account.nom_complet }))) return;
     void run(
       () => (account.actif ? compteActions.desactiver(account.id) : compteActions.reactiver(account.id)),
-      account.actif ? `Compte désactivé : ${account.nom_complet}` : `Compte réactivé : ${account.nom_complet}`,
+      account.actif ? t("s2a.cp.toast.desactive", { nom: account.nom_complet }) : t("s2a.cp.toast.reactive", { nom: account.nom_complet }),
     );
   }
 
@@ -482,31 +500,31 @@ function AccountDrawer({
         <div className="ad-actions">
           {account && !isSelf && (
             <button type="button" className={account.actif ? "ad-btn ad-btn--danger" : "ad-btn ad-btn--soft"} onClick={toggleActive} disabled={pending}>
-              {account.actif ? "Désactiver le compte" : "Réactiver le compte"}
+              {account.actif ? t("s2a.cp.desactiver") : t("s2a.cp.reactiver")}
             </button>
           )}
-          {inline && <button type="button" className="ad-btn ad-btn--soft" onClick={onClose}>Annuler</button>}
+          {inline && <button type="button" className="ad-btn ad-btn--soft" onClick={onClose}>{t("s2a.ad.annuler")}</button>}
           <button type="submit" form="account-form" className="ad-btn ad-btn--primary" disabled={pending || verifEnCours}>
-            {pending ? "Enregistrement…" : account ? "Enregistrer" : "Créer le compte"}
+            {pending ? t("s2a.cp.enregistrement") : account ? t("s2a.cp.enregistrer") : t("s2a.cp.creerLeCompte")}
           </button>
         </div>
   );
   const body = (
       <form id="account-form" className="pro-form" onSubmit={submit}>
-        <Field label="Nom complet" wide>
+        <Field label={t("s2a.cp.nomComplet")} wide>
           <input className="pro-input" required minLength={2} value={form.nom_complet} onChange={(e) => set("nom_complet", e.target.value)} />
         </Field>
-        <Field label="Adresse e-mail" wide>
+        <Field label={t("s2a.cp.email")} wide>
           <input className="pro-input" type="email" required value={form.email} onChange={(e) => set("email", e.target.value)} />
         </Field>
         {designeModule ? (
           <p className="pro-sub is-wide">
-            <Badge tone="info">{t("des.acc.roleModule", { role: account?.role_libelle ?? "" })}</Badge>
+            <Badge tone="info">{t("des.acc.roleModule", { role: account ? roleLibelle(t, account.role_code, account.role_libelle) : "" })}</Badge>
           </p>
         ) : (
-          <Field label="Rôle" wide>
+          <Field label={t("s2a.cp.role")} wide>
             <select className="pro-input" required disabled={verrouille} value={form.role_code} onChange={(e) => set("role_code", e.target.value as RoleCode)}>
-              {!form.role_code && <option value="">Rôle retiré par l'OC-04 : choisir un rôle actuel</option>}
+              {!form.role_code && <option value="">{t("s2a.cp.roleRetire")}</option>}
               <RoleOptions only={rolesProposes} />
             </select>
           </Field>
@@ -525,9 +543,9 @@ function AccountDrawer({
         {verifErreur && <p className="pro-banner tone-danger is-compact is-wide">{t("des.acc.verifErreur", { erreur: verifErreur })}</p>}
         {!account &&<p className="pro-sub is-wide">{t("des.acc.creerNote")}</p>}
         {needsModule && (
-          <Field label="Module (obligatoire)" wide hint={titrePcf ? `PCF : ${tc(titrePcf)}` : undefined}>
+          <Field label={t("s2a.cp.moduleObligatoire")} wide hint={titrePcf ? t("s2a.cp.titrePcf", { titre: tc(titrePcf) }) : undefined}>
             <select className="pro-input" required disabled={verrouille} value={form.module_id} onChange={(e) => set("module_id", e.target.value)}>
-              <option value="">Choisir le module</option>
+              <option value="">{t("s2a.cp.choisirModule")}</option>
               {referentiel.data?.modules.map((m) => (
                 <option key={m.id} value={m.id}>{m.numero}. {m.nom}</option>
               ))}
@@ -540,21 +558,23 @@ function AccountDrawer({
             label={
               sansRole
                 ? t("admin.sansRole.territoire")
-                : needsTerritoire ? `Territoire (${needsTerritoire.join(" ou ")})` : "Commune de résidence (facultatif)"
+                : needsTerritoire
+                  ? t("s2a.cp.territoireNiveaux", { niveaux: needsTerritoire.map((n) => niveauLibelle(t, n)).join(t("s2a.cp.ou")) })
+                  : t("s2a.cp.communeResidence")
             }
             wide
           >
             <select className="pro-input" required={!!needsTerritoire} disabled={verrouille} value={form.territoire_id} onChange={(e) => set("territoire_id", e.target.value)}>
-              <option value="">{needsTerritoire ? "Choisir" : "Aucune"}</option>
-              {territoireChoices.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.type === "wilaya" ? `Wilaya de ${t.nom}` : t.parent_nom ? `${t.nom} (${t.parent_nom})` : t.nom}
+              <option value="">{needsTerritoire ? t("s2a.cp.choisir") : t("s2a.cp.aucune")}</option>
+              {territoireChoices.map((te) => (
+                <option key={te.id} value={te.id}>
+                  {te.type === "wilaya" ? t("s2a.ad.wilayaDe", { nom: te.nom }) : te.parent_nom ? `${te.nom} (${te.parent_nom})` : te.nom}
                 </option>
               ))}
             </select>
           </Field>
         )}
-        {form.role_code === "ministre" && <p className="pro-sub is-wide">Le ministre est rattaché au niveau national.</p>}
+        {form.role_code === "ministre" && <p className="pro-sub is-wide">{t("s2a.cp.ministre")}</p>}
         {controleD9 ? (
           <>
             <Field label={t("admin.sansRole.profil")} wide hint={t("admin.sansRole.profil.hint")}>
@@ -582,15 +602,15 @@ function AccountDrawer({
           </>
         ) : (
           <>
-            <Field label="Téléphone 1" hint="Ex. 0555 12 34 56">
+            <Field label={t("s2a.cp.tel1")} hint={t("s2a.cp.tel1Hint")}>
               <input className="pro-input" type="tel" value={form.telephone} onChange={(e) => set("telephone", e.target.value)} />
             </Field>
-            <Field label="Téléphone 2 (urgence)" hint="Second numéro joignable en cas d'urgence, différent du premier">
+            <Field label={t("s2a.cp.tel2")} hint={t("s2a.cp.tel2Hint")}>
               <input className="pro-input" type="tel" value={form.telephone2} onChange={(e) => set("telephone2", e.target.value)} />
             </Field>
           </>
         )}
-        <Field label={account ? "Nouveau mot de passe" : "Mot de passe initial"} hint={account ? "Laisser vide pour le conserver." : "8 caractères minimum, à transmettre à la personne."} wide>
+        <Field label={account ? t("s2a.cp.nouveauMdp") : t("s2a.cp.mdpInitial")} hint={account ? t("s2a.cp.nouveauMdpHint") : t("s2a.cp.mdpInitialHint")} wide>
           <input className="pro-input" type="password" autoComplete="new-password" minLength={8} maxLength={72} required={!account} value={form.mot_de_passe} onChange={(e) => set("mot_de_passe", e.target.value)} />
         </Field>
         {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
@@ -605,7 +625,7 @@ function AccountDrawer({
     );
   }
   return (
-    <Drawer title={account ? `Modifier — ${account.nom_complet}` : "Nouveau compte"} onClose={onClose} footer={footer}>
+    <Drawer title={account ? t("s2a.cp.modifierTitre", { nom: account.nom_complet }) : t("s2a.cp.nouveauCompte")} onClose={onClose} footer={footer}>
       {body}
     </Drawer>
   );

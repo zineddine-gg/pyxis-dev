@@ -444,7 +444,14 @@ export type Plan = {
   /** Vrai une fois remis tous les comptes rendus (plan en relèvement) ; sinon `levee_raison` dit ce qui manque. */
   levee_possible: boolean;
   levee_raison: string | null;
+  /** Suite 2, tâche 15 : la même raison en arabe. */
+  levee_raison_ar?: string | null;
 };
+
+/** Raison du refus de la levée dans la langue de l'écran (le français si le serveur n'a pas donné l'arabe). */
+export function raisonLevee(plan: Pick<Plan, "levee_raison" | "levee_raison_ar">, lang: string): string | null {
+  return lang === "ar" && plan.levee_raison_ar ? plan.levee_raison_ar : plan.levee_raison;
+}
 
 /** a_venir : demandé au passage en relèvement ; non_demande : rattrapé à la levée ; a_rediger ; remis. */
 export type EtatCompteRenduAttendu = "a_venir" | "a_rediger" | "non_demande" | "remis";
@@ -664,11 +671,18 @@ export type Notification = {
   id: number;
   evenement: string;
   message: string;
+  /** Suite 2, tâche 15 : version arabe calculée par le serveur (null si le texte n'en a pas). */
+  message_ar?: string | null;
   objet_type: string | null;
   objet_id: number | null;
   cree_le: string;
   lu_le: string | null;
 };
+
+/** Texte d'une notification dans la langue de l'écran ; le français quand il n'a pas de version arabe. */
+export function texteNotification(n: Pick<Notification, "message" | "message_ar">, lang: string): string {
+  return lang === "ar" && n.message_ar ? n.message_ar : n.message;
+}
 
 export type EntreeJournal = {
   id: number;

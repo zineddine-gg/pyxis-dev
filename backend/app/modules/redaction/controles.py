@@ -8,6 +8,7 @@ la validation par le secrétaire général : une fiche incomplète ne peut être
 
 from __future__ import annotations
 
+import re
 from types import SimpleNamespace
 
 from sqlalchemy import select
@@ -169,9 +170,56 @@ def controler(plan: PlanOrsec, comptes: dict[int, User] | None = None) -> list[d
 
     return [
         {"code": code, "libelle": LIBELLES[code], "ok": not details, "bloquant": code not in NON_BLOQUANTS,
-         "details": details[:20], "nombre": len(details)}
+         "details": details[:20], "details_ar": [detail_ar(d) for d in details[:20]], "nombre": len(details)}
         for code, details in resultats.items()
     ]
+
+
+# Suite 2, tâche 15 : version arabe des détails des contrôles. Les détails gardent leur forme française (anciens
+# clients, journal) ; leur version arabe est calculée à partir de ces formes fixes. Les noms et numéros restent tels
+# quels.
+_ROLES_AR = {"responsable": "المسؤول", "agent": "العون"}
+_FINS_AR = {
+    "responsable non renseigné": "المسؤول غير محدد",
+    "aucune mission": "لا توجد أي مهمة",
+    "aucun agent": "لا يوجد أي عون",
+    "aucun moyen matériel": "لا توجد أي وسيلة مادية",
+    "missions non rangées par phase (aucune en relèvement)": "المهام غير مرتبة حسب المرحلة (لا شيء في التعافي)",
+    "fiche non validée": "البطاقة غير مصادق عليها",
+    "aucune fiche": "لا توجد أي بطاقة",
+    "un seul numéro": "رقم واحد فقط",
+    "aucun numéro": "لا يوجد أي رقم",
+    "pas un compte actif de la plateforme": "ليس حسابًا نشطًا في المنصة",
+    "compte d'un autre module": "حساب وحدة أخرى",
+    "e-mail manquant": "البريد الإلكتروني ناقص",
+}
+_SUPPLEANTS = re.compile(r"(\d+) suppléant\(s\) sur (\d+)")
+_PERSONNE = re.compile(r"M(\d+) — (responsable|agent|suppléant (\d+)) (.+?)(?: : (.+))?")
+_MODULE = re.compile(r"(?:M|Module )(\d+) : (.+)")
+_NUMERO_PARTAGE = re.compile(r"(\S+) : (.+) et (.+)")
+
+
+def _nom_ar(nom: str) -> str:
+    return "بدون اسم" if nom == "sans nom" else nom
+
+
+def detail_ar(detail: str) -> str:
+    """Version arabe d'un détail de contrôle ; le détail tel quel si sa forme n'est pas connue."""
+    m = _PERSONNE.fullmatch(detail)
+    if m:
+        role = f"المستخلف {m.group(3)}" if m.group(3) else _ROLES_AR[m.group(2)]
+        texte = f"الوحدة {m.group(1)} — {role} {_nom_ar(m.group(4))}"
+        return f"{texte}: {_FINS_AR.get(m.group(5), m.group(5))}" if m.group(5) else texte
+    m = _MODULE.fullmatch(detail)
+    if m:
+        fin = m.group(2)
+        s = _SUPPLEANTS.fullmatch(fin)
+        fin_ar = f"{s.group(1)} مستخلف من أصل {s.group(2)}" if s else _FINS_AR.get(fin, fin)
+        return f"الوحدة {m.group(1)}: {fin_ar}"
+    m = _NUMERO_PARTAGE.fullmatch(detail)
+    if m:
+        return f"{m.group(1)}: {_nom_ar(m.group(2))} و{_nom_ar(m.group(3))}"
+    return detail
 
 
 def bloquants(resultats: list[dict]) -> list[str]:

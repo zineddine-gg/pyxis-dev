@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from "react";
 import { useI18n } from "../../application/i18n";
-import type { Notification } from "../../domain/orsec";
+import { texteNotification, type Notification } from "../../domain/orsec";
 
 export default function UrgentAlert({
   notification,
@@ -14,7 +14,7 @@ export default function UrgentAlert({
   onSee: () => void;
   onAck: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const main = useRef<HTMLButtonElement>(null);
   const exercice = notification.message.startsWith("[EXERCICE]");
 
@@ -38,7 +38,7 @@ export default function UrgentAlert({
           </svg>
         </span>
         <h2 id="urgent-alert-title">{t(`alerte.titre.${notification.evenement}`)}</h2>
-        <p id="urgent-alert-text">{notification.message}</p>
+        <p id="urgent-alert-text">{texteNotification(notification, lang)}</p>
         <div className="urgent-alert__actions">
           <button ref={main} type="button" className="urgent-alert__primary" onClick={onAck}>
             {t("alerte.compris")}

@@ -186,6 +186,7 @@ class CompteRenduAttenduOut(BaseModel):
     phase_libelle: str
     module_numero: int
     module_nom: str
+    module_nom_arabe: str = ""
     # a_venir | a_rediger | non_demande | remis
     etat: str
     compte_rendu_id: int | None
@@ -240,6 +241,8 @@ class PlanOut(BaseModel):
     comptes_rendus: list[CompteRenduAttenduOut] = []
     levee_possible: bool = False
     levee_raison: str | None = None
+    # Suite 2, tâche 15 : la même raison en arabe, pour l'écran en arabe.
+    levee_raison_ar: str | None = None
 
     @classmethod
     def of(
@@ -299,6 +302,7 @@ class PlanOut(BaseModel):
             ],
             levee_possible=suivi.get("levee_possible", False),
             levee_raison=suivi.get("levee_raison"),
+            levee_raison_ar=suivi.get("levee_raison_ar"),
         )
 
 

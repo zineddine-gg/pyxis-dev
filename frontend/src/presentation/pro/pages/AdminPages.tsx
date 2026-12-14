@@ -61,6 +61,7 @@ function useSaWilaya() {
 
 /** Territoires : d'abord la liste ; « Ajouter » mène au formulaire. */
 export function TerritoiresPage() {
+  const { t } = useI18n();
   const { wilaya, wilayaId, communes, error } = useSaWilaya();
   const voisinages = useVoisinages();
   const voisinsDe = (id: number) =>
@@ -72,42 +73,43 @@ export function TerritoiresPage() {
   return (
     <div className="ad-page">
       <PageHead
-        title={wilaya ? `Territoires — wilaya de ${wilaya.nom}` : "Territoires"}
-        lead="Les communes de votre wilaya et leurs voisines. Le voisinage commande la cascade d'alerte : quand un plan est déclenché, les territoires limitrophes passent en alerte."
+        title={wilaya ? t("s2a.ad.terr.titreWilaya", { nom: wilaya.nom }) : t("s2a.ad.terr.titre")}
+        lead={t("s2a.ad.terr.lead")}
         actions={
           <>
-            <Link className="ad-btn ad-btn--soft" to="/pro/territoires/voisinage">Voisinage</Link>
-            <Link className="ad-btn ad-btn--primary" to="/pro/territoires/ajouter">Ajouter une commune</Link>
+            <Link className="ad-btn ad-btn--soft" to="/pro/territoires/voisinage">{t("s2a.ad.voisinage")}</Link>
+            <Link className="ad-btn ad-btn--primary" to="/pro/territoires/ajouter">{t("s2a.ad.ajouterCommune")}</Link>
           </>
         }
       />
-      {!wilayaId && <p className="pro-banner tone-danger is-compact">Votre compte n'est rattaché à aucune wilaya.</p>}
+      {!wilayaId && <p className="pro-banner tone-danger is-compact">{t("s2a.ad.sansWilaya")}</p>}
       {error && <p className="pro-banner tone-danger is-compact">{error}</p>}
       <div className="ad-table-wrap">
         <table className="ad-table">
           <thead>
-            <tr><th>Territoire</th><th>Niveau</th><th>Limitrophe de</th><th>Coordonnées</th><th /></tr>
+            <tr><th>{t("s2a.ad.col.territoire")}</th><th>{t("s2a.ad.col.niveau")}</th><th>{t("s2a.ad.col.limitrophe")}</th><th>{t("s2a.ad.col.coordonnees")}</th><th /></tr>
           </thead>
           <tbody>
-            {[...(wilaya ? [wilaya] : []), ...communes].map((t) => (
-              <tr key={t.id}>
-                <td><strong>{t.type === "wilaya" ? `Wilaya de ${t.nom}` : t.nom}</strong>{t.code ? <small className="is-muted"> · {t.code}</small> : null}</td>
-                <td>{t.type}</td>
-                <td><small>{voisinsDe(t.id).join(", ") || "—"}</small></td>
-                <td><small>{t.latitude != null && t.longitude != null ? `${t.latitude.toFixed(4)}, ${t.longitude.toFixed(4)}` : "—"}</small></td>
-                <td>{t.demo && <Badge tone="neutral">Données de test</Badge>}</td>
+            {[...(wilaya ? [wilaya] : []), ...communes].map((te) => (
+              <tr key={te.id}>
+                <td><strong>{te.type === "wilaya" ? t("s2a.ad.wilayaDe", { nom: te.nom }) : te.nom}</strong>{te.code ? <small className="is-muted"> · {te.code}</small> : null}</td>
+                <td>{t(`s2a.ad.niveau.${te.type}`)}</td>
+                <td><small>{voisinsDe(te.id).join(", ") || "—"}</small></td>
+                <td><small>{te.latitude != null && te.longitude != null ? `${te.latitude.toFixed(4)}, ${te.longitude.toFixed(4)}` : "—"}</small></td>
+                <td>{te.demo && <Badge tone="neutral">{t("s2a.ad.donneesTest")}</Badge>}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {wilaya && <p className="pro-sub">{communes.length} communes dans la wilaya de {wilaya.nom}.</p>}
+      {wilaya && <p className="pro-sub">{t("s2a.ad.nbCommunes", { n: communes.length, nom: wilaya.nom })}</p>}
     </div>
   );
 }
 
 /** Formulaire d'ajout d'une commune à la wilaya ; retour à la liste après l'ajout. */
 export function CommuneAjoutPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { wilaya, wilayaId } = useSaWilaya();
   const { run, error, pending } = useRunner();
@@ -124,7 +126,7 @@ export function CommuneAjoutPage() {
           latitude: commune.latitude ? Number(commune.latitude) : null,
           longitude: commune.longitude ? Number(commune.longitude) : null,
         }),
-      `Commune ajoutée : ${commune.nom}`,
+      t("s2a.ad.communeAjoutee", { nom: commune.nom }),
     );
     if (ok) navigate("/pro/territoires");
   }
@@ -132,28 +134,28 @@ export function CommuneAjoutPage() {
   return (
     <div className="ad-page">
       <PageHead
-        title="Ajouter une commune"
-        lead={wilaya ? `La commune est rattachée à votre wilaya : ${wilaya.nom}. Ses coordonnées la placent sur les cartes.` : "Votre compte n'est rattaché à aucune wilaya."}
-        actions={<Link className="ad-btn ad-btn--soft" to="/pro/territoires">Retour à la liste</Link>}
+        title={t("s2a.ad.ajouterCommune")}
+        lead={wilaya ? t("s2a.ad.commune.lead", { nom: wilaya.nom }) : t("s2a.ad.sansWilaya")}
+        actions={<Link className="ad-btn ad-btn--soft" to="/pro/territoires">{t("s2a.ad.retourListe")}</Link>}
       />
       <Panel>
         <form className="pro-form" onSubmit={addCommune}>
-          <Field label="Nom de la commune" wide>
+          <Field label={t("s2a.ad.nomCommune")} wide>
             <input className="pro-input" required minLength={2} value={commune.nom} onChange={(e) => setCommune({ ...commune, nom: e.target.value })} />
           </Field>
-          <Field label="Wilaya" wide>
+          <Field label={t("s2a.ad.wilaya")} wide>
             <input className="pro-input" value={wilaya ? `${wilaya.code ? `${wilaya.code} — ` : ""}${wilaya.nom}` : ""} disabled />
           </Field>
-          <Field label="Latitude" hint="Centre de la commune, pour la carte">
+          <Field label={t("s2a.ad.latitude")} hint={t("s2a.ad.latitudeHint")}>
             <input className="pro-input" type="number" step="any" value={commune.latitude} onChange={(e) => setCommune({ ...commune, latitude: e.target.value })} />
           </Field>
-          <Field label="Longitude">
+          <Field label={t("s2a.ad.longitude")}>
             <input className="pro-input" type="number" step="any" value={commune.longitude} onChange={(e) => setCommune({ ...commune, longitude: e.target.value })} />
           </Field>
           {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
           <div className="pro-form__actions">
-            <Link className="ad-btn ad-btn--soft" to="/pro/territoires">Annuler</Link>
-            <button type="submit" className="ad-btn ad-btn--primary" disabled={pending || !wilayaId}>Ajouter la commune</button>
+            <Link className="ad-btn ad-btn--soft" to="/pro/territoires">{t("s2a.ad.annuler")}</Link>
+            <button type="submit" className="ad-btn ad-btn--primary" disabled={pending || !wilayaId}>{t("s2a.ad.ajouterLaCommune")}</button>
           </div>
         </form>
       </Panel>
@@ -163,6 +165,7 @@ export function CommuneAjoutPage() {
 
 /** Voisinage : d'abord la liste ; « Ajouter un voisinage » ouvre le formulaire. */
 export function VoisinagePage() {
+  const { t } = useI18n();
   const { wilaya, communes, autresWilayas } = useSaWilaya();
   const voisinages = useVoisinages();
   const { run, error, pending } = useRunner();
@@ -172,13 +175,13 @@ export function VoisinagePage() {
 
   // Communes : deux communes de sa wilaya. Wilayas : sa wilaya avec une wilaya limitrophe.
   const choixA = niveau === "commune" ? communes : wilaya ? [wilaya] : [];
-  const choixB = niveau === "commune" ? communes.filter((t) => String(t.id) !== pair.a) : autresWilayas;
+  const choixB = niveau === "commune" ? communes.filter((te) => String(te.id) !== pair.a) : autresWilayas;
   const pairA = niveau === "wilaya" && wilaya ? String(wilaya.id) : pair.a;
   const lignes = (voisinages.data ?? []).filter((v) => v.niveau === niveau);
 
   async function addPair(e: FormEvent) {
     e.preventDefault();
-    if (await run(() => adminActions.ajouterVoisinage(Number(pairA), Number(pair.b)), "Voisinage ajouté")) {
+    if (await run(() => adminActions.ajouterVoisinage(Number(pairA), Number(pair.b)), t("s2a.ad.vois.ajoute"))) {
       setPair({ a: "", b: "" });
       setAjout(false);
     }
@@ -187,31 +190,31 @@ export function VoisinagePage() {
   return (
     <div className="ad-page">
       <PageHead
-        title="Voisinage"
-        lead="Territoires limitrophes de votre wilaya. Quand un plan est déclenché, ses voisins de même niveau passent automatiquement en alerte. La relation est symétrique."
+        title={t("s2a.ad.voisinage")}
+        lead={t("s2a.ad.vois.lead")}
         actions={
           <>
-            <Link className="ad-btn ad-btn--soft" to="/pro/territoires">Liste des territoires</Link>
-            <button type="button" className="ad-btn ad-btn--primary" onClick={() => setAjout(true)}>Ajouter un voisinage</button>
+            <Link className="ad-btn ad-btn--soft" to="/pro/territoires">{t("s2a.ad.listeTerritoires")}</Link>
+            <button type="button" className="ad-btn ad-btn--primary" onClick={() => setAjout(true)}>{t("s2a.ad.vois.ajouter")}</button>
           </>
         }
       />
       <Chips<NiveauTerritoire>
-        label="Niveau"
+        label={t("s2a.ad.col.niveau")}
         value={niveau}
         onChange={setNiveau}
         options={[
-          { value: "commune", label: "Communes", count: (voisinages.data ?? []).filter((v) => v.niveau === "commune").length },
-          { value: "wilaya", label: "Wilayas", count: (voisinages.data ?? []).filter((v) => v.niveau === "wilaya").length },
+          { value: "commune", label: t("s2a.ad.communes"), count: (voisinages.data ?? []).filter((v) => v.niveau === "commune").length },
+          { value: "wilaya", label: t("s2a.ad.wilayas"), count: (voisinages.data ?? []).filter((v) => v.niveau === "wilaya").length },
         ]}
       />
       {error && !ajout && <p className="pro-banner tone-danger is-compact">{error}</p>}
-      {voisinages.data && lignes.length === 0 && <Empty>Aucun voisinage déclaré.</Empty>}
+      {voisinages.data && lignes.length === 0 && <Empty>{t("s2a.ad.vois.aucun")}</Empty>}
       {lignes.length > 0 && (
         <div className="ad-table-wrap">
           <table className="ad-table">
             <thead>
-              <tr><th>Territoire</th><th>Limitrophe de</th><th /></tr>
+              <tr><th>{t("s2a.ad.col.territoire")}</th><th>{t("s2a.ad.col.limitrophe")}</th><th /></tr>
             </thead>
             <tbody>
               {lignes.map((v) => (
@@ -220,10 +223,10 @@ export function VoisinagePage() {
                   <td>{v.territoire_b.nom}</td>
                   <td>
                     <button type="button" className="ad-btn ad-btn--soft ad-btn--small" disabled={pending} onClick={() => {
-                      if (window.confirm(`Retirer le voisinage ${v.territoire_a.nom} — ${v.territoire_b.nom} ?`)) {
-                        void run(() => adminActions.retirerVoisinage(v.id), "Voisinage retiré");
+                      if (window.confirm(t("s2a.ad.vois.retirerConfirm", { a: v.territoire_a.nom, b: v.territoire_b.nom }))) {
+                        void run(() => adminActions.retirerVoisinage(v.id), t("s2a.ad.vois.retire"));
                       }
-                    }}>Retirer</button>
+                    }}>{t("s2a.ad.retirer")}</button>
                   </td>
                 </tr>
               ))}
@@ -234,32 +237,32 @@ export function VoisinagePage() {
 
       {ajout && (
         <Drawer
-          title="Ajouter un voisinage"
+          title={t("s2a.ad.vois.ajouter")}
           onClose={() => setAjout(false)}
           footer={
             <div className="ad-actions">
-              <button type="button" className="ad-btn ad-btn--soft" onClick={() => setAjout(false)}>Annuler</button>
-              <button type="submit" form="voisinage-form" className="ad-btn ad-btn--primary" disabled={pending}>Ajouter</button>
+              <button type="button" className="ad-btn ad-btn--soft" onClick={() => setAjout(false)}>{t("s2a.ad.annuler")}</button>
+              <button type="submit" form="voisinage-form" className="ad-btn ad-btn--primary" disabled={pending}>{t("s2a.ad.ajouter")}</button>
             </div>
           }
         >
           <form id="voisinage-form" className="pro-form" onSubmit={addPair}>
-            <Field label="Niveau" wide>
+            <Field label={t("s2a.ad.col.niveau")} wide>
               <select className="pro-input" value={niveau} onChange={(e) => { setNiveau(e.target.value as NiveauTerritoire); setPair({ a: "", b: "" }); }}>
-                <option value="commune">Deux communes de votre wilaya</option>
-                <option value="wilaya">Votre wilaya et une wilaya voisine</option>
+                <option value="commune">{t("s2a.ad.vois.deuxCommunes")}</option>
+                <option value="wilaya">{t("s2a.ad.vois.wilayaVoisine")}</option>
               </select>
             </Field>
-            <Field label={niveau === "commune" ? "Commune" : "Votre wilaya"} wide>
+            <Field label={niveau === "commune" ? t("s2a.ad.commune") : t("s2a.ad.votreWilaya")} wide>
               <select className="pro-input" required value={pairA} disabled={niveau === "wilaya"} onChange={(e) => setPair({ ...pair, a: e.target.value })}>
-                <option value="">Choisir</option>
-                {choixA.map((t) => <option key={t.id} value={t.id}>{t.nom}</option>)}
+                <option value="">{t("s2a.ad.choisir")}</option>
+                {choixA.map((te) => <option key={te.id} value={te.id}>{te.nom}</option>)}
               </select>
             </Field>
-            <Field label="Limitrophe de" wide>
+            <Field label={t("s2a.ad.col.limitrophe")} wide>
               <select className="pro-input" required value={pair.b} onChange={(e) => setPair({ ...pair, b: e.target.value })}>
-                <option value="">Choisir</option>
-                {choixB.map((t) => <option key={t.id} value={t.id}>{t.nom}</option>)}
+                <option value="">{t("s2a.ad.choisir")}</option>
+                {choixB.map((te) => <option key={te.id} value={te.id}>{te.nom}</option>)}
               </select>
             </Field>
             {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
@@ -274,6 +277,7 @@ export function VoisinagePage() {
 
 /** Modules et organismes : d'abord la liste ; « Ajouter un organisme » mène au formulaire. */
 export function ModulesPage() {
+  const { t } = useI18n();
   const modules = useModulesAdmin();
   const organismes = useOrganismes();
   const { run, error } = useRunner();
@@ -281,12 +285,12 @@ export function ModulesPage() {
   return (
     <div className="ad-page">
       <PageHead
-        title="Modules et organismes"
-        lead="Les 13 modules d'intervention du plan ORSEC (fiche 06) et les organismes qui les composent. Les agents, responsables et directeurs sont rattachés à un module."
+        title={t("s2a.ad.mod.titre")}
+        lead={t("s2a.ad.mod.lead")}
         actions={
           <>
-            <Link className="ad-btn ad-btn--soft" to="/pro/modules/types">Consignes aux citoyens</Link>
-            <Link className="ad-btn ad-btn--primary" to="/pro/modules/organisme">Ajouter un organisme</Link>
+            <Link className="ad-btn ad-btn--soft" to="/pro/modules/types">{t("s2a.ad.consignesCitoyens")}</Link>
+            <Link className="ad-btn ad-btn--primary" to="/pro/modules/organisme">{t("s2a.ad.ajouterOrganisme")}</Link>
           </>
         }
       />
@@ -295,7 +299,7 @@ export function ModulesPage() {
         {modules.data?.map((m) => (
           <li key={m.id} className="orsec-card">
             <div className="orsec-card__head">
-              <Badge tone="role">Module {m.numero}</Badge>
+              <Badge tone="role">{t("s2a.ad.module", { n: m.numero })}</Badge>
               <span className="pro-sub" dir="rtl" lang="ar">{m.nom_arabe}</span>
             </div>
             <h3 className="orsec-card__title">{m.nom}</h3>
@@ -303,17 +307,17 @@ export function ModulesPage() {
             {m.autorite_wilaya && (
               <p
                 className="pro-sub"
-                title={m.autorite_commune && m.autorite_commune !== m.autorite_wilaya ? `Commune : ${m.autorite_commune}` : undefined}
+                title={m.autorite_commune && m.autorite_commune !== m.autorite_wilaya ? t("s2a.ad.communeAutorite", { nom: m.autorite_commune }) : undefined}
               >
-                PCF : {m.autorite_wilaya}
+                {t("s2a.ad.pcf", { nom: m.autorite_wilaya })}
               </p>
             )}
             <ul className="pro-list">
               {organismes.data?.filter((o) => o.module_id === m.id).map((o) => (
                 <li key={o.id} className="op-inline">
                   <span className={o.actif ? "" : "is-muted"}>{o.nom} ({o.sigle})</span>
-                  <button type="button" className="ad-link" onClick={() => void run(() => adminActions.basculerOrganisme(o.id, !o.actif), o.actif ? "Organisme désactivé" : "Organisme réactivé")}>
-                    {o.actif ? "Désactiver" : "Réactiver"}
+                  <button type="button" className="ad-link" onClick={() => void run(() => adminActions.basculerOrganisme(o.id, !o.actif), o.actif ? t("s2a.ad.org.desactive") : t("s2a.ad.org.reactive"))}>
+                    {o.actif ? t("s2a.ad.desactiver") : t("s2a.ad.reactiver")}
                   </button>
                 </li>
               ))}
@@ -327,6 +331,7 @@ export function ModulesPage() {
 
 /** Formulaire d'ajout d'un organisme à un module ; retour à la liste après l'ajout. */
 export function OrganismeAjoutPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const modules = useModulesAdmin();
   const { run, error, pending } = useRunner();
@@ -336,7 +341,7 @@ export function OrganismeAjoutPage() {
     e.preventDefault();
     const ok = await run(
       () => adminActions.creerOrganisme({ nom: form.nom.trim(), sigle: form.sigle.trim(), module_id: Number(form.module_id) }),
-      `Organisme ajouté : ${form.nom}`,
+      t("s2a.ad.org.ajoute", { nom: form.nom }),
     );
     if (ok) navigate("/pro/modules");
   }
@@ -344,28 +349,28 @@ export function OrganismeAjoutPage() {
   return (
     <div className="ad-page">
       <PageHead
-        title="Ajouter un organisme"
-        lead="Un organisme (direction, service…) fait partie d'un module d'intervention : ses moyens et ses agents sont mobilisés avec ce module."
-        actions={<Link className="ad-btn ad-btn--soft" to="/pro/modules">Retour aux modules</Link>}
+        title={t("s2a.ad.ajouterOrganisme")}
+        lead={t("s2a.ad.org.lead")}
+        actions={<Link className="ad-btn ad-btn--soft" to="/pro/modules">{t("s2a.ad.retourModules")}</Link>}
       />
       <Panel>
         <form className="pro-form" onSubmit={add}>
-          <Field label="Nom de l'organisme" wide>
+          <Field label={t("s2a.ad.org.nom")} wide>
             <input className="pro-input" required minLength={2} value={form.nom} onChange={(e) => setForm({ ...form, nom: e.target.value })} />
           </Field>
-          <Field label="Sigle">
+          <Field label={t("s2a.ad.sigle")}>
             <input className="pro-input" required maxLength={20} value={form.sigle} onChange={(e) => setForm({ ...form, sigle: e.target.value })} />
           </Field>
-          <Field label="Module">
+          <Field label={t("s2a.ad.moduleChamp")}>
             <select className="pro-input" required value={form.module_id} onChange={(e) => setForm({ ...form, module_id: e.target.value })}>
-              <option value="">Choisir</option>
+              <option value="">{t("s2a.ad.choisir")}</option>
               {modules.data?.map((m) => <option key={m.id} value={m.id}>{m.numero}. {m.nom}</option>)}
             </select>
           </Field>
           {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
           <div className="pro-form__actions">
-            <Link className="ad-btn ad-btn--soft" to="/pro/modules">Annuler</Link>
-            <button type="submit" className="ad-btn ad-btn--primary" disabled={pending}>Ajouter l'organisme</button>
+            <Link className="ad-btn ad-btn--soft" to="/pro/modules">{t("s2a.ad.annuler")}</Link>
+            <button type="submit" className="ad-btn ad-btn--primary" disabled={pending}>{t("s2a.ad.org.ajouter")}</button>
           </div>
         </form>
       </Panel>
@@ -377,29 +382,30 @@ export function OrganismeAjoutPage() {
 
 /** Les modules alertés et mobilisés pour chaque catastrophe sont fixes (OC-11) : seules les consignes se modifient. */
 export function TypesPage() {
+  const { t } = useI18n();
   const types = useTypesAdmin();
   const [consignes, setConsignes] = useState<TypeCatastrophe | null>(null);
 
   return (
     <div className="ad-page">
-      <PageHead title="Consignes aux citoyens" lead="Envoyées aux citoyens quand un plan de ce type est déclenché." />
+      <PageHead title={t("s2a.ad.consignesCitoyens")} lead={t("s2a.ad.types.lead")} />
       {types.error && <p className="pro-banner tone-danger is-compact">{types.error}</p>}
       <div className="ad-table-wrap">
         <table className="ad-table mpt-table">
           <thead>
             <tr>
-              <th>Catégorie</th>
-              <th>Consignes</th>
+              <th>{t("s2a.ad.categorie")}</th>
+              <th>{t("s2a.ad.consignes")}</th>
             </tr>
           </thead>
           <tbody>
-            {types.data?.map((t) => (
-              <tr key={t.code}>
+            {types.data?.map((ty) => (
+              <tr key={ty.code}>
                 <td>
-                  <strong>{t.code}</strong> {t.libelle}
+                  <strong>{ty.code}</strong> {ty.libelle}
                 </td>
                 <td>
-                  <button type="button" onClick={() => setConsignes(t)}>{t.consignes ? "Modifier" : "Ajouter"}</button>
+                  <button type="button" onClick={() => setConsignes(ty)}>{ty.consignes ? t("s2a.ad.modifier") : t("s2a.ad.ajouter")}</button>
                 </td>
               </tr>
             ))}
@@ -412,28 +418,29 @@ export function TypesPage() {
 }
 
 function ConsignesDrawer({ type, onClose }: { type: TypeCatastrophe; onClose: () => void }) {
+  const { t } = useI18n();
   const [text, setText] = useState(type.consignes);
   const { run, error, pending } = useRunner();
   return (
     <Drawer
-      title={`Consignes — ${type.code} ${type.libelle}`}
+      title={t("s2a.ad.consignes.titre", { code: type.code, libelle: type.libelle })}
       onClose={onClose}
       footer={
         <div className="ad-actions">
-          <button type="button" className="ad-btn ad-btn--soft" onClick={onClose}>Annuler</button>
+          <button type="button" className="ad-btn ad-btn--soft" onClick={onClose}>{t("s2a.ad.annuler")}</button>
           <button type="button" className="ad-btn ad-btn--primary" disabled={pending}
             onClick={async () => {
-              if (await run(() => adminActions.modifierType(type.code, { consignes: text }), "Consignes enregistrées")) onClose();
+              if (await run(() => adminActions.modifierType(type.code, { consignes: text }), t("s2a.ad.consignes.enregistrees"))) onClose();
             }}>
-            Enregistrer
+            {t("s2a.ad.enregistrer")}
           </button>
         </div>
       }
     >
-      <Field label="Consignes envoyées aux citoyens quand un plan de ce type est déclenché" wide>
+      <Field label={t("s2a.ad.consignes.champ")} wide>
         <TexteDictable rows={6} maxLength={4000} value={text} onChange={setText} />
       </Field>
-      <p className="pro-sub">Types d'événements rattachés : {type.evenements.map((e) => e.libelle).join(", ") || "—"}</p>
+      <p className="pro-sub">{t("s2a.ad.consignes.evenements", { liste: type.evenements.map((e) => e.libelle).join(", ") || "—" })}</p>
       {error && <p className="pro-banner tone-danger is-compact">{error}</p>}
     </Drawer>
   );
@@ -478,7 +485,7 @@ export function ParametresPage() {
 
   return (
     <div className="ad-page">
-      <PageHead title="Paramètres" lead="Délai avant de relancer une autorité qui n'a pas répondu à une demande de déclenchement. L'escalade est proposée dès que deux plans du même type sont actifs." />
+      <PageHead title={t("s2a.ad.param.titre")} lead={t("s2a.ad.param.lead")} />
       {params.error && <p className="pro-banner tone-danger is-compact">{params.error}</p>}
       {values && (
         <Panel>
@@ -490,11 +497,11 @@ export function ParametresPage() {
               for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS]) {
                 if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
               }
-              await run(() => adminActions.modifierParametres(changes), "Paramètres enregistrés");
+              await run(() => adminActions.modifierParametres(changes), t("s2a.ad.param.enregistres"));
               setForm(null);
             }}
           >
-            <Field label="Délai de relance (minutes)" hint="Une demande sans réponse est renotifiée à l'autorité après ce délai.">
+            <Field label={t("s2a.ad.param.delai")} hint={t("s2a.ad.param.delaiHint")}>
               <input className="pro-input" type="number" min={1} max={1440} required value={values.delai_relance_minutes} onChange={(e) => setForm({ ...values, delai_relance_minutes: e.target.value })} />
             </Field>
             <h3 className="is-wide">{t("rp.set.title")}</h3>
@@ -545,7 +552,7 @@ export function ParametresPage() {
             ))}
             {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
             <div className="pro-form__actions">
-              <button type="submit" className="ad-btn ad-btn--primary" disabled={pending}>Enregistrer</button>
+              <button type="submit" className="ad-btn ad-btn--primary" disabled={pending}>{t("s2a.ad.enregistrer")}</button>
             </div>
           </form>
         </Panel>
@@ -556,20 +563,16 @@ export function ParametresPage() {
 
 /* ---------------------------------------------------------------- historique des signalements */
 
-const STATUT_LIBELLE: Record<string, string> = {
-  non_verifie: "Non vérifié",
-  confirme: "Confirmé",
-  en_intervention: "En intervention",
-  hors_controle: "Hors de contrôle",
-  maitrise: "Maîtrisé",
-  clos: "Clôturé",
-  rejete: "Rejeté",
-};
+/** Libellé de l'état d'un signalement de l'historique ; le code tel quel s'il est inconnu. */
+function statutLibelle(t: (cle: string) => string, statut: string): string {
+  const texte = t(`s2a.ad.hist.statut.${statut}`);
+  return texte === `s2a.ad.hist.statut.${statut}` ? statut : texte;
+}
 
 type FiltreHistorique = "all" | "rejete" | "non_verifie" | "abus";
 
 export function HistoriquePage() {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const historique = useHistorique();
   const { run, error, pending } = useRunner();
   const [filtre, setFiltre] = useState<FiltreHistorique>("all");
@@ -587,7 +590,7 @@ export function HistoriquePage() {
 
   async function bannir() {
     if (!cible) return;
-    if (await run(() => adminActions.bannir(cible.id, motif.trim()), `Compte banni : ${cible.nom_complet}`)) {
+    if (await run(() => adminActions.bannir(cible.id, motif.trim()), t("s2a.ad.hist.banni", { nom: cible.nom_complet }))) {
       setCible(null);
       setMotif("");
     }
@@ -596,27 +599,30 @@ export function HistoriquePage() {
   return (
     <div className="ad-page">
       <PageHead
-        title="Historique des signalements"
-        lead="Tous les signalements de votre wilaya, avec leur auteur. Un citoyen qui envoie de fausses alertes peut être banni : son compte est désactivé et il ne peut plus se connecter. Vous pouvez le réactiver."
+        title={t("s2a.ad.hist.titre")}
+        lead={t("s2a.ad.hist.lead")}
       />
       <Chips<FiltreHistorique>
-        label="Afficher"
+        label={t("s2a.ad.hist.afficher")}
         value={filtre}
         onChange={setFiltre}
         options={[
-          { value: "all", label: "Tous", count: count("all") },
-          { value: "non_verifie", label: "Non vérifiés", count: count("non_verifie") },
-          { value: "rejete", label: "Rejetés", count: count("rejete") },
-          { value: "abus", label: "Auteurs à surveiller", count: count("abus") },
+          { value: "all", label: t("s2a.ad.tous"), count: count("all") },
+          { value: "non_verifie", label: t("s2a.ad.hist.nonVerifies"), count: count("non_verifie") },
+          { value: "rejete", label: t("s2a.ad.hist.rejetes"), count: count("rejete") },
+          { value: "abus", label: t("s2a.ad.hist.aSurveiller"), count: count("abus") },
         ]}
       />
       {(historique.error || error) && <p className="pro-banner tone-danger is-compact">{historique.error || error}</p>}
-      {historique.data && visibles.length === 0 && <Empty>Aucun signalement.</Empty>}
+      {historique.data && visibles.length === 0 && <Empty>{t("s2a.ad.hist.aucun")}</Empty>}
       {visibles.length > 0 && (
         <div className="ad-table-wrap">
           <table className="ad-table">
             <thead>
-              <tr><th>Date</th><th>Signalement</th><th>Commune</th><th>État</th><th>Auteur</th><th /></tr>
+              <tr>
+                <th>{t("s2a.ad.col.date")}</th><th>{t("s2a.ad.col.signalement")}</th><th>{t("s2a.ad.col.commune")}</th>
+                <th>{t("s2a.ad.col.etat")}</th><th>{t("s2a.ad.col.auteur")}</th><th />
+              </tr>
             </thead>
             <tbody>
               {visibles.map((s) => (
@@ -626,29 +632,29 @@ export function HistoriquePage() {
                     <strong>{s.reference} · {s.categorie_libelle}</strong>
                     <br />
                     <small>{s.description.length > 90 ? `${s.description.slice(0, 90)}…` : s.description}</small>
-                    {s.motif_decision && <><br /><small className="is-muted">Motif : {s.motif_decision}</small></>}
+                    {s.motif_decision && <><br /><small className="is-muted">{t("s2a.ad.motif", { m: s.motif_decision })}</small></>}
                   </td>
                   <td>{s.commune}</td>
-                  <td><Badge tone={s.statut === "rejete" ? "neutral" : s.statut === "non_verifie" ? "warning" : "info"}>{STATUT_LIBELLE[s.statut] ?? s.statut}</Badge></td>
+                  <td><Badge tone={s.statut === "rejete" ? "neutral" : s.statut === "non_verifie" ? "warning" : "info"}>{statutLibelle(t, s.statut)}</Badge></td>
                   <td>
                     <strong>{s.auteur.nom_complet}</strong>
                     <br />
                     <small>{s.auteur.email}</small>
                     <br />
                     <small className={abusif(s.auteur) ? "historique-abus" : "is-muted"}>
-                      {s.auteur.signalements} signalement{s.auteur.signalements > 1 ? "s" : ""}, {s.auteur.rejetes} rejeté{s.auteur.rejetes > 1 ? "s" : ""}
+                      {t("s2a.ad.hist.compte", { n: s.auteur.signalements, r: s.auteur.rejetes })}
                     </small>
-                    {!s.auteur.actif && <><br /><Badge tone="danger">Banni</Badge></>}
+                    {!s.auteur.actif && <><br /><Badge tone="danger">{t("s2a.ad.hist.estBanni")}</Badge></>}
                   </td>
                   <td>
                     {s.auteur.role_code === "citoyen" && (s.auteur.actif ? (
                       <button type="button" className="ad-btn ad-btn--soft ad-btn--small" disabled={pending} onClick={() => setCible(s.auteur)}>
-                        Bannir
+                        {t("s2a.ad.hist.bannir")}
                       </button>
                     ) : (
                       <button type="button" className="ad-btn ad-btn--soft ad-btn--small" disabled={pending}
-                        onClick={() => void run(() => adminActions.reactiver(s.auteur.id), `Compte réactivé : ${s.auteur.nom_complet}`)}>
-                        Réactiver
+                        onClick={() => void run(() => adminActions.reactiver(s.auteur.id), t("s2a.ad.hist.reactive", { nom: s.auteur.nom_complet }))}>
+                        {t("s2a.ad.reactiver")}
                       </button>
                     ))}
                   </td>
@@ -660,23 +666,22 @@ export function HistoriquePage() {
       )}
       {cible && (
         <Drawer
-          title={`Bannir ${cible.nom_complet}`}
+          title={t("s2a.ad.hist.bannirNom", { nom: cible.nom_complet })}
           onClose={() => setCible(null)}
           footer={
             <div className="ad-actions">
-              <button type="button" className="ad-btn ad-btn--soft" onClick={() => setCible(null)}>Annuler</button>
+              <button type="button" className="ad-btn ad-btn--soft" onClick={() => setCible(null)}>{t("s2a.ad.annuler")}</button>
               <button type="button" className="ad-btn ad-btn--primary" disabled={pending || motif.trim().length < 5} onClick={() => void bannir()}>
-                Bannir le compte
+                {t("s2a.ad.hist.bannirCompte")}
               </button>
             </div>
           }
         >
           <p className="pro-sub">
-            {cible.email} · {cible.signalements} signalement{cible.signalements > 1 ? "s" : ""} dans votre wilaya, dont {cible.rejetes} rejeté{cible.rejetes > 1 ? "s" : ""}.
-            Le compte sera désactivé : la personne ne pourra plus se connecter ni signaler.
+            {t("s2a.ad.hist.resume", { email: cible.email, n: cible.signalements, r: cible.rejetes })} {t("s2a.ad.hist.effet")}
           </p>
-          <Field label="Motif (obligatoire, inscrit au journal)" wide>
-            <TexteDictable rows={3} maxLength={500} value={motif} onChange={setMotif} placeholder="Ex. : fausses alertes répétées" />
+          <Field label={t("s2a.ad.hist.motifChamp")} wide>
+            <TexteDictable rows={3} maxLength={500} value={motif} onChange={setMotif} placeholder={t("s2a.ad.hist.motifExemple")} />
           </Field>
           {error && <p className="pro-banner tone-danger is-compact">{error}</p>}
         </Drawer>

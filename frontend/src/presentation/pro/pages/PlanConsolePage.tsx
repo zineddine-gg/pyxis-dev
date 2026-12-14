@@ -23,7 +23,7 @@ import { planActions, useEffectifs, usePlan, usePlans, usePlansActifs, useRefere
 import { useRafraichissement } from "../../../application/live";
 import { errorMessage } from "../../../application/useAsync";
 import { roleDeCrise, type User } from "../../../domain/auth";
-import { type EtatCompteRenduAttendu, type GravitePlan, type Phase, type Plan } from "../../../domain/orsec";
+import { raisonLevee, type EtatCompteRenduAttendu, type GravitePlan, type Phase, type Plan } from "../../../domain/orsec";
 import { suggestionsRelevement } from "../../../domain/recommandations";
 import { formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
@@ -284,7 +284,7 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
 
   // Deux phases, sans retour en arrière : urgence → relèvement → levée.
   const enIntervention = p.phase === "urgence";
-  const releve = suggestionsRelevement(p, t);
+  const releve = suggestionsRelevement(p, t, lang);
 
   async function passerEnRehabilitation() {
     if (
@@ -333,7 +333,7 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
               type="button"
               className="rc-btn rc-btn--danger"
               disabled={!p.levee_possible}
-              title={p.levee_possible ? undefined : (p.levee_raison ?? undefined)}
+              title={p.levee_possible ? undefined : (raisonLevee(p, lang) ?? undefined)}
               onClick={() => setLifting(true)}
             >
               {t("pc.lever")}
@@ -455,14 +455,14 @@ const ETAT_CR: Record<EtatCompteRenduAttendu, Tone> = {
 
 /** Pourquoi « Lever le plan » est désactivé : court ici, le détail module par module est dans la liste (et l'infobulle). */
 function LeveeBloquee({ plan: p }: { plan: Plan }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const nomModule = useNomModule();
   const manquants = p.comptes_rendus.filter((c) => c.etat !== "remis");
   const sansPcf = [...new Set(manquants.filter((c) => !c.pcf).map((c) => `M${c.module_numero} · ${nomModule(c.module_numero, c.module_nom)}`))];
   return (
     <p className="pro-callout tone-warning">
       <strong>{t("pc.leveeImpossible")}</strong>{" "}
-      {manquants.length > 0 ? t("pc.crManquants", { n: manquants.length }) : p.levee_raison}
+      {manquants.length > 0 ? t("pc.crManquants", { n: manquants.length }) : raisonLevee(p, lang)}
       {sansPcf.length > 0 && t("pc.sansPcf", { modules: sansPcf.join(", ") })}
     </p>
   );

@@ -150,7 +150,16 @@ export type PlanOrsec = {
 
 export type RapportRattache = { id: number; reference: string; plan_reference: string; type: string; exercice: boolean; cree_le: string };
 
-export type Controle = { code: string; libelle: string; ok: boolean; bloquant: boolean; details: string[]; nombre: number };
+export type Controle = {
+  code: string;
+  libelle: string;
+  ok: boolean;
+  bloquant: boolean;
+  details: string[];
+  /** Suite 2, tâche 15 : les mêmes détails en arabe (noms et numéros inchangés). */
+  details_ar?: string[];
+  nombre: number;
+};
 
 /** Agent sans compte, dont le PCF demande la création à l'administrateur. E-mail par défaut nomprenom@cadm.dz ;
  * mot de passe initial : nomprenom suivi de l'année de création (donné une fois le compte créé). */

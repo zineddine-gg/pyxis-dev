@@ -1,4 +1,4 @@
-import type { CompteRenduAttendu, Intervention, Plan } from "./orsec";
+import { raisonLevee, type CompteRenduAttendu, type Intervention, type Plan } from "./orsec";
 
 /** Traduction des textes (clés rec.* de application/i18n/traductions.ts, Suite 5). */
 type Traduire = (cle: string, vars?: Record<string, string | number>) => string;
@@ -35,7 +35,7 @@ function moduleDe(compteRendu: CompteRenduAttendu): string {
  * Suggestions déterministes pour un plan en phase de relèvement (EQ02-409).
  * Elles rappellent ce qui manque avant la levée, sans jamais lever le plan.
  */
-export function suggestionsRelevement(plan: Plan, t: Traduire): string[] {
+export function suggestionsRelevement(plan: Plan, t: Traduire, lang = "fr"): string[] {
   if (plan.phase !== "rehabilitation") return [];
 
   const manquants = plan.comptes_rendus.filter((compteRendu) => compteRendu.etat !== "remis");
@@ -66,7 +66,7 @@ export function suggestionsRelevement(plan: Plan, t: Traduire): string[] {
   } else if (plan.levee_possible) {
     suggestions.push(t("rec.leveePossible"));
   } else if (plan.levee_raison) {
-    suggestions.push(plan.levee_raison);
+    suggestions.push(raisonLevee(plan, lang) ?? plan.levee_raison);
   }
 
   return suggestions;

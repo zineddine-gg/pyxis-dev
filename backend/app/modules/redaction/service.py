@@ -603,7 +603,14 @@ class RedactionService:
         details = [d for code in cc.CODES_FICHE for d in problemes[code]]
         if details:
             suite = f" (et {len(details) - 5} autre(s))" if len(details) > 5 else ""
-            raise BusinessRuleError(f"Fiche incomplète, impossible de la {action} : " + " ; ".join(details[:5]) + suite + ".")
+            # Suite 2, tâche 15 : la même liste en arabe (détails traduits un à un).
+            action_ar = {"remettre": "تسليمها", "valider": "المصادقة عليها"}.get(action, action)
+            suite_ar = f" (و{len(details) - 5} أخرى)" if len(details) > 5 else ""
+            raise BusinessRuleError(
+                f"Fiche incomplète, impossible de la {action} : " + " ; ".join(details[:5]) + suite + ".",
+                message_ar=f"البطاقة ناقصة، يستحيل {action_ar}: " + "؛ ".join(cc.detail_ar(d) for d in details[:5])
+                + suite_ar + ".",
+            )
 
     def remettre(self, user: User, fiche_id: int) -> FichePlan:
         fiche = self._modifiable(user, fiche_id)

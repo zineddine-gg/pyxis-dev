@@ -9,7 +9,7 @@ import { useI18n } from "../../application/i18n";
 import { targetOf, useNotifications } from "../../application/notifications";
 import { alertePreferences, notificationsAppareil } from "../../application/profil";
 import type { User } from "../../domain/auth";
-import { EVENEMENTS_BIP, EVENEMENTS_SIRENE, type Notification } from "../../domain/orsec";
+import { EVENEMENTS_BIP, EVENEMENTS_SIRENE, texteNotification, type Notification } from "../../domain/orsec";
 import { playChime, playSiren, unlockAudio, unlockAudioOnFirstGesture } from "../alertSound";
 import UrgentAlert from "./UrgentAlert";
 import "./NotificationBell.css";
@@ -26,7 +26,7 @@ function ago(iso: string, t: Translate): string {
 
 export default function NotificationBell({ user }: { user: User }) {
   const navigate = useNavigate();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const [alerte, setAlerte] = useState<Notification | null>(null);
   const [son, setSon] = useState(alertePreferences.sonActive);
@@ -55,7 +55,7 @@ export default function NotificationBell({ user }: { user: User }) {
           const urgent = EVENEMENTS_SIRENE.includes(n.evenement);
           try {
             const system = new window.Notification(urgent ? t(`alerte.titre.${n.evenement}`) : "CADM", {
-              body: n.message,
+              body: texteNotification(n, lang),
               tag: `cadm-${n.id}`,
               requireInteraction: urgent,
             });
@@ -70,7 +70,7 @@ export default function NotificationBell({ user }: { user: User }) {
         }
       }
     },
-    [ouvrir, t],
+    [ouvrir, t, lang],
   );
 
   const { count, items, load, markRead, markAllRead } = useNotifications(user, onNew);
@@ -147,7 +147,7 @@ export default function NotificationBell({ user }: { user: User }) {
                   <button type="button" className={`notif__item${n.lu_le ? "" : " is-unread"}`} onClick={() => void openNotification(n)}>
                     <span className={`notif__dot ev-${n.evenement.toLowerCase()}`} aria-hidden="true" />
                     <span className="notif__text">
-                      <span className="notif__msg">{n.message}</span>
+                      <span className="notif__msg">{texteNotification(n, lang)}</span>
                       <span className="notif__when">{ago(n.cree_le, t)}</span>
                     </span>
                   </button>

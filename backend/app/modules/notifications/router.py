@@ -8,13 +8,14 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, computed_field
 from sqlalchemy.orm import Session
 
 from app.core import database
 from app.core.access.dependencies import _bearer, get_own_account
 from app.core.database import get_db
 from app.core.pagination import Page
+from app.core.traduction import traduire_ar
 from app.modules.auth.models import User
 from app.modules.notifications import flux
 from app.modules.notifications.service import NotificationService
@@ -32,6 +33,13 @@ class NotificationOut(BaseModel):
     objet_id: int | None
     cree_le: datetime
     lu_le: datetime | None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def message_ar(self) -> str | None:
+        """Version arabe calculée à la lecture (suite 2, tâche 15) : la base garde le texte français, les anciennes
+        notifications sont donc traduites elles aussi, sans migration. None si le texte n'a pas de version arabe."""
+        return traduire_ar(self.message)
 
 
 class CompteurOut(BaseModel):

@@ -12,7 +12,7 @@ import { useI18n } from "../../../application/i18n";
 import { errorMessage } from "../../../application/useAsync";
 import { authApi } from "../../../data/authApi";
 import { notificationsApi } from "../../../data/orsecApi";
-import type { Notification } from "../../../domain/orsec";
+import { texteNotification, type Notification } from "../../../domain/orsec";
 import { RESP_LOGIN_PATH } from "../../../config";
 import { homePathFor, isSansRole, prepare } from "../../../domain/auth";
 import { jjmmaaaa } from "../../../domain/designations";
@@ -121,7 +121,7 @@ export default function CompteEnAttentePage() {
           <h2>{t("pending.messages")}</h2>
           {messages.map((n) => (
             <p key={n.id}>
-              {n.message}{" "}
+              {texteNotification(n, i18n.lang)}{" "}
               <button type="button" className="denied__btn" onClick={() => void lu(n.id)}>
                 {t("pending.lu")}
               </button>
