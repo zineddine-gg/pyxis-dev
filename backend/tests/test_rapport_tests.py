@@ -81,5 +81,5 @@ def test_la_ci_produit_et_publie_le_rapport():
     ci = (RACINE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "pytest -q --junitxml=rapport-tests.xml" in ci
     assert "python scripts/rapport_tests.py rapport-tests.xml -o rapport-tests.md" in ci
-    assert "actions/upload-artifact@v5" in ci and "backend/rapport-tests.md" in ci and "backend/rapport-tests.xml" in ci
+    assert "actions/upload-artifact@v6" in ci and "backend/rapport-tests.md" in ci and "backend/rapport-tests.xml" in ci
     assert "GITHUB_STEP_SUMMARY" in ci

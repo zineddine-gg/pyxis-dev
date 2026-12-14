@@ -689,20 +689,40 @@ class DocumentPlanOut(BaseModel):
     # Suite 3, tâche 20 : plan de wilaya, réserves de la wilaya (fiche 10 du canevas de wilaya). Vide pour une commune,
     # et pour un plan figé (approuvé pour plus tard, archivé), comme la liste des moyens à signaler.
     reserves: list[ReserveDocOut] = []
+    # Suite 4, tâche 26 : date de la copie figée à l'approbation définitive (plan approuvé, en vigueur ou archivé) ;
+    # None : document calculé à la demande (plan en rédaction, ou figé avant cette tâche).
+    fige_le: datetime | None = None
+
+
+# Suite 4, tâche 26 : parties du document qui sont figées avec le plan (tout sauf l'en-tête « plan », qui garde l'état
+# et les droits du lecteur).
+PARTIES_FIGEES = ("fiches", "designations", "bascules", "commission", "secretaires_generaux", "moyens_a_signaler",
+                  "controle_moyens_mois", "moyens_calcules_le", "reserves")
 
 
 @router.get("/{plan_id}/document", response_model=DocumentPlanOut)
 def document(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_lecture)) -> DocumentPlanOut:
     """Plan complet en lecture seule : fiches 01 à 11 de l'écran de consultation. Mêmes droits que l'export du plan
-    (plan entier) ; seules les fiches que le compte peut lire sont renvoyées."""
+    (plan entier) ; seules les fiches que le compte peut lire sont renvoyées. Suite 4, tâche 26 : un plan approuvé et
+    visé est lu dans sa copie figée (fiches, moyens à signaler et réserves tels qu'à l'approbation)."""
+    service = RedactionService(db)
+    plan = service.get_entier_for(plan_id, user)
+    entete = PlanOrsecOut.of(plan, user, service)
+    if plan.document_fige:
+        return _document_depuis_copie(plan, user, service, entete)
+    fiches = sorted((f for f in plan.fiches if service.peut_lire_fiche(user, f)), key=lambda f: f.module.numero)
+    return DocumentPlanOut(plan=entete, **_contenu_document(db, plan, fiches, user, service))
+
+
+def _contenu_document(db: Session, plan, fiches: list, user: User, service: RedactionService,
+                      figer: bool = False) -> dict:
+    """Parties du document D48 autres que l'en-tête. `figer` : calcul de la copie à l'approbation définitive (les
+    moyens à signaler et les réserves sont alors calculés quel que soit l'état du plan)."""
     from sqlalchemy import select
 
     from app.core.access.permissions import RoleCode
     from app.modules.designations.models import ETATS_OCCUPANTS, Designation
 
-    service = RedactionService(db)
-    plan = service.get_entier_for(plan_id, user)
-    fiches = sorted((f for f in plan.fiches if service.peut_lire_fiche(user, f)), key=lambda f: f.module.numero)
     designations: list[DesignationDocOut] = []
     if plan.periode_id is not None:
         lignes = db.scalars(select(Designation).where(
@@ -736,15 +756,39 @@ def document(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_
             pv_clos_par=r.pv_clos_par.nom_complet if r.pv_clos_par else None,
             presents=sum(1 for c in r.convocations if c.present_le is not None), convoques=len(r.convocations))
     sgs = [u.nom_complet for u in service.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={plan.territoire_id})]
-    mois, signales, calcule_le = _moyens_a_signaler(db, plan, {f.module_id for f in fiches})
-    return DocumentPlanOut(
-        plan=PlanOrsecOut.of(plan, user, service), fiches=[FicheOut.of(f, user, service) for f in fiches],
-        designations=designations, bascules=bascules, commission=commission, secretaires_generaux=sgs,
-        moyens_a_signaler=signales, controle_moyens_mois=mois, moyens_calcules_le=calcule_le,
-        reserves=_reserves(db, plan))
+    mois, signales, calcule_le = _moyens_a_signaler(db, plan, {f.module_id for f in fiches}, figer=figer)
+    return dict(
+        fiches=[FicheOut.of(f, user, service) for f in fiches], designations=designations, bascules=bascules,
+        commission=commission, secretaires_generaux=sgs, moyens_a_signaler=signales, controle_moyens_mois=mois,
+        moyens_calcules_le=calcule_le, reserves=_reserves(db, plan, figer=figer))
 
 
-def _reserves(db: Session, plan) -> list[ReserveDocOut]:
+def figer_document(db: Session, plan, acteur: User) -> None:
+    """Suite 4, tâche 26 : copie du document figée à l'approbation définitive (appelée à l'entrée en vigueur, ou à
+    l'approbation pour le prochain semestre). Toutes les fiches sont copiées ; la lecture filtre selon le compte."""
+    service = RedactionService(db)
+    fiches = sorted(plan.fiches, key=lambda f: f.module.numero)
+    contenu = _contenu_document(db, plan, fiches, acteur, service, figer=True)
+    from pydantic_core import to_jsonable_python
+
+    plan.document_fige = to_jsonable_python({k: contenu[k] for k in PARTIES_FIGEES})
+    plan.document_fige_le = datetime.now(UTC)
+
+
+def _document_depuis_copie(plan, user: User, service: RedactionService, entete: PlanOrsecOut) -> DocumentPlanOut:
+    """Document d'un plan figé lu dans sa copie : mêmes fiches lisibles que pour un plan calculé à la demande ; les
+    moyens à signaler suivent les fiches lisibles, comme dans le calcul ; l'état affiché est celui du plan."""
+    copie = plan.document_fige
+    lisibles = {f.id for f in plan.fiches if service.peut_lire_fiche(user, f)}
+    fiches = [FicheOut.model_validate({**f, "plan_etat": plan.etat}) for f in copie.get("fiches", [])
+              if f.get("id") in lisibles]
+    modules = {f.module_numero for f in fiches}
+    contenu = {k: copie[k] for k in PARTIES_FIGEES if k in copie and k != "fiches"}
+    contenu["moyens_a_signaler"] = [m for m in contenu.get("moyens_a_signaler", []) if m.get("module_numero") in modules]
+    return DocumentPlanOut(plan=entete, fiches=fiches, fige_le=plan.document_fige_le, **contenu)
+
+
+def _reserves(db: Session, plan, figer: bool = False) -> list[ReserveDocOut]:
     """Fiche 10 du canevas de wilaya : réserves saisies sur la wilaya et ses communes. Choix de l'application : comme
     les moyens à signaler, la liste suit l'inventaire du jour, donc elle n'est donnée que pour un plan en rédaction ou
     en vigueur."""
@@ -752,7 +796,7 @@ def _reserves(db: Session, plan) -> list[ReserveDocOut]:
     from app.modules.moyens.repository import MoyenRepository
     from app.modules.territoires.repository import TerritoireRepository
 
-    if plan.niveau != "wilaya" or plan.etat not in ETATS_MOYENS_SIGNALES:
+    if plan.niveau != "wilaya" or (plan.etat not in ETATS_MOYENS_SIGNALES and not figer):
         return []
     lignes = [ReserveDocOut(
         moyen_id=m.id, module_numero=m.organisme.module_ref.numero if m.organisme.module_ref else None,
@@ -768,7 +812,8 @@ def _reserves(db: Session, plan) -> list[ReserveDocOut]:
 ETATS_MOYENS_SIGNALES = ("en_redaction", "soumis", "vise_attente", "en_vigueur")
 
 
-def _moyens_a_signaler(db: Session, plan, module_ids: set[int]) -> tuple[int, list[MoyenSignaleOut], date | None]:
+def _moyens_a_signaler(db: Session, plan, module_ids: set[int],
+                       figer: bool = False) -> tuple[int, list[MoyenSignaleOut], date | None]:
     """Inventaire actuel des modules du plan sur son territoire (et ses communes pour un plan de wilaya) : les moyens
     indisponibles, jamais contrôlés ou contrôlés depuis plus longtemps que le délai. Les réserves de la wilaya (loi
     24-04, art. 77 à 79) ne sont pas des moyens d'un module : elles n'y figurent pas (choix de l'application)."""
@@ -777,7 +822,7 @@ def _moyens_a_signaler(db: Session, plan, module_ids: set[int]) -> tuple[int, li
     from app.modules.territoires.repository import TerritoireRepository
 
     mois = delai_mois(db)
-    if plan.etat not in ETATS_MOYENS_SIGNALES:
+    if plan.etat not in ETATS_MOYENS_SIGNALES and not figer:
         return mois, [], None
     aujourd_hui = aujourd_hui_algerie()
     if not module_ids:

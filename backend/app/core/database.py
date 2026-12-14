@@ -262,7 +262,9 @@ _ADDED_COLUMNS = {
                               # L5 : délibération de l'APC / APW et scans signés du plan et du visa
                               "deliberation_numero": "VARCHAR(40)", "deliberation_date": "DATE",
                               "scan_plan": "VARCHAR(80)", "scan_plan_le": "TIMESTAMP WITH TIME ZONE",
-                              "scan_visa": "VARCHAR(80)", "scan_visa_le": "TIMESTAMP WITH TIME ZONE"},
+                              "scan_visa": "VARCHAR(80)", "scan_visa_le": "TIMESTAMP WITH TIME ZONE",
+                              # Suite 4, tâche 26 : copie du document figée à l'approbation définitive
+                              "document_fige": "JSON", "document_fige_le": "TIMESTAMP WITH TIME ZONE"},
     # L5 : missions de la phase de relèvement d'une fiche du plan
     "fiches_plan": {"missions_releve": "JSON"},
     "rapports_levee": {"plan_orsec_id": "INTEGER"},

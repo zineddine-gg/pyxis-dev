@@ -867,14 +867,18 @@ function F03({ ctx, phase }: { ctx: ContexteCanevas; phase: "urgence" | "releve"
               .filter((n) => ctx.modulesVus.has(n))
               .map((n) => {
                 const { module, fiche } = moduleDe(ctx, n);
-                const resp = fiche && !estVide(fiche.responsable) ? fiche.responsable : null;
-                const sup = fiche?.suppleants.find((p) => !estVide(p)) ?? null;
+                // Suite 4, tâche 26 : une fiche n'est jamais remplie à partir d'une autre phase. L'application n'a pas
+                // de responsable propre au relèvement : 03ب garde ses cases « …… » (le responsable et le suppléant de
+                // l'urgence n'y sont pas repris).
+                const urgence = phase === "urgence";
+                const resp = urgence && fiche && !estVide(fiche.responsable) ? fiche.responsable : null;
+                const sup = urgence ? (fiche?.suppleants.find((p) => !estVide(p)) ?? null) : null;
                 return (
                   <tr key={n}>
                     <th scope="row">
                       {n}. {nomModule(module, fiche)}
                     </th>
-                    {[...cellules(resp, fiche), ...cellules(sup, fiche)].map((c, i) => (
+                    {[...cellules(resp, urgence ? fiche : undefined), ...cellules(sup, urgence ? fiche : undefined)].map((c, i) => (
                       <td key={i}>{ou(c)}</td>
                     ))}
                   </tr>
@@ -1618,7 +1622,7 @@ function F09Signales({ ctx, module, debut, fin }: { ctx: ContexteCanevas; module
       </H4>
       {debut === 0 && (
         <Note>
-          حسب الجرد في تاريخ {dateAr(calcule)} : الوسائل غير المتوفرة، والتي لم تُراقب أبدا، والتي مرّ على آخر مراقبة لها أكثر من{" "}
+          {ctx.doc?.fige_le ? "نسخة مجمدة عند المصادقة على المخطط : " : ""}حسب الجرد في تاريخ {dateAr(calcule)} : الوسائل غير المتوفرة، والتي لم تُراقب أبدا، والتي مرّ على آخر مراقبة لها أكثر من{" "}
           {ctx.doc?.controle_moyens_mois ?? 6} أشهر (المرسوم 19-59، المادة 46 ؛ المدة اختيار من التطبيق).
         </Note>
       )}
@@ -1655,7 +1659,10 @@ function Reserves({ ctx, debut, fin }: { ctx: ContexteCanevas; debut: number; fi
     <>
       <H4>الاحتياطات المسجلة في التطبيق (إضافة من التطبيق){debut > 0 ? " (تابع)" : ""}</H4>
       {debut === 0 && (
-        <Note>لا يسجل التطبيق جانب الاحتياطي (الإيواء، الإسعافات العينية، التكفل الطبي) : تُذكر هنا كما أُدخلت.</Note>
+        <Note>
+          لا يسجل التطبيق جانب الاحتياطي (الإيواء، الإسعافات العينية، التكفل الطبي) : تُذكر هنا كما أُدخلت
+          {ctx.doc?.fige_le ? ` في تاريخ المصادقة على المخطط (${dateAr(ctx.doc.fige_le)})` : ""}.
+        </Note>
       )}
       <Tableau
         classe="canv-table--dense"

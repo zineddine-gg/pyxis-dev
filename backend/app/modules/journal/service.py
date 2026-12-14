@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -25,6 +27,29 @@ def _plan_exercice(db: Session, objet_type: str, objet_id: int | None, plan_id: 
     return bool(plan is not None and plan.exercice)
 
 
+# Suite 4, tâche 26 (loi 18-07, art. 9 : données adéquates, pertinentes et limitées) : aucune adresse électronique dans
+# le journal, quelle que soit l'action ; le compte est désigné par son identifiant (objet_id). Les clés qui nomment une
+# adresse sont retirées et toute adresse restée dans une valeur (changements, motifs…) est remplacée.
+ADRESSE = re.compile(r"[^\s@<>()\[\],;:\"']+@[^\s@<>()\[\],;:\"']+\.[A-Za-z]{2,}")
+ADRESSE_RETIREE = "[adresse retirée]"
+_CLES_ADRESSE = ("email", "e_mail", "courriel", "mail")
+
+
+def _cle_adresse(cle: object) -> bool:
+    return isinstance(cle, str) and any(mot in cle.lower() for mot in _CLES_ADRESSE)
+
+
+def sans_adresse(valeur: object) -> object:
+    """Copie de `valeur` sans adresse électronique (dictionnaires, listes et textes, à toute profondeur)."""
+    if isinstance(valeur, dict):
+        return {k: sans_adresse(v) for k, v in valeur.items() if not _cle_adresse(k)}
+    if isinstance(valeur, (list, tuple)):
+        return [sans_adresse(v) for v in valeur]
+    if isinstance(valeur, str):
+        return ADRESSE.sub(ADRESSE_RETIREE, valeur)
+    return valeur
+
+
 def journaliser(
     db: Session,
     acteur: User | None,
@@ -46,7 +71,7 @@ def journaliser(
         action=action,
         objet_type=objet_type,
         objet_id=objet_id,
-        details={k: v for k, v in details.items() if v is not None},
+        details=sans_adresse({k: v for k, v in details.items() if v is not None}),
     )
     db.add(entry)
     db.flush()

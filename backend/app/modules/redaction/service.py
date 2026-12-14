@@ -948,6 +948,16 @@ class RedactionService:
         self.db.refresh(plan)
         return plan
 
+    def _figer_document(self, plan: PlanOrsec, acteur: User) -> None:
+        """Suite 4, tâche 26 : copie du document (D48) figée à l'approbation définitive, avec les moyens à signaler et
+        les réserves de ce jour. Un plan déjà figé garde sa copie."""
+        if plan.document_fige:
+            return
+        from app.modules.redaction.router import figer_document
+
+        self.db.flush()
+        figer_document(self.db, plan, acteur)
+
     def _entrer_en_vigueur(self, plan: PlanOrsec, acteur: User, destinataires: list[User], action: str,
                            visa: bool = False) -> None:
         """Effets de l'approbation définitive (wali pour un plan de wilaya, visa du wali pour un plan communal) :
@@ -958,6 +968,7 @@ class RedactionService:
             # OC-10 : plan du prochain semestre approuvé avant l'échéance ; il entre en vigueur à la bascule.
             semestre = self.db.get(Periode, plan.periode_id)
             plan.etat = "approuve"
+            self._figer_document(plan, acteur)
             quand = f"il entrera en vigueur le {semestre.debut.strftime('%d/%m/%Y')} ({semestre.libelle})"
             notifier(self.db, destinataires + redacteurs, Evenement.PLAN_APPROUVE, f"{quoi} : {quand}.", "plan_orsec", plan.id)
             journaliser(self.db, acteur, action, "plan_orsec", plan.id, arrete=plan.arrete_numero,
@@ -971,6 +982,7 @@ class RedactionService:
         plan.etat = "en_vigueur"
         moyens_inscrits = self._inscrire_moyens(plan)
         plan.en_vigueur_le = _now()
+        self._figer_document(plan, acteur)
         notifier(self.db, destinataires + redacteurs, Evenement.PLAN_APPROUVE,
                  f"{quoi} : il est en vigueur et n'est plus modifiable.", "plan_orsec", plan.id)
         journaliser(self.db, acteur, action, "plan_orsec", plan.id, arrete=plan.arrete_numero,
