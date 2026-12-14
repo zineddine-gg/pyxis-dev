@@ -14,7 +14,7 @@
 // erreur (serveur indisponible, 503) arrête la dictée avec un message, sans perdre le texte déjà écrit ; la saisie au
 // clavier reste possible à tout moment.
 
-import { useEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { useI18n } from "../../application/i18n";
 import { useEtatDictee } from "../../application/sprint3";
 import { traduire, useEtatTraduction, type LangueTraduction } from "../../application/traduction";
@@ -69,6 +69,12 @@ type Session = {
 
 type Phase = "repos" | "ouverture" | "ecoute" | "fin";
 
+/** Heure courante en millisecondes : lue seulement au début d'une dictée et par son minuteur, jamais pendant le rendu
+ *  (suite, tâche 11). */
+function maintenant(): number {
+  return Date.now();
+}
+
 export default function TexteDictable({ value, onChange, className = "pro-input", maxLength, ...rest }: Props) {
   const { t } = useI18n();
   const etat = useEtatDictee();
@@ -81,10 +87,13 @@ export default function TexteDictable({ value, onChange, className = "pro-input"
   const debut = useRef(0);
   const minuteur = useRef<number | null>(null);
   const valeur = useRef(value);
-  valeur.current = value;
-  // Les textes arrivent après coup : toujours le onChange du dernier rendu.
+  // Les textes arrivent après coup : toujours la valeur et le onChange du dernier rendu, mis à jour après chaque rendu
+  // (avant tout clic ou réponse du serveur) plutôt que pendant le rendu (suite, tâche 11).
   const rappel = useRef(onChange);
-  rappel.current = onChange;
+  useLayoutEffect(() => {
+    valeur.current = value;
+    rappel.current = onChange;
+  });
   const [langue, setLangue] = useState<LangueDictee>(langueRetenue);
   const etatTraduction = useEtatTraduction();
   const [proposition, setProposition] = useState<Proposition | null>(null);
@@ -148,11 +157,11 @@ export default function TexteDictable({ value, onChange, className = "pro-input"
       return;
     }
     micro.current = enregistreur;
-    debut.current = Date.now();
+    debut.current = maintenant();
     setSecondes(0);
     setPhase("ecoute");
     minuteur.current = window.setInterval(() => {
-      const ecoulees = Math.floor((Date.now() - debut.current) / 1000);
+      const ecoulees = Math.floor((maintenant() - debut.current) / 1000);
       setSecondes(ecoulees);
       if (ecoulees >= max) arreter();
     }, 250);

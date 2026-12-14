@@ -5,7 +5,7 @@
 // le rapport de levée, ils forment le rapport général.
 // Pour alléger l'écran : les comptes rendus à rédiger d'abord, les remis dans un bloc replié.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
 import { compteRenduActions, useComptesRendus } from "../../../application/sprint3";
@@ -31,9 +31,11 @@ export default function ComptesRendusPage() {
   const [ouvert, setOuvert] = useState<number | null>(Number(params.get("id")) || null);
   // Un clic sur une notification change ?id= sans remonter la page : on ouvre le compte rendu demandé.
   const demande = Number(params.get("id")) || null;
-  useEffect(() => {
+  const [demandeVue, setDemandeVue] = useState(demande);
+  if (demande !== demandeVue) {
+    setDemandeVue(demande);
     if (demande) setOuvert(demande);
-  }, [demande]);
+  }
   const rows = comptes.data ?? [];
   const courant = rows.find((c) => c.id === ouvert) ?? null;
   const aRediger = rows.filter((c) => c.etat !== "remis");

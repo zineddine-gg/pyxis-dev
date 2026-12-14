@@ -29,7 +29,8 @@ import { CarteZone, EnvoyerAgents, MissionsZoneVue } from "../missionsZone";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { useToast } from "../useToast";
-import { Badge, Chips, Dl, Drawer, Empty, Field, Legend, MAP_COLORS, PageHead, ProMap, type MapPoint, type MapZone, type Tone } from "../ui";
+import { Badge, Chips, Dl, Drawer, Empty, Field, Legend, PageHead, ProMap, type MapPoint, type MapZone, type Tone } from "../ui";
+import { MAP_COLORS } from "../../couleurs";
 import { motifTexte, type Emprise } from "../zonesSurveillance";
 import "../suivi.css";
 

@@ -45,7 +45,8 @@ import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { useToast } from "../useToast";
 import { couchesInterdites, legendeInterdite } from "../zonesInterdites";
-import { Badge, Dl, Drawer, Empty, Field, Legend, MAP_COLORS, PageHead, ProMap, type MapPoint, type MapZone, type Tone } from "../ui";
+import { Badge, Dl, Drawer, Empty, Field, Legend, PageHead, ProMap, type MapPoint, type MapZone, type Tone } from "../ui";
+import { MAP_COLORS } from "../../couleurs";
 import "../renforts.css";
 import "../suivi.css";
 

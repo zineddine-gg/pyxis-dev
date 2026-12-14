@@ -29,7 +29,8 @@ import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { ErreurChargement } from "./suiviPlan";
 import { useToast } from "./useToast";
-import { Badge, Chips, Dl, Drawer, Empty, Field, Kpi, KpiRow, MAP_COLORS, ProMap, type MapPoint } from "./ui";
+import { Badge, Chips, Dl, Drawer, Empty, Field, Kpi, KpiRow, ProMap, type MapPoint } from "./ui";
+import { MAP_COLORS } from "../couleurs";
 import "./suivi.css";
 
 type Traduire = (key: string, vars?: Record<string, string | number>) => string;

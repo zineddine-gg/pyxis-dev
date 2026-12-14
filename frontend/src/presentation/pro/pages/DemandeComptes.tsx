@@ -12,7 +12,6 @@ import {
   PERSONNE_A_CREER_VIDE,
   telephoneValide,
   type Categorie,
-  type DemandeComptes,
   type PersonneACreer,
   type VerificationComptes,
 } from "../../../domain/redaction";
@@ -20,19 +19,12 @@ import { telechargerCsv } from "../../csv";
 import { formatDateTime } from "../../format";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
-import { Badge, Drawer, type Tone } from "../ui";
+import { Badge, Drawer } from "../ui";
+import { csvComptes, ETAT_DEMANDE_TONE } from "../etatsRedaction";
 
-export const ETAT_DEMANDE_TONE: Record<DemandeComptes["etat"], Tone> = { en_attente: "warning", traitee: "success", refusee: "danger" };
 const ANNEE = new Date().getFullYear();
 
 const vide = (p: PersonneACreer) => !p.nom.trim() && !p.prenom.trim() && !p.telephone.trim() && !p.telephone2.trim();
-
-export function csvComptes(lignes: PersonneACreer[], module?: number): (string | number | null | undefined)[][] {
-  return [
-    ["nom", "prenom", "email", "fonction", "categorie", "telephone", "telephone2", "commune", "module"],
-    ...lignes.map((l) => [l.nom, l.prenom, l.email, l.fonction, l.categorie, l.telephone, l.telephone2, l.commune, module]),
-  ];
-}
 
 /** Liste des agents sans compte, vérifiée par le serveur, puis envoyée à l'administrateur. */
 export function DemandeComptesDrawer({

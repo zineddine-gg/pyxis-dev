@@ -2,15 +2,15 @@
 // sans Internet. Fichier public/cartes/bejaia.pmtiles, extrait d'OpenStreetMap par scripts/telecharger_carte.py.
 // La carte reste sur la zone extraite : on ne peut ni dézoomer ni se déplacer au-delà (sinon, bandes grises).
 
-import { latLngBounds, type Layer } from "leaflet";
+import { latLngBounds, Util, type Layer } from "leaflet";
 import { leafletLayer } from "protomaps-leaflet";
 import { useEffect } from "react";
 import { useMap } from "react-leaflet";
 import { useI18n } from "../../application/i18n";
 
-export const CARTE_LOCALE = "/cartes/bejaia.pmtiles";
+const CARTE_LOCALE = "/cartes/bejaia.pmtiles";
 /** Zone extraite par scripts/telecharger_carte.py (BBOX) : sud-ouest, nord-est. */
-export const LIMITES_CARTE = latLngBounds([36.25, 4.15], [36.98, 5.55]);
+const LIMITES_CARTE = latLngBounds([36.25, 4.15], [36.98, 5.55]);
 
 export default function FondDeCarte() {
   const map = useMap();
@@ -32,7 +32,8 @@ export default function FondDeCarte() {
 
   useEffect(() => {
     map.setMaxBounds(LIMITES_CARTE);
-    map.options.maxBoundsViscosity = 1;
+    // Option de Leaflet réglée par son utilitaire, sans modifier directement l'objet rendu par le hook (suite, tâche 11).
+    Util.setOptions(map, { maxBoundsViscosity: 1 });
     // Zoom minimal : celui où la vue tient entièrement dans la zone, recalculé quand la carte change de taille.
     const ajuster = () => {
       const z = map.getBoundsZoom(LIMITES_CARTE, true);

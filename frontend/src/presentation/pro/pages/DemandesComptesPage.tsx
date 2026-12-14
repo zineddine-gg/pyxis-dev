@@ -13,7 +13,7 @@ import { ReasonDialog } from "../dialogs";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Empty, PageHead } from "../ui";
-import { ETAT_DEMANDE_TONE } from "./DemandeComptes";
+import { ETAT_DEMANDE_TONE } from "../etatsRedaction";
 
 const ANNEE = new Date().getFullYear();
 

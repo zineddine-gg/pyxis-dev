@@ -4,7 +4,7 @@
 // L1 (décret 19-59, art. 32 et 39) : la demande du PCO passe d'abord par son PCF, qui la valide (elle part alors au
 // module demandé) ou la refuse avec un motif prédéfini ; demandée par le PCF lui-même, elle part aussitôt.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useI18n } from "../../application/i18n";
 import { nomType } from "../../application/libelles";
 import { useNomModule } from "../../application/nomModule";
@@ -28,7 +28,8 @@ import PhrasesRapides from "../components/PhrasesRapides";
 import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
 import { erreurMotif, PRECISION_AUTRE_MIN, PRECISION_MOTIF_MAX } from "../../domain/suiviPlan";
-import { Badge, Chips, Drawer, Field, MAP_COLORS, ProMap, type Tone } from "./ui";
+import { Badge, Chips, Drawer, Field, ProMap, type Tone } from "./ui";
+import { MAP_COLORS } from "../couleurs";
 import { useToast } from "./useToast";
 import "./renforts.css";
 
@@ -804,13 +805,4 @@ export function MissionsAgent({
       ))}
     </div>
   );
-}
-
-/** Recharge l'écran toutes les 10 secondes tant que des renforts avancent (suivi en direct). */
-export function useSuiviEnDirect(actif: boolean, recharger: () => void) {
-  useEffect(() => {
-    if (!actif) return;
-    const minuteur = window.setInterval(recharger, 10_000);
-    return () => window.clearInterval(minuteur);
-  }, [actif, recharger]);
 }

@@ -25,13 +25,13 @@ import {
 } from "../../../domain/redaction";
 import TexteDictable from "../../components/TexteDictable";
 import { telechargerCsv } from "../../csv";
-import { csvComptes, DemandeComptesDrawer, MesDemandesComptes } from "./DemandeComptes";
+import { DemandeComptesDrawer, MesDemandesComptes } from "./DemandeComptes";
+import { csvComptes, ETAT_FICHE_TONE } from "../etatsRedaction";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
-import { Badge, Chips, Drawer, Empty, PageHead, Panel, type Tone } from "../ui";
+import { Badge, Chips, Drawer, Empty, PageHead, Panel } from "../ui";
 import { BandeauHorsLigne } from "../HorsLigne";
 
-export const ETAT_FICHE_TONE: Record<Fiche["etat"], Tone> = { a_remplir: "warning", remise: "info", a_corriger: "danger", validee: "success" };
 const ETATS_MOYEN: EtatMoyen[] = ["disponible", "indisponible"];
 const QTE_MAX = 10000;
 
@@ -40,9 +40,8 @@ export default function FicheModulePage() {
   const fiches = useFichesMonModule();
   const rows = fiches.data ?? [];
   const [choix, setChoix] = useState<string>("");
-  useEffect(() => {
-    if (rows.length && !rows.some((f) => String(f.id) === choix)) setChoix(String(rows[0].id));
-  }, [rows, choix]);
+  // Fiche choisie absente de la liste (premier chargement, liste changée) : la première, ajustée pendant le rendu.
+  if (rows.length && !rows.some((f) => String(f.id) === choix)) setChoix(String(rows[0].id));
   const fiche = rows.find((f) => String(f.id) === choix) ?? null;
   const redige = rows.some((f) => f.peut_modifier || f.plan_etat !== "en_vigueur");
 
