@@ -74,5 +74,5 @@ en haut de `taches/SUITE.md`.
 ## Résultat final
 
 Tâche faite sur la branche `suite4-26-decisions` (base `suite3-24-integration`) : suite complète verte sur la
-machine de travail ; résultat de la CI : voir le dernier passage de la branche (jobs docker, charge, frontend et
-sauvegarde au vert au moment d'écrire, backend en cours).
+machine de travail ; CI au vert sur `e45dd29` (exécution 49375977025) : backend, frontend, docker, charge et sauvegarde réussis.
+Branche poussée, pas de push sur `main`.
