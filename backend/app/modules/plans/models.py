@@ -70,6 +70,15 @@ class Parametres(Base):
     # L4 (tâche C) : décret 19-59, art. 46 al. 3 (ressources « disponibles et opérationnelles à tout moment ») ; le
     # contrôle et son délai de 6 mois par défaut, réglable par l'administrateur, sont des choix de l'application.
     controle_moyens_mois: Mapped[int] = mapped_column(Integer, default=6)
+    # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact affichés dans la notice
+    # « Confidentialité » (vides : « à renseigner par l'administrateur ») ; durées de conservation. Les valeurs par
+    # défaut sont des choix de l'application : aucun texte ne fixe de durée.
+    responsable_traitement: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    contact_donnees: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    duree_signalements_mois: Mapped[int] = mapped_column(Integer, default=24)
+    duree_comptes_inactifs_mois: Mapped[int] = mapped_column(Integer, default=36)
+    duree_journal_mois: Mapped[int] = mapped_column(Integer, default=60)
+    duree_ip_journal_acces_jours: Mapped[int] = mapped_column(Integer, default=30)
 
 
 class DemandeDeclenchement(Base):

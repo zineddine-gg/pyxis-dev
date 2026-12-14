@@ -432,6 +432,15 @@ export const PRO_MENU: ProMenuItem[] = [
     ],
   },
   { path: "profil", label: "Mes numéros", description: "Vos deux numéros joignables en cas d'urgence", icon: "phone", perms: [] },
+  // Suite 4, tâche 27 : chacun voit et télécharge ses données (loi 18-07, art. 34 et 35).
+  { path: "mes-donnees", label: "Mes données", description: "Tout ce que CADM garde sur vous ; rectification ou effacement", icon: "users", perms: [] },
+  {
+    path: "donnees-personnelles",
+    label: "Données personnelles",
+    description: "Demandes des citoyens (10 jours) et registre des violations",
+    icon: "journal",
+    perms: ["donnees:gerer"],
+  },
   { path: "parametres", label: "Paramètres", description: "Délai de relance des demandes sans réponse", icon: "settings", perms: ["referentiel:gerer"] },
 ];
 

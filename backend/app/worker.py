@@ -14,6 +14,8 @@ from app.core.config import get_settings
 from app.tasks import (
     appliquer_periode,
     envoyer_points_superieurs,
+    purger_donnees,
+    rappeler_demandes_droits,
     rappeler_comptes_rendus_et_appels,
     rappeler_controles_moyens,
     rappeler_exercices,
@@ -22,6 +24,7 @@ from app.tasks import (
     rappeler_renforts,
     rappeler_revisions,
     relancer_demandes,
+    supprimer_traces_suivi,
 )
 
 settings = get_settings()
@@ -57,6 +60,11 @@ celery_app.conf.update(
         "rappeler-controles-moyens": {"task": "cadm.rappeler_controles_moyens", "schedule": 3600},
         # L6 (art. 47) : rappel des exercices programmés (une fois par exercice ; une vérification par heure suffit).
         "rappeler-exercices": {"task": "cadm.rappeler_exercices", "schedule": 3600},
+        # Suite 4, tâche 27 : traces du suivi en direct effacées 30 jours après la levée (manquait au planificateur
+        # Celery), rappel des demandes sur les données (art. 35) et purge des durées de conservation (art. 9 e).
+        "supprimer-traces-suivi": {"task": "cadm.supprimer_traces_suivi", "schedule": 3600},
+        "rappeler-demandes-droits": {"task": "cadm.rappeler_demandes_droits", "schedule": 3600},
+        "purger-donnees": {"task": "cadm.purger_donnees", "schedule": 3600},
     },
 )
 
@@ -107,3 +115,18 @@ def controles_moyens() -> int:
 @celery_app.task(name="cadm.rappeler_exercices")
 def exercices() -> int:
     return rappeler_exercices()
+
+
+@celery_app.task(name="cadm.supprimer_traces_suivi")
+def traces_suivi() -> int:
+    return supprimer_traces_suivi()
+
+
+@celery_app.task(name="cadm.rappeler_demandes_droits")
+def demandes_droits() -> int:
+    return rappeler_demandes_droits()
+
+
+@celery_app.task(name="cadm.purger_donnees")
+def donnees() -> dict:
+    return purger_donnees()

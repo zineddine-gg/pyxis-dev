@@ -183,6 +183,10 @@ _ADDED_COLUMNS = {
         # Sprint 6 (D9) : numéro fixe et profil des comptes créés sans rôle
         "telephone_fixe": "VARCHAR(20)",
         "profil": "VARCHAR(16)",
+        # Suite 4, tâche 27 (loi 18-07) : accord à l'inscription, dernière connexion, compte anonymisé
+        "consentement_le": "TIMESTAMP WITH TIME ZONE",
+        "derniere_connexion_le": "TIMESTAMP WITH TIME ZONE",
+        "anonymise_le": "TIMESTAMP WITH TIME ZONE",
     },
     # OC-04
     "territoires": {
@@ -196,6 +200,8 @@ _ADDED_COLUMNS = {
         "type_code": "VARCHAR(4)",
         "gravite": "INTEGER",
         "module_id": "INTEGER",
+        # Suite 4, tâche 27 (loi 18-07, art. 9 e) : signalement anonymisé
+        "anonymise_le": "TIMESTAMP WITH TIME ZONE",
     },
     # Chaîne agent → PCO → PCF
     "interventions": {"pcf_saisi_le": "TIMESTAMP WITH TIME ZONE", "retour_commentaire": "TEXT"},
@@ -302,6 +308,13 @@ _ADDED_COLUMNS = {
         "point_superieur_releve_minutes": "INTEGER NOT NULL DEFAULT 1440",
         # L4 (tâche C) : délai entre deux contrôles d'un moyen (6 mois par défaut, choix de l'application)
         "controle_moyens_mois": "INTEGER NOT NULL DEFAULT 6",
+        # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact et durées de conservation
+        "responsable_traitement": "VARCHAR(200)",
+        "contact_donnees": "VARCHAR(200)",
+        "duree_signalements_mois": "INTEGER NOT NULL DEFAULT 24",
+        "duree_comptes_inactifs_mois": "INTEGER NOT NULL DEFAULT 36",
+        "duree_journal_mois": "INTEGER NOT NULL DEFAULT 60",
+        "duree_ip_journal_acces_jours": "INTEGER NOT NULL DEFAULT 30",
     },
     # OC-13 C7 (D43) : appel sans réponse rappelé à l'agent, signalé au PCO, relancé par le PCO
     "participations": {
@@ -408,17 +421,22 @@ def _upgrade_schema(engine: Engine) -> None:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
-# Le journal est en ajout seul (RG-O20) : la base refuse elle aussi toute modification ou suppression.
+# Le journal est en ajout seul (RG-O20) : la base refuse elle aussi toute modification ou suppression. Suite 4, tâche 27
+# (loi 18-07, art. 9 e) : seule exception, la suppression d'une ligne pendant une purge enregistrée dans
+# `journal_purges` (`en_cours`, posée et retirée dans la même transaction par `donnees_personnelles/purge.py`).
 _JOURNAL_TRIGGERS = {
     "sqlite": [
         "CREATE TRIGGER IF NOT EXISTS journal_sans_modification BEFORE UPDATE ON journal "
         "BEGIN SELECT RAISE(ABORT, 'Le journal est en ajout seul.'); END",
-        "CREATE TRIGGER IF NOT EXISTS journal_sans_suppression BEFORE DELETE ON journal "
+        "DROP TRIGGER IF EXISTS journal_sans_suppression",
+        "CREATE TRIGGER journal_sans_suppression BEFORE DELETE ON journal "
+        "WHEN NOT EXISTS (SELECT 1 FROM journal_purges WHERE en_cours) "
         "BEGIN SELECT RAISE(ABORT, 'Le journal est en ajout seul.'); END",
     ],
     "postgresql": [
         "CREATE OR REPLACE FUNCTION journal_ajout_seul() RETURNS trigger AS $$ "
-        "BEGIN RAISE EXCEPTION 'Le journal est en ajout seul.'; END; $$ LANGUAGE plpgsql",
+        "BEGIN IF TG_OP = 'DELETE' AND EXISTS (SELECT 1 FROM journal_purges WHERE en_cours) THEN RETURN OLD; END IF; "
+        "RAISE EXCEPTION 'Le journal est en ajout seul.'; END; $$ LANGUAGE plpgsql",
         "DROP TRIGGER IF EXISTS journal_ajout_seul ON journal",
         "CREATE TRIGGER journal_ajout_seul BEFORE UPDATE OR DELETE ON journal "
         "FOR EACH ROW EXECUTE FUNCTION journal_ajout_seul()",

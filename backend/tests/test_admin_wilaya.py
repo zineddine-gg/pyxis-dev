@@ -107,7 +107,12 @@ def test_parametres_only_keep_the_reminder_delay(client, admin_token):
     rythmes = {"point_situation_critique_minutes": 15, "point_situation_releve_minutes": 120,
                "point_superieur_critique_minutes": 120, "point_superieur_releve_minutes": 1440,
                # L4 (tâche C) : délai entre deux contrôles d'un moyen (décret 19-59, art. 46 al. 3), en mois.
-               "controle_moyens_mois": 6}
+               "controle_moyens_mois": 6,
+               # Suite 4, tâche 27 : responsable du traitement, contact et durées de conservation (loi 18-07).
+               # Responsable et contact vides tant que l'administrateur ne les renseigne pas ; durées par défaut :
+               # choix de l'application.
+               "responsable_traitement": None, "contact_donnees": None, "duree_signalements_mois": 24,
+               "duree_comptes_inactifs_mois": 36, "duree_journal_mois": 60, "duree_ip_journal_acces_jours": 30}
     assert params == {"delai_relance_minutes": 15, "point_situation_minutes": 30,
                       "relance_renfort_immediat_minutes": 5, "relance_renfort_minutes": 15,
                       "relance_interdiction_minutes": 10, "rappel_compte_rendu_minutes": 360,

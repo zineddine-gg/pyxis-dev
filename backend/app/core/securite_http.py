@@ -163,7 +163,28 @@ class FiltreJournalAcces(logging.Filter):
         return True
 
 
+FICHIER_ACCES = "cadm-acces.log"
+
+
 def installer_filtre_journal() -> None:
     journal = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, FiltreJournalAcces) for f in journal.filters):
         journal.addFilter(FiltreJournalAcces())
+    installer_fichier_journal_acces(journal)
+
+
+def installer_fichier_journal_acces(journal: logging.Logger) -> None:
+    """Suite 4, tâche 27 : avec JOURNAL_ACCES_DOSSIER, le journal d'accès est aussi écrit dans ce dossier, un fichier par
+    jour (cadm-acces.log, puis cadm-acces.log.AAAA-MM-JJ) ; la tâche de purge supprime les fichiers trop anciens."""
+    from logging.handlers import TimedRotatingFileHandler
+
+    from app.core.config import get_settings
+
+    dossier = get_settings().journal_acces_dossier
+    if dossier is None or any(getattr(h, "cadm_acces", False) for h in journal.handlers):
+        return
+    dossier.mkdir(parents=True, exist_ok=True)
+    fichier = TimedRotatingFileHandler(dossier / FICHIER_ACCES, when="midnight", utc=True, encoding="utf-8")
+    fichier.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+    fichier.cadm_acces = True  # type: ignore[attr-defined]
+    journal.addHandler(fichier)

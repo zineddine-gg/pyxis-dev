@@ -209,6 +209,12 @@ class Evenement(StrEnum):
     EXERCICE_A_ARRETER = "EXERCICE_A_ARRETER"
     # Suite 2, tâche 14 : le wali a téléchargé les traces du suivi d'un plan communal rattaché ; le P/APC est prévenu.
     TRACES_SUIVI_TELECHARGEES = "TRACES_SUIVI_TELECHARGEES"
+    # Suite 4, tâche 27 (loi 18-07, art. 35) : demande d'un citoyen sur ses données, à traiter dans les dix jours par
+    # l'administrateur de sa wilaya (reçue, rappel avant l'échéance, échéance dépassée) ; réponse au citoyen.
+    DEMANDE_DROITS = "DEMANDE_DROITS"
+    RAPPEL_DEMANDE_DROITS = "RAPPEL_DEMANDE_DROITS"
+    DEMANDE_DROITS_EN_RETARD = "DEMANDE_DROITS_EN_RETARD"
+    DEMANDE_DROITS_TRAITEE = "DEMANDE_DROITS_TRAITEE"
 
 
 EVENEMENTS_DE_PLAN = {

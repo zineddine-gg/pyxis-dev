@@ -86,10 +86,16 @@ def plan_sans_evacuation(email: str, type_code: str, motif: str, exercice: bool 
         return plan.id
 
 
+# Suite 4, tâche 27 : cases de l'inscription cochées.
+ACCORD = {"notice_lue": True, "majeur_ou_accord": True}
+
+
 def register(client, email: str, role: str = "citoyen", password: str = "MotDePasse1", **extra) -> str:
     res = client.post(
         "/api/auth/register",
-        json={"nom_complet": f"Test {email}", "email": email, "mot_de_passe": password, "role": role, **extra},
+        # Suite 4, tâche 27 : les deux cases de l'inscription (loi 18-07, art. 7 et 8), cochées sauf avis contraire.
+        json={"nom_complet": f"Test {email}", "email": email, "mot_de_passe": password, "role": role,
+              "notice_lue": True, "majeur_ou_accord": True, **extra},
     )
     assert res.status_code == 201, res.text
     return res.json()["access_token"]

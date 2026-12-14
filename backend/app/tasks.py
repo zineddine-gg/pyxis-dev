@@ -7,6 +7,7 @@ Le serveur les lance en arrière-plan (TACHES_PERIODIQUES=true). Pour un lanceme
 
 import asyncio
 import logging
+import time
 
 from app.core import database
 from app.core.config import get_settings
@@ -140,8 +141,36 @@ def supprimer_traces_suivi() -> int:
     return len(plans)
 
 
+def rappeler_demandes_droits() -> int:
+    """Suite 4, tâche 27 (loi 18-07, art. 35) : demande d'un citoyen sur ses données rappelée à l'administrateur deux
+    jours avant la fin du délai de dix jours, puis signalée à l'échéance."""
+    from app.modules.donnees_personnelles.service import DonneesService
+
+    with database.new_session() as db:
+        envoyes = DonneesService(db).rappeler()
+    if envoyes:
+        log.info("%d rappel(s) de demande sur les données envoyé(s).", len(envoyes))
+    return len(envoyes)
+
+
+def purger_donnees() -> dict:
+    """Suite 4, tâche 27 (loi 18-07, art. 9 e) : effacement et anonymisation à la fin des durées de conservation."""
+    from app.modules.donnees_personnelles.purge import purger
+
+    with database.new_session() as db:
+        resultat = purger(db)
+    if any(resultat.values()):
+        log.info("Durées de conservation : %s.", resultat)
+    return resultat
+
+
+# Suite 4, tâche 27 : la purge des données suffit une fois par heure.
+INTERVALLE_PURGE_SECONDES = 3600
+
+
 async def boucle_taches() -> None:
     intervalle = max(10, get_settings().intervalle_taches_secondes)
+    derniere_purge = 0.0
     while True:
         await asyncio.sleep(intervalle)
         try:
@@ -188,6 +217,16 @@ async def boucle_taches() -> None:
             await asyncio.to_thread(supprimer_traces_suivi)
         except Exception:
             log.exception("Échec de la suppression des traces du suivi en direct.")
+        try:
+            await asyncio.to_thread(rappeler_demandes_droits)
+        except Exception:
+            log.exception("Échec du rappel des demandes sur les données.")
+        if time.monotonic() - derniere_purge >= INTERVALLE_PURGE_SECONDES:
+            derniere_purge = time.monotonic()
+            try:
+                await asyncio.to_thread(purger_donnees)
+            except Exception:
+                log.exception("Échec de la purge des données (durées de conservation).")
 
 
 if __name__ == "__main__":
@@ -205,3 +244,5 @@ if __name__ == "__main__":
     print(f"{rappeler_controles_moyens()} rappel(s) de contrôle des moyens envoyé(s).")
     print(f"{rappeler_exercices()} rappel(s) d'exercice programmé envoyé(s).")
     print(f"Traces du suivi supprimées pour {supprimer_traces_suivi()} plan(s).")
+    print(f"{rappeler_demandes_droits()} rappel(s) de demande sur les données envoyé(s).")
+    print(f"Durées de conservation appliquées : {purger_donnees()}.")

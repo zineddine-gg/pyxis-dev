@@ -1,0 +1,80 @@
+/* Suite 4, tâche 27 : page « Mes données ». */
+.mes-donnees {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 900px;
+}
+
+.mes-donnees section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mes-donnees h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.mes-donnees__compte {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.mes-donnees__compte dt {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.mes-donnees__compte dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mes-donnees__liste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.mes-donnees__liste p {
+  margin: 2px 0 0;
+}
+
+.mes-donnees__form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 560px;
+}
+
+.mes-donnees__form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mes-donnees__avert {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.mes-donnees__btn {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mes-donnees__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

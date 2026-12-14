@@ -12,6 +12,9 @@ PUBLIC = {
     # OC-12 C4 (D30) : carte publique des zones interdites (sans compte, sans donnée personnelle)
     ("GET", "/api/public/zones-interdites"),
     ("GET", "/api/public/risques-commune/{commune_id}"),  # L5 : risques de ma commune (citoyen, sans compte)
+    # Suite 4, tâche 27 (loi 18-07, art. 32) : notice « Confidentialité » (responsable, contact, durées) et motifs.
+    ("GET", "/api/confidentialite"),
+    ("GET", "/api/confidentialite/referentiel"),
 }
 
 

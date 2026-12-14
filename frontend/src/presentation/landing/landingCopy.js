@@ -239,15 +239,6 @@ export const LANDING_COPY = {
       privacy: {
         eyebrow: "Informations",
         title: "Confidentialité",
-        paragraphs: [
-          "CADM collecte uniquement les informations nécessaires au traitement des signalements : description, localisation et coordonnées que vous choisissez de fournir.",
-        ],
-        bullets: [
-          "Vos données ne sont pas utilisées à des fins commerciales.",
-          "Elles sont accessibles aux services habilités et conservées le temps nécessaire au traitement du signalement.",
-          "Vous pouvez demander l'accès, la rectification ou la suppression de vos données depuis votre espace citoyen.",
-        ],
-        note: "Version de démonstration : les informations de session restent dans votre navigateur et ne sont transmises à aucun serveur.",
         contact: "Nous contacter",
       },
       tracking: {
@@ -501,15 +492,6 @@ export const LANDING_COPY = {
       privacy: {
         eyebrow: "معلومات",
         title: "الخصوصية",
-        paragraphs: [
-          "تجمع CADM فقط المعلومات اللازمة لمعالجة البلاغات: الوصف والموقع وبيانات الاتصال التي تختار تقديمها.",
-        ],
-        bullets: [
-          "لا تُستخدم بياناتك لأغراض تجارية.",
-          "يمكن للمصالح المخوّلة الوصول إليها، وتُحفظ للمدة اللازمة لمعالجة البلاغ.",
-          "يمكنك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها من فضائك كمواطن.",
-        ],
-        note: "نسخة تجريبية: تبقى معلومات الجلسة في متصفحك ولا تُرسل إلى أي خادم.",
         contact: "اتصل بنا",
       },
       tracking: {

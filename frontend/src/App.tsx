@@ -12,12 +12,13 @@ import {
   DASHBOARD_PATH,
   FORGOT_PASSWORD_PATH,
   LOGIN_PATH,
+  MES_DONNEES_PATH,
   MY_REPORTS_PATH,
   REGISTER_PATH,
   RESP_LOGIN_PATH,
   SUBMIT_REPORT_PATH,
 } from "./config";
-import { RequirePermission } from "./presentation/layouts/guards";
+import { RequireAuth, RequirePermission } from "./presentation/layouts/guards";
 import CitizenLayout from "./presentation/layouts/CitizenLayout";
 // La landing est écrite en JSX sans déclarations de types.
 // @ts-expect-error No declaration file is available for this JSX module.
@@ -34,6 +35,7 @@ import ConsignesPage from "./presentation/pages/citizen/ConsignesPage";
 import ContactsPage from "./presentation/pages/citizen/ContactsPage";
 import EventsPage from "./presentation/pages/citizen/EventsPage";
 import HomePage from "./presentation/pages/citizen/HomePage";
+import MesDonneesPage from "./presentation/pages/citizen/MesDonneesPage";
 import SheltersPage from "./presentation/pages/citizen/SheltersPage";
 import MySignalementsPage from "./presentation/pages/signalements/MySignalementsPage";
 import ReportFormPage from "./presentation/pages/signalements/ReportFormPage";
@@ -61,6 +63,7 @@ import PointsSuperieursPage from "./presentation/pro/pages/PointsSuperieursPage"
 import DemandesComptesPage from "./presentation/pro/pages/DemandesComptesPage";
 import DesignationsPage from "./presentation/pro/pages/DesignationsPage";
 import DemandesPage from "./presentation/pro/pages/DemandesPage";
+import DonneesPersonnellesPage from "./presentation/pro/pages/DonneesPersonnellesPage";
 import FicheModulePage from "./presentation/pro/pages/FicheModulePage";
 import ProHomePage from "./presentation/pro/pages/HomePage";
 import InterventionsPage from "./presentation/pro/pages/InterventionsPage";
@@ -106,6 +109,7 @@ const PRO_PAGES: Record<string, ReactNode> = {
   "modules/organisme": <OrganismeAjoutPage />,
   "modules/types": <TypesPage />,
   parametres: <ParametresPage />,
+  "donnees-personnelles": <DonneesPersonnellesPage />,
   historique: <HistoriquePage />,
   redaction: <RedactionPage />,
   consultation: <ConsultationPlanPage />,
@@ -168,6 +172,7 @@ function App() {
         ))}
         {/* Mes numéros d'urgence : ouvert à tout l'espace professionnel. */}
         <Route path="profil" element={<ProfilPage />} />
+        <Route path="mes-donnees" element={<MesDonneesPage />} />
         {/* Ancienne adresse de la table « type → modules », désormais sous « Modules ». */}
         <Route path="types" element={<Navigate to="/pro/modules/types" replace />} />
         <Route path="*" element={<Navigate to="/pro" replace />} />
@@ -182,6 +187,8 @@ function App() {
         {/* L'assistant s'ouvre en fenêtre depuis la barre du haut, comme dans le front de l'équipe. */}
         <Route path={ASSISTANT_PATH} element={<Navigate to={DASHBOARD_PATH} replace />} />
         <Route path="/events" element={<EventsPage />} />
+        {/* Suite 4, tâche 27 : chacun voit et télécharge ses données (loi 18-07, art. 34 et 35). */}
+        <Route path={MES_DONNEES_PATH} element={<RequireAuth><MesDonneesPage /></RequireAuth>} />
         <Route
           path={SUBMIT_REPORT_PATH}
           element={

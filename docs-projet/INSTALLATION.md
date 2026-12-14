@@ -147,3 +147,27 @@ est élargie au démarrage (`_WIDENED_COLUMNS`).
 | `password authentication failed` | volume `db_data` créé avec un autre mot de passe | remettre l'ancien mot de passe, ou `docker compose down -v` (efface les données) |
 | `Sauvegarde abîmée ou modifiée` | un fichier de la sauvegarde ne correspond plus au manifeste | prendre une autre sauvegarde ; rien n'a été restauré |
 | `pg_dump: server version mismatch` | outils PostgreSQL d'une autre version | utiliser le conteneur `sauvegarde` |
+
+## 10. Données personnelles (loi 18-07, suite 4, tâche 27)
+
+- **Notice « Confidentialité ».** Le responsable du traitement et le contact se règlent dans l'espace administrateur,
+  page **Paramètres** (section « Données personnelles »). Tant qu'ils sont vides, la notice affiche « à renseigner par
+  l'administrateur ». À renseigner avant la mise en service.
+- **Durées de conservation** (même page ; valeurs par défaut, choix de l'application) : signalements clos ou rejetés
+  24 mois, comptes citoyens sans connexion 36 mois, journal des actions 60 mois, adresses IP du journal d'accès
+  30 jours. La purge tourne au plus une fois par heure dans la boucle des tâches du serveur (`app/tasks.py`), et
+  dans Celery beat si un worker est lancé (`app/worker.py`, tâche `cadm.purger_donnees`). Ce qui sert à un plan ORSEC
+  non levé n'est jamais effacé. Pour la lancer à la main : `python -m app.tasks`.
+- **Journal d'accès (adresses IP).** Par défaut, uvicorn écrit les accès sur la sortie standard : leur durée de
+  conservation dépend alors de l'hébergement (journaux Docker). Pour que l'application applique elle-même la durée,
+  définir `JOURNAL_ACCES_DOSSIER` (par exemple `/app/journaux`, sur un volume) : un fichier `cadm-acces.log` par jour
+  y est écrit et les fichiers plus anciens que la durée réglée sont supprimés. Avec Docker, limiter aussi les journaux
+  du conteneur, par exemple dans `docker-compose.yml` :
+
+  ```yaml
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+  ```
+- **Démarches hors application** (loi 18-07, art. 12 à 14 et 39) : déclaration préalable à l'autorité nationale et
+  contrat avec l'hébergeur, à faire par le responsable du traitement.

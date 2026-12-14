@@ -906,8 +906,14 @@ class ParametresService:
         with atomic(self.db):
             params = self.repo.parametres()
             for key, value in changes.items():
+                # Suite 4, tâche 27 : un texte vidé efface le responsable ou le contact de la notice.
+                if isinstance(value, str):
+                    value = value.strip() or None
                 setattr(params, key, value)
-            journaliser(self.db, acteur, "PARAMETRES_MODIFIES", "parametres", params.id, changements=changes)
+            # Le texte du responsable et du contact n'est pas recopié au journal (il peut contenir une adresse
+            # électronique : décision 7 de la tâche 26, loi 18-07, art. 9).
+            journalises = {k: ("modifié" if isinstance(v, str) else v) for k, v in changes.items()}
+            journaliser(self.db, acteur, "PARAMETRES_MODIFIES", "parametres", params.id, changements=journalises)
         return params
 
 

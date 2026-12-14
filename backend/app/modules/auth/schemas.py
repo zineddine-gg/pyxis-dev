@@ -46,6 +46,10 @@ class RegisterIn(BaseModel):
     role: str = RoleCode.CITOYEN
     # Commune de résidence, facultative : pour recevoir les consignes quand elle est en plan ou en alerte.
     commune_id: int | None = None
+    # Suite 4, tâche 27 (loi 18-07, art. 7 et 8) : les deux cases de la page d'inscription, à cocher toutes les deux ;
+    # le service refuse l'inscription sans elles et garde la date de l'accord.
+    notice_lue: bool = False
+    majeur_ou_accord: bool = False
 
     _phone = field_validator("telephone")(_clean_phone)
 

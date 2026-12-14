@@ -5,6 +5,7 @@ import { useI18n } from "../../../application/i18n";
 import { useTerritoires } from "../../../application/orsec";
 import { errorMessage } from "../../../application/useAsync";
 import { homePathFor } from "../../../domain/auth";
+import NoticeConfidentialite from "../../components/NoticeConfidentialite";
 import AuthLayout from "./AuthLayout";
 import "./AuthExtras.css";
 
@@ -57,6 +58,8 @@ function RegisterPage() {
   const communes = useTerritoires("commune");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [noticeLue, setNoticeLue] = useState(false);
+  const [majeur, setMajeur] = useState(false);
 
   function update(key: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -99,6 +102,10 @@ function RegisterPage() {
       setError(t("register.mismatch"));
       return;
     }
+    if (!noticeLue || !majeur) {
+      setError(t("s4.reg.cases"));
+      return;
+    }
 
     setPending(true);
     try {
@@ -110,6 +117,8 @@ function RegisterPage() {
         mot_de_passe: form.password,
         role: "citoyen",
         commune_id: communeId ? Number(communeId) : null,
+        notice_lue: noticeLue,
+        majeur_ou_accord: majeur,
       });
       // Retour à la page demandée (ex. /signaler) si elle avait été bloquée.
       const from = (location.state as { from?: string } | null)?.from;
@@ -229,15 +238,19 @@ function RegisterPage() {
           </div>
         </div>
 
+        {/* Suite 4, tâche 27 : notice « Confidentialité » et deux cases obligatoires (loi 18-07, art. 7 et 8). Le
+            serveur refuse l'inscription sans elles et garde la date de l'accord. */}
+        <details className="auth-notice">
+          <summary>{t("s4.reg.lire")}</summary>
+          <NoticeConfidentialite />
+        </details>
         <label className="auth-check">
-          <input type="checkbox" required />
-          <span>
-            {t("register.terms1")}{" "}
-            <a className="auth-link" href="#cg">{t("register.terms2")}</a>{" "}
-            {t("register.terms3")}{" "}
-            <a className="auth-link" href="#conf">{t("register.terms4")}</a>
-            {t("register.terms5")}
-          </span>
+          <input type="checkbox" required checked={noticeLue} onChange={(e) => setNoticeLue(e.target.checked)} />
+          <span>{t("s4.reg.notice")}</span>
+        </label>
+        <label className="auth-check">
+          <input type="checkbox" required checked={majeur} onChange={(e) => setMajeur(e.target.checked)} />
+          <span>{t("s4.reg.majeur")}</span>
         </label>
 
         <button type="submit" className="auth-submit" disabled={pending}>

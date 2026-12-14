@@ -36,6 +36,8 @@ export type Permission =
   | "compte:gerer"
   | "role:lire"
   | "referentiel:gerer"
+  // Suite 4, tâche 27 : demandes des citoyens sur leurs données et registre des violations (administrateur).
+  | "donnees:gerer"
   | "journal:lire"
   | "signalement:moderer"
   | "moyen:gerer"
@@ -247,6 +249,9 @@ export type RegisterInput = {
   mot_de_passe: string;
   role: RoleCode;
   commune_id?: number | null;
+  // Suite 4, tâche 27 (loi 18-07, art. 7 et 8) : les deux cases obligatoires de l'inscription.
+  notice_lue: boolean;
+  majeur_ou_accord: boolean;
 };
 
 export type AccountInput = {

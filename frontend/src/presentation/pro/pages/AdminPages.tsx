@@ -457,7 +457,9 @@ function ConsignesDrawer({ type, onClose }: { type: TypeCatastrophe; onClose: ()
 
 // Délais des relances et rappels pendant un plan déclenché (OC-13 C1, C3, C7 ; OC-12 C4) : choix de l'application,
 // bornes du serveur (plans/schemas.py : ParametresIn).
-const DELAIS_PLAN: { cle: keyof Parametres; label: string; hint: string; min: number; max: number }[] = [
+// Réglages numériques seulement (la tâche 27 ajoute deux textes à Parametres).
+type CleNombre = { [K in keyof Parametres]-?: NonNullable<Parametres[K]> extends number ? K : never }[keyof Parametres];
+const DELAIS_PLAN: { cle: CleNombre; label: string; hint: string; min: number; max: number }[] = [
   { cle: "point_situation_minutes", label: "rp.set.point", hint: "rp.set.pointHint", min: 5, max: 720 },
   { cle: "relance_renfort_immediat_minutes", label: "rp.set.renfortImmediat", hint: "rp.set.renfortImmediatHint", min: 1, max: 60 },
   { cle: "relance_renfort_minutes", label: "rp.set.renfort", hint: "rp.set.renfortHint", min: 1, max: 240 },
@@ -470,7 +472,7 @@ const DELAIS_PLAN: { cle: keyof Parametres; label: string; hint: string; min: nu
 
 // L1 (11/12) : délais selon la gravité du plan et sa phase (choix de l'OC-13) ; les deux réglages ci-dessus valent pour
 // l'urgence « normale ». Mêmes bornes que le serveur (ParametresIn).
-const DELAIS_GRAVITE: { cle: keyof Parametres; label: string; hint: string; min: number; max: number }[] = [
+const DELAIS_GRAVITE: { cle: CleNombre; label: string; hint: string; min: number; max: number }[] = [
   { cle: "point_situation_critique_minutes", label: "grav.set.pointCritique", hint: "grav.set.pointCritiqueHint", min: 5, max: 240 },
   { cle: "point_situation_releve_minutes", label: "grav.set.pointReleve", hint: "grav.set.pointReleveHint", min: 15, max: 1440 },
   { cle: "point_superieur_critique_minutes", label: "grav.set.supCritique", hint: "grav.set.supCritiqueHint", min: 15, max: 1440 },
@@ -479,8 +481,22 @@ const DELAIS_GRAVITE: { cle: keyof Parametres; label: string; hint: string; min:
 
 // L4 (tâche C) : délai entre deux contrôles d'un moyen (décret 19-59, art. 46 al. 3 ; 6 mois par défaut, choix de
 // l'application). Mêmes bornes que le serveur (ParametresIn : 1 à 36 mois).
-const DELAIS_MOYENS: { cle: keyof Parametres; label: string; hint: string; min: number; max: number }[] = [
+const DELAIS_MOYENS: { cle: CleNombre; label: string; hint: string; min: number; max: number }[] = [
   { cle: "controle_moyens_mois", label: "ctl.set", hint: "ctl.setHint", min: 1, max: 36 },
+];
+
+// Suite 4, tâche 27 (loi 18-07, art. 9 e) : durées de conservation, choix de l'application. Mêmes bornes que le
+// serveur (ParametresIn).
+type CleDuree = "duree_signalements_mois" | "duree_comptes_inactifs_mois" | "duree_journal_mois" | "duree_ip_journal_acces_jours";
+const DUREES_DONNEES: { cle: CleDuree; label: string; min: number; max: number }[] = [
+  { cle: "duree_signalements_mois", label: "s4.param.signalements", min: 6, max: 120 },
+  { cle: "duree_comptes_inactifs_mois", label: "s4.param.comptes", min: 6, max: 120 },
+  { cle: "duree_journal_mois", label: "s4.param.journal", min: 12, max: 120 },
+  { cle: "duree_ip_journal_acces_jours", label: "s4.param.ip", min: 1, max: 365 },
+];
+const TEXTES_DONNEES: { cle: "responsable_traitement" | "contact_donnees"; label: string }[] = [
+  { cle: "responsable_traitement", label: "s4.param.responsable" },
+  { cle: "contact_donnees", label: "s4.param.contact" },
 ];
 
 export function ParametresPage() {
@@ -488,7 +504,8 @@ export function ParametresPage() {
   const params = useParametres();
   const { run, error, pending } = useRunner();
   const [form, setForm] = useState<Record<string, string> | null>(null);
-  const values = form ?? (params.data ? Object.fromEntries(Object.entries(params.data).map(([k, v]) => [k, String(v)])) : null);
+  // Un texte vide (null) reste vide dans le champ, pas « null ».
+  const values = form ?? (params.data ? Object.fromEntries(Object.entries(params.data).map(([k, v]) => [k, v === null ? "" : String(v)])) : null);
 
   return (
     <div className="ad-page">
@@ -503,6 +520,13 @@ export function ParametresPage() {
               const changes: Partial<Parametres> = { delai_relance_minutes: Number(values.delai_relance_minutes) };
               for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS]) {
                 if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
+              }
+              for (const d of DUREES_DONNEES) {
+                if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
+              }
+              // Vide : le serveur remet « à renseigner par l'administrateur » dans la notice.
+              for (const d of TEXTES_DONNEES) {
+                if (values[d.cle] !== undefined) changes[d.cle] = values[d.cle].trim();
               }
               await run(() => adminActions.modifierParametres(changes), t("s2a.ad.param.enregistres"));
               setForm(null);
@@ -546,6 +570,36 @@ export function ParametresPage() {
             ))}
             {DELAIS_MOYENS.filter((d) => values[d.cle] !== undefined).map((d) => (
               <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
+                <input
+                  className="pro-input"
+                  type="number"
+                  min={d.min}
+                  max={d.max}
+                  required
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
+            {DUREES_DONNEES.some((d) => values[d.cle] !== undefined) && (
+              <>
+                <h3 className="is-wide">{t("s4.param.title")}</h3>
+                <p className="pro-sub is-wide">{t("s4.param.lead")}</p>
+              </>
+            )}
+            {TEXTES_DONNEES.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(d.label)} hint={t("s4.param.vide")}>
+                <input
+                  className="pro-input"
+                  type="text"
+                  maxLength={200}
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
+            {DUREES_DONNEES.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(d.label)} hint={t("s4.param.bornes", { min: d.min, max: d.max })}>
                 <input
                   className="pro-input"
                   type="number"

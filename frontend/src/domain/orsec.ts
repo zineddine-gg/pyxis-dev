@@ -62,6 +62,13 @@ export type ModuleParType = { type_code: string; etape: Phase; module_numero: nu
 
 export type Parametres = {
   delai_relance_minutes: number;
+  // Suite 4, tâche 27 (loi 18-07) : notice « Confidentialité » et durées de conservation (choix de l'application).
+  responsable_traitement?: string | null;
+  contact_donnees?: string | null;
+  duree_signalements_mois?: number;
+  duree_comptes_inactifs_mois?: number;
+  duree_journal_mois?: number;
+  duree_ip_journal_acces_jours?: number;
   // OC-13 C1 (D37), C3 (D39), OC-12 C4 (D30), OC-13 C7 (D43) : délais réglables par l'administrateur.
   point_situation_minutes: number;
   relance_renfort_immediat_minutes: number;

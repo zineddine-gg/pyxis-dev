@@ -1,4 +1,4 @@
-from tests.conftest import auth, login, register
+from tests.conftest import ACCORD, auth, login, register
 
 
 def test_register_citoyen_returns_token_and_permissions(client):
@@ -8,7 +8,7 @@ def test_register_citoyen_returns_token_and_permissions(client):
             "nom_complet": "Amina B.",
             "email": "Amina@Test.dz",
             "telephone": "0555 12 34 56",
-            "mot_de_passe": "MotDePasse1",
+            "mot_de_passe": "MotDePasse1", **ACCORD,
             "role": "citoyen",
         },
     )
@@ -34,7 +34,7 @@ def test_register_cannot_choose_privileged_role(client):
     for role in ("admin", "wali", "responsable_module"):
         res = client.post(
             "/api/auth/register",
-            json={"nom_complet": "Pirate", "email": f"x{role}@test.dz", "mot_de_passe": "MotDePasse1", "role": role},
+            json={"nom_complet": "Pirate", "email": f"x{role}@test.dz", "mot_de_passe": "MotDePasse1", **ACCORD, "role": role},
         )
         assert res.status_code == 403
 
@@ -43,7 +43,7 @@ def test_register_duplicate_email_is_rejected(client):
     register(client, "doublon@test.dz")
     res = client.post(
         "/api/auth/register",
-        json={"nom_complet": "Autre", "email": "DOUBLON@test.dz", "mot_de_passe": "MotDePasse1"},
+        json={"nom_complet": "Autre", "email": "DOUBLON@test.dz", "mot_de_passe": "MotDePasse1", **ACCORD},
     )
     assert res.status_code == 409
 
@@ -51,7 +51,7 @@ def test_register_duplicate_email_is_rejected(client):
 def test_register_invalid_phone(client):
     res = client.post(
         "/api/auth/register",
-        json={"nom_complet": "Tel", "email": "tel@test.dz", "telephone": "12345", "mot_de_passe": "MotDePasse1"},
+        json={"nom_complet": "Tel", "email": "tel@test.dz", "telephone": "12345", "mot_de_passe": "MotDePasse1", **ACCORD},
     )
     assert res.status_code == 422
     assert "téléphone" in res.json()["detail"]

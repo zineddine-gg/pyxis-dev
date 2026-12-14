@@ -570,3 +570,39 @@
   border-color: var(--color-brand-hover);
   background: var(--color-brand-hover);
 }
+
+/* Suite 4, tâche 27 : notice « Confidentialité » dépliable à l'inscription. */
+.auth-notice {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.auth-notice summary {
+  cursor: pointer;
+  color: #ffb4ab;
+  font-weight: 600;
+}
+
+.auth-notice .notice-confidentialite {
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding-inline-end: 6px;
+}
+
+.auth-notice h3 {
+  margin: 10px 0 2px;
+  font-size: 0.8rem;
+}
+
+.auth-notice dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  margin: 6px 0;
+}
+
+.auth-notice dd {
+  margin: 0;
+}
