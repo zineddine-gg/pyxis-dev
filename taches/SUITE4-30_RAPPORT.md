@@ -84,4 +84,8 @@ les échecs dépassent 1 %). Tous les chiffres sont **mesurés** (détail dans `
 
 ## Résultat final
 
-À compléter après la CI.
+- CI de la branche (exécution 49402052768, commit e441268) : les cinq jobs au vert.
+  - `backend` : 882 réussis, 7 sautés.
+  - `charge`, sur PostgreSQL 16 avec 2 processus `uvicorn` : essai des verrous sur PostgreSQL, 3 réussis (aucun
+    sauté) ; passage court de 20 utilisateurs, 47 requêtes, 0 échec.
+  - `frontend`, `sauvegarde`, `docker` : au vert.
