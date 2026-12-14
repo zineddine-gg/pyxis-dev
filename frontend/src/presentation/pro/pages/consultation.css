@@ -980,13 +980,54 @@
 .canv-map .pro-map { border: 1px solid #c9d3e0; }
 
 /* Impression : seul le plan (couverture, sommaire, fiches 01 à 11), une feuille par page A4 */
+/* ------------------------------------------------------------------ suite 3, tâche 20 : canevas 2022 */
+
+.canv-fiche-title--groupe { text-align: center; font-size: 1.5rem; margin-block-end: 1rem; }
+.canv-table--dense { font-size: 0.82em; }
+.canv-table--dense th, .canv-table--dense td { padding: 4px 6px; }
+.canv-grille th, .canv-grille td { min-width: 1.6em; padding: 3px 2px; text-align: center; font-size: 0.8em; }
+.canv-cle { margin-block: 0.4rem 1rem; font-size: 0.88em; }
+.canv-cle__liste { margin: 0.2rem 0 0; padding-inline-start: 1.6em; columns: 2; column-gap: 2em; }
+.canv-map-vide {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  margin-block: 0.8rem;
+  border: 1px dashed #b9b2a4;
+  color: #6b6559;
+  letter-spacing: 0.2em;
+}
+.canv-note-page { display: grid; align-content: center; min-height: 60vh; }
+.canv-note-page__texte { border: 2px solid #1b1b1b; padding: 1.2rem 1.4rem; font-size: 1.05em; }
+.canv-org--module { margin-block: 1rem; }
+.canv-org__groupe { display: grid; gap: 0.5rem; justify-items: center; padding: 0.6rem; border: 1px dashed #c9c2b5; border-radius: 4px; }
+.canv-texte-fr { text-align: left; font-family: inherit; }
+.canv-annexe-phase { margin-block: 0.6rem; }
+.canv-list--compacte { margin-block: 0.2rem; font-size: 0.9em; }
+.canv-form { margin-block: 0.8rem; }
+.canv-debordement { display: grid; gap: 0.6rem; margin-block: 0.8rem; }
+.canv-sheet--couverture .canv-sheet__inner { min-height: 100%; }
+
+/* Feuille A4 : pendant la préparation de l'impression, chaque feuille prend exactement 210 × 297 mm, à l'écran comme
+   sur papier, pour mesurer avant d'imprimer les pages dont le contenu dépasserait (choix de l'application). */
+.canv-document.is-printing .canv-sheet {
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  max-width: none;
+  min-height: 0;
+  padding: 14mm 13mm;
+  overflow: hidden;
+}
+
 @media print {
   /* Marge nulle : le navigateur n'ajoute ni date, ni titre, ni adresse, ni numéro de page ; la marge est dans la feuille. */
   @page { size: A4; margin: 0; }
   body * { visibility: hidden; }
   .canv-document.is-printing, .canv-document.is-printing * { visibility: visible; }
   .canv-document.is-printing { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; padding: 0; }
-  .canv-document.is-printing .canv-sheet { box-shadow: none; margin: 0; border: 0; border-radius: 0; max-width: none; min-height: 0; padding: 14mm 13mm; break-after: page; page-break-after: always; }
+  .canv-document.is-printing .canv-sheet { box-shadow: none; margin: 0; border: 0; border-radius: 0; break-after: page; page-break-after: always; }
+  .canv-document.is-printing .canv-form, .canv-document.is-printing .pro-link { display: none; }
   .canv-document.is-printing .canv-sheet:last-child { break-after: auto; page-break-after: auto; }
   .canv-document.is-printing tr, .canv-document.is-printing .canv-mission-card { break-inside: avoid; page-break-inside: avoid; }
   .canv-document.is-printing .ons-couches { display: none; }

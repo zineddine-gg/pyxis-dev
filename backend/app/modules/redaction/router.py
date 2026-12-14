@@ -655,6 +655,20 @@ class MoyenSignaleOut(BaseModel):
     controle_echeance: date | None
 
 
+class ReserveDocOut(BaseModel):
+    """Suite 3, tâche 20 : réserve de la wilaya (moyen de type « reserve », loi 24-04, art. 77 à 79) listée à la fiche
+    10 « الاحتياطات الإستراتيجية للولاية » du canevas de wilaya. L'application n'enregistre pas l'aspect de la réserve
+    (hébergement, secours en nature, prise en charge médicale) : seules la désignation, la quantité, la commune et
+    l'état saisis sont renvoyés."""
+
+    moyen_id: int
+    module_numero: int | None
+    designation: str
+    quantite: int
+    commune: str
+    etat: str
+
+
 class DocumentPlanOut(BaseModel):
     """D48 (OC-13, C10) : le plan entier dans l'ordre du canevas, en un appel, pour l'écran de consultation."""
 
@@ -671,6 +685,9 @@ class DocumentPlanOut(BaseModel):
     # Date du calcul (heure d'Algérie) : la liste suit l'inventaire du jour. None : liste non calculée, parce que le plan
     # n'est ni en rédaction ni en vigueur (approuvé pour plus tard, archivé) : son contenu ne doit pas changer.
     moyens_calcules_le: date | None = None
+    # Suite 3, tâche 20 : plan de wilaya, réserves de la wilaya (fiche 10 du canevas de wilaya). Vide pour une commune,
+    # et pour un plan figé (approuvé pour plus tard, archivé), comme la liste des moyens à signaler.
+    reserves: list[ReserveDocOut] = []
 
 
 @router.get("/{plan_id}/document", response_model=DocumentPlanOut)
@@ -722,7 +739,26 @@ def document(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_
     return DocumentPlanOut(
         plan=PlanOrsecOut.of(plan, user, service), fiches=[FicheOut.of(f, user, service) for f in fiches],
         designations=designations, bascules=bascules, commission=commission, secretaires_generaux=sgs,
-        moyens_a_signaler=signales, controle_moyens_mois=mois, moyens_calcules_le=calcule_le)
+        moyens_a_signaler=signales, controle_moyens_mois=mois, moyens_calcules_le=calcule_le,
+        reserves=_reserves(db, plan))
+
+
+def _reserves(db: Session, plan) -> list[ReserveDocOut]:
+    """Fiche 10 du canevas de wilaya : réserves saisies sur la wilaya et ses communes. Choix de l'application : comme
+    les moyens à signaler, la liste suit l'inventaire du jour, donc elle n'est donnée que pour un plan en rédaction ou
+    en vigueur."""
+    from app.modules.moyens.controle import RESERVE
+    from app.modules.moyens.repository import MoyenRepository
+    from app.modules.territoires.repository import TerritoireRepository
+
+    if plan.niveau != "wilaya" or plan.etat not in ETATS_MOYENS_SIGNALES:
+        return []
+    lignes = [ReserveDocOut(
+        moyen_id=m.id, module_numero=m.organisme.module_ref.numero if m.organisme.module_ref else None,
+        designation=m.designation, quantite=m.quantite or 1,
+        commune=m.territoire.nom if m.territoire else m.commune, etat=m.etat,
+    ) for m in MoyenRepository(db).list(TerritoireRepository(db).descendant_ids(plan.territoire)) if m.type == RESERVE]
+    return sorted(lignes, key=lambda r: (r.designation, r.moyen_id))
 
 
 # Choix de l'application (L4) : la liste des moyens à signaler (inventaire du jour) n'est calculée que pour un plan en
