@@ -16,10 +16,12 @@ import { useAlertesTerritoires, useEffectifs, useInterventions, usePlan, usePlan
 import { BandeauxAlertesAutorite } from "../alertesAutorite";
 import { useRafraichissement } from "../../../application/live";
 import { useI18n } from "../../../application/i18n";
+import { libellePlan, nomType } from "../../../application/libelles";
+import TexteTraduisible from "../../components/TexteTraduisible";
 import { useZonesInterdites } from "../../../application/interdictions";
 import { couchesInterdites, legendeInterdite } from "../zonesInterdites";
 import { can, conduitCrise, isAutorite } from "../../../domain/auth";
-import { NIVEAUX, PHASE_NOM, PHASES, partagerAlertes, type Plan, type Territoire, type TerritoireRef } from "../../../domain/orsec";
+import { partagerAlertes, type Plan, type Territoire, type TerritoireRef } from "../../../domain/orsec";
 import type { Coords } from "../../../domain/geo";
 import { formatDateTime } from "../../format";
 import { EffectifsTable } from "../orsecBits";
@@ -81,7 +83,7 @@ export default function SituationPage() {
   // Zones interdites dont le compte lit la surveillance (le serveur les choisit) : seules celles-là ouvrent leur page ;
   // les autres gardent leur infobulle publique, sans lien vers une page refusée.
   const lisibles = useZonesSurveillance("interdite", litSurveillance);
-  const { t, tc } = useI18n();
+  const { t, tc, lang } = useI18n();
   // L4 : tentes du PCO et postes fixes des plans que le compte lit (le serveur choisit ; rien pour les autres).
   const lecteurPostes = !!user && (isAutorite(user) || conduitCrise(user) || ["responsable_module", "directeur_module"].includes(user.role_code));
   const postes = usePostesCarte(lecteurPostes);
@@ -127,7 +129,7 @@ export default function SituationPage() {
         centre(a.latitude, a.longitude),
         communes,
         MAP_COLORS.warning,
-        `${a.territoire.nom} — en alerte (${a.raisons.map((r) => r.plan_source.libelle).join(", ")})`,
+        t("sit.enAlerte", { territoire: a.territoire.nom, plans: a.raisons.map((r) => libellePlan(t, lang, r.plan_source)).join(", ") }),
         `alerte-${a.territoire.id}`,
       ),
     ),
@@ -137,7 +139,7 @@ export default function SituationPage() {
         centre(p.latitude, p.longitude),
         communes,
         MAP_COLORS.danger,
-        `${p.libelle} — ${p.type.libelle} (${PHASES[p.phase].toLowerCase()})`,
+        t("sit.planPhase", { plan: libellePlan(t, lang, p), type: nomType(t, lang, p.type.code, p.type.libelle), phase: t(`dom.phase.${p.phase}`) }),
         `plan-${p.id}`,
       ),
     ),
@@ -152,8 +154,8 @@ export default function SituationPage() {
           id: `int-${i.id}`,
           pos: [i.signalement.latitude as number, i.signalement.longitude as number],
           color: i.etat === "hors_controle" ? MAP_COLORS.danger : MAP_COLORS.info,
-          label: `${i.reference} · module ${i.module.numero}`,
-          sub: `${i.signalement.categorie_libelle} — ${i.signalement.commune}`,
+          label: t("sit.interventionModule", { ref: i.reference, n: i.module.numero }),
+          sub: `${tc(i.signalement.categorie_libelle)} — ${i.signalement.commune}`,
           onClick: () => navigate(`/pro/interventions?id=${i.id}`),
         }),
       ),
@@ -171,14 +173,15 @@ export default function SituationPage() {
     <div className="rc-page">
       <PageHead
         eyebrow={user.territoire_nom ?? undefined}
-        title="Situation"
-        lead="Votre territoire en un coup d'œil."
-        leadPlus="Plans ORSEC actifs, territoires mis en alerte par la cascade et interventions en cours sur votre territoire."
+        title={t("sit.titre")}
+        lead={t("sit.lead")}
+        leadPlus={t("sit.leadPlus")}
       />
 
       {national && (
         <p className="pro-banner tone-danger">
-          <strong>Plan national déclenché</strong> <span>{national.type.libelle} — {PHASE_NOM[national.phase]}</span>
+          <strong>{t("sit.national")}</strong>{" "}
+          <span>{nomType(t, lang, national.type.code, national.type.libelle)} — {t(`dom.phaseNom.${national.phase}`)}</span>
         </p>
       )}
 
@@ -191,7 +194,7 @@ export default function SituationPage() {
             {t(a.territoire.niveau === "wilaya" ? "alerteNiveau.wilaya" : "alerteNiveau.autre", { nom: tc(a.territoire.nom) })}
           </strong>{" "}
           <span>
-            {t("alerteNiveau.source", { plans: a.raisons.map((r) => tc(r.plan_source.libelle)).join(", ") })}{" "}
+            {t("alerteNiveau.source", { plans: a.raisons.map((r) => libellePlan(t, lang, r.plan_source)).join(", ") })}{" "}
             {t("alerteNiveau.carte")}
           </span>
         </p>
@@ -200,9 +203,9 @@ export default function SituationPage() {
       <div className="map-legend-row">
         <Legend
           items={[
-            { color: MAP_COLORS.danger, label: "Plan actif" },
+            { color: MAP_COLORS.danger, label: t("sit.planActif") },
             { color: MAP_COLORS.warning, label: t("alerteNiveau.legende") },
-            { color: MAP_COLORS.info, label: "Intervention en cours" },
+            { color: MAP_COLORS.info, label: t("sit.interventionEnCours") },
             ...((interdites.data ?? []).length > 0 ? [legendeInterdite(t)] : []),
             ...((postes.data ?? []).length > 0 ? legendePostes(t, (postes.data ?? []).some((c) => c.exercice)) : []),
           ]}
@@ -217,14 +220,14 @@ export default function SituationPage() {
 
       {rien && (
         <section className="op-section">
-          <Empty>Aucun plan ni territoire en alerte.</Empty>
+          <Empty>{t("sit.rien")}</Empty>
         </section>
       )}
 
       {!rien && (
         <section className="op-section">
-          <h2 className="op-h2">Plans actifs</h2>
-          {plans.data?.length === 0 && <Empty>Aucun plan actif sur votre territoire.</Empty>}
+          <h2 className="op-h2">{t("tsit.plansActifs")}</h2>
+          {plans.data?.length === 0 && <Empty>{t("tsit.aucunPlan")}</Empty>}
           <ul className="op-list">
             {plans.data?.map((p) => (
               <li key={p.id}>
@@ -232,15 +235,15 @@ export default function SituationPage() {
                   <span className="op-row__main">
                     <span className="op-row__ref">
                       {p.reference}
-                      {p.exercice && " · exercice"}
+                      {p.exercice && t("tsit.exercice")}
                     </span>
-                    <strong>{p.libelle}</strong>
-                    <span className="op-row__desc">{p.type.libelle}</span>
+                    <strong>{libellePlan(t, lang, p)}</strong>
+                    <span className="op-row__desc">{nomType(t, lang, p.type.code, p.type.libelle)}</span>
                   </span>
                   <span className="op-row__side">
-                    <Badge tone="danger">{PHASES[p.phase]}</Badge>
+                    <Badge tone="danger">{t(`dom.phase.${p.phase}`)}</Badge>
                     {p.gravite === "critique" && <Badge tone="danger">{t("grav.critique")}</Badge>}
-                    {p.exercice && <Badge tone="neutral">Exercice</Badge>}
+                    {p.exercice && <Badge tone="neutral">{t("pc.exercice")}</Badge>}
                   </span>
                 </button>
               </li>
@@ -282,11 +285,11 @@ function PlanReadDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSui
   });
   const p = plan.data;
   return (
-    <Drawer title={p ? p.libelle : "Plan"} onClose={onClose}>
+    <Drawer title={p ? libellePlan(t, lang, p) : t("pc.plan")} onClose={onClose}>
       {plan.error && <p className="pro-banner tone-danger is-compact">{plan.error}</p>}
       {p && (
         <div className="op-drawer">
-          <Dl items={[["Phase", PHASES[p.phase]]]} />
+          <Dl items={[[t("sit.phase"), t(`dom.phase.${p.phase}`)]]} />
           <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />
           {/* L4 : tente du PCO (installer, rejoindre, déplacer) et poste fixe du PCF. */}
           <PostesCommandement plan={p} />
@@ -301,20 +304,20 @@ function PlanReadDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSui
             <ModulesMobilises plan={p} />
           </details>
           <details className="pro-plus">
-            <summary>Effectifs</summary>
+            <summary>{t("sit.effectifs")}</summary>
             {effectifs.error && <p className="pro-sub">{effectifs.error}</p>}
             {effectifs.data && <EffectifsTable effectifs={effectifs.data} />}
           </details>
           <details className="pro-plus">
-            <summary>Plus de détails</summary>
+            <summary>{t("pc.plusDetails")}</summary>
             <Dl
               items={[
-                ["Niveau", `Plan ${NIVEAUX[p.niveau]}`],
-                ["Type", p.type.libelle],
-                ["Déclenché", `${formatDateTime(p.declenche_le, lang)} par ${p.declenche_par}`],
-                ["Motif", p.motif],
-                ["Modules mobilisés", String(p.modules.filter((m) => !m.libere_le).length)],
-                ...(p.plan_englobant ? ([["Sous le", p.plan_englobant.libelle]] as [string, string][]) : []),
+                [t("sit.niveau"), t("dem.titrePlan", { niveau: t(`dom.niveau.${p.niveau}`), territoire: p.territoire.nom })],
+                [t("pc.type"), nomType(t, lang, p.type.code, p.type.libelle)],
+                [t("pc.declencheCol"), t("pc.datePar", { date: formatDateTime(p.declenche_le, lang), par: p.declenche_par })],
+                [t("pc.motif"), <TexteTraduisible key="motif" as="div" texte={p.motif} />],
+                [t("sit.modulesMobilises"), String(p.modules.filter((m) => !m.libere_le).length)],
+                ...(p.plan_englobant ? ([[t("sit.sousLe"), libellePlan(t, lang, p.plan_englobant)]] as [string, string][]) : []),
               ]}
             />
           </details>

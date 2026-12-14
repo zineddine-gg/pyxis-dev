@@ -5,7 +5,7 @@ import FondDeCarte from "../components/FondDeCarte";
 import { COULEUR_INTERDITE } from "../couleurs";
 import "leaflet/dist/leaflet.css";
 import { type Coords } from "../../domain/geo";
-import { GRAVITES, type Gravite } from "../../domain/signalement";
+import { type Gravite } from "../../domain/signalement";
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
 import { useSpace } from "./space";
@@ -391,7 +391,8 @@ export function graviteTone(g: Gravite): Tone {
 }
 
 export function GraviteBadge({ g }: { g: Gravite }) {
-  return <Badge tone={graviteTone(g)}>{GRAVITES[g]}</Badge>;
+  const { t } = useI18n();
+  return <Badge tone={graviteTone(g)}>{t(`dom.gravite.${g}`)}</Badge>;
 }
 
 /** Choisit une couleur de badge à partir d'un libellé de statut. */

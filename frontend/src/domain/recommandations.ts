@@ -1,26 +1,29 @@
 import type { CompteRenduAttendu, Intervention, Plan } from "./orsec";
 
+/** Traduction des textes (clés rec.* de application/i18n/traductions.ts, Suite 5). */
+type Traduire = (cle: string, vars?: Record<string, string | number>) => string;
+
 /**
  * Suggestions déterministes pour une intervention hors de contrôle (EQ02-409).
  * Aucune IA, aucun appel réseau, aucune modification : uniquement l'état enregistré.
  */
-export function suggestionsHorsControle(intervention: Intervention): string[] {
+export function suggestionsHorsControle(intervention: Intervention, t: Traduire): string[] {
   if (intervention.etat !== "hors_controle") return [];
 
   if (intervention.demande?.etat === "en_attente") {
-    return ["Suivre la décision du président de l’APC ; relancer la demande si elle reste sans réponse."];
+    return [t("rec.attente")];
   }
   if (intervention.demande?.etat === "acceptee") {
-    return ["Demande acceptée : vérifier le déclenchement du plan ORSEC et suivre les comptes rendus des modules mobilisés."];
+    return [t("rec.acceptee")];
   }
   if (intervention.demande?.etat === "refusee") {
-    return ["Demande refusée : examiner le motif du refus avant de reformuler une demande ou de poursuivre avec les moyens du module."];
+    return [t("rec.refusee")];
   }
   if (intervention.pcf_saisi_le) {
-    return ["Le PCF a été prévenu : suivre sa saisine du président de l’APC pour le déclenchement du plan ORSEC."];
+    return [t("rec.pcfPrevenu")];
   }
   // Ni demande ni PCF enregistré : ne pas affirmer qu'un plan couvre la commune, le faire vérifier.
-  return ["Aucune demande n’est enregistrée : vérifier si un plan ORSEC couvre déjà la commune ; sinon, faire saisir le président de l’APC par le PCF."];
+  return [t("rec.aucuneDemande")];
 }
 
 function moduleDe(compteRendu: CompteRenduAttendu): string {
@@ -32,7 +35,7 @@ function moduleDe(compteRendu: CompteRenduAttendu): string {
  * Suggestions déterministes pour un plan en phase de relèvement (EQ02-409).
  * Elles rappellent ce qui manque avant la levée, sans jamais lever le plan.
  */
-export function suggestionsRelevement(plan: Plan): string[] {
+export function suggestionsRelevement(plan: Plan, t: Traduire): string[] {
   if (plan.phase !== "rehabilitation") return [];
 
   const manquants = plan.comptes_rendus.filter((compteRendu) => compteRendu.etat !== "remis");
@@ -41,7 +44,7 @@ export function suggestionsRelevement(plan: Plan): string[] {
 
   if (sansPcf.length > 0) {
     suggestions.push(
-      `Aucun PCF n’est désigné pour ${sansPcf.join(", ")} : sans rédacteur, la remise du compte rendu ne peut pas être assurée.`
+      t("rec.sansPcf", { modules: sansPcf.join(", ") }),
     );
   }
 
@@ -52,16 +55,16 @@ export function suggestionsRelevement(plan: Plan): string[] {
         .map((compteRendu) => `M${compteRendu.module_numero}`)
         .join(", ");
     const details = [
-      liste("urgence") ? `urgence : ${liste("urgence")}` : null,
-      liste("rehabilitation") ? `relèvement : ${liste("rehabilitation")}` : null,
+      liste("urgence") ? t("rec.urgence", { liste: liste("urgence") }) : null,
+      liste("rehabilitation") ? t("rec.relevement", { liste: liste("rehabilitation") }) : null,
     ]
       .filter(Boolean)
       .join(" ; ");
-    suggestions.push(`Comptes rendus manquants — ${details}. La levée du plan dépend de leur remise.`);
+    suggestions.push(t("rec.manquants", { details }));
   } else if (plan.comptes_rendus.length === 0) {
-    suggestions.push("Aucun compte rendu attendu n’est enregistré : vérifier la configuration du plan avant d’envisager la levée.");
+    suggestions.push(t("rec.aucunAttendu"));
   } else if (plan.levee_possible) {
-    suggestions.push("Tous les comptes rendus requis sont remis : l’autorité peut examiner la levée du plan, sans qu’elle soit automatique.");
+    suggestions.push(t("rec.leveePossible"));
   } else if (plan.levee_raison) {
     suggestions.push(plan.levee_raison);
   }

@@ -7,6 +7,7 @@ import type { MapItem } from "../../components/IncidentMapModal";
 import { type Severity, type Warning } from "../../../domain/warning";
 import { resolveCoords, useDonneesBejaia, useWarnings } from "../../../application/citizen/content";
 import { useI18n } from "../../../application/i18n";
+import { libellePlan } from "../../../application/libelles";
 import { SUBMIT_REPORT_PATH } from "../../../config";
 import "./AlertsPage.css";
 import "../../components/SituationBanner.css";
@@ -165,7 +166,7 @@ function AlertsPage() {
                   })}
                 </strong>
                 <span>
-                  {t("alerteNiveau.source", { plans: a.raisons.map((r) => tc(r.plan_source.libelle)).join(", ") })}{" "}
+                  {t("alerteNiveau.source", { plans: a.raisons.map((r) => libellePlan(t, lang, r.plan_source)).join(", ") })}{" "}
                   {t("alerteNiveau.liste")}
                 </span>
               </div>

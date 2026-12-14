@@ -69,6 +69,8 @@ export type AlerteCitoyen = {
   reference: string;
   territoire: TerritoireRef;
   type: string;
+  /** Suite 5 : code du type, pour l'afficher dans la langue de l'écran. */
+  type_code?: string | null;
   consignes: string;
   debut: string;
   latitude: number | null;

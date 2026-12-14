@@ -4,15 +4,11 @@
 
 import { useSearchParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
+import { libellePlan, nomType } from "../../../application/libelles";
+import { useNomModule } from "../../../application/nomModule";
 import { useRafraichissement } from "../../../application/live";
 import { usePlansActifs, useTableauSituation } from "../../../application/orsec";
 import {
-  ETATS_INTERVENTION,
-  ETATS_MISSION,
-  ETATS_PARTICIPATION,
-  ETATS_RENFORT,
-  PHASES,
-  URGENCES,
   type EtatIntervention,
   type SituationModule,
   type TableauSituation,
@@ -27,16 +23,19 @@ const TONE_INTERVENTION: Record<EtatIntervention, Tone> = {
   terminee: "neutral",
 };
 
+type Traduire = (key: string, vars?: Record<string, string | number>) => string;
+
 /** Ancienneté d'un renfort, calculée depuis sa date de création. */
-function anciennete(iso: string): string {
+function anciennete(t: Traduire, iso: string): string {
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (minutes < 60) return `il y a ${minutes} min`;
+  if (minutes < 60) return t("tsit.ilYaMin", { n: minutes });
   const heures = Math.round(minutes / 60);
-  if (heures < 24) return `il y a ${heures} h`;
-  return `il y a ${Math.round(heures / 24)} j`;
+  if (heures < 24) return t("tsit.ilYaH", { n: heures });
+  return t("tsit.ilYaJ", { n: Math.round(heures / 24) });
 }
 
 export default function TableauSituationPage() {
+  const { t, lang } = useI18n();
   const [params, setParams] = useSearchParams();
   const planId = Number(params.get("id")) || null;
   const board = useTableauSituation(planId);
@@ -47,13 +46,9 @@ export default function TableauSituationPage() {
   if (!planId) {
     return (
       <div className="rc-page">
-        <PageHead
-          title="Tableau de situation du PCF"
-          lead="Suivre, module par module, les interventions, les agents, les renforts et les bilans d'un plan actif."
-          leadPlus="Choisissez un plan : l'autorité voit tous ses modules ; un PCF ne voit que les plans où son module est mobilisé."
-        />
+        <PageHead title={t("tsit.titre")} lead={t("tsit.lead")} leadPlus={t("tsit.leadPlus")} />
         <section className="op-section">
-          <h2 className="op-h2">Plans actifs</h2>
+          <h2 className="op-h2">{t("tsit.plansActifs")}</h2>
           {plans.error && <p className="pro-banner tone-danger is-compact">{plans.error}</p>}
           {plans.data?.length ? (
             <ul className="op-list">
@@ -63,20 +58,20 @@ export default function TableauSituationPage() {
                     <span className="op-row__main">
                       <span className="op-row__ref">
                         {p.reference}
-                        {p.exercice && " · exercice"}
+                        {p.exercice && t("tsit.exercice")}
                       </span>
-                      <strong>{p.libelle}</strong>
-                      <span className="op-row__desc">{p.type.libelle}</span>
+                      <strong>{libellePlan(t, lang, p)}</strong>
+                      <span className="op-row__desc">{nomType(t, lang, p.type.code, p.type.libelle)}</span>
                     </span>
                     <span className="op-row__side">
-                      <Badge tone="danger">{PHASES[p.phase]}</Badge>
+                      <Badge tone="danger">{t(`dom.phase.${p.phase}`)}</Badge>
                     </span>
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>Aucun plan actif sur votre territoire.</Empty>
+            <Empty>{t("tsit.aucunPlan")}</Empty>
           )}
         </section>
       </div>
@@ -85,15 +80,12 @@ export default function TableauSituationPage() {
 
   return (
     <div className="rc-page">
-      <PageHead
-        title="Tableau de situation du PCF"
-        lead="Interventions, agents, renforts, missions et bilans des modules mobilisés."
-      />
+      <PageHead title={t("tsit.titre")} lead={t("tsit.leadPlan")} />
       {board.error && <p className="pro-banner tone-danger is-compact">{board.error}</p>}
       {board.data && (
         <>
           <PlanHead board={board.data} onBack={() => setParams({})} />
-          {board.data.modules.length === 0 && <Empty>Aucun module mobilisé sur ce plan.</Empty>}
+          {board.data.modules.length === 0 && <Empty>{t("tsit.aucunModule")}</Empty>}
           {board.data.modules.map((module) => (
             <ModuleBoard key={module.numero} module={module} />
           ))}
@@ -104,7 +96,7 @@ export default function TableauSituationPage() {
 }
 
 function PlanHead({ board, onBack }: { board: TableauSituation; onBack: () => void }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const appeles = board.modules.reduce((n, m) => n + m.appeles, 0);
   const confirmes = board.modules.reduce((n, m) => n + m.confirmes, 0);
   const interventions = board.modules.reduce((n, m) => n + m.interventions.length, 0);
@@ -114,82 +106,86 @@ function PlanHead({ board, onBack }: { board: TableauSituation; onBack: () => vo
       <div className="rc-actions" style={{ justifyContent: "space-between" }}>
         <div>
           <span className="plan-console__live">
-            <i aria-hidden="true" /> {board.etat === "declenche" ? "Plan en cours" : "Plan levé"}
-            {board.exercice && " · exercice"}
+            <i aria-hidden="true" /> {board.etat === "declenche" ? t("tsit.enCours") : t("tsit.leve")}
+            {board.exercice && t("tsit.exercice")}
           </span>
-          <h2 className="op-h2">{board.libelle}</h2>
+          <h2 className="op-h2">{libellePlan(t, lang, { ...board.plan, libelle: board.libelle })}</h2>
           <p className="pro-sub">
-            Phase : {PHASES[board.phase]} · déclenché le {formatDateTime(board.declenche_le, lang)}
+            {t("tsit.phaseDeclenche", { phase: t(`dom.phase.${board.phase}`), date: formatDateTime(board.declenche_le, lang) })}
           </p>
         </div>
         <button type="button" className="rc-btn rc-btn--soft" onClick={onBack}>
-          Changer de plan
+          {t("tsit.changerPlan")}
         </button>
       </div>
       <KpiRow>
         <Kpi
-          label="Modules"
+          label={t("tsit.modules")}
           value={board.modules.length}
-          sub={`${board.modules.filter((m) => m.mobilise).length} encore mobilisés, dont ${board.modules.filter((m) => m.mobilise && m.etat !== "attente").length} engagés`}
+          sub={t("tsit.modulesSub", {
+            m: board.modules.filter((m) => m.mobilise).length,
+            e: board.modules.filter((m) => m.mobilise && m.etat !== "attente").length,
+          })}
         />
-        <Kpi label="Agents" value={confirmes} sub={`${appeles} appelés`} tone="info" />
-        <Kpi label="Interventions" value={interventions} tone={interventions ? "warning" : "neutral"} />
-        <Kpi label="Renforts" value={renforts} tone={renforts ? "info" : "neutral"} />
+        <Kpi label={t("tsit.agents")} value={confirmes} sub={t("tsit.appelesSub", { n: appeles })} tone="info" />
+        <Kpi label={t("tsit.interventions")} value={interventions} tone={interventions ? "warning" : "neutral"} />
+        <Kpi label={t("tsit.renforts")} value={renforts} tone={renforts ? "info" : "neutral"} />
       </KpiRow>
-      <p className="pro-sub">Actualisé {formatDateTime(board.genere_le, lang)} · rafraîchissement automatique toutes les 15 s.</p>
+      <p className="pro-sub">{t("tsit.actualise", { date: formatDateTime(board.genere_le, lang) })}</p>
     </section>
   );
 }
 
 function ModuleBoard({ module: m }: { module: SituationModule }) {
-  const { lang } = useI18n();
+  const { t, tc, lang } = useI18n();
+  const nomModule = useNomModule();
   const enCours = m.interventions.filter((i) => i.etat === "en_cours" || i.etat === "hors_controle").length;
   return (
     <section className={`op-section${m.mobilise ? "" : " is-closed"}`}>
       <div className="rc-actions" style={{ justifyContent: "space-between" }}>
         <div>
           <h2 className="op-h2">
-            M{m.numero} · {m.nom}
+            M{m.numero} · {nomModule(m.numero, m.nom)}
           </h2>
-          <p className="pro-sub">{m.autorite ? `PCF : ${m.autorite}` : "PCF du module"}</p>
+          <p className="pro-sub">{m.autorite ? t("tsit.pcf", { nom: tc(m.autorite) }) : t("tsit.pcfModule")}</p>
         </div>
         {/* L1 : un module mobilisé est en attente (il se prépare) ou engagé sur le terrain par son PCF. */}
         <Badge tone={!m.mobilise ? "neutral" : m.etat === "attente" ? "warning" : "success"}>
-          {!m.mobilise ? "Libéré" : m.etat === "attente" ? "En attente" : "Engagé"}
+          {t(!m.mobilise ? "tsit.libere" : m.etat === "attente" ? "tsit.attente" : "tsit.engage")}
         </Badge>
       </div>
       {m.mobilise && m.etat !== "attente" && m.engage_le && (
-        <p className="pro-sub">Engagé sur le terrain depuis {formatDateTime(m.engage_le, lang)}</p>
+        <p className="pro-sub">{t("tsit.engageDepuis", { date: formatDateTime(m.engage_le, lang) })}</p>
       )}
 
       <KpiRow>
-        <Kpi label="Appelés" value={m.appeles} />
-        <Kpi label="Confirmés" value={m.confirmes} tone="success" />
-        <Kpi label="Interventions" value={m.interventions.length} sub={`${enCours} en cours`} tone={enCours ? "warning" : "neutral"} />
-        <Kpi label="Renforts" value={m.renforts.length} tone={m.renforts.length ? "info" : "neutral"} />
+        <Kpi label={t("tsit.appeles")} value={m.appeles} />
+        <Kpi label={t("tsit.confirmes")} value={m.confirmes} tone="success" />
+        <Kpi label={t("tsit.interventions")} value={m.interventions.length} sub={t("tsit.enCoursSub", { n: enCours })} tone={enCours ? "warning" : "neutral"} />
+        <Kpi label={t("tsit.renforts")} value={m.renforts.length} tone={m.renforts.length ? "info" : "neutral"} />
       </KpiRow>
 
       {m.dernier_bilan ? (
         <div className="pro-callout tone-info">
-          <strong>Dernier bilan{m.dernier_bilan_le ? ` (${formatDateTime(m.dernier_bilan_le, lang)})` : ""} :</strong>{" "}
+          <strong>{m.dernier_bilan_le ? t("tsit.dernierBilanLe", { date: formatDateTime(m.dernier_bilan_le, lang) }) : t("tsit.dernierBilan")}</strong>{" "}
           {m.dernier_bilan}
         </div>
       ) : (
-        <p className="pro-sub">Aucun bilan remis pour ce module.</p>
+        <p className="pro-sub">{t("tsit.aucunBilan")}</p>
       )}
 
       <details className="pro-plus" open={m.interventions.length > 0}>
-        <summary>Interventions ({m.interventions.length})</summary>
+        <summary>{t("tsit.interventionsN", { n: m.interventions.length })}</summary>
         {m.interventions.length ? (
           <div className="rc-table-wrap">
             <table className="rc-table">
               <thead>
                 <tr>
-                  <th>Référence</th>
-                  <th>État</th>
-                  <th>Commune</th>
-                  <th>Catégorie</th>
-                  <th>Début</th>
+                  <th>{t("tsit.reference")}</th>
+                  <th>{t("tsit.etat")}</th>
+                  <th>{t("tsit.commune")}</th>
+                  <th>{t("tsit.categorie")}</th>
+                  <th>{t("tsit.debut")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -197,10 +193,10 @@ function ModuleBoard({ module: m }: { module: SituationModule }) {
                   <tr key={i.id}>
                     <td>{i.reference}</td>
                     <td>
-                      <Badge tone={TONE_INTERVENTION[i.etat]}>{ETATS_INTERVENTION[i.etat]}</Badge>
+                      <Badge tone={TONE_INTERVENTION[i.etat]}>{t(`dom.etatIntervention.${i.etat}`)}</Badge>
                     </td>
                     <td>{i.commune}</td>
-                    <td>{i.categorie}</td>
+                    <td>{tc(i.categorie)}</td>
                     <td>{formatDateTime(i.debut, lang)}</td>
                   </tr>
                 ))}
@@ -208,23 +204,24 @@ function ModuleBoard({ module: m }: { module: SituationModule }) {
             </table>
           </div>
         ) : (
-          <p className="pro-sub">Aucune intervention pour ce module pendant le plan.</p>
+          <p className="pro-sub">{t("tsit.aucuneIntervention")}</p>
         )}
       </details>
 
       <details className="pro-plus" open={m.renforts.length > 0}>
-        <summary>Renforts et missions ({m.renforts.length})</summary>
+        <summary>{t("tsit.renfortsN", { n: m.renforts.length })}</summary>
         {m.renforts.length ? (
           <ul className="pro-list">
             {m.renforts.map((r) => (
               <li key={r.id}>
-                <strong>Renfort {r.id}</strong> — module {r.module.numero} ({r.module.nom}) · {ETATS_RENFORT[r.etat]} ·{" "}
-                {URGENCES[r.urgence]} · <em>créé {anciennete(r.cree_le)}</em>
+                <strong>{t("tsit.renfort", { id: r.id })}</strong> — {t("tsit.renfortModule", { n: r.module.numero, nom: nomModule(r.module.numero, r.module.nom) })}{" "}
+                · {t(`dom.etatRenfort.${r.etat}`)} · {t(`dom.urgence.${r.urgence}`)} ·{" "}
+                <em>{t("tsit.cree", { quand: anciennete(t, r.cree_le) })}</em>
                 {r.missions.length > 0 && (
                   <ul className="pro-list">
                     {r.missions.map((mission) => (
                       <li key={mission.id}>
-                        {mission.texte} — {ETATS_MISSION[mission.etat]}
+                        {mission.texte} — {t(`dom.etatMission.${mission.etat}`)}
                         {mission.agent ? ` (${mission.agent})` : ""}
                       </li>
                     ))}
@@ -234,21 +231,21 @@ function ModuleBoard({ module: m }: { module: SituationModule }) {
             ))}
           </ul>
         ) : (
-          <p className="pro-sub">Aucun renfort demandé ou reçu par ce module.</p>
+          <p className="pro-sub">{t("tsit.aucunRenfort")}</p>
         )}
       </details>
 
       <details className="pro-plus">
-        <summary>Agents appelés ({m.agents.length})</summary>
+        <summary>{t("tsit.agentsN", { n: m.agents.length })}</summary>
         {m.agents.length ? (
           <div className="rc-table-wrap">
             <table className="rc-table">
               <thead>
                 <tr>
-                  <th>Agent</th>
-                  <th>État</th>
-                  <th>Commune</th>
-                  <th>Téléphone</th>
+                  <th>{t("tsit.agent")}</th>
+                  <th>{t("tsit.etat")}</th>
+                  <th>{t("tsit.commune")}</th>
+                  <th>{t("tsit.telephone")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -257,7 +254,7 @@ function ModuleBoard({ module: m }: { module: SituationModule }) {
                     <td>{a.nom}</td>
                     <td>
                       <Badge tone={a.etat === "confirme" ? "success" : a.etat === "indisponible" ? "danger" : "neutral"}>
-                        {ETATS_PARTICIPATION[a.etat]}
+                        {t(`dom.etatParticipation.${a.etat}`)}
                       </Badge>
                     </td>
                     <td>{a.commune ?? "—"}</td>
@@ -268,27 +265,27 @@ function ModuleBoard({ module: m }: { module: SituationModule }) {
             </table>
           </div>
         ) : (
-          <p className="pro-sub">Aucun agent appelé pour ce module.</p>
+          <p className="pro-sub">{t("tsit.aucunAgent")}</p>
         )}
       </details>
 
       <details className="pro-plus" open={m.comptes_rendus.some((c) => c.etat !== "remis")}>
-        <summary>Comptes rendus ({m.comptes_rendus.length})</summary>
+        <summary>{t("tsit.crN", { n: m.comptes_rendus.length })}</summary>
         {m.comptes_rendus.length ? (
           <ul className="pro-list">
             {m.comptes_rendus.map((c) => (
               <li key={c.id}>
-                <strong>{PHASES[c.phase]}</strong> ·{" "}
+                <strong>{t(`dom.phase.${c.phase}`)}</strong> ·{" "}
                 <Badge tone={c.etat === "remis" ? "success" : "warning"}>
-                  {c.etat === "remis" ? "Remis" : "À rédiger"}
+                  {t(c.etat === "remis" ? "tsit.remis" : "tsit.aRediger")}
                 </Badge>
                 {c.remis_le && ` · ${formatDateTime(c.remis_le, lang)}`}
                 {c.bilan && (
                   <Dl
                     items={[
-                      ["Bilan", c.bilan],
-                      ...(c.actions ? ([["Actions", c.actions]] as [string, string][]) : []),
-                      ...(c.difficultes ? ([["Difficultés", c.difficultes]] as [string, string][]) : []),
+                      [t("tsit.bilan"), c.bilan],
+                      ...(c.actions ? ([[t("tsit.actions"), c.actions]] as [string, string][]) : []),
+                      ...(c.difficultes ? ([[t("tsit.difficultes"), c.difficultes]] as [string, string][]) : []),
                     ]}
                   />
                 )}
@@ -296,14 +293,14 @@ function ModuleBoard({ module: m }: { module: SituationModule }) {
             ))}
           </ul>
         ) : (
-          <p className="pro-sub">Aucun compte rendu demandé pour ce module.</p>
+          <p className="pro-sub">{t("tsit.aucunCr")}</p>
         )}
       </details>
 
       {m.mobilise_le && (
         <p className="pro-sub">
-          Mobilisé le {formatDateTime(m.mobilise_le, lang)}
-          {m.libere_le ? ` · libéré le ${formatDateTime(m.libere_le, lang)}` : ""}
+          {t("tsit.mobiliseLe", { date: formatDateTime(m.mobilise_le, lang) })}
+          {m.libere_le ? t("tsit.libereLe", { date: formatDateTime(m.libere_le, lang) }) : ""}
         </p>
       )}
     </section>

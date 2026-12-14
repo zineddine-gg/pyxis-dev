@@ -2,9 +2,9 @@
 
 import { Fragment, useState } from "react";
 import { useI18n } from "../../application/i18n";
+import { useNomModule } from "../../application/nomModule";
 import { interventionActions } from "../../application/orsec";
 import type { AgentModule, Effectifs, EtatIntervention, Intervention } from "../../domain/orsec";
-import { ETATS_INTERVENTION, ETATS_PARTICIPATION } from "../../domain/orsec";
 import { lignePcf } from "./autorite";
 import { ReasonDialog } from "./dialogs";
 import { Badge, type Tone } from "./ui";
@@ -18,7 +18,8 @@ const ETAT_TONE: Record<EtatIntervention, Tone> = {
 };
 
 export function EtatInterventionBadge({ etat }: { etat: EtatIntervention }) {
-  return <Badge tone={ETAT_TONE[etat]}>{ETATS_INTERVENTION[etat]}</Badge>;
+  const { t } = useI18n();
+  return <Badge tone={ETAT_TONE[etat]}>{t(`dom.etatIntervention.${etat}`)}</Badge>;
 }
 
 /** Liste à cocher des agents du module ; seuls les agents disponibles peuvent être choisis (RG-O05). */
@@ -33,8 +34,9 @@ export function AgentPicker({
   onChange: (ids: number[]) => void;
   exclude?: number[];
 }) {
+  const { t } = useI18n();
   const list = agents.filter((a) => !exclude.includes(a.id));
-  if (list.length === 0) return <p className="pro-sub">Aucun agent de votre module dans cette commune.</p>;
+  if (list.length === 0) return <p className="pro-sub">{t("ob.aucunAgent")}</p>;
   return (
     <ul className="agent-picker">
       {list.map((a) => (
@@ -49,7 +51,7 @@ export function AgentPicker({
             <span className="agent-picker__who">
               <strong>{a.nom_complet}</strong>
               <span>
-                {!a.disponible ? "Indisponible" : a.taches_en_cours > 0 ? "Occupé : déjà en mission (une à la fois)" : "Disponible"}
+                {t(!a.disponible ? "ob.indisponible" : a.taches_en_cours > 0 ? "ob.occupe" : "ob.disponible")}
               </span>
             </span>
           </label>
@@ -61,32 +63,33 @@ export function AgentPicker({
 
 /** PCO, bouton rouge : motif obligatoire, puis confirmation. Le PCF est prévenu et saisira le président de l'APC. */
 export function HorsControleButton({ intervention, onDone }: { intervention: Intervention; onDone?: () => void }) {
+  const { t } = useI18n();
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="rc-btn rc-btn--danger" onClick={() => setOpen(true)}>
-        Hors de contrôle
+        {t("ob.horsControle")}
       </button>
       {open && (
         <ReasonDialog
-          title={`Hors de contrôle — ${intervention.reference}`}
-          label="Pourquoi la situation échappe-t-elle à votre module ?"
+          title={t("ob.horsControleTitre", { ref: intervention.reference })}
+          label={t("ob.horsControleQuestion")}
           phrases="horsControle"
-          hint="Obligatoire. Le PCF (directeur du module) est prévenu aussitôt par une alerte sonore : c'est lui qui demande au président de l'APC de déclencher le plan ORSEC."
-          confirmLabel="Déclarer hors de contrôle"
+          hint={t("ob.horsControleHint")}
+          confirmLabel={t("ob.declarer")}
           danger
           onConfirm={async (motif) => {
-            if (!window.confirm(`Confirmer : ${intervention.reference} est hors de contrôle ? Le PCF sera prévenu.`)) {
-              throw new Error("Déclaration annulée.");
+            if (!window.confirm(t("ob.confirmer", { ref: intervention.reference }))) {
+              throw new Error(t("ob.annulee"));
             }
             const { demande, pcf } = await interventionActions.horsControle(intervention.id, motif);
             notify(
               pcf.length
-                ? `PCF prévenu : ${pcf.join(", ")}. Il saisira le président de l'APC.`
+                ? t("ob.pcfPrevenu", { noms: pcf.join(", ") })
                 : demande
-                  ? `Aucun PCF sur ce territoire : demande ${demande.reference} envoyée directement au président de l'APC de ${demande.territoire.nom}.`
-                  : "Situation déclarée hors de contrôle (un plan communal est déjà actif).",
+                  ? t("ob.sansPcf", { ref: demande.reference, territoire: demande.territoire.nom })
+                  : t("ob.dejaActif"),
             );
             onDone?.();
           }}
@@ -99,24 +102,25 @@ export function HorsControleButton({ intervention, onDone }: { intervention: Int
 
 /** PCF : demande au président de l'APC de déclencher le plan ORSEC communal (motif obligatoire). */
 export function DemanderPlanButton({ intervention }: { intervention: Intervention }) {
+  const { t } = useI18n();
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className="rc-btn rc-btn--danger" onClick={() => setOpen(true)}>
-        Demander le plan ORSEC au maire
+        {t("ob.demanderMaire")}
       </button>
       {open && (
         <ReasonDialog
-          title={`Plan ORSEC — ${intervention.signalement.commune}`}
-          label="Pourquoi faut-il déclencher le plan communal ?"
+          title={t("ob.planOrsecCommune", { commune: intervention.signalement.commune })}
+          label={t("ob.pourquoiPlan")}
           phrases="demandePlan"
-          hint="Obligatoire. Le président de l'APC reçoit la demande avec une alerte sonore et décide du déclenchement."
-          confirmLabel="Envoyer la demande au président de l'APC"
+          hint={t("ob.demandeHint")}
+          confirmLabel={t("ob.envoyerApc")}
           danger
           onConfirm={async (motif) => {
             const { demande } = await interventionActions.demanderPlan(intervention.id, motif);
-            notify(`Demande ${demande.reference} envoyée au président de l'APC de ${demande.territoire.nom}.`);
+            notify(t("ob.demandeEnvoyee", { ref: demande.reference, territoire: demande.territoire.nom }));
           }}
           onClose={() => setOpen(false)}
         />
@@ -129,18 +133,20 @@ export function DemanderPlanButton({ intervention }: { intervention: Interventio
  *  ligne déplie les indisponibles, les libérés et la liste des agents. */
 export function EffectifsTable({ effectifs }: { effectifs: Effectifs }) {
   const i18n = useI18n();
+  const { t } = i18n;
+  const nomModule = useNomModule();
   const [open, setOpen] = useState<number | null>(null);
   const basculer = (numero: number) => setOpen(open === numero ? null : numero);
   return (
     <div className="pro-table-wrap">
       <p className="pro-sub">
-        {effectifs.total_confirmes} confirmé(s) sur {effectifs.total_appeles} appelé(s)
+        {t("ob.totaux", { c: effectifs.total_confirmes, a: effectifs.total_appeles })}
       </p>
       <table className="pro-table is-clickable">
         <thead>
           <tr>
-            <th>Module</th>
-            <th>Confirmés / appelés</th>
+            <th>{t("ob.module")}</th>
+            <th>{t("ob.confirmesAppeles")}</th>
           </tr>
         </thead>
         <tbody>
@@ -162,8 +168,8 @@ export function EffectifsTable({ effectifs }: { effectifs: Effectifs }) {
                   <span className={`pro-row-chevron${open === m.numero ? " is-open" : ""}`} aria-hidden="true">
                     ›
                   </span>
-                  <strong>{m.numero}.</strong> {m.nom}
-                  {!m.mobilise ? " (libéré)" : m.etat === "attente" ? " (en attente)" : ""}
+                  <strong>{m.numero}.</strong> {nomModule(m.numero, m.nom)}
+                  {!m.mobilise ? t("ob.libere") : m.etat === "attente" ? t("ob.attente") : ""}
                 </td>
                 <td>
                   {m.confirmes} / {m.appeles}
@@ -174,16 +180,16 @@ export function EffectifsTable({ effectifs }: { effectifs: Effectifs }) {
                   <td colSpan={2}>
                     <p className="pro-sub">
                       {m.autorite && <>{lignePcf(i18n, m.autorite, m.numero)} · </>}
-                      Indisponibles : {m.indisponibles} · Libérés : {m.liberes}
+                      {t("ob.indispoLiberes", { i: m.indisponibles, l: m.liberes })}
                     </p>
                     {m.agents.length === 0 ? (
-                      <span className="pro-sub">Aucun agent appelé pour ce module (aucun agent disponible sur le territoire, ou déjà engagé sur un autre plan).</span>
+                      <span className="pro-sub">{t("ob.aucunAppele")}</span>
                     ) : (
                       <ul className="pro-list">
                         {m.agents.map((a) => (
                           <li key={a.participation_id}>
                             {a.agent}
-                            {a.commune && ` (${a.commune})`} — {ETATS_PARTICIPATION[a.etat]}
+                            {a.commune && ` (${a.commune})`} — {t(`dom.etatParticipation.${a.etat}`)}
                           </li>
                         ))}
                       </ul>

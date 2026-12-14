@@ -9,7 +9,8 @@ import { useI18n } from "../../../application/i18n";
 import { interventionActions, useAgentsModule, useIntervention, useInterventions } from "../../../application/orsec";
 import { errorMessage } from "../../../application/useAsync";
 import { delegationEnCours, isAutorite, ROLES_MODULE, type User } from "../../../domain/auth";
-import { ETATS_AFFECTATION, ETATS_DEMANDE, NIVEAUX_ALERTE, type Intervention } from "../../../domain/orsec";
+import { type Intervention } from "../../../domain/orsec";
+import { useNomModule } from "../../../application/nomModule";
 import { suggestionsHorsControle } from "../../../domain/recommandations";
 import { MiniMap } from "../../components/SignalementBits";
 import TexteTraduisible from "../../components/TexteTraduisible";
@@ -27,6 +28,7 @@ const aTraiterPourPcf = (i: Intervention) =>
   i.etat === "hors_controle" && i.demande?.etat !== "en_attente" && i.demande?.etat !== "acceptee";
 
 export default function InterventionsPage() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [filtre, setFiltre] = useState<Filtre>("actives");
@@ -50,7 +52,7 @@ export default function InterventionsPage() {
       >
         <span className="op-row__main">
           <span className="op-row__ref">
-            {i.reference} · module {i.module.numero}
+            {i.reference} · {t("ag.moduleN", { n: i.module.numero })}
           </span>
           <strong>
             {i.signalement.categorie_libelle} — {i.signalement.commune}
@@ -58,16 +60,16 @@ export default function InterventionsPage() {
           {/* Le responsable et le détail des appuis sont dans le tiroir ; l'autorité n'a besoin que du titre. */}
           {!autorite && (
             <span className="op-row__desc">
-              {i.affectations.length} agent(s)
-              {i.appuis.length > 0 && ` · ${i.appuis.length} renfort(s) demandé(s)`}
-              {i.renforts_recus.length > 0 && " · en renfort"}
+              {t("itv.agents", { n: i.affectations.length })}
+              {i.appuis.length > 0 && t("itv.renfortsDemandes", { n: i.appuis.length })}
+              {i.renforts_recus.length > 0 && t("itv.enRenfort")}
             </span>
           )}
         </span>
         {/* Un seul badge : la gravité est donnée par la couleur de la bordure (et reste dans le tiroir). */}
         <span className="op-row__side">
           {i.etat === "en_cours" && i.affectations.some((a) => a.alerte) ? (
-            <Badge tone="danger">Alerte du terrain</Badge>
+            <Badge tone="danger">{t("itv.alerteTerrain")}</Badge>
           ) : (
             <EtatInterventionBadge etat={i.etat} />
           )}
@@ -79,23 +81,17 @@ export default function InterventionsPage() {
   return (
     <div className="rc-page">
       <PageHead
-        title={pcf ? "Situations remontées" : "Interventions"}
-        lead={
-          autorite
-            ? "En lecture. Le PCF vous saisit s'il faut déclencher le plan."
-            : pcf
-              ? "Hors de contrôle déclarés par les PCO : demandez le plan au président de l'APC."
-              : "Envoyez vos agents. Si la situation vous échappe : « Hors de contrôle »."
-        }
+        title={t(pcf ? "itv.situationsRemontees" : "itv.interventions")}
+        lead={t(autorite ? "itv.leadAutorite" : pcf ? "itv.leadPcf" : "itv.leadPco")}
       />
       <div className="rc-toolbar">
         <Chips<Filtre>
-          label="Filtrer"
+          label={t("itv.filtrer")}
           value={filtre}
           onChange={setFiltre}
           options={[
-            { value: "actives", label: "En cours" },
-            { value: "toutes", label: "Toutes" },
+            { value: "actives", label: t("itv.enCours") },
+            { value: "toutes", label: t("itv.toutes") },
           ]}
         />
       </div>
@@ -106,13 +102,13 @@ export default function InterventionsPage() {
       {pcf && <DemandesATraiterPcf />}
 
       {list.error && <p className="pro-banner tone-danger is-compact">{list.error}</p>}
-      {list.data?.length === 0 && <Empty>Aucune intervention pour ce filtre.</Empty>}
+      {list.data?.length === 0 && <Empty>{t("itv.aucune")}</Empty>}
 
       {aTraiter.length > 0 && (
         <section>
-          <h2 className="op-h3">À traiter ({aTraiter.length})</h2>
+          <h2 className="op-h3">{t("itv.aTraiter", { n: aTraiter.length })}</h2>
           <ul className="op-list">{aTraiter.map(ligne)}</ul>
-          {autres.length > 0 && <h2 className="op-h3">Autres situations</h2>}
+          {autres.length > 0 && <h2 className="op-h3">{t("itv.autres")}</h2>}
         </section>
       )}
       <ul className="op-list">{autres.map(ligne)}</ul>
@@ -125,6 +121,7 @@ export default function InterventionsPage() {
 function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onClose: () => void }) {
   const { lang, t } = useI18n();
   const { notify } = useToast();
+  const nomModule = useNomModule();
   const { data: i, error, reload } = useIntervention(id);
   const agents = useAgentsModule();
   const [mode, setMode] = useState<"agents" | null>(null);
@@ -137,11 +134,11 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
   const enCours = i?.etat === "en_cours" || i?.etat === "hors_controle";
   useSuiviEnDirect(enCours && !!i?.appuis.some((r) => ["a_valider", "envoyee", "acceptee"].includes(r.etat)), reload);
 
-  if (error) return <Drawer title="Intervention" onClose={onClose}><p className="pro-banner tone-danger is-compact">{error}</p></Drawer>;
-  if (!i) return <Drawer title="Intervention" onClose={onClose}><p className="pro-sub">Chargement…</p></Drawer>;
+  if (error) return <Drawer title={t("itv.intervention")} onClose={onClose}><p className="pro-banner tone-danger is-compact">{error}</p></Drawer>;
+  if (!i) return <Drawer title={t("itv.intervention")} onClose={onClose}><p className="pro-sub">{t("itv.chargement")}</p></Drawer>;
 
   const active = enCours;
-  const suggestions = suggestionsHorsControle(i);
+  const suggestions = suggestionsHorsControle(i, t);
   // Le PCO qui dirige l'intervention, ou celui du module dans la commune de l'incident.
   const responsable =
     i.responsable.id === user.id ||
@@ -176,23 +173,23 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
 
   return (
     <Drawer
-      title={`${i.reference} — module ${i.module.numero}`}
+      title={t("itv.titreDrawer", { ref: i.reference, n: i.module.numero })}
       onClose={onClose}
       footer={
         active && (responsable || peutDemanderPlan || peutRenforts) ? (
           <div className="rc-actions">
             {responsable && mode === "agents" && (
               <button type="button" className="rc-btn rc-btn--primary" disabled={pending || !choisis.length}
-                onClick={() => void run(() => interventionActions.affecter(i.id, choisis), `${choisis.length} agent(s) affecté(s)`)}>
-                Affecter {choisis.length} agent(s)
+                onClick={() => void run(() => interventionActions.affecter(i.id, choisis), t("itv.affectes", { n: choisis.length }))}>
+                {t("itv.affecter", { n: choisis.length })}
               </button>
             )}
             {/* En un clic : demander des renforts, affecter des agents et « hors de contrôle ». La clôture est rangée dessous. */}
             {peutRenforts && !mode && (
-              <button type="button" className="rc-btn rc-btn--primary" onClick={() => setFenetre("renforts")}>Demander des renforts</button>
+              <button type="button" className="rc-btn rc-btn--primary" onClick={() => setFenetre("renforts")}>{t("itv.demanderRenforts")}</button>
             )}
             {responsable && !mode && (
-              <button type="button" className="rc-btn rc-btn--soft" onClick={() => setMode("agents")}>Affecter des agents</button>
+              <button type="button" className="rc-btn rc-btn--soft" onClick={() => setMode("agents")}>{t("itv.affecterAgents")}</button>
             )}
             {/* L4 : le PCO demande à son PCF des agents (un nombre) et des moyens en plus ; le PCF les choisit. */}
             {responsable && user.role_code === "responsable_module" && !mode && (
@@ -202,16 +199,16 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
             {peutDemanderPlan && <DemanderPlanButton intervention={i} />}
             {responsable && !mode && (
               <details className="pro-plus pro-plus--actions">
-                <summary>Plus d'actions</summary>
+                <summary>{t("itv.plusActions")}</summary>
                 <button type="button" className="rc-btn rc-btn--soft" disabled={pending}
                   onClick={() => {
                     if (aNoter) {
                       setFenetre("cloture");
-                    } else if (window.confirm("La situation est maîtrisée ? L'intervention sera clôturée.")) {
-                      void run(() => interventionActions.cloturer(i.id), `${i.reference} clôturée`);
+                    } else if (window.confirm(t("itv.confirmerCloture"))) {
+                      void run(() => interventionActions.cloturer(i.id), t("itv.cloturee", { ref: i.reference }));
                     }
                   }}>
-                  Clôturer (maîtrisée)
+                  {t("itv.cloturer")}
                 </button>
               </details>
             )}
@@ -227,25 +224,25 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
         {alertes.map((a) => (
           <p key={a.id} className="pro-banner tone-danger is-compact">
             <strong>
-              Alerte du terrain — {a.agent.nom_complet} ({NIVEAUX_ALERTE[a.alerte!.niveau].toLowerCase()}) :
+              {t("itv.alerteTerrainDe", { nom: a.agent.nom_complet, niveau: t(`dom.niveauAlerte.${a.alerte!.niveau}`) })}
             </strong>{" "}
             « {a.alerte!.message} » · {formatDateTime(a.alerte!.le, lang)}
           </p>
         ))}
         {i.etat === "hors_controle" && (
           <p className="pro-banner tone-danger is-compact">
-            <strong>Hors de contrôle :</strong> {i.motif_hors_controle}
+            <strong>{t("itv.horsControle")}</strong> {i.motif_hors_controle}
             <br />
             {i.demande
-              ? `Demande ${i.demande.reference} au président de l'APC de ${i.demande.territoire} : ${ETATS_DEMANDE[i.demande.etat].toLowerCase()}.`
+              ? t("itv.demandeEtat", { ref: i.demande.reference, territoire: i.demande.territoire, etat: t(`dom.etatDemande.${i.demande.etat}`) })
               : i.pcf_saisi_le
-                ? `PCF prévenu le ${formatDateTime(i.pcf_saisi_le, lang)} : il doit saisir le président de l'APC.`
-                : "Aucune demande n’est enregistrée : vérifier si un plan ORSEC couvre la commune."}
+                ? t("itv.pcfPrevenuLe", { date: formatDateTime(i.pcf_saisi_le, lang) })
+                : t("itv.aucuneDemande")}
           </p>
         )}
         {suggestions.length > 0 && (
-          <section className="pro-callout tone-warning" aria-label="Suggestions fondées sur les règles métier">
-            <strong>À suivre selon les règles métier</strong>
+          <section className="pro-callout tone-warning" aria-label={t("itv.suggestions")}>
+            <strong>{t("itv.aSuivre")}</strong>
             <ul>{suggestions.map((suggestion) => <li key={suggestion}>{suggestion}</li>)}</ul>
           </section>
         )}
@@ -255,36 +252,36 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
         <TexteTraduisible className="op-drawer__desc" texte={i.signalement.description} />
         <Dl
           items={[
-            ["Lieu", [i.signalement.adresse, i.signalement.commune].filter(Boolean).join(", ")],
-            ["Début", formatDateTime(i.debut, lang)],
+            [t("itv.lieu"), [i.signalement.adresse, i.signalement.commune].filter(Boolean).join(", ")],
+            [t("itv.debut"), formatDateTime(i.debut, lang)],
           ]}
         />
         <details className="pro-plus">
-          <summary>Plus de détails</summary>
+          <summary>{t("itv.plusDetails")}</summary>
           <Dl
             items={[
-              ["Signalement", `${i.signalement.reference} · ${i.signalement.categorie_libelle}`],
-              ["Module", `${i.module.numero}. ${i.module.nom}`],
-              ["Responsable", i.responsable.nom_complet],
-              ...(i.fin ? ([["Fin", formatDateTime(i.fin, lang)]] as [string, string][]) : []),
+              [t("itv.signalement"), `${i.signalement.reference} · ${i.signalement.categorie_libelle}`],
+              [t("itv.module"), `${i.module.numero}. ${nomModule(i.module.numero, i.module.nom)}`],
+              [t("itv.responsable"), i.responsable.nom_complet],
+              ...(i.fin ? ([[t("itv.fin"), formatDateTime(i.fin, lang)]] as [string, string][]) : []),
             ]}
           />
         </details>
         {i.signalement.latitude !== null && i.signalement.longitude !== null && (
           <details className="pro-plus" onToggle={(e) => setCarte(e.currentTarget.open)}>
-            <summary>Voir sur la carte</summary>
+            <summary>{t("itv.voirCarte")}</summary>
             {carte && <MiniMap lat={i.signalement.latitude} lng={i.signalement.longitude} height={170} />}
           </details>
         )}
 
         {suitLesAgents ? (
           <section>
-            <h3 className="op-h3">Agents affectés</h3>
+            <h3 className="op-h3">{t("itv.agentsAffectes")}</h3>
             <AgentsAffectes intervention={i} />
           </section>
         ) : (
           <details className="pro-plus">
-            <summary>Agents affectés ({i.affectations.length})</summary>
+            <summary>{t("itv.agentsAffectesN", { n: i.affectations.length })}</summary>
             <AgentsAffectes intervention={i} />
           </details>
         )}
@@ -292,12 +289,12 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
         {i.appuis.length > 0 &&
           (suitLesAgents ? (
             <section>
-              <h3 className="op-h3">Renforts demandés</h3>
+              <h3 className="op-h3">{t("itv.renfortsDemandesTitre")}</h3>
               <RenfortsDemandes intervention={i} />
             </section>
           ) : (
             <details className="pro-plus">
-              <summary>Renforts demandés ({i.appuis.length})</summary>
+              <summary>{t("itv.renfortsDemandesN", { n: i.appuis.length })}</summary>
               <RenfortsDemandes intervention={i} />
             </details>
           ))}
@@ -306,13 +303,13 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
 
         {mode === "agents" && (
           <section>
-            <h3 className="op-h3">Agents disponibles</h3>
+            <h3 className="op-h3">{t("itv.agentsDispo")}</h3>
             <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} exclude={i.affectations.map((a) => a.agent.id)} />
           </section>
         )}
         {i.retour_commentaire && (
           <section>
-            <h3 className="op-h3">Retour d'expérience</h3>
+            <h3 className="op-h3">{t("itv.retex")}</h3>
             <TexteTraduisible className="pro-sub" texte={i.retour_commentaire} />
           </section>
         )}
@@ -326,22 +323,22 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
 }
 
 function AgentsAffectes({ intervention: i }: { intervention: Intervention }) {
-  const { lang } = useI18n();
-  if (i.affectations.length === 0) return <p className="pro-sub">Aucun agent affecté.</p>;
+  const { t, lang } = useI18n();
+  if (i.affectations.length === 0) return <p className="pro-sub">{t("itv.aucunAffecte")}</p>;
   return (
     <ul className="pro-list">
       {i.affectations.map((a) => (
         <li key={a.id}>
           <span className="op-inline">
             <strong>{a.agent.nom_complet}</strong>
-            <Badge tone={a.etat === "termine" ? "success" : "info"}>{ETATS_AFFECTATION[a.etat]}</Badge>
+            <Badge tone={a.etat === "termine" ? "success" : "info"}>{t(`dom.etatAffectation.${a.etat}`)}</Badge>
             {/* Heure réelle de l'action, même faite hors ligne et envoyée plus tard (BF22). */}
-            {a.etat_le && <span className="pro-sub">depuis le {formatDateTime(a.etat_le, lang)}</span>}
+            {a.etat_le && <span className="pro-sub">{t("itv.depuis", { date: formatDateTime(a.etat_le, lang) })}</span>}
           </span>
           {/* Le compte rendu s'ouvre au clic : la liste des agents reste courte. */}
           {a.compte_rendu && (
             <details className="pro-plus">
-              <summary>Compte rendu</summary>
+              <summary>{t("itv.compteRendu")}</summary>
               <TexteTraduisible className="pro-sub" texte={a.compte_rendu} />
             </details>
           )}

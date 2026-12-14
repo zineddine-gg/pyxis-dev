@@ -433,7 +433,8 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
               <li key={c.code} className={c.ok ? "is-ok" : c.bloquant ? "is-ko" : "is-warn"}>
                 <span className="s3-checks__mark" aria-hidden="true">{c.ok ? "✓" : c.bloquant ? "✗" : "!"}</span>
                 <span>
-                  {c.libelle}
+                  {/* Suite 5 : libellé traduit d'après le code du contrôle ; libellé du serveur pour un code inconnu. */}
+                  {t(`cc.${c.code}`) === `cc.${c.code}` ? c.libelle : t(`cc.${c.code}`)}
                   {!c.ok && !c.bloquant && <small> ({t("s3.red.warning")})</small>}
                   {!c.ok && <small> — {c.details.slice(0, 3).join(" ; ")}{c.nombre > 3 ? ` (+${c.nombre - 3})` : ""}</small>}
                 </span>

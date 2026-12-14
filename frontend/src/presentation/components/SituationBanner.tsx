@@ -4,6 +4,7 @@
 
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
+import { libellePlan, nomType } from "../../application/libelles";
 import { useSituation } from "../../application/orsec";
 import type { AlerteCitoyen } from "../../domain/alerteAutorite";
 import type { Situation } from "../../domain/orsec";
@@ -24,7 +25,7 @@ export default function SituationBanner() {
 
 /** L3 : alertes mises par l'autorité, sans plan (hors exercices), avec les consignes du type. */
 function AlertesAutorite({ alertes }: { alertes: AlerteCitoyen[] }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   if (alertes.length === 0) return null;
   return (
     <section className="situation-banner is-alerte" role="alert">
@@ -32,7 +33,7 @@ function AlertesAutorite({ alertes }: { alertes: AlerteCitoyen[] }) {
       <div className="situation-banner__text">
         {alertes.map((a) => (
           <div key={a.reference}>
-            <strong>{t("l3.cit.alerte", { t: a.territoire.nom, type: a.type })}</strong>
+            <strong>{t("l3.cit.alerte", { t: a.territoire.nom, type: nomType(t, lang, a.type_code, a.type) })}</strong>
             {a.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={a.consignes} />}
           </div>
         ))}
@@ -42,7 +43,7 @@ function AlertesAutorite({ alertes }: { alertes: AlerteCitoyen[] }) {
 }
 
 function BandeauPlan({ data }: { data: Situation }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const plan = data.plan;
   const exercice = plan?.exercice || data.alerte_source?.exercice;
@@ -60,7 +61,7 @@ function BandeauPlan({ data }: { data: Situation }) {
             <div key={p.plan.id}>
               <b>
                 {p.plan.exercice && <em>{t("situation.exercice")} · </em>}
-                {t("situation.plan", { plan: p.plan.libelle })} — {p.type}
+                {t("situation.plan", { plan: libellePlan(t, lang, p.plan) })} — {nomType(t, lang, p.type_code, p.type)}
               </b>
               {p.consignes && <TexteTraduisible avant={<b> · {t("situation.consignes")} : </b>} texte={p.consignes} />}
             </div>
@@ -76,11 +77,11 @@ function BandeauPlan({ data }: { data: Situation }) {
         <strong>
           {exercice && <em>{t("situation.exercice")} · </em>}
           {plan
-            ? t("situation.plan", { plan: plan.libelle })
+            ? t("situation.plan", { plan: libellePlan(t, lang, plan) })
             : t("situation.alerte", { commune: data.commune?.nom ?? "" })}
-          {data.type && ` — ${data.type}`}
+          {data.type && ` — ${nomType(t, lang, data.type_code, data.type)}`}
         </strong>
-        {!plan && data.alerte_source && <span>{t("situation.alerteSource", { plan: data.alerte_source.libelle })}</span>}
+        {!plan && data.alerte_source && <span>{t("situation.alerteSource", { plan: libellePlan(t, lang, data.alerte_source) })}</span>}
         {/* Consignes écrites par l'autorité : traduisibles sur place (modèle local), en arabe ou en kabyle par exemple. */}
         {data.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={data.consignes} />}
       </div>
