@@ -251,7 +251,7 @@ def test_the_fixed_line_prefixes_come_from_the_settings(client, admin_token, mon
 def test_every_route_refuses_an_account_without_role_except_its_profile(client, admin_token):
     """Contrôle complet : toutes les routes protégées de l'API (relevées dans le schéma OpenAPI) répondent 403 à un
     compte sans rôle ; seules la lecture de son profil (GET /api/auth/me), de ses désignations et de ses propres
-    notifications (OC-10) lui sont ouvertes."""
+    notifications (OC-10), y compris leur flux en temps réel (suite tâche 7), lui sont ouvertes."""
     import re
 
     from tests.test_access import PUBLIC
@@ -271,6 +271,6 @@ def test_every_route_refuses_an_account_without_role_except_its_profile(client, 
             verifiees += 1
     propres = {("GET", "/api/auth/me"), ("GET", "/api/designations/moi"), ("GET", "/api/notifications"),
                ("GET", "/api/notifications/compteur"), ("POST", "/api/notifications/lues"),
-               ("POST", "/api/notifications/{notification_id}/lu")}
+               ("POST", "/api/notifications/{notification_id}/lu"), ("GET", "/api/notifications/flux")}
     assert {(m, r) for m, r, _ in ouvertes} == propres, ouvertes
     assert verifiees >= 40

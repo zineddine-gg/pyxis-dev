@@ -1,8 +1,10 @@
-// Notifications : le compteur est interrogé toutes les 10 secondes. Quand une notification arrive,
+// Notifications : le flux en temps réel (suite tâche 7) prévient dès qu'une notification arrive ; quand il est
+// coupé, le compteur est interrogé toutes les 10 secondes comme avant. Quand une notification arrive,
 // les écrans ouverts sont prévenus et se rechargent (alertes, demandes, appels…), et les nouvelles
 // notifications sont remontées une seule fois pour l'alerte sonore.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ouvrirFluxNotifications } from "../data/fluxNotifications";
 import { notificationsApi } from "../data/orsecApi";
 import { storage } from "../data/storage";
 import { can, roleDeCrise, type User } from "../domain/auth";
@@ -19,6 +21,7 @@ export function useNotifications(user: User | null, onNew?: (notifications: Noti
   const [count, setCount] = useState(0);
   const [items, setItems] = useState<Notification[]>([]);
   const previous = useRef<number | null>(null);
+  const fluxOuvert = useRef(false);
   const onNewRef = useRef(onNew);
   const userId = user?.id ?? null;
 
@@ -58,10 +61,23 @@ export function useNotifications(user: User | null, onNew?: (notifications: Noti
     if (userId === null) return;
     previous.current = null;
     const first = window.setTimeout(() => void refresh(), 0);
-    const timer = window.setInterval(() => void refresh(), INTERVAL_MS);
+    // Flux ouvert : l'interrogation est suspendue ; elle reprend seule dès que le flux est coupé.
+    const timer = window.setInterval(() => {
+      if (!fluxOuvert.current) void refresh();
+    }, INTERVAL_MS);
+    const fermer = ouvrirFluxNotifications({
+      onConnexion: (ouvert) => {
+        fluxOuvert.current = ouvert;
+      },
+      onNotifications: ({ non_lues }) => {
+        if (non_lues !== previous.current) void refresh();
+      },
+    });
     return () => {
       window.clearTimeout(first);
       window.clearInterval(timer);
+      fermer();
+      fluxOuvert.current = false;
     };
   }, [userId, refresh]);
 
