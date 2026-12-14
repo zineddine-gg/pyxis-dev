@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, object_session
 from app.core.access.dependencies import require_permission
 from app.core.access.permissions import Perm
 from app.core.database import get_db
+from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
 from app.modules.designations.historique import libelle_de
 from app.modules.organismes.autorites import titre_autorite
@@ -140,7 +141,7 @@ def get_rapport_pdf(rapport_id: int, db: Session = Depends(get_db), user: User =
         content=rapport_pdf(rapport.contenu, comptes_rendus=[CompteRenduOut.of(c, rapport).model_dump()
                                                               for c in _par_phase(rapport.comptes_rendus)]),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{rapport.reference}.pdf"'},
+        headers=piece_jointe(f"{rapport.reference}.pdf"),
     )
 
 

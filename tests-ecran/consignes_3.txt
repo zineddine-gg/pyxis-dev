@@ -1,0 +1,28 @@
+THÈME 3 — RELÈVEMENT (El Kseur, inondation, plan C2)
+====================================================
+
+Préparation : base de démonstration propre, API sur le port 8123, puis
+    py tests-ecran\theme3_releve.py
+Le plan C2 est passé en relèvement (التعافي). Les mesures de relèvement sont en partie faites, en cours ou non
+commencées. Tous les comptes rendus sont remis sauf celui du module 7, laissé à remettre à l'écran.
+
+COMPTES À OUVRIR
+- apc.elkseur@cadm.dz       président de l'APC (autorité du plan, lève le plan)
+- pcf.m7.elkseur@cadm.dz    PCF du module 7 (compte rendu à remettre)
+- pcf.m6.elkseur@cadm.dz    PCF d'un module chargé d'une mesure (services essentiels)
+
+ÉTAPES À L'ÉCRAN ET CE QU'ON DOIT VOIR
+1. apc.elkseur → Plan (console du plan) : phase « relèvement ». Les quatre mesures et leurs sources :
+   - rétablir les services essentiels, revenir à la vie normale, reprise économique : décret 19-59, art. 18 ;
+   - soutien psychologique et santé : loi 24-04, art. 80 ;
+   la répartition des mesures entre modules est indiquée « choix de l'application ».
+   Chaque mesure montre son état (fait / en cours / non commencé) et les modules qui en ont la charge.
+2. pcf.m6.elkseur → passer une mesure de « en cours » à « fait », avec un commentaire.
+   → apc.elkseur voit le nouvel état (après rafraîchissement de la console).
+3. apc.elkseur → Lever le plan : refusé tant que le compte rendu du module 7 n'est pas remis (message clair, en
+   français et en arabe).
+4. pcf.m7.elkseur → Comptes rendus : remplir le compte rendu (actions, ressources humaines, moyens, bilan,
+   difficultés) et le remettre.
+5. apc.elkseur → Lever le plan (motif) : accepté. Le rapport de levée reprend les mesures de relèvement et les
+   comptes rendus.
+6. Refaire 1 et 5 en arabe : relèvement = التعافي partout.

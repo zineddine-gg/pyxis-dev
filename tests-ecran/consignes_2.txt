@@ -1,0 +1,31 @@
+THÈME 2 — TEMPS RÉEL ET SUIVI GPS (El Kseur, plan C4)
+=====================================================
+
+Préparation : base de démonstration propre, API sur le port 8123, puis
+    py tests-ecran\theme2_temps_reel.py
+Pour voir les positions bouger en direct pendant le test (une position toutes les 12 s pour le PCO et l'agent, un
+signalement de citoyen toutes les 2 minutes) :
+    py tests-ecran\theme2_temps_reel.py --en-direct 10        (10 minutes ; Ctrl+C pour arrêter)
+Avec --en-direct, lancer le script UNE fois sur une base propre (la préparation est faite au début).
+
+COMPTES À OUVRIR
+- apc.elkseur@cadm.dz       autorité : voit les PCO et PCF sur la carte, télécharge les traces
+- pcf.elkseur@cadm.dz       PCF de la Protection civile : voit les agents de son module
+- resp.m1.elkseur@cadm.dz   PCO de la Protection civile : voit ses agents
+- agent.m1.elkseur@cadm.dz  agent (appel confirmé)
+- wali@cadm.dz              wali : ne télécharge pas les traces d'un plan communal non rattaché
+
+ÉTAPES À L'ÉCRAN ET CE QU'ON DOIT VOIR
+1. apc.elkseur → Situation (carte du suivi) : les dernières positions du PCO et des PCF, avec l'heure (« il y a … »).
+   Pas d'agent (l'autorité voit les PCO et les PCF).
+2. pcf.elkseur → carte du suivi : les positions des comptes de son module (PCO et agent).
+3. Avec --en-direct : sans recharger la page, les points avancent (flux SSE). Un nouveau signalement arrive dans
+   les alertes du PCO de la Protection civile sans rechargement (resp.m1.elkseur → Alertes du module).
+4. apc.elkseur → boutons « Télécharger les traces (CSV) » et « Télécharger les traces (GPX) ». Ouvrir le CSV : une
+   ligne par position. Ouvrir le GPX dans un outil de carte : les traces suivent les points d'essai.
+5. wali → le même téléchargement est refusé pour ce plan communal (non rattaché à un plan de wilaya).
+6. agent.m1.elkseur → le bandeau du suivi rappelle que la position n'est envoyée que pendant le service.
+
+À SAVOIR
+- Les positions sont des points d'essai autour d'El Kseur (aucune donnée des autorités).
+- Le serveur ignore un point envoyé moins de 10 s après le précédent pour le même compte.

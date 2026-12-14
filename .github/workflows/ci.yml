@@ -9,6 +9,8 @@ name: CI
 # Suite 3, tâche 23 : passage court de l'essai de charge (job « charge »).
 # Intégration de la suite 3 : une seule installation de Node dans le job backend, versions récentes des actions
 # (tâche 18) dans tous les jobs.
+# Suite 4, tâche 25 : branches suite4-* ; job « tests-ecran » : chaque script de préparation des tests à l'écran
+# (tests-ecran/) tourne sans erreur contre un vrai serveur, sur une base neuve de démonstration (une par script).
 on:
   push:
     branches:
@@ -17,6 +19,7 @@ on:
       - "suite-*"
       - "suite2-*"
       - "suite3-*"
+      - "suite4-*"
       - "integration-*"
       - "lot-*"
   pull_request:
@@ -260,3 +263,48 @@ jobs:
             backend/charge-ci.md
             backend/serveur-charge.log
           if-no-files-found: warn
+
+  tests-ecran:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - theme1_crise
+          - theme2_temps_reel
+          - theme3_releve
+          - theme4_exercice_veille
+          - theme5_plan_orsec
+          - theme6_kpi
+          - theme7_arabe
+    env:
+      SECRET_KEY: "ci-secret-key-not-used-in-production-0123456789abcdef"
+      POSTGRES_PASSWORD: "ci-password"
+      JWT_SECRET: "ci-jwt-secret-tests-ecran-0123456789abcdef"
+      DATABASE_URL: "sqlite:////tmp/cadm-tests-ecran.db"
+      UPLOAD_DIR: "/tmp/cadm-tests-ecran-fichiers"
+      SEED_DEMO_DATA: "true"
+      # Mots de passe d'essai, sans valeur hors de ce job (les scripts lisent DEMO_PASSWORD et SEED_ADMIN_PASSWORD).
+      DEMO_PASSWORD: "Ci-Ecran-2026!"
+      SEED_ADMIN_PASSWORD: "Ci-Admin-Ecran-2026!"
+      TEST_API: "http://127.0.0.1:8123"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: python -m pip install -r requirements.txt
+        working-directory: backend
+      - name: Démarrer le serveur sur une base neuve
+        working-directory: backend
+        run: |
+          nohup uvicorn app.main:app --host 127.0.0.1 --port 8123 > serveur-ecran.log 2>&1 &
+          for i in $(seq 90); do curl -fsS http://127.0.0.1:8123/api/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:8123/api/health
+      - name: Préparer le thème (le script doit finir sans erreur)
+        run: python tests-ecran/${{ matrix.script }}.py
+      - name: Journal du serveur
+        if: failure()
+        run: tail -n 200 backend/serveur-ecran.log

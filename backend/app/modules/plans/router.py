@@ -10,6 +10,7 @@ from app.core.access.dependencies import get_current_user, require_permission
 from app.core.access.permissions import Perm
 from app.core.database import get_db
 from app.core.pagination import Page
+from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
 from app.modules.interventions.schemas import EnvoiAgent, RenfortOut
 from app.modules.organismes.autorites import titre_autorite
@@ -435,7 +436,7 @@ def upper_level_point_pdf(point_id: int, db: Session = Depends(get_db), user: Us
     return Response(
         content=point_pdf(point),
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{point.reference}.pdf"'},
+        headers=piece_jointe(f"{point.reference}.pdf"),
     )
 
 

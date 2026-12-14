@@ -1,0 +1,30 @@
+THÈME 6 — TABLEAU DE BORD DES INDICATEURS (KPI)
+===============================================
+
+Préparation : base de démonstration propre, API sur le port 8123, puis
+    py tests-ecran\theme6_kpi.py
+Le script affiche les chiffres que l'écran doit montrer pour la période d'hier à demain.
+
+Ce qui est prêt, aujourd'hui :
+- El Kseur : 5 signalements de citoyens. Trois confirmés par la Protection civile (gravités 3, 2 et 4), dont deux
+  avec leur intervention ; un rejeté ; un laissé non vérifié.
+- Béjaïa : 1 signalement confirmé (gravité 1) avec son intervention.
+- El Kseur : un plan C4 réel et un plan C2 en exercice.
+
+COMPTES À OUVRIR
+- apc.elkseur@cadm.dz   président de l'APC
+- wali@cadm.dz          wali
+- ministre@cadm.dz      ministre (périmètre national)
+
+ÉTAPES À L'ÉCRAN ET CE QU'ON DOIT VOIR
+1. apc.elkseur → Tableau de bord KPI, période d'hier à demain :
+   - 5 signalements ; 1 confirmé (le tableau compte « confirmé » un signalement confirmé qui attend encore son
+     intervention ; les deux autres sont en intervention) ; 1 rejeté ; 1 non vérifié ;
+   - 2 interventions actives ; prise en charge 40 % ;
+   - répartition par gravité : 4, 3 et 2 présentes ;
+   - bloc crise : 1 plan réel et 1 exercice, comptés à part ; l'écran se rafraîchit seul tant qu'un plan est en
+     cours.
+2. Filtrer par type (C4, puis C2) et par granularité (heure, jour) : les chiffres suivent le filtre.
+3. wali → mêmes blocs sur la wilaya : 6 signalements, 3 interventions actives (Béjaïa en plus).
+4. ministre → périmètre national : les signalements d'El Kseur et de Béjaïa y figurent.
+5. Refaire 1 en arabe : libellés, chiffres et graphiques en arabe.
