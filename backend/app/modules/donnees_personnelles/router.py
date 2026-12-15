@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.access.dependencies import get_own_account, require_permission
 from app.core.access.permissions import Perm
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
@@ -49,6 +50,8 @@ class ConfidentialiteOut(BaseModel):
     duree_journal_mois: int
     duree_ip_journal_acces_jours: int
     delai_reponse_jours: int = ref.DELAI_REPONSE_JOURS
+    # Suite 5, tâche 33 : la notice décrit l'analyse des photos seulement quand elle est active.
+    analyse_photo_active: bool = False
 
 
 class ReferentielOut(BaseModel):
@@ -62,7 +65,9 @@ class ReferentielOut(BaseModel):
 
 @public_router.get("", response_model=ConfidentialiteOut)
 def confidentialite(db: Session = Depends(get_db)) -> ConfidentialiteOut:
-    return ConfidentialiteOut.model_validate(PlanRepository(db).parametres(), from_attributes=True)
+    sortie = ConfidentialiteOut.model_validate(PlanRepository(db).parametres(), from_attributes=True)
+    sortie.analyse_photo_active = get_settings().analyse_photo_active
+    return sortie
 
 
 @public_router.get("/referentiel", response_model=ReferentielOut)

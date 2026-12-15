@@ -147,6 +147,24 @@ class Settings(BaseSettings):
     # Service IA local (RAG + Ollama)
     ai_service_url: str = "http://ai-service:8000"
 
+    # Suite 5, tâche 33 : analyse des photos des signalements par le modèle de vision local (ai-service, route
+    # /vision/analyser). Désactivée par défaut : aucun appel, aucun affichage. Les valeurs ci-dessous sont des choix de
+    # l'application (aucun texte ne les fixe).
+    analyse_photo_active: bool = False
+    # Adresse complète de la route d'analyse ; vide : AI_SERVICE_URL + /vision/analyser. Elle doit rester sur nos
+    # serveurs : aucune photo ne part vers un service extérieur.
+    analyse_photo_url: str = ""
+    # Délai d'un appel au service IA, en secondes (le service a lui-même VISION_TIMEOUT = 120 s).
+    analyse_photo_timeout_secondes: float = Field(default=150.0, gt=0, le=900)
+    # Trois essais au plus ; attente avant le 2e puis le 3e essai, en secondes.
+    analyse_photo_essais_max: int = Field(default=3, ge=1, le=10)
+    analyse_photo_delais_essais_secondes: list[int] = [60, 300]
+    # Rythme de la tâche de fond qui cherche les photos à analyser, en secondes.
+    analyse_photo_intervalle_secondes: int = Field(default=15, ge=1, le=3600)
+    # Croisement avec l'application (cause probable) : signalements proches et récents du même territoire.
+    analyse_photo_cause_delai_heures: float = Field(default=24.0, gt=0, le=720)
+    analyse_photo_cause_distance_km: float = Field(default=10.0, gt=0, le=200)
+
 
 @lru_cache
 def get_settings() -> Settings:

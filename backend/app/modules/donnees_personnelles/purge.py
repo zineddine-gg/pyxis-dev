@@ -88,6 +88,10 @@ def anonymiser_signalement(db: Session, signalement: Signalement, maintenant: da
         chemin = (dossier / signalement.photo_fichier).resolve()
         if chemin.parent == dossier:
             chemin.unlink(missing_ok=True)
+    # Suite 5, tâche 33 : l'analyse de la photo et l'avis de la Protection civile partent avec la photo.
+    from app.modules.analyse_photo.service import effacer_pour
+
+    effacer_pour(db, signalement.id)
     signalement.photo_fichier = None
     signalement.description = ""
     signalement.adresse = None

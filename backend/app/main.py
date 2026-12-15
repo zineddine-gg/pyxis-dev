@@ -63,6 +63,9 @@ from app.modules.plans.router import (
 from app.modules.signalements.moderation import router as historique_router
 from app.modules.signalements.router import module_router
 from app.modules.signalements.router import router as signalements_router
+# Suite 5, tâche 33 : analyse des photos des signalements (modèle de vision local, désactivée par défaut).
+from app.modules.analyse_photo.router import admin_router as analyses_photo_router
+from app.modules.analyse_photo.router import router as analyse_photo_router
 from app.modules.territoires.router import router as territoires_router
 from app.modules.territoires.router import voisinages_router
 from app.modules.rag.models import BaseConnaissanceRag  # noqa: F401 - Sprint 4 RAG
@@ -74,7 +77,7 @@ from app.modules.donnees_personnelles.router import moi_router as donnees_moi_ro
 from app.modules.donnees_personnelles.router import public_router as confidentialite_router
 from app.modules.veille.router import router as veille_router
 from app.seed import seed
-from app.tasks import boucle_taches
+from app.tasks import boucle_analyses_photo, boucle_taches
 
 log = logging.getLogger("cadm")
 # Messages de l'application (dictée, tâches…) dans la console du serveur, à côté de ceux d'uvicorn.
@@ -119,12 +122,19 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if settings.taches_periodiques and settings.planificateur != "celery"
         else None
     )
+    # Suite 5, tâche 33 : analyse des photos, boucle à part (elle ne fait rien tant que ANALYSE_PHOTO_ACTIVE est faux).
+    analyses = (
+        asyncio.create_task(boucle_analyses_photo())
+        if settings.taches_periodiques and settings.planificateur != "celery"
+        else None
+    )
     yield
     memoire_modeles.arreter_surveillance()
-    if task is not None:
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
+    for tache in (task, analyses):
+        if tache is not None:
+            tache.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await tache
 
 
 def create_app() -> FastAPI:
@@ -225,6 +235,9 @@ def create_app() -> FastAPI:
         confidentialite_router,
         donnees_moi_router,
         donnees_admin_router,
+        # Suite 5, tâche 33 : analyse des photos (aide à la vérification, jamais une décision).
+        analyse_photo_router,
+        analyses_photo_router,
     ):
         app.include_router(router)
 

@@ -36,7 +36,9 @@ ACTIVITE = [
     "participations", "mises_en_alerte", "modules_mobilises", "point_situation_moyens",
     "point_situation_besoins", "points_situation", "messages_information",
     "actions_inondation", "plans", "demandes_declenchement", "missions_renfort", "demandes_appui", "affectations",
-    "envoi_differe", "interventions", "messages_securite", "coordinations_securite", "routages", "signalements",
+    "envoi_differe", "interventions", "messages_securite", "coordinations_securite",
+    # Suite 5, tâche 33 : analyses des photos (et avis de la Protection civile), avant les signalements
+    "analyses_photo", "routages", "signalements",
     "charges_interdiction", "changements_etat_zone", "missions_zone",
     # Notifications et journal
     "notifications", "journal",

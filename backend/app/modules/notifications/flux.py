@@ -4,6 +4,10 @@ Suite 2, tâche 14 (décision de l'utilisateur du 14/12) : le même flux annonce
 seulement) qu'une position du suivi en direct est arrivée sur un plan déclenché de ses territoires ; la carte du suivi
 se recharge alors par sa route, l'interrogation toutes les 15 secondes restant le secours quand le flux est coupé.
 
+Suite 5, tâche 34 : quand l'analyse des photos est activée, le même flux annonce aussi (événement `analyse_photo`, un
+numéro seulement) qu'une analyse d'un signalement de ses territoires a changé d'état ; la fiche du signalement relit
+alors l'analyse par sa route, avec ses droits.
+
 Le flux prévient le navigateur dès qu'une notification arrive ; le front relit alors le compteur et la liste par les
 routes existantes. L'interrogation toutes les 10 secondes reste en place : elle reprend dès que le flux est coupé.
 
@@ -162,20 +166,42 @@ def dernier_suivi(territoire_ids: set[int], db=None) -> int:
     ) or 0
 
 
+def derniere_analyse(territoire_ids: set[int], db=None) -> int:
+    """Suite 5, tâche 34 : numéro du dernier changement d'une analyse de photo d'un signalement de ces territoires
+    (millisecondes de sa date de mise à jour ; jamais l'analyse elle-même). 0 quand l'analyse est désactivée."""
+    from app.core.config import get_settings
+    from app.modules.analyse_photo.models import AnalysePhoto
+    from app.modules.signalements.models import Signalement
+
+    if not get_settings().analyse_photo_active:
+        return 0
+    if db is None:
+        with database.new_session() as session:
+            return derniere_analyse(territoire_ids, session)
+    derniere = db.scalar(
+        select(func.max(AnalysePhoto.maj_le))
+        .join(Signalement, Signalement.id == AnalysePhoto.signalement_id)
+        .where(Signalement.commune_id.in_(territoire_ids))
+    )
+    return int(derniere.timestamp() * 1000) if derniere is not None else 0
+
+
 def _evenement(nom: str, donnees: dict) -> str:
     return f"event: {nom}\ndata: {json.dumps(donnees)}\n\n"
 
 
 def lire_tour(
     user_ids, suivis
-) -> tuple[dict[int, tuple[int, int] | None], dict[frozenset[int], int], dict[int, int]]:
+) -> tuple[dict[int, tuple[int, int] | None], dict[frozenset[int], int], dict[int, int], dict[frozenset[int], int]]:
     """Un tour de lecture : l'état de chaque compte, la dernière position de chaque groupe de territoires et la
     version des jetons de chaque compte (suite 4, tâche 29), dans une seule session courte."""
     with database.new_session() as db:
         etats = etats_des_comptes(user_ids, db)
         positions = {cle: dernier_suivi(set(cle), db) for cle in suivis}
         versions = versions_des_comptes(user_ids, db)
-    return etats, positions, versions
+        # Suite 5, tâche 34 : dernier changement d'une analyse de photo, par groupe de territoires.
+        analyses = {cle: derniere_analyse(set(cle), db) for cle in suivis}
+    return etats, positions, versions, analyses
 
 
 class LecteurCommun:
@@ -190,6 +216,7 @@ class LecteurCommun:
         self.etats: dict[int, tuple[int, int] | None] = {}
         self.positions: dict[frozenset[int], int] = {}
         self.versions: dict[int, int] = {}
+        self.analyses: dict[frozenset[int], int] = {}
         self.lectures = 0
         self._signal = asyncio.Event()
         self._tache: asyncio.Task | None = None
@@ -219,10 +246,10 @@ class LecteurCommun:
             if not self.comptes:
                 break
             try:
-                etats, positions, versions = await anyio.to_thread.run_sync(
+                etats, positions, versions, analyses = await anyio.to_thread.run_sync(
                     lire_tour, list(self.comptes), list(self.suivis)
                 )
-                self.etats, self.positions, self.versions = etats, positions, versions
+                self.etats, self.positions, self.versions, self.analyses = etats, positions, versions, analyses
                 self.lectures += 1
             except Exception:  # base indisponible un instant : les flux gardent le dernier état et réessaient
                 logger.exception("Lecture commune des flux temps réel impossible")
@@ -257,8 +284,11 @@ async def evenements(request: Request, user_id: int, version: int | None = None)
         territoires = await anyio.to_thread.run_sync(territoires_du_suivi, user_id)
         suivi = frozenset(territoires) if territoires else None
         suivi_precedent: int | None = None
+        analyse_precedente: int | None = None
         # À l'ouverture : une lecture pour ce flux seul (le premier événement part tout de suite), puis les tours communs.
-        etats, positions, versions = await anyio.to_thread.run_sync(lire_tour, [user_id], [suivi] if suivi else [])
+        etats, positions, versions, analyses = await anyio.to_thread.run_sync(
+            lire_tour, [user_id], [suivi] if suivi else []
+        )
         commun.abonner(user_id, suivi)
         abonne = True
         while True:
@@ -281,13 +311,21 @@ async def evenements(request: Request, user_id: int, version: int | None = None)
                         dernier_envoi = maintenant
                         yield _evenement("suivi", {"dernier_id": position})
                     suivi_precedent = position
+            if suivi and suivi in analyses:
+                analyse = analyses[suivi]
+                if analyse != analyse_precedente:
+                    # Pas d'événement à l'ouverture : la fiche vient de lire l'analyse par sa route.
+                    if analyse_precedente is not None:
+                        dernier_envoi = maintenant
+                        yield _evenement("analyse_photo", {"version": analyse})
+                    analyse_precedente = analyse
             if dernier_envoi != maintenant and maintenant - dernier_envoi >= MAINTIEN_S:
                 dernier_envoi = maintenant
                 yield ": maintien\n\n"
             if maintenant - debut >= DUREE_MAX_S or await request.is_disconnected():
                 return
             await commun.attendre_tour()
-            etats, positions, versions = commun.etats, commun.positions, commun.versions
+            etats, positions, versions, analyses = commun.etats, commun.positions, commun.versions, commun.analyses
     finally:
         if abonne:
             commun.desabonner(user_id, suivi)

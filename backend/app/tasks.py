@@ -164,6 +164,39 @@ def purger_donnees() -> dict:
     return resultat
 
 
+def analyser_photos() -> int:
+    """Suite 5, tâche 33 : analyse des photos des signalements par le modèle de vision local (aide à la vérification,
+    jamais une décision). Rien si ANALYSE_PHOTO_ACTIVE est faux."""
+    from app.modules.analyse_photo.service import analyser_en_attente
+    from app.modules.signalements.storage import PhotoStorage
+
+    settings = get_settings()
+    if not settings.analyse_photo_active:
+        return 0
+    with database.new_session() as db:
+        traitees = analyser_en_attente(db, PhotoStorage(settings.upload_dir, settings.max_photo_mb))
+    if traitees:
+        log.info("%d photo(s) de signalement analysée(s) ou réessayée(s).", traitees)
+    return traitees
+
+
+async def boucle_analyses_photo() -> None:
+    """Suite 5, tâche 33 : boucle à part (une analyse peut durer deux minutes et ne doit pas retarder les relances),
+    dans un seul processus à la fois (verrou de PostgreSQL à part, même méthode que `boucle_taches`)."""
+    verrou = database.VerrouTaches(database.VERROU_ANALYSES_PHOTO)
+    try:
+        while True:
+            await asyncio.sleep(max(1, get_settings().analyse_photo_intervalle_secondes))
+            if not get_settings().analyse_photo_active or not await asyncio.to_thread(verrou.tenir):
+                continue
+            try:
+                await asyncio.to_thread(analyser_photos)
+            except Exception:
+                log.exception("Échec de l'analyse des photos des signalements.")
+    finally:
+        verrou.lacher()
+
+
 # Suite 4, tâche 27 : la purge des données suffit une fois par heure.
 INTERVALLE_PURGE_SECONDES = 3600
 # Heure (horloge monotone) du dernier passage de la purge ; 0 au démarrage, donc une purge au premier tour.
@@ -260,3 +293,4 @@ if __name__ == "__main__":
     print(f"Traces du suivi supprimées pour {supprimer_traces_suivi()} plan(s).")
     print(f"{rappeler_demandes_droits()} rappel(s) de demande sur les données envoyé(s).")
     print(f"Durées de conservation appliquées : {purger_donnees()}.")
+    print(f"{analyser_photos()} photo(s) de signalement analysée(s).")

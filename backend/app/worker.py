@@ -12,6 +12,7 @@ from celery import Celery
 import app.main  # noqa: F401  (enregistre tous les modèles)
 from app.core.config import get_settings
 from app.tasks import (
+    analyser_photos,
     appliquer_periode,
     envoyer_points_superieurs,
     purger_donnees,
@@ -65,6 +66,9 @@ celery_app.conf.update(
         "supprimer-traces-suivi": {"task": "cadm.supprimer_traces_suivi", "schedule": 3600},
         "rappeler-demandes-droits": {"task": "cadm.rappeler_demandes_droits", "schedule": 3600},
         "purger-donnees": {"task": "cadm.purger_donnees", "schedule": 3600},
+        # Suite 5, tâche 33 : analyse des photos (rien si ANALYSE_PHOTO_ACTIVE est faux). Plusieurs workers : chaque
+        # photo n'est prise qu'une fois (mise à jour conditionnelle en_attente → en_cours).
+        "analyser-photos": {"task": "cadm.analyser_photos", "schedule": settings.analyse_photo_intervalle_secondes},
     },
 )
 
@@ -130,3 +134,8 @@ def demandes_droits() -> int:
 @celery_app.task(name="cadm.purger_donnees")
 def donnees() -> dict:
     return purger_donnees()
+
+
+@celery_app.task(name="cadm.analyser_photos")
+def photos() -> int:
+    return analyser_photos()

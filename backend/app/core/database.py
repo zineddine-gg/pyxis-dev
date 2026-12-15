@@ -186,6 +186,9 @@ def ensure_database_exists(url: str) -> None:
 # Suite 4, tâche 30 : numéros des verrous consultatifs de PostgreSQL (choix de l'application, propres à CADM).
 VERROU_DEMARRAGE = 4_341_301
 VERROU_TACHES = 4_341_302
+# Suite 5, tâche 33 : verrou à part pour la tâche de fond de l'analyse des photos (elle peut durer plusieurs minutes et
+# ne doit pas retarder les relances et rappels) ; même méthode que VERROU_TACHES.
+VERROU_ANALYSES_PHOTO = 4_341_305
 
 
 @contextmanager
@@ -212,7 +215,8 @@ class VerrouTaches:
     les autres réessaient à chaque tour, et l'un d'eux reprend si ce processus s'arrête. Sans PostgreSQL (SQLite, un
     seul processus) : toujours tenu."""
 
-    def __init__(self) -> None:
+    def __init__(self, cle: int = VERROU_TACHES) -> None:
+        self._cle = cle
         self._moteur: Engine | None = None
         self._connexion = None
 
@@ -233,7 +237,7 @@ class VerrouTaches:
 
                 self._moteur = create_engine(engine.url, poolclass=NullPool)
             connexion = self._moteur.connect()
-            obtenu = connexion.execute(text("SELECT pg_try_advisory_lock(:cle)"), {"cle": VERROU_TACHES}).scalar()
+            obtenu = connexion.execute(text("SELECT pg_try_advisory_lock(:cle)"), {"cle": self._cle}).scalar()
             connexion.commit()
         except Exception:
             return False

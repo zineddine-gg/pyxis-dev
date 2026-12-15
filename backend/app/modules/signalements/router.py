@@ -89,6 +89,12 @@ def create(
         photo.file if has_photo else None,
         photo.content_type if has_photo else None,
     )
+    # Suite 5, tâche 33 : le signalement est enregistré et routé ; l'analyse de sa photo (si elle est activée) est
+    # seulement programmée, dans une transaction à part, pour la tâche de fond. Une erreur ici ne change rien.
+    if has_photo:
+        from app.modules.analyse_photo.service import programmer_sans_risque
+
+        programmer_sans_risque(service.db, signalement)
     return SignalementOut.of(signalement)
 
 

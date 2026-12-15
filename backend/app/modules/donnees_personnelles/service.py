@@ -62,6 +62,21 @@ def admins_de(db: Session, wilaya_id: int | None) -> list[User]:
     return list(db.scalars(stmt))
 
 
+def _analyse_photo(analyse) -> dict | None:
+    if analyse is None:
+        return None
+    return {
+        "etat": analyse.etat,
+        "resultat": analyse.resultat,
+        "modele": analyse.modele,
+        "cree_le": _iso(analyse.cree_le),
+        "termine_le": _iso(analyse.termine_le),
+        "avis_protection_civile": analyse.avis,
+        "avis_motif": analyse.avis_motif,
+        "avis_le": _iso(analyse.avis_le),
+    }
+
+
 class DonneesService:
     def __init__(self, db: Session):
         self.db = db
@@ -71,9 +86,17 @@ class DonneesService:
     def mes_donnees(self, user: User) -> dict:
         db = self.db
         commune = user.territoire
-        signalements = db.scalars(
+        signalements = list(db.scalars(
             select(Signalement).where(Signalement.auteur_id == user.id).order_by(Signalement.id)
-        )
+        ))
+        from app.modules.analyse_photo.models import AnalysePhoto
+
+        analyses = {
+            a.signalement_id: a
+            for a in db.scalars(
+                select(AnalysePhoto).where(AnalysePhoto.signalement_id.in_([s.id for s in signalements]))
+            )
+        }
         notifications = db.scalars(
             select(Notification).where(Notification.destinataire_id == user.id).order_by(Notification.id)
         )
@@ -112,6 +135,9 @@ class DonneesService:
                     "statut": s.statut,
                     "cree_le": _iso(s.cree_le),
                     "anonymise_le": _iso(s.anonymise_le),
+                    # Suite 5, tâche 33 : analyse de la photo par l'IA locale et avis de la Protection civile (sans le
+                    # compte qui l'a donné ni sa précision écrite).
+                    "analyse_photo": _analyse_photo(analyses.get(s.id)),
                 }
                 for s in signalements
             ],
