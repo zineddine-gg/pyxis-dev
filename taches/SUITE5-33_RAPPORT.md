@@ -128,3 +128,10 @@ Suite complète du serveur : voir la fin du rapport.
     ajoutée si besoin.
 13. **Branche partie de `suite5-32-vision`** et non directement de `suite4-31-integration`, pour que la CI se
     déclenche (`suite5-*`) et teste les deux ensemble.
+
+## Suite complète du serveur
+
+Sur le commit `9e522de` : 994 tests passés, 16 ignorés (PostgreSQL absent sur ce poste), 2 échecs dans des tests de
+relecture des suites précédentes : 8 messages du serveur sans version arabe et 5 routes nouvelles absentes de la liste
+relue des routes ouvertes aux comptes connectés. Corrigé dans le commit suivant (traductions arabes, liste complétée
+avec le contrôle de chaque route) ; ces deux fichiers de tests passent (45 tests). La CI de GitHub relance tout.
