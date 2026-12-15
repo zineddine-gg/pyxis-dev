@@ -162,4 +162,11 @@ seule l'adresse locale réglée dans `SMS_GATE_URL` est appelée.
 
 ## Résultat final
 
-(à compléter après la CI)
+- Branche **`suite-sms-local`**, commit `f4bbfdc` (partie de `suite4-31-integration`, `eb2665e`). `main` et les
+  branches `suite5-*` ne sont pas touchées.
+- **CI verte** sur `f4bbfdc` (run 49538499557) : les 12 travaux réussis (backend, frontend, docker, sauvegarde,
+  charge, tests d'écran des 7 thèmes).
+- En local : `test_suite6_sms.py` 50 tests verts ; suite complète 974 verts, 25 sautés, 2 rouges
+  (`test_memoire_modeles.py`, dictée) qui sont aussi rouges sur la base `eb2665e` en local (faster-whisper absent
+  ici) et verts en CI.
+- Reste à faire par l'équipe : l'essai avec le vrai téléphone, en suivant « Démonstration du 16/12 » ci-dessus.
