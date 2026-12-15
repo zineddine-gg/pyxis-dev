@@ -1,0 +1,54 @@
+"""Suite 5, tâche 32 : la CI surveille les branches suite5-* et lance les tests du module de vision (ai-service/)."""
+
+from pathlib import Path
+
+import yaml
+
+RACINE = Path(__file__).resolve().parents[2]
+AI = RACINE / "ai-service"
+
+
+def _ci() -> dict:
+    return yaml.safe_load((RACINE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+
+
+def test_ci_branches_suite5():
+    ci = _ci()
+    # PyYAML lit la clé « on » comme le booléen True.
+    declencheurs = ci.get("on") or ci.get(True)
+    assert "suite5-*" in declencheurs["push"]["branches"]
+
+
+def test_ci_lance_les_tests_du_module_de_vision():
+    job = _ci()["jobs"]["ai-service"]
+    assert job["defaults"]["run"]["working-directory"] == "ai-service"
+    etapes = "\n".join(str(e.get("run", "")) for e in job["steps"])
+    assert "requirements-vision.txt" in etapes
+    assert "pytest tests" in etapes
+
+
+def test_module_de_vision_seulement_des_fichiers_nouveaux():
+    """Le reste du service IA n'est pas dans ce dépôt : aucun fichier qui pourrait écraser un fichier existant du
+    service (app/__init__.py, app/api/__init__.py, main.py, requirements.txt, tests/conftest.py)."""
+    fichiers = {
+        p.relative_to(AI).as_posix()
+        for p in AI.rglob("*")
+        if p.is_file() and not any(part == "__pycache__" or part.startswith(".") for part in p.relative_to(AI).parts)
+    }
+    attendus_prefixes = ("app/vision/", "eval/vision/", "tests/test_vision")
+    autorises = {"app/api/vision.py", "requirements-vision.txt"}
+    for f in fichiers:
+        assert f in autorises or f.startswith(attendus_prefixes), f
+    for interdit in ("app/__init__.py", "app/api/__init__.py", "app/main.py", "requirements.txt", "tests/conftest.py"):
+        assert interdit not in fichiers
+
+
+def test_aucune_adresse_exterieure_dans_le_module_de_vision():
+    """Règle 3 de la suite 5 : aucune photo ne part vers un service extérieur. Le seul hôte écrit dans le code est
+    le défaut local d'Ollama ; l'adresse réelle vient de OLLAMA_HOST."""
+    import re
+
+    for fichier in list((AI / "app").rglob("*.py")):
+        texte = fichier.read_text(encoding="utf-8")
+        for url in re.findall(r"https?://[^\s\"')]+", texte):
+            assert url.startswith(("http://localhost", "http://127.0.0.1")), (fichier.name, url)
