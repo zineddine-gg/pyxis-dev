@@ -12,6 +12,7 @@ laisse l'application prête à regarder. Les étapes à l'écran sont dans le fi
 | 5. Plan ORSEC de la commune et de la wilaya | `theme5_plan_orsec.py` | `consignes_5.txt` |
 | 6. KPI | `theme6_kpi.py` | `consignes_6.txt` |
 | 7. Interface en arabe | `theme7_arabe.py` | `consignes_7.txt` |
+| 8. Analyse des photos par l'IA locale | `theme8_analyse_photo.py` (avec `faux_modele_vision.py` sans carte graphique) | `consignes_8.txt` |
 
 ## Avant chaque thème (PC Windows)
 
@@ -26,6 +27,11 @@ py tests-ecran\theme1_crise.py
 ```
 
 `TEST_API` vaut `http://127.0.0.1:8123` par défaut. Python 3.10 ou plus suffit : rien à installer.
+
+Thème 8 : l'API doit avoir `ANALYSE_PHOTO_ACTIVE=true`. Sans carte graphique, lancer d'abord
+`py tests-ecran\faux_modele_vision.py` (port 8124) et mettre
+`ANALYSE_PHOTO_URL=http://127.0.0.1:8124/vision/analyser` dans `backend\.env` (détails dans `consignes_8.txt`).
+Ses images sont dessinées par `images_essai.py` (aucune photo réelle, aucune personne).
 
 ## Mots de passe
 

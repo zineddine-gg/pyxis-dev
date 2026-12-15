@@ -329,6 +329,7 @@ jobs:
           - theme5_plan_orsec
           - theme6_kpi
           - theme7_arabe
+          - theme8_analyse_photo
     env:
       SECRET_KEY: "ci-secret-key-not-used-in-production-0123456789abcdef"
       POSTGRES_PASSWORD: "ci-password"
@@ -349,8 +350,18 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: python -m pip install -r requirements.txt
         working-directory: backend
+      # Suite 5, tâche 36 : le thème 8 tourne avec le faux modèle de vision (ni carte graphique ni Ollama).
+      - name: Démarrer le faux modèle de vision (thème 8)
+        if: matrix.script == 'theme8_analyse_photo'
+        run: |
+          nohup python tests-ecran/faux_modele_vision.py --port 8124 > faux-modele-vision.log 2>&1 &
+          for i in $(seq 30); do python -c "import socket; socket.create_connection(('127.0.0.1', 8124), 1)" && break; sleep 1; done
       - name: Démarrer le serveur sur une base neuve
         working-directory: backend
+        env:
+          ANALYSE_PHOTO_ACTIVE: ${{ matrix.script == 'theme8_analyse_photo' }}
+          ANALYSE_PHOTO_URL: "http://127.0.0.1:8124/vision/analyser"
+          ANALYSE_PHOTO_INTERVALLE_SECONDES: "2"
         run: |
           nohup uvicorn app.main:app --host 127.0.0.1 --port 8123 > serveur-ecran.log 2>&1 &
           for i in $(seq 90); do curl -fsS http://127.0.0.1:8123/api/health && break; sleep 2; done
@@ -359,4 +370,4 @@ jobs:
         run: python tests-ecran/${{ matrix.script }}.py
       - name: Journal du serveur
         if: failure()
-        run: tail -n 200 backend/serveur-ecran.log
+        run: tail -n 200 backend/serveur-ecran.log; tail -n 50 faux-modele-vision.log 2>/dev/null || true

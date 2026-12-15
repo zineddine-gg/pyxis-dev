@@ -171,7 +171,7 @@ def test_notifications_du_parcours_arabe_ont_leur_version_arabe():
 
 
 def test_ci_execute_chaque_script_de_preparation_sur_une_base_neuve():
-    """Suite 4, tâche 25 : la CI lance les 7 scripts contre un vrai serveur, chacun sur une base neuve,
+    """Suite 4, tâche 25 : la CI lance les scripts (8 en suite 5) contre un vrai serveur, chacun sur une base neuve,
     et suit les branches suite4-*."""
     import yaml
 
@@ -182,7 +182,8 @@ def test_ci_execute_chaque_script_de_preparation_sur_une_base_neuve():
     job = ci["jobs"]["tests-ecran"]
     scripts = job["strategy"]["matrix"]["script"]
     attendus = sorted(p.stem for p in (racine / "tests-ecran").glob("theme*.py"))
-    assert sorted(scripts) == attendus and len(attendus) == 7
+    # Suite 5, tâche 36 : thème 8 (analyse des photos, avec le faux modèle de vision).
+    assert sorted(scripts) == attendus and len(attendus) == 8
     assert job["env"]["DATABASE_URL"].startswith("sqlite:")
     assert job["env"]["TEST_API"].endswith(":8123")
     etapes = "\n".join(str(e.get("run", "")) for e in job["steps"])
