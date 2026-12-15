@@ -278,3 +278,49 @@ conviennent à une installation simple. Choix de l'application, mesurés dans `d
   connexions ratées (tâche 21). Avec 4 processus, un compte peut ainsi ouvrir jusqu'à 20 flux. Rester à 1 processus
   si ces limites doivent être exactes.
 - Avec SQLite, rester à 1 processus.
+
+## 13. SMS par un téléphone Android en réseau local (SMS Gate, suite 6)
+
+CADM peut doubler deux notifications d'un SMS envoyé par un téléphone Android et sa carte SIM, avec
+l'application open source « SMS Gateway for Android » (SMS Gate, https://docs.sms-gate.app/), en mode **serveur
+local** : le serveur CADM appelle le téléphone sur le réseau local, aucun message ne passe par un service cloud.
+Le SMS passe ensuite par l'opérateur mobile de la carte SIM (Mobilis, Djezzy ou Ooredoo). Désactivé par défaut.
+
+Par défaut, deux cas seulement :
+- **le PCF apprend qu'un plan ORSEC est déclenché** (événement `PLAN_DECLENCHE`, rôle `directeur_module`) ;
+- **les citoyens du territoire reçoivent les consignes du plan** (événement `CONSIGNES`, rôle `citoyen`) : le texte
+  est celui du type de catastrophe, que l'administrateur règle dans Modules > Types. Un exercice n'est jamais envoyé
+  aux citoyens.
+
+1. Sur le téléphone : installer l'application, autoriser l'envoi des SMS, activer « Local Server » puis « Start
+   Service ». L'application affiche l'adresse du téléphone (port 8080 par défaut), un identifiant et un mot de passe.
+   Désactiver l'optimisation de la batterie pour l'application, et donner au téléphone une adresse fixe sur le
+   réseau (réservation dans la box ou le routeur).
+2. Le serveur CADM et le téléphone doivent être sur le même réseau local.
+3. Dans `.env` :
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `SMS_GATE_ACTIF` | false | true pour envoyer les SMS |
+| `SMS_GATE_URL` | (vide) | adresse affichée par l'application, par exemple `http://192.168.1.50:8080` |
+| `SMS_GATE_UTILISATEUR` | (vide) | identifiant affiché par l'application |
+| `SMS_GATE_MOT_DE_PASSE` | (vide) | mot de passe affiché par l'application (jamais dans le code) |
+| `SMS_GATE_SIM` | (vide) | carte SIM à utiliser (1 à 3) ; vide : celle de l'application |
+| `SMS_GATE_EVENEMENTS` | `["PLAN_DECLENCHE","CONSIGNES"]` | événements doublés d'un SMS, liste JSON |
+| `SMS_GATE_ROLES` | `["directeur_module","citoyen"]` | rôles des destinataires qui reçoivent le SMS, liste JSON |
+| `SMS_GATE_NUMEROS` | `[]` | liste blanche facultative : si elle n'est pas vide, seuls ces numéros reçoivent un SMS, par exemple `'["+213555000000"]'` (conseillé pour une démonstration) |
+| `SMS_GATE_ESSAIS_MAX` | 5 | essais au plus (un par tour des tâches de fond, chaque `INTERVALLE_TACHES_SECONDES`) |
+| `SMS_GATE_VALIDITE_MINUTES` | 60 | un SMS plus ancien n'est plus envoyé |
+| `SMS_GATE_LONGUEUR_MAX` | 459 | caractères au plus (texte coupé avec « … ») |
+| `SMS_GATE_DELAI_SECONDES` | 10 | attente au plus d'une réponse du téléphone |
+
+- L'adresse du service cloud de SMS Gate (`*.sms-gate.app`) est refusée : l'envoi reste alors désactivé et le
+  serveur l'écrit dans son journal. Aucun proxy n'est utilisé et aucune redirection n'est suivie.
+- Les SMS partent avec la tâche de fond (`TACHES_PERIODIQUES=true`, ou le worker Celery) : jusqu'à
+  `INTERVALLE_TACHES_SECONDES` (60 s par défaut) après l'action, 50 SMS au plus par tour.
+- Seuls les comptes qui ont un numéro de mobile reçoivent le SMS. Les numéros fictifs posés sur les comptes de
+  démonstration (0555… et 0661…) ne reçoivent jamais de SMS : ils peuvent appartenir à de vraies personnes. Pour
+  une démonstration, mettre un vrai numéro sur le compte (page Profil, ou l'administrateur). Le journal garde l'identifiant du compte et
+  l'événement, jamais le numéro ni le texte (`SMS_ENVOYE`, `SMS_ECHEC`, `SMS_ABANDONNE`).
+- Avec Docker, le service `backend` lit `.env` : le téléphone doit être joignable depuis le conteneur (même réseau
+  local que la machine).

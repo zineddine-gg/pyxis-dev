@@ -100,6 +100,33 @@ class Settings(BaseSettings):
     # de bascule. Faux par défaut : la date simulée éventuellement enregistrée est ignorée.
     demo_horloge: bool = False
 
+    # Suite 6 : SMS envoyés par la passerelle SMS Gate (application Android, capcom6/android-sms-gateway) en mode
+    # « serveur local » : le téléphone reçoit les demandes sur le réseau local, sans service cloud (l'adresse
+    # *.sms-gate.app est refusée). Désactivé par défaut : rien ne change. Voir app/modules/sms/ et INSTALLATION.md.
+    sms_gate_actif: bool = False
+    # Adresse affichée par l'application (« Local Server »), par exemple http://192.168.1.50:8080.
+    sms_gate_url: str = ""
+    sms_gate_utilisateur: str = ""
+    sms_gate_mot_de_passe: str = ""
+    # Carte SIM du téléphone (1 à 3) ; vide : celle choisie par l'application.
+    sms_gate_sim: int | None = Field(default=None, ge=1, le=3)
+    # Les deux cas demandés par l'utilisateur (15/12) : prévenir le PCF qu'un plan ORSEC est déclenché
+    # (PLAN_DECLENCHE) et envoyer aux citoyens du territoire les consignes du plan (CONSIGNES). Un SMS ne part que si
+    # l'événement ET le rôle du destinataire sont dans ces listes. Pour changer sans toucher au code, dans .env :
+    # SMS_GATE_EVENEMENTS='["PLAN_DECLENCHE", "CONSIGNES"]' et SMS_GATE_ROLES='["directeur_module", "citoyen"]'.
+    sms_gate_evenements: list[str] = ["PLAN_DECLENCHE", "CONSIGNES"]
+    sms_gate_roles: list[str] = ["directeur_module", "citoyen"]
+    # Liste blanche des numéros (facultative, conseillée pour une démonstration) : si elle n'est pas vide, seuls ces
+    # numéros reçoivent un SMS, par exemple SMS_GATE_NUMEROS='["+213555000000"]'. Les numéros fictifs posés sur les
+    # comptes de démonstration ne reçoivent jamais de SMS (ils peuvent appartenir à de vraies personnes).
+    sms_gate_numeros: list[str] = []
+    # Choix de l'application : attente d'une réponse du téléphone, essais au plus (un par tour des tâches de fond),
+    # âge au-delà duquel un SMS n'est plus envoyé, longueur au plus du texte (3 SMS de 160 caractères environ).
+    sms_gate_delai_secondes: float = Field(default=10.0, gt=0, le=120)
+    sms_gate_essais_max: int = Field(default=5, ge=1, le=100)
+    sms_gate_validite_minutes: int = Field(default=60, ge=1, le=1440)
+    sms_gate_longueur_max: int = Field(default=459, ge=20, le=1600)
+
     # Dictée vocale locale : modèles faster-whisper déjà téléchargés dans ces dossiers (aucun accès Internet). Un
     # modèle ne sert que s'il est installé en entier (model.bin présent) et lisible ; sinon le suivant prend le relais.
     # Modèle commun « base » (sprint 3) : dernier repli, si ni turbo ni small ne sont installés.

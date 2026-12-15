@@ -164,6 +164,17 @@ def purger_donnees() -> dict:
     return resultat
 
 
+def envoyer_sms() -> dict:
+    """Suite 6 : SMS en attente envoyés par la passerelle SMS Gate en mode serveur local (rien si elle est désactivée)."""
+    from app.modules.sms.service import envoyer_en_attente
+
+    with database.new_session() as db:
+        compte = envoyer_en_attente(db)
+    if any(compte.values()):
+        log.info("SMS : %s.", compte)
+    return compte
+
+
 # Suite 4, tâche 27 : la purge des données suffit une fois par heure.
 INTERVALLE_PURGE_SECONDES = 3600
 # Heure (horloge monotone) du dernier passage de la purge ; 0 au démarrage, donc une purge au premier tour.
@@ -234,6 +245,11 @@ async def _un_tour_de_taches() -> None:
         await asyncio.to_thread(rappeler_demandes_droits)
     except Exception:
         log.exception("Échec du rappel des demandes sur les données.")
+    # Suite 6 : en fin de tour, pour que les rappels de ce tour partent aussi par SMS.
+    try:
+        await asyncio.to_thread(envoyer_sms)
+    except Exception:
+        log.exception("Échec de l'envoi des SMS.")
     # Suite 4, tâche 27 : la purge, au plus une fois par heure (heure du dernier passage gardée pour le processus).
     if time.monotonic() - _PURGE["derniere"] >= INTERVALLE_PURGE_SECONDES:
         _PURGE["derniere"] = time.monotonic()
@@ -259,4 +275,5 @@ if __name__ == "__main__":
     print(f"{rappeler_exercices()} rappel(s) d'exercice programmé envoyé(s).")
     print(f"Traces du suivi supprimées pour {supprimer_traces_suivi()} plan(s).")
     print(f"{rappeler_demandes_droits()} rappel(s) de demande sur les données envoyé(s).")
+    print(f"SMS : {envoyer_sms()}.")
     print(f"Durées de conservation appliquées : {purger_donnees()}.")

@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.tasks import (
     appliquer_periode,
     envoyer_points_superieurs,
+    envoyer_sms,
     purger_donnees,
     rappeler_demandes_droits,
     rappeler_comptes_rendus_et_appels,
@@ -65,6 +66,8 @@ celery_app.conf.update(
         "supprimer-traces-suivi": {"task": "cadm.supprimer_traces_suivi", "schedule": 3600},
         "rappeler-demandes-droits": {"task": "cadm.rappeler_demandes_droits", "schedule": 3600},
         "purger-donnees": {"task": "cadm.purger_donnees", "schedule": 3600},
+        # Suite 6 : SMS en attente envoyés par la passerelle SMS Gate locale (rien si elle est désactivée).
+        "envoyer-sms": {"task": "cadm.envoyer_sms", "schedule": max(10, settings.intervalle_taches_secondes)},
     },
 )
 
@@ -130,3 +133,8 @@ def demandes_droits() -> int:
 @celery_app.task(name="cadm.purger_donnees")
 def donnees() -> dict:
     return purger_donnees()
+
+
+@celery_app.task(name="cadm.envoyer_sms")
+def sms() -> dict:
+    return envoyer_sms()
