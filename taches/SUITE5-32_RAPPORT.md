@@ -18,6 +18,9 @@ donc codé ici, sans toucher au reste du service IA.
      `requirements.txt` du service s'ils n'y sont pas.
    Pas de `app/__init__.py` ni `app/api/__init__.py` : ils existent sûrement dans le service et seraient écrasés.
    Sans eux, les tests fonctionnent quand même (paquets « espace de noms » de Python).
+   `.gitignore` ignorait tout `ai-service/` (le service vit hors du dépôt) : il ignore toujours tout le reste du
+   service, mais suit maintenant ces seuls fichiers (et `ai-service/eval/vision/` pour la tâche 35). Un test vérifie
+   que `main.py`, les `__init__.py`, `requirements.txt` et `conftest.py` du service restent ignorés.
 2. **Réglages lus dans l'environnement** : `OLLAMA_HOST` (défaut `http://localhost:11434`), `VISION_MODEL` (défaut
    `qwen3-vl:4b-instruct`), `VISION_TIMEOUT` (120 s), `VISION_KEEP_ALIVE` (30 s), plus `VISION_ATTENTE`,
    `VISION_COTE_MAX` (1024 px) et `VISION_TAILLE_MAX_MO` (10). Une valeur invalide arrête le démarrage.
@@ -84,5 +87,7 @@ comme du texte, et un modèle qui « obéit » est refusé), une seule analyse �
    tard.
 9. **« Personnes en danger » sans personne visible** : seul « oui » est refusé ; « non » et « incertain » restent
    possibles. L'écran rappellera qu'aucune personne visible ne veut pas dire qu'il n'y a personne.
-10. Les réglages `VISION_*` ne sont pas ajoutés à `docker-compose.yml` ni à `.env.example` : le service IA lit déjà
+10. **`.gitignore`** : `ai-service/` devient `ai-service/*` avec des exceptions pour les seuls fichiers du module de
+    vision. Si le pôle IA garde son service dans ce dossier, ses autres fichiers restent ignorés.
+11. Les réglages `VISION_*` ne sont pas ajoutés à `docker-compose.yml` ni à `.env.example` : le service IA lit déjà
     `.env` (`env_file`). Les ajouter si l'équipe le souhaite.

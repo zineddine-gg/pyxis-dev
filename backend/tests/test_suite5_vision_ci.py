@@ -1,6 +1,9 @@
 """Suite 5, tâche 32 : la CI surveille les branches suite5-* et lance les tests du module de vision (ai-service/)."""
 
+import subprocess
 from pathlib import Path
+
+import pytest
 
 import yaml
 
@@ -27,20 +30,40 @@ def test_ci_lance_les_tests_du_module_de_vision():
     assert "pytest tests" in etapes
 
 
+def _fichiers_suivis_ai() -> set[str]:
+    """Fichiers de ai-service/ suivis par git (un poste de l'équipe peut avoir le service IA complet sur disque)."""
+    sortie = subprocess.run(
+        ["git", "ls-files", "ai-service"], cwd=RACINE, capture_output=True, text=True, check=False
+    )
+    if sortie.returncode != 0:
+        pytest.skip("git indisponible")
+    return {ligne.removeprefix("ai-service/") for ligne in sortie.stdout.splitlines() if ligne}
+
+
 def test_module_de_vision_seulement_des_fichiers_nouveaux():
     """Le reste du service IA n'est pas dans ce dépôt : aucun fichier qui pourrait écraser un fichier existant du
     service (app/__init__.py, app/api/__init__.py, main.py, requirements.txt, tests/conftest.py)."""
-    fichiers = {
-        p.relative_to(AI).as_posix()
-        for p in AI.rglob("*")
-        if p.is_file() and not any(part == "__pycache__" or part.startswith(".") for part in p.relative_to(AI).parts)
-    }
-    attendus_prefixes = ("app/vision/", "eval/vision/", "tests/test_vision")
-    autorises = {"app/api/vision.py", "requirements-vision.txt"}
+    fichiers = _fichiers_suivis_ai()
+    assert "app/api/vision.py" in fichiers and "tests/test_vision.py" in fichiers
+    attendus_prefixes = ("app/vision/", "eval/vision/")
+    autorises = {"app/api/vision.py", "requirements-vision.txt", "tests/test_vision.py"}
     for f in fichiers:
         assert f in autorises or f.startswith(attendus_prefixes), f
-    for interdit in ("app/__init__.py", "app/api/__init__.py", "app/main.py", "requirements.txt", "tests/conftest.py"):
-        assert interdit not in fichiers
+
+
+def test_gitignore_garde_le_reste_du_service_ia_hors_du_depot():
+    for chemin, suivi in [
+        ("ai-service/app/main.py", False),
+        ("ai-service/app/__init__.py", False),
+        ("ai-service/app/api/__init__.py", False),
+        ("ai-service/app/rag/index.py", False),
+        ("ai-service/requirements.txt", False),
+        ("ai-service/tests/conftest.py", False),
+        ("ai-service/app/vision/schema.py", True),
+        ("ai-service/eval/vision/evaluer.py", True),
+    ]:
+        ignore = subprocess.run(["git", "check-ignore", "-q", chemin], cwd=RACINE, check=False).returncode == 0
+        assert ignore is not suivi, chemin
 
 
 def test_aucune_adresse_exterieure_dans_le_module_de_vision():

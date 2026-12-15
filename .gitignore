@@ -53,7 +53,21 @@ backend/modeles/
 uploads/
 docs/
 doc-plan-ia/
-ai-service/
+# Le service IA vit hors de ce dépôt. Suite 5 : seuls les fichiers du module de vision y sont suivis.
+ai-service/*
+!ai-service/app/
+ai-service/app/*
+!ai-service/app/vision/
+!ai-service/app/api/
+ai-service/app/api/*
+!ai-service/app/api/vision.py
+!ai-service/tests/
+ai-service/tests/*
+!ai-service/tests/test_vision.py
+!ai-service/eval/
+ai-service/eval/*
+!ai-service/eval/vision/
+!ai-service/requirements-vision.txt
 *.docx
 *.pdf
 *.wav
