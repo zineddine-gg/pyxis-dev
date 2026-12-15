@@ -66,3 +66,21 @@ Résultat de la CI complète : voir la fin du rapport.
    photos. Pour un essai avec le vrai modèle, ajouter des photos libres de droits, sans personne reconnaissable.
 3. **Faux modèle dans `tests-ecran/`** : il reprend les réponses de `ai-service/eval/vision/faux_modele.py` (une
    seule source).
+
+## Résultat de la CI complète
+
+CI de GitHub (`.github/workflows/ci.yml`), le 15/12/2026, toutes les tâches vertes :
+
+| Branche | Commit | Run | Résultat |
+|---|---|---|---|
+| `suite5-32-vision` | `3a3aaae` | 49533375385 | vert |
+| `suite5-33-serveur` | `c97f6db` | 49538668055 | vert |
+| `suite5-34-ecran` | `e190369` | 49538698620 | vert |
+| `suite5-35-evaluation` | `d2c7f75` | 49539135544 | vert |
+| `suite5-36-integration` | `10ca638` | 49540488924 | vert |
+
+Sur `suite5-36-integration` : serveur, frontend, `ai-service` (tests de `ai-service/tests`), docker, charge,
+sauvegarde et les 8 thèmes de `tests-ecran` (dont `theme8_analyse_photo` avec le faux modèle) sont verts.
+
+Suite complète du serveur en local sur la même branche : 1035 tests passés, 7 ignorés (PostgreSQL absent sur ce poste),
+aucun échec.
