@@ -1119,5 +1119,14 @@ MESSAGES_AR: dict[str, str] = {
     "Évitez la zone polluée. Ne buvez pas l'eau du robinet si les autorités le demandent. Gardez les enfants à l'intérieur.": "تجنبوا المنطقة الملوثة. لا تشربوا ماء الحنفية إذا طلبت السلطات ذلك. أبقوا الأطفال داخل البيوت.",
     "Restez calme, éloignez-vous des mouvements de foule et suivez les consignes des agents de sécurité et les sorties indiquées.": "حافظوا على هدوئكم، ابتعدوا عن حركات الحشود واتبعوا إرشادات أعوان الأمن والمخارج المشار إليها.",
     "Trop de demandes en peu de temps. Réessayez dans {0} seconde(s).": "طلبات كثيرة في وقت قصير. أعد المحاولة بعد {0} ثانية.",
+    # Suite 5, tâche 33 : analyse des photos.
+    "Analyse introuvable.": "التحليل غير موجود.",
+    "Réservé à l'administrateur.": "مخصص للمسؤول عن النظام.",
+    "Réservé au PCO de la Protection civile (module 1).": "مخصص لمركز القيادة العملياتي للحماية المدنية (الوحدة 1).",
+    "Seule une analyse impossible peut être relancée.": "لا يمكن إعادة إطلاق إلا تحليل تعذر إجراؤه.",
+    "L'avis se donne sur une analyse terminée.": "يُعطى الرأي على تحليل مكتمل.",
+    "Choisissez un motif dans la liste.": "اختر سببا من القائمة.",
+    "Précisez le motif « Autre ».": "حدد السبب « آخر ».",
+    "Précision trop longue ({0} caractères au plus).": "التوضيح طويل جدا ({0} حرفا على الأكثر).",
 }
 # fmt: on

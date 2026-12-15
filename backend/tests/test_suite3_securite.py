@@ -66,6 +66,13 @@ ROUTES_TOUT_COMPTE = {
     # Signalement : auteur, ou agents et autorités du territoire (service).
     ("GET", "/api/signalements/{signalement_id}"): "auteur ou territoire (404 sinon)",
     ("GET", "/api/signalements/{signalement_id}/photo"): "mêmes droits que le signalement",
+    # Analyse des photos (suite 5) : mêmes droits que la photo, sauf le citoyen ; avis et relance par le PCO du
+    # module 1 ; statistiques par l'administrateur (403 sinon) ; tout est 404 quand le réglage est désactivé.
+    ("GET", "/api/signalements/{signalement_id}/analyse-photo"): "lecteurs de la photo sauf le citoyen (404 sinon)",
+    ("POST", "/api/signalements/{signalement_id}/analyse-photo/relancer"): "PCO du module 1 du territoire",
+    ("PUT", "/api/signalements/{signalement_id}/analyse-photo/avis"): "PCO du module 1 du territoire",
+    ("GET", "/api/analyses-photo/referentiel"): "listes fermées, sans donnée personnelle (pas le citoyen)",
+    ("GET", "/api/analyses-photo/statistiques"): "administrateur seulement (403 sinon)",
     # Délégations (L2) : l'autorité délègue, le représentant voit les siennes.
     ("GET", "/api/delegations"): "les siennes seulement",
     ("GET", "/api/delegations/candidats"): "autorité du territoire seulement (403 sinon)",
