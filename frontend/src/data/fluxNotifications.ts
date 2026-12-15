@@ -14,6 +14,8 @@ type Rappels = {
   onNotifications: (etat: EtatFlux) => void;
   /** Suite 2, tâche 14 : une position du suivi en direct est arrivée sur un plan de ses territoires. */
   onSuivi?: (dernierId: number) => void;
+  /** Suite 5, tâche 34 : une analyse de photo a changé (le numéro seul, rien du contenu). */
+  onAnalysePhoto?: () => void;
 };
 
 // Choix de l'application : nouvel essai après 5 s, puis de plus en plus espacé jusqu'à 1 min si le serveur refuse ;
@@ -41,7 +43,7 @@ export function lireEvenements(tampon: string, surEvenement: (nom: string, donne
 }
 
 /** Ouvre le flux et le rouvre tant qu'on ne l'arrête pas. Renvoie la fonction qui l'arrête. */
-export function ouvrirFluxNotifications({ onConnexion, onNotifications, onSuivi }: Rappels): () => void {
+export function ouvrirFluxNotifications({ onConnexion, onNotifications, onSuivi, onAnalysePhoto }: Rappels): () => void {
   let arrete = false;
   let controleur: AbortController | null = null;
   let minuterie: number | undefined;
@@ -85,6 +87,8 @@ export function ouvrirFluxNotifications({ onConnexion, onNotifications, onSuivi 
         tampon = lireEvenements(tampon + value, (nom, donnees) => {
           if (nom === "notifications") onNotifications(JSON.parse(donnees) as EtatFlux);
           if (nom === "suivi") onSuivi?.((JSON.parse(donnees) as { dernier_id: number }).dernier_id);
+          // Suite 5, tâche 34 : une analyse de photo a changé sur les territoires du compte.
+          if (nom === "analyse_photo") onAnalysePhoto?.();
           if (nom === "fin") {
             fin = true;
             const { raison } = JSON.parse(donnees) as { raison?: string };

@@ -1,0 +1,109 @@
+/* Suite 5, tâche 34 : bloc « Ce que l'IA voit sur la photo » (fiche du signalement, côté Protection civile). */
+
+.analyse-photo {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--color-surface-muted);
+  display: grid;
+  gap: 8px;
+}
+
+.analyse-photo__mention {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-warning);
+}
+
+.analyse-photo__h4 {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+
+.analyse-photo__etat {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+}
+
+.analyse-photo__pulse {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-brand);
+  animation: analyse-photo-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes analyse-photo-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analyse-photo__pulse {
+    animation: none;
+  }
+}
+
+.analyse-photo__elements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.analyse-photo__element {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: var(--color-surface);
+}
+
+.analyse-photo__element span {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.analyse-photo__element.is-forte {
+  border-color: var(--color-danger);
+}
+
+.analyse-photo__element.is-faible {
+  border-style: dashed;
+}
+
+.analyse-photo__vide,
+.analyse-photo__croisement p {
+  margin: 0;
+}
+
+.analyse-photo__danger {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+.analyse-photo__ecart {
+  margin: 0;
+}
+
+.analyse-photo__echec,
+.analyse-photo__avis {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.analyse-photo__echec p {
+  margin: 0;
+}
+
+.analyse-photo__choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

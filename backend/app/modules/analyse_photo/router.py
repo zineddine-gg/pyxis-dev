@@ -50,7 +50,7 @@ class AnalysePhotoOut(BaseModel):
     peut_donner_avis: bool
     # Rappel affiché avec le bloc : l'IA aide, la Protection civile décide.
     mention_fr: str = "Aide à la vérification : à confirmer par la Protection civile"
-    mention_ar: str = "مساعدة على التحقق: يؤكدها الحماية المدنية"
+    mention_ar: str = "مساعدة على التحقق: يجب أن تؤكدها الحماية المدنية"
 
 
 class AvisIn(BaseModel):

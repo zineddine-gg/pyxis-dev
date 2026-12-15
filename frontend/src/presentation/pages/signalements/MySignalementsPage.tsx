@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
+import { useAnalysePhotoActive } from "../../../application/analysePhoto";
 import { useMesSignalements, usePhotoUrl } from "../../../application/signalements";
 import type { Signalement, Statut } from "../../../domain/signalement";
 import { MY_REPORTS_PATH, SUBMIT_REPORT_PATH } from "../../../config";
@@ -239,6 +240,7 @@ function ReportDetail({
 }) {
   const { t } = useI18n();
   const photo = usePhotoUrl(s.id, s.a_photo);
+  const analyseActive = useAnalysePhotoActive();
   const current = ETAPES.indexOf(etapeDe(s.statut));
   // Dates connues : l'envoi, puis la décision du PCO (vérification).
   const dates: Partial<Record<Etape, string>> = { received: s.cree_le, ...(s.decide_le ? { verifying: s.decide_le } : {}) };
@@ -293,6 +295,8 @@ function ReportDetail({
 
         {s.latitude != null && s.longitude != null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
         {s.a_photo && photo && <img className="report-detail__photo" src={photo} alt={t("detail.photo")} />}
+        {/* Suite 5, tâche 34 : la photo peut être analysée par une IA sur nos serveurs ; la Protection civile décide. */}
+        {s.a_photo && analyseActive && <p className="report-detail__ia">{t("ap.citoyen")}</p>}
 
         <h4>{t("reports.timeline")}</h4>
         <ol className="report-timeline">

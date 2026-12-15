@@ -32,6 +32,7 @@ import { MAP_COLORS } from "../../couleurs";
 import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
+import AnalysePhotoBloc from "../AnalysePhotoBloc";
 
 // « Pris en charge » regroupe les alertes confirmées et celles déjà en intervention.
 // « renfort » et « attente » : vues des modules autres que la Protection civile.
@@ -486,6 +487,8 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         </details>
         {s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
         {photo && <img className="mvp-drawer__photo" src={photo} alt={t("s2a.al.photo")} />}
+        {/* Suite 5, tâche 34 : ce que l'IA voit sur la photo (aide à la vérification ; rien n'est pré-rempli). */}
+        <AnalysePhotoBloc signalementId={s.id} aPhoto={s.a_photo} categorie={s.categorie} categorieLibelle={s.categorie_libelle} />
 
         {s.interventions.length > 0 && (
           <section>

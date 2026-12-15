@@ -97,3 +97,31 @@ export function useSuiviEnDirect(actif: boolean, recharger: () => void, interval
   useRafraichissement(actif && !ouvert, recharger, intervalMs);
   return ouvert;
 }
+
+/* ---------- Suite 5, tâche 34 : l'analyse d'une photo a changé (événement `analyse_photo` du flux) ---------- */
+
+const ANALYSE_PHOTO = "cadm:analyse-photo";
+
+export function annoncerAnalysePhoto() {
+  window.dispatchEvent(new Event(ANALYSE_PHOTO));
+}
+
+/**
+ * Bloc de l'analyse d'une photo : rechargé à chaque changement annoncé par le flux ; quand le flux est coupé et que
+ * l'analyse n'est pas finie, l'interrogation périodique prend le relais.
+ */
+export function useAnalysePhotoEnDirect(enAttente: boolean, recharger: () => void, intervalMs = 15_000) {
+  const ouvert = useFluxOuvert();
+  const recharge = useRef(recharger);
+  useEffect(() => {
+    recharge.current = recharger;
+  }, [recharger]);
+  useEffect(() => {
+    const surChangement = () => {
+      if (document.visibilityState !== "hidden") recharge.current();
+    };
+    window.addEventListener(ANALYSE_PHOTO, surChangement);
+    return () => window.removeEventListener(ANALYSE_PHOTO, surChangement);
+  }, []);
+  useRafraichissement(enAttente && !ouvert, recharger, intervalMs);
+}

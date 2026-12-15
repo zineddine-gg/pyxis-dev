@@ -24,6 +24,13 @@ export default function NoticeConfidentialite() {
       </dl>
       <h3>{t("s4.notice.finalites.t")}</h3>
       <p>{t("s4.notice.finalites")}</p>
+      {/* Suite 5 : finalité ajoutée seulement quand l'analyse des photos est active sur ce serveur. */}
+      {n?.analyse_photo_active && (
+        <>
+          <h3>{t("ap.notice.t")}</h3>
+          <p>{t("ap.notice")}</p>
+        </>
+      )}
       <h3>{t("s4.notice.collecte.t")}</h3>
       <p>{t("s4.notice.collecte")}</p>
       <h3>{t("s4.notice.base.t")}</h3>

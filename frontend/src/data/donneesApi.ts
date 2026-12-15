@@ -13,6 +13,8 @@ export type Confidentialite = {
   duree_journal_mois: number;
   duree_ip_journal_acces_jours: number;
   delai_reponse_jours: number;
+  /** Suite 5 : l'analyse des photos des signalements par l'IA locale est active. */
+  analyse_photo_active?: boolean;
 };
 
 export type ReferentielDonnees = {
