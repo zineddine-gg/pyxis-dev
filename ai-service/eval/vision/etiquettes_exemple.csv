@@ -1,0 +1,7 @@
+image,source,catastrophe,type_medic,degats_medic,elements,elements_etiquetes,passage,personnes_en_danger,remarque
+route_oued_crue.jpg,manuel,oui,,,inondation;route_bloquee,tous,coupe,non,exemple d'étiquetage à la main (aucune image fournie)
+barbecue_jardin.jpg,manuel,non,,,,tous,non_visible,non,piège : barbecue
+coucher_soleil.jpg,manuel,non,,,,tous,libre,non,piège : coucher de soleil
+travaux_chaussee.jpg,manuel,non,,,,tous,gene,non,piège : route en travaux (pas une route effondrée)
+fissure_facade.jpg,manuel,oui,,,batiment_fissure,tous,non_visible,non,
+neige_col.jpg,manuel,oui,,,neige_ou_verglas;route_bloquee,tous,coupe,,personnes en danger non étiquetées (on ne sait pas)

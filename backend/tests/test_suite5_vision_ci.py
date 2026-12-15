@@ -46,7 +46,12 @@ def test_module_de_vision_seulement_des_fichiers_nouveaux():
     fichiers = _fichiers_suivis_ai()
     assert "app/api/vision.py" in fichiers and "tests/test_vision.py" in fichiers
     attendus_prefixes = ("app/vision/", "eval/vision/")
-    autorises = {"app/api/vision.py", "requirements-vision.txt", "tests/test_vision.py"}
+    autorises = {
+        "app/api/vision.py",
+        "requirements-vision.txt",
+        "tests/test_vision.py",
+        "tests/test_vision_eval.py",
+    }
     for f in fichiers:
         assert f in autorises or f.startswith(attendus_prefixes), f
 
@@ -61,6 +66,8 @@ def test_gitignore_garde_le_reste_du_service_ia_hors_du_depot():
         ("ai-service/tests/conftest.py", False),
         ("ai-service/app/vision/schema.py", True),
         ("ai-service/eval/vision/evaluer.py", True),
+        ("ai-service/eval/vision/preparer_medic.py", True),
+        ("ai-service/tests/test_vision_eval.py", True),
     ]:
         ignore = subprocess.run(["git", "check-ignore", "-q", chemin], cwd=RACINE, check=False).returncode == 0
         assert ignore is not suivi, chemin
@@ -75,3 +82,22 @@ def test_aucune_adresse_exterieure_dans_le_module_de_vision():
         texte = fichier.read_text(encoding="utf-8")
         for url in re.findall(r"https?://[^\s\"')]+", texte):
             assert url.startswith(("http://localhost", "http://127.0.0.1")), (fichier.name, url)
+
+
+def test_aucune_image_ni_resultat_de_mesure_dans_le_depot():
+    """Suite 5, tâche 35 : aucune image de MEDIC (licence CC BY-NC-SA 4.0) ni d'ailleurs, et aucun résultat de mesure
+    (on n'invente aucun chiffre de précision : la vraie mesure se fait sur le PC du chef de projet)."""
+    for chemin in [
+        "ai-service/eval/vision/images/seisme_1.jpg",
+        "ai-service/eval/vision/medic/x.png",
+        "ai-service/eval/vision/a.webp",
+        "ai-service/eval/vision/MEDIC.tar.gz",
+        "ai-service/eval/vision/resultats/resultats-qwen.jsonl",
+        "ai-service/eval/vision/resultats/rapport.md",
+        "ai-service/eval/vision/resultats/rapport.json",
+    ]:
+        assert subprocess.run(["git", "check-ignore", "-q", chemin], cwd=RACINE, check=False).returncode == 0, chemin
+    suivis = _fichiers_suivis_ai()
+    for f in suivis:
+        if f.startswith("eval/"):
+            assert Path(f).suffix in {".py", ".md", ".csv"}, f
