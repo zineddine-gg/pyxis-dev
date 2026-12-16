@@ -1,0 +1,74 @@
+/* Suite 6, tâche 44 : panneau « Conseils de l'IA ». Léger : texte, listes, boutons de l'application ; sens de lecture
+   donné par dir (rtl en arabe), marges logiques (inline-start/end) pour que l'arabe soit à l'endroit. */
+.cia {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  padding: 14px 16px;
+  margin-block: 14px;
+  display: grid;
+  gap: 10px;
+}
+.cia-tete { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cia-titre { font-size: 1.05rem; margin: 0; }
+.cia-bandeau {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--color-brand-soft);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.cia-exercice {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+.cia-cas, .cia-conseil-pied, .cia-avis { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cia-etsi summary, .cia-autres summary, .cia-pourquoi summary, .cia-immediat summary { cursor: pointer; }
+.cia-champ { display: grid; gap: 4px; margin-block: 6px; }
+.cia-attente { display: flex; align-items: center; gap: 10px; color: var(--color-text-muted); }
+.cia-roue {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border);
+  border-block-start-color: var(--color-brand);
+  animation: cia-tourne 1s linear infinite;
+}
+@keyframes cia-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cia-roue { animation: none; } }
+.cia-h3 { font-size: 0.95rem; margin: 6px 0 2px; }
+.cia-liste { margin: 4px 0; padding-inline-start: 18px; }
+.cia-fait-id { font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--color-text-muted); }
+.cia-situation, .cia-note { margin: 0; color: var(--color-text-muted); font-size: 0.88rem; }
+.cia-conseils { margin: 0; padding-inline-start: 20px; display: grid; gap: 10px; }
+.cia-conseil {
+  border-inline-start: 4px solid var(--color-border);
+  padding-inline-start: 10px;
+}
+.cia-conseil.is-immediate { border-inline-start-color: var(--color-danger); }
+.cia-conseil.is-dans_l_heure { border-inline-start-color: var(--color-warning); }
+.cia-conseil p { margin: 4px 0; }
+.cia-conseil-tete { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.cia-pastille {
+  font-size: 0.75rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+}
+.cia-texte { margin: 6px 0; padding-inline-start: 10px; border-inline-start: 3px solid var(--color-brand); }
+.cia-texte cite { font-style: normal; font-weight: 600; font-size: 0.85rem; }
+.cia-motifs { display: grid; gap: 6px; inline-size: 100%; border: 1px solid var(--color-border); border-radius: 8px; }
+.cia-motif { display: flex; gap: 6px; align-items: center; }
+.cia-avis-fait { color: var(--color-success); font-size: 0.88rem; }
+.cia-constats { margin: 0; padding-inline-start: 18px; display: grid; gap: 8px; }
+.cia-constat.is-point_fort strong { color: var(--color-success); }
+.cia-constat.is-a_ameliorer strong { color: var(--color-warning); }
+.cia-vide { padding: 8px 10px; border-radius: 8px; background: var(--color-surface-muted); }
+.cia-vide p { margin: 0; }
+@media print { .cia { display: none; } }

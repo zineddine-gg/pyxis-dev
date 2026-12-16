@@ -559,8 +559,11 @@ def en_dict(calcul: ConseilCalcul, user: User, langue: str | None = None) -> dic
 
 def choix(langue: str = "fr") -> dict:
     i = 1 if langue == "ar" else 0
+    from app.modules.conseil_ia.avis import motifs
+
     return {"cas": [{"code": k, "libelle": v[i]} for k, v in CAS.items()],
-            "hypotheses": [{"code": k, "libelle": v[i]} for k, v in HYPOTHESES.items()]}
+            "hypotheses": [{"code": k, "libelle": v[i]} for k, v in HYPOTHESES.items()],
+            "motifs_pas_utile": motifs(langue)}
 
 
 def _json(d) -> str:  # utilitaire des tests

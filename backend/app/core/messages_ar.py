@@ -10,6 +10,10 @@ Le test `test_suite2_arabe.py` vérifie que chaque texte du serveur a sa version
 # fmt: off
 MESSAGES_AR: dict[str, str] = {
     # app/modules/conseil_ia/ (suite 6, tâches 40 et 41 : dossier de situation, anomalies)
+    "Conseil introuvable.": "النصيحة غير موجودة.",
+    "Choisissez pourquoi ce conseil n'est pas utile.": "اختاروا سبب عدم فائدة هذه النصيحة.",
+    "Statistiques des avis réservées à l'administrateur et aux autorités.":
+        "إحصائيات الآراء مخصصة للمسؤول وللسلطات.",
     "Le conseiller est réservé aux comptes de l'administration.": "المستشار مخصص لحسابات الإدارة.",
     "Vous avez déjà {0} demandes de conseil en cours. Attendez leur fin ou arrêtez-en une.":
         "لديكم {0} طلبات نصيحة جارية. انتظروا انتهاءها أو أوقفوا أحدها.",

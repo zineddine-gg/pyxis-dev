@@ -84,6 +84,7 @@ def classer_anomalies(plan_id: int, langue: Langue = "fr", db: Session = Depends
 
 # ------------------------------------------------------------------------------------------ tâche 42 : conseils
 from app.modules.conseil_ia import conseiller  # noqa: E402
+from app.modules.conseil_ia import avis as service_avis  # noqa: E402
 from app.modules.conseil_ia import file as file_conseils  # noqa: E402
 
 CasPlan = Literal["evacuation", "premiere_heure", "oublis", "et_si", "point_situation", "apres_levee"]
@@ -153,6 +154,7 @@ def lire_calcul(calcul_id: int, langue: Langue | None = None, db: Session = Depe
     reponse = conseiller.en_dict(calcul, user, langue)
     reponse["position"] = file_conseils.position(db, calcul)
     reponse["situation_changee"] = file_conseils.situation_changee(db, user, calcul)
+    reponse["avis"] = service_avis.du_calcul(db, calcul)
     return reponse
 
 
@@ -201,3 +203,24 @@ async def flux_calcul(calcul_id: int, request: Request,
     user_id = await run_in_threadpool(_compte_du_flux, credentials, calcul_id)
     return StreamingResponse(_evenements(request, calcul_id, user_id), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+# ------------------------------------------------------------------------------------------ tâche 44 : avis
+class AvisIn(BaseModel):
+    numero: str = Field(pattern=r"^(C\d{1,2}|O\dC\d{1,2})$")
+    utile: bool
+    motif_code: str | None = Field(default=None, max_length=20)
+    precision: str = Field(default="", max_length=service_avis.PRECISION_MAX)
+
+
+@conseil_router.post("/calculs/{calcul_id}/avis")
+def donner_avis(calcul_id: int, donnees: AvisIn, db: Session = Depends(get_db),
+                user: User = Depends(compte_pro)) -> dict:
+    """Utile / Pas utile (motif dans la liste). Anonyme dans les statistiques et le journal."""
+    service_avis.donner(db, user, calcul_id, donnees.numero, donnees.utile, donnees.motif_code, donnees.precision)
+    return {"enregistre": True}
+
+
+@conseil_router.get("/avis/statistiques")
+def statistiques_avis(langue: Langue = "fr", db: Session = Depends(get_db), user: User = Depends(compte_pro)) -> dict:
+    return service_avis.statistiques(db, user, langue)

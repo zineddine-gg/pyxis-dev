@@ -11,6 +11,7 @@ import { CHAMPS_COMPTE_RENDU, dureeLisible, type CompteRendu, type ContenuRappor
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDate, formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
+import { ConseilsIA } from "../ConseilsIA";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Dl, Empty, PageHead, Panel } from "../ui";
@@ -152,6 +153,8 @@ function RapportPopup({ id, onClose }: { id: number; onClose: () => void }) {
         </Panel>
       )}
       {r && <ContenuRapportVue contenu={r.contenu} destinataire={r.destinataire} />}
+      {/* Suite 6, tâche 44 : leçons à tirer après la levée, proposées par l'IA (aide à la décision). */}
+      {r && <ConseilsIA key={`cia-rap-${r.id}`} planId={r.plan_id} exercice={r.exercice} cas={["apres_levee", ...(r.exercice ? (["apres_exercice"] as const) : [])]} />}
       {r && r.comptes_rendus.length > 0 && <ComptesRendusVue comptes={r.comptes_rendus} />}
     </Drawer>
   );

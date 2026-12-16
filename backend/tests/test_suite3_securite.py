@@ -158,6 +158,8 @@ ROUTES_TOUT_COMPTE = {
     ("POST", "/api/conseil/plans/{plan_id}/apres-exercice"): "autorité, exercice levé seulement (403/409)",
     ("GET", "/api/conseil/calculs/{calcul_id}"): "son propre calcul (404 sinon)",
     ("POST", "/api/conseil/calculs/{calcul_id}/arreter"): "son propre calcul (404 sinon)",
+    ("POST", "/api/conseil/calculs/{calcul_id}/avis"): "son propre calcul (404 sinon), avis anonyme",
+    ("GET", "/api/conseil/avis/statistiques"): "comptes anonymes, administrateur et autorités (403 sinon)",
 }
 
 # Routes qu'un compte citoyen atteint (réponse autre que 401, 403 ou 404) avec un corps de requête valide.

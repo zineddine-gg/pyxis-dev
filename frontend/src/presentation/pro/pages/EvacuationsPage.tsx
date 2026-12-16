@@ -19,6 +19,7 @@ import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { Chips, Empty, PageHead } from "../ui";
 import "../suivi.css";
+import { ConseilsIA } from "../ConseilsIA";
 
 type Filtre = "en_cours" | "toutes";
 
@@ -86,6 +87,10 @@ function NouvelleEvacuation() {
         />
       )}
       {options.error && <p className="pro-banner tone-danger is-compact" role="alert">{options.error}</p>}
+      {/* Suite 6, tâche 44 : conseils de l'IA sur l'évacuation (la décision reste à l'autorité). */}
+      {choisi && (
+        <ConseilsIA key={`cia-${choisi}`} planId={choisi} exercice={actifs.find((p) => p.id === choisi)?.exercice ?? false} cas={["evacuation"]} />
+      )}
       {choisi && options.data && (
         <EvacuationForm
           key={choisi}

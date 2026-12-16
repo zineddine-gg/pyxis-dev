@@ -110,3 +110,31 @@ class ConseilCalcul(Base):
     # Tâche 43 : nombre de prises par la file (reprise après un arrêt du processus) et dernier signe de vie du calcul.
     tentatives: Mapped[int] = mapped_column(Integer, default=0)
     vu_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# Suite 6, tâche 44 : avis sur un conseil (Utile / Pas utile). Un avis par conseil d'un calcul, modifiable. Les
+# statistiques et le journal ne gardent ni le compte ni le plan : seulement le cas, l'action, l'avis et le motif.
+MOTIFS_PAS_UTILE: dict[str, tuple[str, str]] = {
+    "deja_fait": ("Déjà fait", "تم بالفعل"),
+    "faux": ("Ne correspond pas à la situation", "لا يطابق الوضعية"),
+    "pas_mon_role": ("Ce n'est pas à moi de le faire", "ليس من مهامي"),
+    "trop_tard": ("Trop tard", "متأخر جداً"),
+    "pas_clair": ("Pas clair", "غير واضح"),
+    "autre": ("Autre raison (précisez en dictant)", "سبب آخر (وضّحوه بالإملاء)"),
+}
+
+
+class ConseilAvis(Base):
+    __tablename__ = "conseil_avis"
+    __table_args__ = (UniqueConstraint("calcul_id", "numero", name="uq_conseil_avis_calcul_numero"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    calcul_id: Mapped[int] = mapped_column(ForeignKey("conseil_calculs.id", ondelete="CASCADE"), index=True)
+    numero: Mapped[str] = mapped_column(String(10))
+    cas: Mapped[str] = mapped_column(String(20))
+    action: Mapped[str] = mapped_column(String(40))
+    utile: Mapped[bool] = mapped_column(Boolean)
+    motif_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    precision: Mapped[str] = mapped_column(Text, default="")
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
