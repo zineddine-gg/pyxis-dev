@@ -5,7 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import theme5_plan_orsec, theme6_kpi  # noqa: E402,E401
-from commun import CITOYEN, lancer, pcf, pco  # noqa: E402
+from commun import CITOYEN, SG, lancer, pcf, pco  # noqa: E402
+from ajout_plan_soumis import plan_soumis  # noqa: E402
 
 CONSIGNE = "Protégez-vous du feu et de la fumée. Nos équipes sont là pour vous sauver."
 ECHANGE = {"C4": "C2", "C2": "C4"}
@@ -13,6 +14,9 @@ ECHANGE = {"C4": "C2", "C2": "C4"}
 
 def preparer(api):
     r = theme5_plan_orsec.preparer(api)
+    # Suite 7 (tâche 51) : plan d'El Kseur soumis ; le P/APC l'approuve à l'écran avec son cachet SPÉCIMEN.
+    commune = next(p for p in api.get("/api/plans-orsec", SG) if p.get("niveau") == "commune")
+    r["plan d'El Kseur"] = plan_soumis(api, commune["id"])
     # Le thème 6 déclenche un vrai C4 et un exercice C2 : on échange les types, le vrai C4 est pour la démonstration.
     origine = api.post
     api.post = lambda chemin, compte=None, corps=None, **kw: origine(
