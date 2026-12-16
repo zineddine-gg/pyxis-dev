@@ -18,8 +18,10 @@ import { Badge, Chips, type Tone } from "./ui";
 const ETATS: EtatMesureReleve[] = ["non_commence", "en_cours", "fait"];
 const TON: Record<EtatMesureReleve, Tone> = { non_commence: "neutral", en_cours: "warning", fait: "success" };
 
-/** Suivi des mesures de relèvement d'un plan. `module` : n'afficher que les lignes de ce module (écran du PCF). */
-export function SuiviReleveMesures({ planId, module }: { planId: number; module?: number }) {
+/** Suivi des mesures de relèvement d'un plan. `module` : n'afficher que les lignes de ce module (écran du PCF).
+ * `enHaut` (suite 7, tâche 54) : bloc « Mesures du relèvement » placé en haut de la page, toujours ouvert ; pour le
+ * PCF, chaque ligne montre l'état et un bouton « Remplir » qui ouvre la saisie. */
+export function SuiviReleveMesures({ planId, module, enHaut = false, titrePlan }: { planId: number; module?: number; enHaut?: boolean; titrePlan?: string }) {
   const { t } = useI18n();
   const suivi = useAsync(() => releveApi.lire(planId), [planId]);
   if (suivi.error) return <p className="pro-banner tone-danger is-compact">{suivi.error}</p>;
@@ -32,8 +34,15 @@ export function SuiviReleveMesures({ planId, module }: { planId: number; module?
   const total = mesures.reduce((n, m) => n + m.modules.length, 0);
 
   return (
-    <details className="pro-plus" open={mesures.some((m) => m.modules.some((l) => l.peut_modifier))}>
-      <summary>{t("l5.releve.title", { faits, total })}</summary>
+    <details
+      className={enHaut ? "pro-plus releve-haut" : "pro-plus"}
+      open={enHaut || mesures.some((m) => m.modules.some((l) => l.peut_modifier))}
+      aria-label={enHaut ? t("s7.mr.titre", { faits, total }) : undefined}
+    >
+      <summary>
+        {enHaut ? t("s7.mr.titre", { faits, total }) : t("l5.releve.title", { faits, total })}
+        {enHaut && titrePlan && <span className="pro-sub"> · {titrePlan}</span>}
+      </summary>
       <p className="pro-sub">{t("l5.releve.lead")}</p>
       {mesures.map((m) => (
         <Mesure
@@ -41,6 +50,7 @@ export function SuiviReleveMesures({ planId, module }: { planId: number; module?
           planId={planId}
           mesure={m}
           actif={suivi.data!.actif}
+          compact={enHaut && module !== undefined}
           onSaved={(data) => suivi.setData(() => data)}
         />
       ))}
@@ -49,11 +59,12 @@ export function SuiviReleveMesures({ planId, module }: { planId: number; module?
 }
 
 function Mesure({
-  planId, mesure, actif, onSaved,
+  planId, mesure, actif, compact, onSaved,
 }: {
   planId: number;
   mesure: MesureReleve;
   actif: boolean;
+  compact: boolean;
   onSaved: (data: Awaited<ReturnType<typeof releveApi.lire>>) => void;
 }) {
   const { t } = useI18n();
@@ -62,7 +73,7 @@ function Mesure({
       <h3 className="op-h3">{t(`l5.releve.mesure.${mesure.code}`)}</h3>
       <ul className="pro-list">
         {mesure.modules.map((l) => (
-          <LigneModule key={l.numero} planId={planId} code={mesure.code} ligne={l} actif={actif} onSaved={onSaved} />
+          <LigneModule key={l.numero} planId={planId} code={mesure.code} ligne={l} actif={actif} compact={compact} onSaved={onSaved} />
         ))}
       </ul>
     </section>
@@ -70,12 +81,13 @@ function Mesure({
 }
 
 function LigneModule({
-  planId, code, ligne, actif, onSaved,
+  planId, code, ligne, actif, compact, onSaved,
 }: {
   planId: number;
   code: string;
   ligne: SuiviModuleReleve;
   actif: boolean;
+  compact: boolean;
   onSaved: (data: Awaited<ReturnType<typeof releveApi.lire>>) => void;
 }) {
   const { t, lang } = useI18n();
@@ -84,6 +96,8 @@ function LigneModule({
   const [etat, setEtat] = useState<EtatMesureReleve>(ligne.etat);
   const [commentaire, setCommentaire] = useState(ligne.commentaire ?? "");
   const [pending, setPending] = useState(false);
+  // En haut de la page du PCF : la saisie reste fermée tant qu'il ne clique pas sur « Remplir ».
+  const [saisie, setSaisie] = useState(!compact);
   const modifiable = actif && ligne.peut_modifier;
   const etats = ligne.peut_avancer ? ETATS : ETATS.filter((e) => e === "non_commence");
   const change = etat !== ligne.etat || commentaire.trim() !== (ligne.commentaire ?? "");
@@ -93,6 +107,7 @@ function LigneModule({
     try {
       onSaved(await releveApi.modifier(planId, code, etat, commentaire.trim()));
       notify(t("l5.releve.saved"));
+      if (compact) setSaisie(false);
     } catch (err) {
       fail(errorMessage(err));
     } finally {
@@ -106,8 +121,13 @@ function LigneModule({
       {!ligne.mobilise && <span className="pro-sub">({t("l5.releve.libere")}) </span>}
       <Badge tone={TON[ligne.etat]}>{t(`l5.releve.etat.${ligne.etat}`)}</Badge>
       {ligne.maj_le && <span className="pro-sub"> · {t("l5.releve.majLe", { date: formatDateTime(ligne.maj_le, lang) })}</span>}
-      {!modifiable && ligne.commentaire && <p className="pro-sub">{ligne.commentaire}</p>}
-      {modifiable && (
+      {(!modifiable || !saisie) && ligne.commentaire && <p className="pro-sub">{ligne.commentaire}</p>}
+      {modifiable && !saisie && (
+        <button type="button" className={btn(space, "primary", true)} aria-expanded={false} onClick={() => setSaisie(true)}>
+          {t("s7.mr.remplir")}
+        </button>
+      )}
+      {modifiable && saisie && (
         <div>
           <Chips<EtatMesureReleve>
             label={t("l5.releve.etatLabel")}
