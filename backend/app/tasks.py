@@ -197,6 +197,32 @@ async def boucle_analyses_photo() -> None:
         verrou.lacher()
 
 
+def traiter_conseils() -> int:
+    """Suite 6, tâche 43 : un tour de la file d'attente des conseils de l'IA (rien si CONSEIL_IA_ACTIVE est faux ; un
+    calcul à la fois, tous processus confondus)."""
+    from app.modules.conseil_ia.file import traiter_file
+
+    if not get_settings().conseil_ia_active:
+        return 0
+    return traiter_file()
+
+
+async def boucle_conseils() -> None:
+    """Suite 6, tâche 43 : boucle à part (un conseil peut durer plusieurs minutes), dans un seul processus à la fois."""
+    verrou = database.VerrouTaches(database.VERROU_CONSEILS)
+    try:
+        while True:
+            await asyncio.sleep(max(1, get_settings().conseil_ia_intervalle_secondes))
+            if not get_settings().conseil_ia_active or not await asyncio.to_thread(verrou.tenir):
+                continue
+            try:
+                await asyncio.to_thread(traiter_conseils)
+            except Exception:
+                log.exception("Échec du traitement de la file des conseils.")
+    finally:
+        verrou.lacher()
+
+
 def envoyer_sms() -> dict:
     """Suite 6 : SMS en attente envoyés par la passerelle SMS Gate en mode serveur local (rien si elle est désactivée)."""
     from app.modules.sms.service import envoyer_en_attente

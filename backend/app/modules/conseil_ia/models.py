@@ -107,3 +107,6 @@ class ConseilCalcul(Base):
     erreur: Mapped[str] = mapped_column(String(30), default="")
     modele: Mapped[str] = mapped_column(String(60), default="")
     duree_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Tâche 43 : nombre de prises par la file (reprise après un arrêt du processus) et dernier signe de vie du calcul.
+    tentatives: Mapped[int] = mapped_column(Integer, default=0)
+    vu_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

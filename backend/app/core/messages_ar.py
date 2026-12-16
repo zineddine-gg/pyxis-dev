@@ -10,6 +10,9 @@ Le test `test_suite2_arabe.py` vérifie que chaque texte du serveur a sa version
 # fmt: off
 MESSAGES_AR: dict[str, str] = {
     # app/modules/conseil_ia/ (suite 6, tâches 40 et 41 : dossier de situation, anomalies)
+    "Le conseiller est réservé aux comptes de l'administration.": "المستشار مخصص لحسابات الإدارة.",
+    "Vous avez déjà {0} demandes de conseil en cours. Attendez leur fin ou arrêtez-en une.":
+        "لديكم {0} طلبات نصيحة جارية. انتظروا انتهاءها أو أوقفوا أحدها.",
     "Le dossier de situation est réservé à l'autorité et aux modules mobilisés.": "ملف الوضعية مخصص للسلطة وللوحدات المعبأة.",
     "Seuls l'autorité du plan et le directeur du module concerné traitent une anomalie.": "لا يعالج الخلل إلا سلطة المخطط ومدير الوحدة المعنية.",
     "État inconnu.": "حالة غير معروفة.",

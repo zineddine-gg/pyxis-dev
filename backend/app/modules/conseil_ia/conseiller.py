@@ -30,7 +30,7 @@ from app.modules.auth.models import User
 from app.modules.conseil_ia import actions as catalogue
 from app.modules.conseil_ia import articles, client, regles
 from app.modules.conseil_ia.dossier import Dossier, Fait, construire
-from app.modules.conseil_ia.models import EN_ATTENTE, EN_COURS, ERREUR, FINI, ConseilCalcul
+from app.modules.conseil_ia.models import ARRETE, EN_ATTENTE, EN_COURS, ERREUR, FINI, ConseilCalcul
 from app.modules.journal.service import journaliser
 
 CAS: dict[str, tuple[str, str]] = {
@@ -186,8 +186,10 @@ def dossier_pour(db: Session, user: User, calcul: ConseilCalcul) -> Dossier:
 
 
 def creer(db: Session, user: User, cas: str, plan_id: int | None = None, plan_orsec_id: int | None = None,
-          langue: str = "fr", hypothese_code: str | None = None, precision: str = "") -> ConseilCalcul:
-    """Enregistre la demande (droits vérifiés tout de suite : 403/404/409). Le calcul est fait par `executer`."""
+          langue: str = "fr", hypothese_code: str | None = None, precision: str = "",
+          avant=None) -> ConseilCalcul:
+    """Enregistre la demande (droits vérifiés tout de suite : 403/404/409). Le calcul est fait par `executer`.
+    `avant(calcul)` (tâche 43, file d'attente) peut renvoyer une demande identique déjà en file, ou lever (limite)."""
     verifier_demande(db, user, cas, plan_id, plan_orsec_id, hypothese_code, precision)
     if cas == "plan_orsec":
         dossier = _dossier_plan_orsec(db, user, plan_orsec_id)
@@ -201,6 +203,10 @@ def creer(db: Session, user: User, cas: str, plan_id: int | None = None, plan_or
                                precision=(precision or "").strip()[:PRECISION_MAX], exercice=exercice,
                                demande_par_id=user.id, priorite=PRIORITES[cas], etat=EN_ATTENTE,
                                situation_le=dossier.etabli_le, empreinte=_empreinte(dossier))
+        if avant is not None:
+            existant = avant(calcul)
+            if existant is not None:
+                return existant
         db.add(calcul)
         db.flush()
         journaliser(db, user, "CONSEIL_DEMANDE", "plan" if plan_id else "plan_orsec", plan_id or plan_orsec_id,
@@ -336,13 +342,30 @@ def executer(db: Session, calcul_id: int, etape=None) -> ConseilCalcul:
     user = db.get(User, calcul.demande_par_id)
 
     def marquer(nom: str) -> None:
+        # Tâche 43 : un calcul arrêté par son demandeur s'arrête à l'étape suivante ; rien n'est enregistré après.
+        db.refresh(calcul)
+        if calcul.etat == ARRETE:
+            raise _Arrete
         with atomic(db):
-            calcul.etape = nom
+            calcul.etape, calcul.vu_le = nom, _now()
         if etape:
             etape(nom)
 
+    if calcul.etat in (FINI, ERREUR, ARRETE):
+        return calcul
     with atomic(db):
         calcul.etat, calcul.debut_le = EN_COURS, calcul.debut_le or _now()
+    try:
+        return _executer(db, calcul, user, marquer)
+    except _Arrete:
+        return calcul
+
+
+class _Arrete(Exception):
+    """Le demandeur a arrêté le calcul (tâche 43)."""
+
+
+def _executer(db: Session, calcul: ConseilCalcul, user: User, marquer) -> ConseilCalcul:
     try:
         marquer("lecture")
         dossier = dossier_pour(db, user, calcul)
@@ -396,6 +419,9 @@ def executer(db: Session, calcul_id: int, etape=None) -> ConseilCalcul:
 
 def _finir(db, calcul, user, etat, erreur="", resultat=None, retires_serveur=None, retires_ia=None, modele="",
            duree_ms=None, etapes=None) -> ConseilCalcul:
+    db.refresh(calcul)
+    if calcul.etat == ARRETE:  # arrêté pendant l'appel au modèle : la réponse est jetée
+        return calcul
     with atomic(db):
         calcul.etat, calcul.fin_le, calcul.erreur = etat, _now(), erreur
         if resultat is not None:
@@ -450,6 +476,53 @@ def _conseil_en_dict(c: dict, numero: str, faits: dict, user: User, langue: str,
     }
 
 
+# Tâche 43 : ce que la page affiche pendant et après le calcul (messages simples, FR et AR).
+ETATS_LIBELLES = {
+    EN_ATTENTE: ("En attente", "في الانتظار"), EN_COURS: ("En cours", "جارٍ"), FINI: ("Terminé", "انتهى"),
+    ERREUR: ("Pas de conseil", "لا توجد نصيحة"), ARRETE: ("Arrêté", "أوقف"),
+}
+ETAPES_LIBELLES = {
+    "": ("En attente de son tour", "في انتظار الدور"),
+    "lecture": ("Lecture de la situation", "قراءة الوضعية"),
+    "proposition": ("L'IA prépare ses conseils", "الذكاء الاصطناعي يحضّر نصائحه"),
+    "verification": ("Vérification avec les règles de l'application", "التحقق بقواعد التطبيق"),
+    "fin": ("Terminé", "انتهى"),
+}
+ERREURS_LIBELLES = {
+    "eteint": ("Le conseiller est éteint. Les faits et les règles restent affichés.",
+               "المستشار متوقف. تبقى الوقائع والقواعد معروضة."),
+    "trop_lent": ("Le conseiller a mis trop de temps. Les faits et les règles restent affichés.",
+                  "استغرق المستشار وقتاً طويلاً. تبقى الوقائع والقواعد معروضة."),
+    "abandonne": ("Le calcul a été interrompu. Vous pouvez le relancer.", "توقف الحساب. يمكنكم إعادة تشغيله."),
+}
+_ERREUR_PAR_DEFAUT = ("Le conseiller ne répond pas. Les faits et les règles restent affichés.",
+                      "المستشار لا يجيب. تبقى الوقائع والقواعد معروضة.")
+_ERREUR_DROITS = ("La situation ou vos droits ont changé : refaites la demande.",
+                  "تغيّرت الوضعية أو صلاحياتكم: أعيدوا الطلب.")
+
+
+def libelles(calcul: ConseilCalcul, langue: str) -> dict:
+    from app.modules.assistant_ia.base.reponse import heure_locale
+
+    i = 1 if langue == "ar" else 0
+    erreur = None
+    if calcul.etat == ERREUR:
+        if calcul.erreur in ("permissiondenied", "notfound", "conflict"):
+            erreur = _ERREUR_DROITS[i]
+        else:
+            erreur = ERREURS_LIBELLES.get(calcul.erreur, _ERREUR_PAR_DEFAUT)[i]
+    situation = None
+    if calcul.situation_le:
+        heure = heure_locale(calcul.situation_le, langue)
+        situation = f"Situation de {heure}" if i == 0 else f"الوضعية على الساعة {heure}"
+    return {"etat_libelle": ETATS_LIBELLES[calcul.etat][i],
+            "etape_libelle": ETAPES_LIBELLES.get(calcul.etape, ETAPES_LIBELLES[""])[i]
+            if calcul.etat in (EN_ATTENTE, EN_COURS) else None,
+            "erreur_message": erreur, "situation": situation,
+            "mention": ("EXERCICE", "تمرين")[i] if calcul.exercice else None,
+            "peut_arreter": calcul.etat in (EN_ATTENTE, EN_COURS)}
+
+
 def en_dict(calcul: ConseilCalcul, user: User, langue: str | None = None) -> dict:
     langue = langue or calcul.langue
     i = 1 if langue == "ar" else 0
@@ -480,6 +553,7 @@ def en_dict(calcul: ConseilCalcul, user: User, langue: str | None = None) -> dic
         "manque": r.get("manque") or [],
         "retires": calcul.retires or {},
         "bandeau": ("Aide à la décision : c'est vous qui décidez.", "مساعدة على اتخاذ القرار: أنتم من يقرر.")[i],
+        **libelles(calcul, langue),
     }
 
 

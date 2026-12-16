@@ -212,6 +212,12 @@ class Settings(BaseSettings):
     # Seuils des règles d'anomalies (tâche 41), par code de règle ; JSON dans CONSEIL_REGLAGES, ex. {"exercice_ouvert":
     # {"heures": 6}}. Les valeurs absentes gardent celles de conseil_ia/regles.py.
     conseil_reglages: dict = {}
+    # Suite 6, tâche 43 : file d'attente des conseils (un calcul lourd à la fois, tous processus confondus). Choix de
+    # l'application : tour de la file toutes les 3 secondes, 3 demandes en cours au plus par compte, un calcul bloqué
+    # (processus arrêté) repris une fois après le délai du conseiller plus une minute.
+    conseil_ia_intervalle_secondes: int = Field(default=3, ge=1, le=600)
+    conseil_ia_limite_par_compte: int = Field(default=3, ge=1, le=20)
+    conseil_ia_reprises: int = Field(default=1, ge=0, le=5)
 
 
 @lru_cache

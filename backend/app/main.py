@@ -81,7 +81,7 @@ from app.modules.donnees_personnelles.router import moi_router as donnees_moi_ro
 from app.modules.donnees_personnelles.router import public_router as confidentialite_router
 from app.modules.veille.router import router as veille_router
 from app.seed import seed
-from app.tasks import boucle_analyses_photo, boucle_taches
+from app.tasks import boucle_analyses_photo, boucle_conseils, boucle_taches
 
 log = logging.getLogger("cadm")
 # Messages de l'application (dictée, tâches…) dans la console du serveur, à côté de ceux d'uvicorn.
@@ -132,9 +132,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         if settings.taches_periodiques and settings.planificateur != "celery"
         else None
     )
+    # Suite 6, tâche 43 : file d'attente des conseils de l'IA (rien tant que CONSEIL_IA_ACTIVE est faux).
+    conseils = (
+        asyncio.create_task(boucle_conseils())
+        if settings.taches_periodiques and settings.planificateur != "celery"
+        else None
+    )
     yield
     memoire_modeles.arreter_surveillance()
-    for tache in (task, analyses):
+    for tache in (task, analyses, conseils):
         if tache is not None:
             tache.cancel()
             with contextlib.suppress(asyncio.CancelledError):
