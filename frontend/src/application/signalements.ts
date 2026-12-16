@@ -54,6 +54,9 @@ export const signalementActions = {
   confirmer: (id: number, gravite: Gravite, motif?: string, categorie?: string) =>
     signalementsApi.confirm(id, gravite, motif, categorie).then(announce),
   rejeter: (id: number, motif: string) => signalementsApi.reject(id, motif).then(announce),
+  /** Suite 7, tâche 49 : seul le clic du PCO change le type ; l'analyse de la photo ne corrige jamais seule. */
+  corrigerType: (id: number, categorie: string, motif: string, precision: string) =>
+    signalementsApi.corrigerType(id, categorie, motif, precision).then(announce),
   /** Aide à la décision : aucune donnée du signalement n'est modifiée par cet appel. */
   actionsIA: (id: number, categorie: string, gravite: Gravite) => signalementsApi.actionsIA(id, categorie, gravite),
 };

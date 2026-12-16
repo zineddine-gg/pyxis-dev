@@ -13,7 +13,18 @@ from app.core.exceptions import BusinessRuleError
 from app.core.pagination import Page
 from app.modules.auth.models import User
 from app.modules.signalements.referentiels import Statut
-from app.modules.signalements.schemas import ActionsIaIn, ActionsIaOut, AlerteModuleOut, ConfirmationIn, RejetIn, SignalementIn, SignalementOut, SuggestionIn, SuggestionOut
+from app.modules.signalements.schemas import (
+    ActionsIaIn,
+    ActionsIaOut,
+    AlerteModuleOut,
+    ConfirmationIn,
+    CorrectionTypeIn,
+    RejetIn,
+    SignalementIn,
+    SignalementOut,
+    SuggestionIn,
+    SuggestionOut,
+)
 from app.modules.signalements.service import SignalementService
 from app.modules.signalements.storage import PhotoStorage
 
@@ -159,6 +170,19 @@ def reject(
     user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
 ) -> AlerteModuleOut:
     return AlerteModuleOut.of(service.rejeter(signalement_id, user, data.motif))
+
+
+@router.post("/{signalement_id}/corriger-type", response_model=AlerteModuleOut)
+def corriger_type(
+    signalement_id: int,
+    data: CorrectionTypeIn,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
+) -> AlerteModuleOut:
+    """Suite 7, tâche 49 : le PCO de la Protection civile corrige le type (d'après la photo, un appel ou un constat)."""
+    return AlerteModuleOut.of(
+        service.corriger_type(signalement_id, user, data.categorie, data.motif, data.precision)
+    )
 
 
 @module_router.get("/alertes", response_model=list[AlerteModuleOut])

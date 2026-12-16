@@ -48,6 +48,9 @@ class AnalysePhotoOut(BaseModel):
     avis: AvisOut | None
     peut_relancer: bool
     peut_donner_avis: bool
+    # Suite 7, tâche 49 : le PCO de la Protection civile peut corriger le type ; types proposés d'après l'écart.
+    peut_corriger_type: bool = False
+    types_proposes: list[str] = []
     # Rappel affiché avec le bloc : l'IA aide, la Protection civile décide.
     mention_fr: str = "Aide à la vérification : à confirmer par la Protection civile"
     mention_ar: str = "مساعدة على التحقق: يجب أن تؤكدها الحماية المدنية"

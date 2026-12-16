@@ -43,6 +43,8 @@ export type Signalement = {
   decide_par: Personne | null;
   auteur: Personne;
   cree_le: string;
+  /** Suite 7, tâche 49 : type corrigé par la Protection civile (le citoyen voit le nouveau type). */
+  type_corrige?: boolean;
 };
 
 export type InterventionResume = {
@@ -59,6 +61,49 @@ export type InterventionResume = {
 export type AlerteModule = Signalement & {
   modules_alertes: number[];
   interventions: InterventionResume[];
+  /** Suite 7, tâche 49 : historique du type, du plus ancien au plus récent. */
+  corrections_type?: CorrectionType[];
+};
+
+/* ---------- Suite 7, tâche 49 : correction du type par le PCO de la Protection civile ---------- */
+
+/** Types d'événement proposés (mêmes codes et même ordre que EVENEMENTS, signalements/referentiels.py). */
+export const TYPES_EVENEMENT = [
+  "seisme",
+  "glissement_terrain",
+  "inondation",
+  "submersion_marine",
+  "tempete",
+  "froid_neige",
+  "canicule",
+  "tempete_sable",
+  "incendie_foret",
+  "accident_industriel",
+  "fuite_gaz",
+  "radiologique",
+  "epidemie",
+  "epizootie",
+  "pollution",
+  "accident_route",
+  "rassemblement",
+] as const;
+
+/** Motifs prédéfinis de la correction (MOTIFS_CORRECTION_TYPE côté serveur). */
+export const MOTIFS_CORRECTION_TYPE = ["photo", "appel_verification", "constat_sur_place"] as const;
+export type MotifCorrectionType = (typeof MOTIFS_CORRECTION_TYPE)[number];
+export const PRECISION_CORRECTION_MAX = 300;
+
+export type CorrectionType = {
+  ancienne_categorie: string;
+  ancien_libelle: string;
+  nouvelle_categorie: string;
+  nouveau_libelle: string;
+  motif: string;
+  motif_libelle: string;
+  motif_libelle_ar: string;
+  precision: string;
+  auteur: Personne | null;
+  le: string;
 };
 
 /** Type et gravité proposés au PCO : une aide, jamais appliquée sans son action (RG05). */

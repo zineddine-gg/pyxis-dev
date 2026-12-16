@@ -33,6 +33,7 @@ import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import AnalysePhotoBloc from "../AnalysePhotoBloc";
+import PropositionMoyensBloc from "../PropositionMoyens";
 
 // « Pris en charge » regroupe les alertes confirmées et celles déjà en intervention.
 // « renfort » et « attente » : vues des modules autres que la Protection civile.
@@ -484,6 +485,26 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
               ...(s.module_nom ? ([[t("s2a.al.prisEnChargePar"), s.module_nom]] as [string, string][]) : []),
             ]}
           />
+          {/* Suite 7, tâche 49 : historique du type (corrections par la Protection civile). */}
+          {!!s.corrections_type?.length && (
+            <>
+              <h4 className="analyse-photo__h4">{t("s7.ct.historique")}</h4>
+              <ul className="pro-list">
+                {s.corrections_type.map((c) => (
+                  <li key={c.le}>
+                    {t("s7.ct.ligne", {
+                      date: formatDateTime(c.le, lang),
+                      ancien: t(`s7.evt.${c.ancienne_categorie}`) === `s7.evt.${c.ancienne_categorie}` ? c.ancien_libelle : t(`s7.evt.${c.ancienne_categorie}`),
+                      nouveau: t(`s7.evt.${c.nouvelle_categorie}`) === `s7.evt.${c.nouvelle_categorie}` ? c.nouveau_libelle : t(`s7.evt.${c.nouvelle_categorie}`),
+                      motif: lang === "ar" ? c.motif_libelle_ar : c.motif_libelle,
+                      auteur: c.auteur?.nom_complet ?? "—",
+                    })}
+                    {c.precision && <span dir="auto"> · {c.precision}</span>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </details>
         {s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
         {photo && <img className="mvp-drawer__photo" src={photo} alt={t("s2a.al.photo")} />}
@@ -505,8 +526,13 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
           </section>
         )}
 
-        {pc && (
+        {/* Suite 7, tâche 50 : avant la confirmation, les mesures tirées des documents ; ensuite, la proposition de
+            l'IA (agents, tâches, renforts), que le PCO coche puis valide. */}
+        {pc && !STATUTS_INTERVENABLES.includes(s.statut) && (
           <ActionsProposeesIA signalement={s} categorie={categorie} gravite={graviteAffichee} />
+        )}
+        {responsable && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
+          <PropositionMoyensBloc key={s.id} signalementId={s.id} />
         )}
 
         {pc && s.statut === "non_verifie" && (

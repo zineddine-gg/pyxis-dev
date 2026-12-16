@@ -45,6 +45,7 @@ from app.modules.redaction.models import (
     ReunionCommission,
 )
 from app.modules.redaction.referentiel import CATEGORIES
+from app.modules.cachets.service import CachetService
 from app.modules.redaction.service import RedactionService
 
 router = APIRouter(prefix="/api/plans-orsec", tags=["Rédaction du plan ORSEC"])
@@ -167,6 +168,18 @@ class BlocageOut(BaseModel):
     semestre_numero: int | None = None
 
 
+class CachetActeOut(BaseModel):
+    """Suite 7, tâche 51 : copie figée du cachet et de la signature au moment de l'acte (fiche 10)."""
+
+    acte: str  # approbation | visa
+    nom: str
+    role_code: str
+    territoire: str
+    le: datetime
+    cachet: bool
+    signature: bool
+
+
 class PlanOrsecOut(BaseModel):
     id: int
     reference: str
@@ -220,6 +233,8 @@ class PlanOrsecOut(BaseModel):
     wilaya_nom: str | None = None
     latitude: float | None = None
     longitude: float | None = None
+    # Suite 7, tâche 51 : cachet et signature figés à l'approbation et au visa (images lues par /api/cachets/plans).
+    cachets: list[CachetActeOut] = []
 
     @classmethod
     def of(cls, p: PlanOrsec, user: User, service: RedactionService) -> "PlanOrsecOut":
@@ -258,6 +273,11 @@ class PlanOrsecOut(BaseModel):
             peut_coordonner=service.est_sg(user, p) and p.etat == "en_redaction",
             peut_approuver=p.etat == "soumis" and user.has_permission(Perm.PLAN_APPROUVER)
             and user.territoire_id == p.territoire_id,
+            cachets=[
+                CachetActeOut(acte=c.acte, nom=c.nom, role_code=c.role_code, territoire=c.territoire, le=c.le,
+                              cachet=bool(c.cachet), signature=bool(c.signature))
+                for c in CachetService(service.db).du_plan(p.id)
+            ],
         )
 
 

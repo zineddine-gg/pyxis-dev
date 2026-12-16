@@ -23,6 +23,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
+from app.modules.cachets.service import CachetService
 from app.modules.designations import horloge
 from app.modules.designations.models import ETATS_OCCUPANTS, Designation, Periode
 from app.modules.journal.service import journaliser
@@ -880,9 +881,30 @@ class RedactionService:
             if self.scans.path(plan.scan_plan) is None:
                 raise BusinessRuleError("Déposez d'abord le scan du plan imprimé, signé et cacheté (PDF ou image).")
         texte = None if approuver else exiger_motif(motif)
-        scan_renvoye = None
         sgs = self.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={plan.territoire_id})
         a_viser = approuver and plan.niveau == "commune" and plan.territoire.parent is not None
+        # Suite 7, tâche 51 : copie figée du cachet et de la signature de l'autorité, attachée au plan avec l'acte
+        # (fichiers recopiés avant la transaction, supprimés si l'acte échoue).
+        cachets = CachetService(self.db)
+        copies = cachets.preparer_copie(autorite) if approuver else {}
+        anciennes_copies: list[str] = []
+        try:
+            self._decider_ecrire(plan, autorite, approuver, a_viser, arrete, texte, deliberation, sgs, cachets, copies,
+                                 anciennes_copies)
+        except BaseException:
+            cachets.annuler_copie(copies)
+            raise
+        cachets.nettoyer(anciennes_copies)
+        if self._scan_renvoye:
+            self.scans.delete(self._scan_renvoye)
+        self.db.refresh(plan)
+        return plan
+
+    def _decider_ecrire(self, plan: PlanOrsec, autorite: User, approuver: bool, a_viser: bool, arrete: str | None,
+                        texte: str | None, deliberation, sgs: list[User], cachets: CachetService,
+                        copies: dict[str, str], anciennes_copies: list[str]) -> None:
+        """Transaction de `decider` (approbation ou renvoi)."""
+        self._scan_renvoye = None
         with atomic(self.db):
             if a_viser:
                 verrou.verrouiller(self.db, plan, "soumis", "vise_attente")
@@ -907,19 +929,18 @@ class RedactionService:
                          f"en attente du visa du wali.", "plan_orsec", plan.id)
                 journaliser(self.db, autorite, "PLAN_ORSEC_APPROUVE_APC", "plan_orsec", plan.id, arrete=plan.arrete_numero,
                             deliberation=plan.deliberation_numero, deliberation_le=plan.deliberation_date.isoformat())
+                anciennes_copies += cachets.attacher(plan, "approbation", autorite, copies)
             elif approuver:
                 plan.arrete_numero = arrete.strip()[:40]
+                # Attachée avant l'entrée en vigueur : la copie du document figé (D48) la contient.
+                anciennes_copies += cachets.attacher(plan, "approbation", autorite, copies)
                 self._entrer_en_vigueur(plan, autorite, sgs, "PLAN_ORSEC_APPROUVE")
             else:
                 plan.motif_renvoi = texte
                 # Le scan signé valait pour la version soumise : renvoyée, elle sera modifiée puis signée de nouveau.
-                scan_renvoye, plan.scan_plan, plan.scan_plan_le = plan.scan_plan, None, None
+                self._scan_renvoye, plan.scan_plan, plan.scan_plan_le = plan.scan_plan, None, None
                 notifier(self.db, sgs, Evenement.PLAN_RENVOYE, f"{plan.libelle} renvoyé : {texte}", "plan_orsec", plan.id)
                 journaliser(self.db, autorite, "PLAN_ORSEC_RENVOYE", "plan_orsec", plan.id, motif=texte)
-        if scan_renvoye:
-            self.scans.delete(scan_renvoye)
-        self.db.refresh(plan)
-        return plan
 
     def peut_viser(self, user: User, plan: PlanOrsec) -> bool:
         """Seul le wali de la wilaya de la commune vise le plan communal approuvé par le P/APC."""
@@ -940,11 +961,20 @@ class RedactionService:
             raise BusinessRuleError("Déposez d'abord le scan du plan visé, signé et cacheté (PDF ou image).")
         sgs = self.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={plan.territoire_id})
         apcs = autorites_de(self.db, plan.territoire)
-        with atomic(self.db):
-            verrou.verrouiller(self.db, plan, "vise_attente")
-            plan.vise_par_id = wali.id
-            plan.vise_le = _now()
-            self._entrer_en_vigueur(plan, wali, sgs + apcs, "PLAN_ORSEC_VISE", visa=True)
+        # Suite 7, tâche 51 : copie figée du cachet et de la signature du wali, attachée au plan avec le visa.
+        cachets = CachetService(self.db)
+        copies = cachets.preparer_copie(wali)
+        try:
+            with atomic(self.db):
+                verrou.verrouiller(self.db, plan, "vise_attente")
+                plan.vise_par_id = wali.id
+                plan.vise_le = _now()
+                anciennes_copies = cachets.attacher(plan, "visa", wali, copies)
+                self._entrer_en_vigueur(plan, wali, sgs + apcs, "PLAN_ORSEC_VISE", visa=True)
+        except BaseException:
+            cachets.annuler_copie(copies)
+            raise
+        cachets.nettoyer(anciennes_copies)
         self.db.refresh(plan)
         return plan
 

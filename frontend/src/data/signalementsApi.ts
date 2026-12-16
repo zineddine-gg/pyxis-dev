@@ -41,6 +41,12 @@ export const signalementsApi = {
       method: "POST",
       json: { gravite, motif: motif || null, categorie: categorie || null },
     }),
+  /** Suite 7, tâche 49 : le PCO de la Protection civile corrige le type (liste et motif prédéfinis). */
+  corrigerType: (id: number, categorie: string, motif: string, precision: string) =>
+    request<AlerteModule>(`/api/signalements/${id}/corriger-type`, {
+      method: "POST",
+      json: { categorie, motif, precision: precision.trim() },
+    }),
   reject: (id: number, motif: string) =>
     request<AlerteModule>(`/api/signalements/${id}/rejeter`, { method: "POST", json: { motif } }),
 };

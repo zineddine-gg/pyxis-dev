@@ -1,0 +1,109 @@
+/* Suite 7, tâche 50 : panneau « Proposition de l'IA » (PCO, sur le signalement confirmé ou l'intervention). */
+
+.prop-moyens {
+  display: grid;
+  gap: 8px;
+}
+
+.prop-moyens__bandeau {
+  font-weight: 600;
+}
+
+.prop-moyens__corps {
+  display: grid;
+  gap: 8px;
+}
+
+.prop-moyens__h4 {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+}
+
+.prop-moyens__badges {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.prop-moyens__badges:empty {
+  display: none;
+}
+
+.prop-moyens__badge {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 1px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.prop-moyens__badge.is-exercice {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.prop-moyens__lignes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.prop-moyens__lignes > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.prop-moyens__lignes .pro-input {
+  width: auto;
+  min-width: 10rem;
+}
+
+.prop-moyens__renfort {
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.prop-moyens__renfort .pro-sources {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.prop-moyens__coche {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.prop-moyens__moyen {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.prop-moyens__avis {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.prop-moyens__choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prop-moyens .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -219,6 +219,9 @@ class Evenement(StrEnum):
     RAPPEL_DEMANDE_DROITS = "RAPPEL_DEMANDE_DROITS"
     DEMANDE_DROITS_EN_RETARD = "DEMANDE_DROITS_EN_RETARD"
     DEMANDE_DROITS_TRAITEE = "DEMANDE_DROITS_TRAITEE"
+    # Suite 7, tâche 49 : type d'un signalement confirmé corrigé par la Protection civile ; un module prévenu avec
+    # l'ancien type apprend que l'alerte ne le concerne plus (ceux du nouveau type reçoivent ALERTE_CONFIRMEE).
+    ALERTE_NE_CONCERNE_PLUS = "ALERTE_NE_CONCERNE_PLUS"
 
 
 EVENEMENTS_DE_PLAN = {

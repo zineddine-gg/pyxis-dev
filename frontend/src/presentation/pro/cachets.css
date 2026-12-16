@@ -1,0 +1,13 @@
+/* Suite 7, tâche 51 : cachet et signature (profil et fiche 10 du plan). */
+.cachets-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+.cachets-case { display: flex; flex-direction: column; gap: 0.5rem; }
+.cachets-case__titre { margin: 0; font-size: 1rem; }
+.cachets-case__image {
+  display: flex; align-items: center; justify-content: center; min-height: 120px; padding: 0.5rem;
+  border: 1px dashed var(--line, #c8cdd6); border-radius: 8px;
+  /* Damier : la transparence d'un PNG reste visible. */
+  background: repeating-conic-gradient(#f1f3f6 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+}
+.cachets-case__image img { max-width: 100%; max-height: 160px; object-fit: contain; }
+.canv-cachet { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.canv-cachet img { max-height: 90px; max-width: 160px; object-fit: contain; }

@@ -13,6 +13,7 @@ laisse l'application prête à regarder. Les étapes à l'écran sont dans le fi
 | 6. KPI | `theme6_kpi.py` | `consignes_6.txt` |
 | 7. Interface en arabe | `theme7_arabe.py` | `consignes_7.txt` |
 | 8. Analyse des photos par l'IA locale | `theme8_analyse_photo.py` (avec `faux_modele_vision.py` sans carte graphique) | `consignes_8.txt` |
+| 9. Suite 7 : type corrigé, proposition de l'IA, cachet et signature | scripts des thèmes 8 et 5 | `consignes_9.txt` |
 
 ## Avant chaque thème (PC Windows)
 

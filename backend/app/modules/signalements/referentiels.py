@@ -70,3 +70,14 @@ DEGATS_AGRICOLES: dict[str, str] = {
 }
 
 GRAVITES: dict[int, str] = {1: "Faible", 2: "Modérée", 3: "Grave", 4: "Critique"}
+
+
+# Suite 7, tâche 49 : correction du type par le PCO de la Protection civile (choix de l'application : trois motifs
+# prédéfinis, précision facultative et dictable). Le type ne se corrige plus sur un signalement rejeté ou clos.
+MOTIFS_CORRECTION_TYPE: dict[str, tuple[str, str]] = {
+    "photo": ("Photo", "الصورة"),
+    "appel_verification": ("Appel de vérification", "مكالمة تحقق"),
+    "constat_sur_place": ("Constat sur place", "معاينة في عين المكان"),
+}
+PRECISION_CORRECTION_MAX = 300
+STATUTS_SANS_CORRECTION = frozenset({Statut.REJETE, Statut.CLOS})

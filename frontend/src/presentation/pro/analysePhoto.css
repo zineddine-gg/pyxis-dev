@@ -107,3 +107,11 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* Suite 7, tâche 49 : correction du type par le PCO (sous l'écart avec le type déclaré). */
+.analyse-photo__correction {
+  margin-block: 0.5rem 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--pro-border, #d8dde3);
+  border-radius: 8px;
+}

@@ -1,0 +1,112 @@
+SUITE 7 — REMARQUES DU CHEF DE PROJET (tâches 49, 50 et 51)
+===========================================================
+
+Pas de nouveau script : la préparation reprend les thèmes 8 (photos, plan C2 en cours à El Kseur) et 5 (plans ORSEC
+en rédaction). Partir chaque fois d'une base de démonstration propre, API sur le port 8123, Vite sur le port 5186.
+Tout se fait en français, puis les étapes marquées (ar) sont refaites en arabe.
+
+
+A. TÂCHE 49 — LE PCO CORRIGE LE TYPE D'APRÈS LA PHOTO
+-----------------------------------------------------
+Préparation : comme le thème 8 (consignes_8.txt, option A avec faux_modele_vision.py), puis
+    py tests-ecran\theme8_analyse_photo.py
+
+COMPTES À OUVRIR
+- resp.m1.elkseur@cadm.dz   PCO de la Protection civile, El Kseur
+- resp.m2.elkseur@cadm.dz   PCO du module 2, El Kseur
+- citoyen.elkseur@cadm.dz   citoyen (auteur des signalements)
+- resp.m1.bejaia@cadm.dz    PCO de la Protection civile, Béjaïa
+
+ÉTAPES ET CE QU'ON DOIT VOIR
+1. resp.m1.elkseur → Alertes du module → signalement « feu_sur_inondation » : sous « Ce que l'IA voit sur la photo »,
+   l'écart (inondation déclarée, feu vu) et un bloc pour corriger le type. Rien n'est choisi d'avance.
+2. Choisir le nouveau type dans la liste (pas de texte libre), un motif dans la liste (photo, appel de vérification,
+   constat sur place), une précision dictée ou tapée si on veut, puis Corriger.
+   → le type change sur la fiche ; l'historique montre ancien type, nouveau type, auteur, heure et motif.
+3. Corriger de nouveau vers le même type : refusé avec un message clair.
+4. Confirmer ce signalement : c'est le nouveau type qui décide des modules prévenus.
+5. Sur un signalement déjà confirmé, corriger le type : les modules du nouveau type reçoivent « préparez-vous » ;
+   un module qui n'est plus concerné reçoit une notification « ne vous concerne plus ».
+6. resp.m2.elkseur → l'alerte montre « Type corrigé par la Protection civile » et l'historique, sans bouton pour
+   corriger.
+7. citoyen.elkseur → Mes signalements : le nouveau type et « Type corrigé par la Protection civile », sans le nom du
+   PCO ni l'historique.
+8. resp.m1.bejaia → ne voit pas les signalements d'El Kseur.
+9. (ar) Refaire 1 et 2 en arabe : listes, motifs et historique en arabe.
+
+
+B. TÂCHE 50 — PROPOSITION DE L'IA POUR LE PCO (agents, tâches, renforts)
+------------------------------------------------------------------------
+Préparation : comme A (thème 8). Dans backend\.env, laisser PROPOSITION_IA_ACTIVE absent ou à false : la route
+/proposer-moyens n'existe pas encore dans le service IA, la proposition se fait par les règles simples (« Sans IA »).
+Le jour où le pôle IA l'aura ajoutée : PROPOSITION_IA_ACTIVE=true, relancer l'API, refaire les étapes (le badge
+« Sans IA » disparaît).
+Pour voir « les plus proches d'abord », lancer aussi le thème 2 avant (positions GPS des agents) ; sinon les agents
+viennent sans distance.
+
+COMPTES À OUVRIR
+- resp.m1.elkseur@cadm.dz   PCO de la Protection civile, El Kseur (celui qui décide)
+- pcf.elkseur@cadm.dz       PCF de la Protection civile (valide les demandes de renfort de son PCO)
+- pcf.mN.elkseur@cadm.dz    PCF d'un module demandé en renfort (N : un module de la liste proposée)
+- agent.m1.elkseur@cadm.dz  agent de la Protection civile
+- resp.m2.elkseur@cadm.dz   PCO d'un autre module
+- citoyen.elkseur@cadm.dz   citoyen
+
+ÉTAPES ET CE QU'ON DOIT VOIR
+1. resp.m1.elkseur → Alertes du module → signalement « inondation » encore « non vérifié » : l'ancien bloc
+   « Mesures proposées par l'IA » est là ; pas de panneau « Proposition de l'IA ».
+2. Confirmer « inondation » avec la gravité 3. Rouvrir la fiche : panneau « Proposition de l'IA » avec le bandeau
+   « Aide à la décision : c'est vous qui décidez ». Rien n'est encore envoyé.
+3. Cliquer « Préparer une proposition » : badge « Sans IA » et la raison (IA éteinte). Trois parties :
+   - Agents de mon module : des agents libres de la Protection civile d'El Kseur (les plus proches d'abord s'ils ont
+     une position de moins de 30 min) ;
+   - Tâches : les missions types de la Protection civile, chacune avec une priorité ;
+   - Renforts d'autres modules : les modules prévus pour une inondation, avec un nombre d'agents, et la phrase « La
+     demande part d'abord à votre PCF… ».
+4. Décocher une ligne, changer un agent (liste des agents libres seulement), une priorité, un nombre d'agents de
+   renfort. Aucun champ de texte libre.
+5. Valider. → l'intervention est lancée avec les agents cochés ; message « demande soumise à votre PCF » pour chaque
+   renfort coché. Les lignes décochées ne sont pas envoyées.
+6. agent.m1.elkseur (un agent coché) → il a la mission. Un agent déjà en mission n'apparaît plus dans les agents
+   libres d'une nouvelle proposition.
+7. pcf.elkseur → la demande de renfort est à valider (circuit habituel) ; la valider.
+   pcf.mN.elkseur → la demande arrive avec « Agents souhaités : … » ; il choisit lui-même ses agents.
+8. resp.m1.elkseur → donner un avis : « Utile » ou « Pas utile », un motif dans la liste, une précision dictée si
+   on veut. L'avis donné s'affiche à la place des boutons.
+9. Droits : resp.m2.elkseur ne voit pas le panneau sur une alerte où son module n'est pas parti ; citoyen.elkseur ne
+   voit rien de la proposition.
+10. Exercice : préparer le thème 4 (plan C4 en exercice et un VRAI signalement de citoyen pendant l'exercice).
+    Confirmer ce signalement et préparer une proposition : AUCUN badge « EXERCICE » (un vrai signalement n'est jamais
+    pris pour un exercice) et seules les positions réelles servent. Le badge « EXERCICE » sur un objet d'exercice
+    est vérifié par les tests automatiques.
+11. (ar) Refaire 3 à 5 en arabe : bandeau, parties, listes et messages en arabe.
+
+
+C. TÂCHE 51 — CACHET ET SIGNATURE SCANNÉS DE L'AUTORITÉ
+-------------------------------------------------------
+Préparation : comme le thème 5 (consignes_5.txt) :
+    py tests-ecran\theme5_plan_orsec.py
+Préparer deux images sur le PC : un cachet en PNG transparent et une signature en PNG ou JPEG (1 Mo au plus).
+
+COMPTES À OUVRIR
+- apc.elkseur@cadm.dz       président de l'APC (approuve le plan de la commune)
+- wali@cadm.dz              wali (vise le plan de la commune, approuve celui de la wilaya)
+- sg.elkseur@cadm.dz        secrétaire général de la commune
+- pcf.m2.elkseur@cadm.dz    PCF d'un module (ne doit pas pouvoir déposer)
+- citoyen.elkseur@cadm.dz   citoyen
+
+ÉTAPES ET CE QU'ON DOIT VOIR
+1. apc.elkseur → Profil : section « Mon cachet et ma signature », deux cases. Déposer le cachet puis la signature :
+   aperçu sur damier (la transparence se voit).
+2. Essayer un fichier qui n'est pas une image (un .txt renommé .png) ou de plus de 1 Mo : refusé avec un message
+   clair.
+3. pcf.m2.elkseur et sg.elkseur → Profil : pas de section cachet et signature.
+4. sg.elkseur transmet le plan de la commune comme d'habitude ; apc.elkseur dépose le scan signé et approuve.
+5. Consulter le plan → fiche 10 : ligne « الختم والإمضاء » sous « المصادقة » avec qualité, territoire, nom, date,
+   cachet et signature de l'APC.
+6. wali → Profil : déposer son cachet et sa signature, puis viser le plan de la commune → tableau « التأشيرة » avec
+   le cachet et la signature du wali.
+7. apc.elkseur → Profil : remplacer ou retirer son cachet. → le plan déjà approuvé garde l'ancienne image.
+8. Plan sans image (autorité qui n'a rien déposé) : « …… » à la place du cachet et de la signature.
+9. citoyen.elkseur → aucune image de cachet ou de signature accessible.
+10. (ar) Refaire 1 en arabe : section et messages en arabe. Le document du plan est toujours en arabe.

@@ -26,7 +26,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError
 from app.modules.analyse_photo import referentiels as ref
 from app.modules.analyse_photo.client import EchecAnalyse, analyser_fichier
-from app.modules.analyse_photo.croisement import croiser
+from app.modules.analyse_photo.croisement import accord_avec_type, croiser
 from app.modules.analyse_photo.models import AnalysePhoto, EtatAnalyse
 from app.modules.auth.models import User
 from app.modules.journal.service import journaliser
@@ -293,7 +293,21 @@ class AnalysePhotoService:
             ),
             "peut_relancer": pco and analyse.etat == EtatAnalyse.ECHEC,
             "peut_donner_avis": pco and termine,
+            # Suite 7, tâche 49 : écart avec le type déclaré → bouton « Corriger le type » pour le PCO seulement.
+            **self._correction(signalement, analyse.resultat if termine else None, user),
         }
+
+    def _correction(self, signalement: Signalement, resultat: dict | None, user: User) -> dict:
+        peut = self.signalements.peut_corriger_type(signalement, user)
+        types: list[str] = []
+        if peut and resultat is not None:
+            accord = accord_avec_type(signalement.categorie, resultat)
+            if accord["accord"] == "ecart":
+                for element in accord["elements_autres"]:
+                    code = ref.TYPE_PROPOSE.get(element)
+                    if code and code != signalement.categorie and code not in types:
+                        types.append(code)
+        return {"peut_corriger_type": peut, "types_proposes": types}
 
     def relancer(self, signalement_id: int, user: User) -> dict:
         signalement, analyse = self._lisible(signalement_id, user)

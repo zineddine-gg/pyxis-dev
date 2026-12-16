@@ -24,5 +24,8 @@ httpx>=0.27
 # Rapport de levée et export du plan ORSEC en PDF (sprint 3)
 fpdf2>=2.7
 
+# Suite 7, tâche 51 : contrôle et ré-encodage des images de cachet et de signature (déjà tiré par fpdf2)
+Pillow>=11
+
 # Dictée vocale : décodage du son envoyé par le navigateur (le moteur est dans requirements-dictee.txt)
 numpy>=1.26

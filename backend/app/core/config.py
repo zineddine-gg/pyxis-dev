@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     max_photo_mb: int = 5
     # L5 : taille maximale d'un scan signé du plan ORSEC ou du visa du wali (PDF ou image), choix de l'application.
     max_scan_mb: int = 10
+    # Suite 7, tâche 51 : taille maximale d'une image de cachet ou de signature (PNG, JPEG), choix de l'application.
+    max_cachet_ko: int = 1024
 
     # Comptes créés au premier démarrage.
     seed_admin_email: str = "admin@cadm.dz"
@@ -196,6 +198,14 @@ class Settings(BaseSettings):
     # Croisement avec l'application (cause probable) : signalements proches et récents du même territoire.
     analyse_photo_cause_delai_heures: float = Field(default=24.0, gt=0, le=720)
     analyse_photo_cause_distance_km: float = Field(default=10.0, gt=0, le=200)
+
+    # Suite 7, tâche 50 : proposition de moyens au PCO (agents, tâches, renforts). Modèle éteint par défaut : la
+    # proposition se fait alors par des règles simples, marquée « sans IA ». Choix de l'application (aucun texte).
+    proposition_ia_active: bool = False
+    # Adresse complète de la route du modèle ; vide : AI_SERVICE_URL + /proposer-moyens (reste sur nos serveurs).
+    proposition_ia_url: str = ""
+    # Au-delà, le modèle est jugé trop lent et les règles simples répondent à sa place.
+    proposition_ia_delai_secondes: float = Field(default=20.0, gt=0, le=300)
 
 
 @lru_cache
