@@ -20,6 +20,7 @@ name: CI
 # verrous des processus multiples sur cette base, puis le passage court avec deux processus uvicorn.
 # Suite 5, tâche 32 : branches suite5-* ; job « ai-service » : tests du module de vision (ai-service/tests), avec un
 # faux modèle (ni carte graphique ni Ollama dans la CI).
+# Suite 7, tâche 49 : branches suite7-* (pas de branche suite6-* dans ce dépôt).
 on:
   push:
     branches:
@@ -30,6 +31,7 @@ on:
       - "suite3-*"
       - "suite4-*"
       - "suite5-*"
+      - "suite7-*"
       - "integration-*"
       - "lot-*"
   pull_request:
