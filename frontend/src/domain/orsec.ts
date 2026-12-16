@@ -226,6 +226,10 @@ export type Intervention = {
   pcf_saisi_le: string | null;
   /** Dernière demande de déclenchement envoyée au président de l'APC pour cette intervention. */
   demande: { id: number; reference: string; etat: Demande["etat"]; territoire: string; auteur: string | null } | null;
+  /** Plan ORSEC réel déjà déclenché pour ce type de catastrophe (dans le détail seulement). */
+  plan_couvrant?: { id: number; libelle: string; niveau: "commune" | "wilaya" | "national"; territoire: { nom: string } } | null;
+  /** Le PCF a demandé au président de l'APC l'escalade au plan de wilaya. */
+  escalade_le?: string | null;
   module: ModuleRef;
   responsable: AgentRef;
   signalement: SignalementResume;

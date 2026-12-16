@@ -43,6 +43,7 @@ from app.core.access.permissions import RoleCode
 from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, DomainError, PermissionDeniedError
 from app.modules.auth.models import User
+from app.modules.hors_ligne.service import HEURE_LOCALE
 from app.modules.journal.service import journaliser
 from app.modules.plans.engagement import mobilisation_active
 from app.modules.plans.models import Participation, Plan
@@ -378,13 +379,18 @@ class SuiviService:
         if format_ == "csv":
             tampon = io.StringIO()
             ecrit = csv.writer(tampon, delimiter=";")
-            ecrit.writerow(["plan", "exercice", "fonction", "module", "compte", "date", "latitude", "longitude",
+            ecrit.writerow(["plan", "exercice", "fonction", "module", "compte", "date", "heure", "latitude", "longitude",
                             "source", "precision_m"])
+            # Fichier ouvert dans un Excel en français : heure locale et virgule décimale (avec un point, Excel lit
+            # 4.8511 comme une date, « avr.-11 », et la position est perdue). Le GPX garde les points et l'heure UTC.
             for p in positions:
+                quand = _aware(p.releve_le).astimezone(HEURE_LOCALE)
                 ecrit.writerow([plan.reference, "oui" if plan.exercice else "non", p.fonction,
                                 p.module.numero if p.module else "", p.compte.nom_complet,
-                                _aware(p.releve_le).isoformat(), p.latitude, p.longitude, p.source,
-                                p.precision_m if p.precision_m is not None else ""])
+                                quand.strftime("%d/%m/%Y"), quand.strftime("%H:%M:%S"),
+                                f"{p.latitude:.6f}".replace(".", ","), f"{p.longitude:.6f}".replace(".", ","),
+                                p.source,
+                                str(p.precision_m).replace(".", ",") if p.precision_m is not None else ""])
             contenu = ("﻿" + tampon.getvalue()).encode("utf-8")
             type_ = "text/csv; charset=utf-8"
         else:

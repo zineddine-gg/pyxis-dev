@@ -18,7 +18,9 @@ from app.modules.interventions.schemas import (
     InterventionIn,
     InterventionOut,
     MotifIn,
+    PlanCouvrantOut,
     TacheOut,
+    TerritoireNom,
 )
 from app.modules.interventions.service import InterventionService
 from app.modules.plans.schemas import DemandeOut
@@ -66,7 +68,15 @@ def intervention_detail(
     db: Session = Depends(get_db),
     user: User = Depends(require_permission(Perm.INTERVENTION_LIRE)),
 ) -> InterventionOut:
-    return InterventionOut.of(InterventionService(db).get_for(intervention_id, user))
+    service = InterventionService(db)
+    intervention = service.get_for(intervention_id, user)
+    out = InterventionOut.of(intervention)
+    plan = service.plan_couvrant(intervention)
+    if plan is not None:
+        out.plan_couvrant = PlanCouvrantOut(
+            id=plan.id, libelle=plan.libelle, niveau=plan.niveau, territoire=TerritoireNom(nom=plan.territoire.nom)
+        )
+    return out
 
 
 @router.post("/{intervention_id}/agents", response_model=InterventionOut)
@@ -100,6 +110,17 @@ def request_plan(
     """Le PCF demande au président de l'APC de déclencher le plan ORSEC communal."""
     intervention, demande = InterventionService(db).demander_plan(intervention_id, user, data.motif)
     return DemandePlanOut(intervention=InterventionOut.of(intervention), demande=DemandeOut.of(demande))
+
+
+@router.post("/{intervention_id}/escalade", response_model=InterventionOut)
+def request_escalation(
+    intervention_id: int,
+    data: MotifIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission(Perm.PLAN_DEMANDER)),
+) -> InterventionOut:
+    """Plan communal déjà déclenché : le PCF demande au président de l'APC de saisir le wali (plan de wilaya)."""
+    return InterventionOut.of(InterventionService(db).demander_escalade(intervention_id, user, data.motif))
 
 
 @router.post("/{intervention_id}/cloturer", response_model=InterventionOut)

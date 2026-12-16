@@ -129,6 +129,17 @@
   cursor: pointer;
 }
 
+/* Dans un champ de formulaire, les cases prennent la largeur des zones de texte (« .rc-field input ») : la case occupait
+   toute la ligne et le nom de l'agent était écrasé à droite. */
+.agent-picker input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+
 .agent-picker label.is-off {
   opacity: 0.55;
   cursor: not-allowed;

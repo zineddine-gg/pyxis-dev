@@ -32,6 +32,8 @@ TENTE, FIXE = "tente", "fixe"
 NATURES = (TENTE, FIXE)
 GPS, CARTE = "gps", "carte"
 SOURCES = (GPS, CARTE)
+# Poste fixe : lieu officiel dont la position est connue, ou placé au centre du territoire faute de position (lieux.py).
+LIEU, CENTRE = "lieu", "centre"
 
 # Emplacements prédéfinis (choix de l'application) ; « autre » exige une précision.
 EMPLACEMENTS_TENTE: dict[str, str] = {
@@ -44,6 +46,9 @@ EMPLACEMENTS_TENTE: dict[str, str] = {
 EMPLACEMENTS_FIXE: dict[str, str] = {
     "siege_autorite": "Siège de l'APC ou de la wilaya",
     "siege_protection_civile": "Siège de la Protection civile",
+    "daira": "Siège de la daïra",
+    "centre_culturel": "Centre culturel",
+    # Anciennes valeurs, gardées pour lire les postes déjà déclarés (plus proposées).
     "batiment_public": "Autre bâtiment public",
     "autre": "Autre emplacement",
 }

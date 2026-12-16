@@ -86,7 +86,8 @@ class DemandeService:
         sans type : tout plan communal actif le couvre (comme avant)."""
         signalement = intervention.signalement
         commune = signalement.commune_ref
-        if commune is None or self.plan_couvrant(commune.id, signalement.type_code) is not None:
+        couvrant = self.plan_couvrant(commune.id, signalement.type_code) if commune is not None else None
+        if commune is None or (couvrant is not None and not couvrant.exercice):
             # Un plan communal de ce type est déjà actif : le module y est mobilisé, pas de nouvelle demande.
             return None
         existing = self.repo.pending(commune.id, signalement.id)

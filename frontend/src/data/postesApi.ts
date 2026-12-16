@@ -31,14 +31,13 @@ export const postesApi = {
     request<PresenceTente>(`${poste(id)}/quitter`, { method: "POST", json: { motif, precision } }),
   posteFixe: (
     planId: number,
-    position: PositionSaisie,
-    emplacement: EmplacementFixe | null,
+    emplacement: EmplacementFixe,
     motif: MotifDeplacement | null,
     precision: string,
   ) =>
     request<PosteCommandement>(`/api/plans/${planId}/postes/fixe`, {
       method: "PUT",
-      json: { position, emplacement, motif, precision },
+      json: { emplacement, motif, precision },
     }),
   accord: () => request<AccordPosition>("/api/postes-commandement/accord-position"),
   changerAccord: (accord: boolean) =>

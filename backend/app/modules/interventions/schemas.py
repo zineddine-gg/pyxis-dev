@@ -322,6 +322,19 @@ class DemandeResume(BaseModel):
     auteur: str | None
 
 
+class TerritoireNom(BaseModel):
+    nom: str
+
+
+class PlanCouvrantOut(BaseModel):
+    """Plan ORSEC déjà déclenché pour ce type de catastrophe sur la commune de l'intervention."""
+
+    id: int
+    libelle: str
+    niveau: str
+    territoire: TerritoireNom
+
+
 class InterventionOut(BaseModel):
     id: int
     reference: str
@@ -331,6 +344,9 @@ class InterventionOut(BaseModel):
     motif_hors_controle: str | None
     pcf_saisi_le: datetime | None
     demande: DemandeResume | None
+    # Rempli par le détail seulement : le plan communal, ou celui de la wilaya s'il est déjà déclenché.
+    plan_couvrant: PlanCouvrantOut | None = None
+    escalade_le: datetime | None = None
     module: ModuleRef
     responsable: AgentRef
     signalement: SignalementResume
@@ -353,6 +369,7 @@ class InterventionOut(BaseModel):
             fin=i.fin,
             motif_hors_controle=i.motif_hors_controle,
             pcf_saisi_le=i.pcf_saisi_le,
+            escalade_le=i.escalade_le,
             demande=DemandeResume(
                 id=d.id, reference=d.reference, etat=d.etat, territoire=d.territoire.nom,
                 auteur=d.auteur.nom_complet if d.auteur else None,
