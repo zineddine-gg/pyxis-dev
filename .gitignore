@@ -54,20 +54,27 @@ uploads/
 docs/
 doc-plan-ia/
 # Le service IA vit hors de ce dépôt. Suite 5 : seuls les fichiers du module de vision y sont suivis.
+# Suite 6 : aussi les fichiers neufs du conseiller (app/conseil/, api/conseil.py, eval/conseil/ et leurs tests).
 ai-service/*
 !ai-service/app/
 ai-service/app/*
 !ai-service/app/vision/
+!ai-service/app/conseil/
 !ai-service/app/api/
 ai-service/app/api/*
 !ai-service/app/api/vision.py
+!ai-service/app/api/conseil.py
 !ai-service/tests/
 ai-service/tests/*
 !ai-service/tests/test_vision.py
 !ai-service/tests/test_vision_eval.py
+!ai-service/tests/test_conseil.py
+!ai-service/tests/test_conseil_eval.py
 !ai-service/eval/
 ai-service/eval/*
 !ai-service/eval/vision/
+!ai-service/eval/conseil/
+ai-service/eval/conseil/resultats/
 # Suite 5, tâche 35 : aucune image (MEDIC ou autre) ni résultat de mesure dans le dépôt.
 ai-service/eval/vision/**/*.jpg
 ai-service/eval/vision/**/*.jpeg

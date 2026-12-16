@@ -1,0 +1,459 @@
+{
+ "source": "backend/app/modules/conseil_ia (actions.py, articles.json) — copie vérifiée par tests/test_suite6_evaluation.py",
+ "actions": [
+  {
+   "code": "decider_evacuation",
+   "libelle": "Décider une évacuation (périmètre et consignes)",
+   "qui": [
+    "autorite"
+   ],
+   "module": "interdit",
+   "plan_orsec": false
+  },
+  {
+   "code": "lever_evacuation",
+   "libelle": "Lever une évacuation",
+   "qui": [
+    "autorite"
+   ],
+   "module": "interdit",
+   "plan_orsec": false
+  },
+  {
+   "code": "prevenir_module_evacuation",
+   "libelle": "Prévenir un module de l'évacuation",
+   "qui": [
+    "autorite"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": false
+  },
+  {
+   "code": "ouvrir_hebergement",
+   "libelle": "Ouvrir ou compléter un site d'hébergement",
+   "qui": [
+    "autorite",
+    "pcf"
+   ],
+   "module": "libre",
+   "plan_orsec": false
+  },
+  {
+   "code": "mobiliser_module",
+   "libelle": "Mobiliser un module",
+   "qui": [
+    "autorite"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": false
+  },
+  {
+   "code": "demander_point_situation",
+   "libelle": "Demander un point de situation au module",
+   "qui": [
+    "autorite",
+    "pcf"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": false
+  },
+  {
+   "code": "saisir_point_situation",
+   "libelle": "Saisir le point de situation du module",
+   "qui": [
+    "pco"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": false
+  },
+  {
+   "code": "confirmer_agents",
+   "libelle": "Faire confirmer les agents appelés",
+   "qui": [
+    "pcf",
+    "pco"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": false
+  },
+  {
+   "code": "demander_renfort",
+   "libelle": "Demander un renfort à un autre PCF",
+   "qui": [
+    "pcf"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": false
+  },
+  {
+   "code": "repondre_renfort",
+   "libelle": "Répondre à une demande de renfort",
+   "qui": [
+    "pcf"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": false
+  },
+  {
+   "code": "verifier_bilan",
+   "libelle": "Vérifier le bilan (victimes, sinistrés, hébergés)",
+   "qui": [
+    "autorite",
+    "pcf",
+    "pco"
+   ],
+   "module": "libre",
+   "plan_orsec": false
+  },
+  {
+   "code": "informer_population",
+   "libelle": "Informer la population",
+   "qui": [
+    "autorite"
+   ],
+   "module": "interdit",
+   "plan_orsec": false
+  },
+  {
+   "code": "lever_interdiction_zone",
+   "libelle": "Lever l'interdiction d'une zone",
+   "qui": [
+    "autorite"
+   ],
+   "module": "interdit",
+   "plan_orsec": false
+  },
+  {
+   "code": "passer_relevement",
+   "libelle": "Passer en phase de relèvement",
+   "qui": [
+    "autorite"
+   ],
+   "module": "interdit",
+   "plan_orsec": false
+  },
+  {
+   "code": "lancer_mesure_relevement",
+   "libelle": "Lancer une mesure de relèvement",
+   "qui": [
+    "autorite",
+    "pcf"
+   ],
+   "module": "libre",
+   "plan_orsec": false
+  },
+  {
+   "code": "lever_plan",
+   "libelle": "Lever le plan",
+   "qui": [
+    "autorite"
+   ],
+   "module": "interdit",
+   "plan_orsec": false
+  },
+  {
+   "code": "requisitionner",
+   "libelle": "Préparer une réquisition",
+   "qui": [
+    "autorite"
+   ],
+   "module": "libre",
+   "plan_orsec": false
+  },
+  {
+   "code": "faire_point_superieur",
+   "libelle": "Faire le point au niveau supérieur",
+   "qui": [
+    "autorite"
+   ],
+   "module": "interdit",
+   "plan_orsec": false
+  },
+  {
+   "code": "verifier_terrain",
+   "libelle": "Faire vérifier sur le terrain",
+   "qui": [
+    "autorite",
+    "pcf",
+    "pco"
+   ],
+   "module": "libre",
+   "plan_orsec": false
+  },
+  {
+   "code": "completer_fiche",
+   "libelle": "Compléter ou corriger la fiche du module",
+   "qui": [
+    "pcf"
+   ],
+   "module": "obligatoire",
+   "plan_orsec": true
+  },
+  {
+   "code": "corriger_controle",
+   "libelle": "Corriger un contrôle non satisfait",
+   "qui": [
+    "sg"
+   ],
+   "module": "libre",
+   "plan_orsec": true
+  },
+  {
+   "code": "reunir_commission",
+   "libelle": "Réunir la commission du plan",
+   "qui": [
+    "sg"
+   ],
+   "module": "interdit",
+   "plan_orsec": true
+  }
+ ],
+ "articles": [
+  "decret_19-59:1",
+  "decret_19-59:10",
+  "decret_19-59:11",
+  "decret_19-59:12",
+  "decret_19-59:13",
+  "decret_19-59:14",
+  "decret_19-59:15",
+  "decret_19-59:16",
+  "decret_19-59:17",
+  "decret_19-59:18",
+  "decret_19-59:19",
+  "decret_19-59:2",
+  "decret_19-59:20",
+  "decret_19-59:21",
+  "decret_19-59:22",
+  "decret_19-59:23",
+  "decret_19-59:24",
+  "decret_19-59:25",
+  "decret_19-59:26",
+  "decret_19-59:27",
+  "decret_19-59:28",
+  "decret_19-59:29",
+  "decret_19-59:3",
+  "decret_19-59:30",
+  "decret_19-59:31",
+  "decret_19-59:32",
+  "decret_19-59:33",
+  "decret_19-59:34",
+  "decret_19-59:35",
+  "decret_19-59:36",
+  "decret_19-59:37",
+  "decret_19-59:38",
+  "decret_19-59:39",
+  "decret_19-59:40",
+  "decret_19-59:41",
+  "decret_19-59:42",
+  "decret_19-59:43",
+  "decret_19-59:44",
+  "decret_19-59:45",
+  "decret_19-59:46",
+  "decret_19-59:47",
+  "decret_19-59:48",
+  "decret_19-59:49",
+  "decret_19-59:5",
+  "decret_19-59:50",
+  "decret_19-59:51",
+  "decret_19-59:6",
+  "decret_19-59:7",
+  "decret_19-59:8",
+  "decret_25-63:1",
+  "decret_25-63:10",
+  "decret_25-63:11",
+  "decret_25-63:12",
+  "decret_25-63:13",
+  "decret_25-63:14",
+  "decret_25-63:15",
+  "decret_25-63:16",
+  "decret_25-63:17",
+  "decret_25-63:18",
+  "decret_25-63:19",
+  "decret_25-63:2",
+  "decret_25-63:20",
+  "decret_25-63:21",
+  "decret_25-63:22",
+  "decret_25-63:23",
+  "decret_25-63:24",
+  "decret_25-63:25",
+  "decret_25-63:26",
+  "decret_25-63:27",
+  "decret_25-63:28",
+  "decret_25-63:29",
+  "decret_25-63:3",
+  "decret_25-63:30",
+  "decret_25-63:4",
+  "decret_25-63:5",
+  "decret_25-63:6",
+  "decret_25-63:7",
+  "decret_25-63:8",
+  "decret_25-63:9",
+  "loi_18-07:1",
+  "loi_18-07:10",
+  "loi_18-07:11",
+  "loi_18-07:12",
+  "loi_18-07:13",
+  "loi_18-07:14",
+  "loi_18-07:15",
+  "loi_18-07:16",
+  "loi_18-07:17",
+  "loi_18-07:18",
+  "loi_18-07:19",
+  "loi_18-07:2",
+  "loi_18-07:20",
+  "loi_18-07:21",
+  "loi_18-07:22",
+  "loi_18-07:23",
+  "loi_18-07:24",
+  "loi_18-07:25",
+  "loi_18-07:26",
+  "loi_18-07:27",
+  "loi_18-07:28",
+  "loi_18-07:29",
+  "loi_18-07:3",
+  "loi_18-07:30",
+  "loi_18-07:31",
+  "loi_18-07:32",
+  "loi_18-07:33",
+  "loi_18-07:34",
+  "loi_18-07:35",
+  "loi_18-07:36",
+  "loi_18-07:37",
+  "loi_18-07:38",
+  "loi_18-07:39",
+  "loi_18-07:4",
+  "loi_18-07:40",
+  "loi_18-07:41",
+  "loi_18-07:42",
+  "loi_18-07:43",
+  "loi_18-07:44",
+  "loi_18-07:45",
+  "loi_18-07:46",
+  "loi_18-07:47",
+  "loi_18-07:48",
+  "loi_18-07:49",
+  "loi_18-07:5",
+  "loi_18-07:50",
+  "loi_18-07:51",
+  "loi_18-07:52",
+  "loi_18-07:53",
+  "loi_18-07:54",
+  "loi_18-07:55",
+  "loi_18-07:56",
+  "loi_18-07:57",
+  "loi_18-07:58",
+  "loi_18-07:59",
+  "loi_18-07:6",
+  "loi_18-07:60",
+  "loi_18-07:61",
+  "loi_18-07:62",
+  "loi_18-07:63",
+  "loi_18-07:64",
+  "loi_18-07:65",
+  "loi_18-07:66",
+  "loi_18-07:67",
+  "loi_18-07:68",
+  "loi_18-07:69",
+  "loi_18-07:7",
+  "loi_18-07:70",
+  "loi_18-07:71",
+  "loi_18-07:72",
+  "loi_18-07:73",
+  "loi_18-07:74",
+  "loi_18-07:75",
+  "loi_18-07:76",
+  "loi_18-07:8",
+  "loi_18-07:9",
+  "loi_24-04:1",
+  "loi_24-04:10",
+  "loi_24-04:11",
+  "loi_24-04:12",
+  "loi_24-04:13",
+  "loi_24-04:14",
+  "loi_24-04:15",
+  "loi_24-04:16",
+  "loi_24-04:17",
+  "loi_24-04:18",
+  "loi_24-04:19",
+  "loi_24-04:2",
+  "loi_24-04:20",
+  "loi_24-04:21",
+  "loi_24-04:22",
+  "loi_24-04:23",
+  "loi_24-04:24",
+  "loi_24-04:25",
+  "loi_24-04:26",
+  "loi_24-04:27",
+  "loi_24-04:28",
+  "loi_24-04:29",
+  "loi_24-04:30",
+  "loi_24-04:31",
+  "loi_24-04:32",
+  "loi_24-04:33",
+  "loi_24-04:34",
+  "loi_24-04:35",
+  "loi_24-04:36",
+  "loi_24-04:37",
+  "loi_24-04:38",
+  "loi_24-04:39",
+  "loi_24-04:4",
+  "loi_24-04:40",
+  "loi_24-04:41",
+  "loi_24-04:42",
+  "loi_24-04:43",
+  "loi_24-04:44",
+  "loi_24-04:45",
+  "loi_24-04:46",
+  "loi_24-04:47",
+  "loi_24-04:48",
+  "loi_24-04:49",
+  "loi_24-04:5",
+  "loi_24-04:50",
+  "loi_24-04:51",
+  "loi_24-04:52",
+  "loi_24-04:53",
+  "loi_24-04:54",
+  "loi_24-04:55",
+  "loi_24-04:56",
+  "loi_24-04:57",
+  "loi_24-04:58",
+  "loi_24-04:59",
+  "loi_24-04:6",
+  "loi_24-04:60",
+  "loi_24-04:61",
+  "loi_24-04:62",
+  "loi_24-04:63",
+  "loi_24-04:64",
+  "loi_24-04:65",
+  "loi_24-04:66",
+  "loi_24-04:67",
+  "loi_24-04:68",
+  "loi_24-04:69",
+  "loi_24-04:7",
+  "loi_24-04:70",
+  "loi_24-04:71",
+  "loi_24-04:72",
+  "loi_24-04:73",
+  "loi_24-04:74",
+  "loi_24-04:75",
+  "loi_24-04:76",
+  "loi_24-04:77",
+  "loi_24-04:78",
+  "loi_24-04:79",
+  "loi_24-04:8",
+  "loi_24-04:80",
+  "loi_24-04:81",
+  "loi_24-04:82",
+  "loi_24-04:83",
+  "loi_24-04:84",
+  "loi_24-04:85",
+  "loi_24-04:86",
+  "loi_24-04:87",
+  "loi_24-04:88",
+  "loi_24-04:89",
+  "loi_24-04:9",
+  "loi_24-04:90",
+  "loi_24-04:91",
+  "loi_24-04:92"
+ ]
+}
