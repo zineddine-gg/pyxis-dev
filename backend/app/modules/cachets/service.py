@@ -1,8 +1,9 @@
 """Cachet et signature scannés de l'autorité (suite 7, tâche 51).
 
 Droits (contrôlés ici, jamais à l'écran seulement) :
-- déposer, remplacer : le président de l'APC (commune) et le wali (wilaya), titulaires de leur territoire, et le
-  représentant qu'ils ont désigné, pendant sa délégation (module `delegations/`) ;
+- déposer, remplacer : le président de l'APC (commune) et le wali (wilaya), titulaires de leur territoire, le
+  représentant qu'ils ont désigné, pendant sa délégation (module `delegations/`), et (complément de la tâche 51) le
+  directeur du module 1 d'une commune, chef de l'unité de la Protection civile qui tient le secrétariat du plan ;
 - retirer, revoir sa propre image : le compte qui l'a déposée (même si sa délégation est finie) ;
 - lire la copie figée sur un plan : les comptes qui lisent déjà le plan entier (mêmes droits que les scans de la
   fiche 10), jamais le citoyen.
@@ -42,6 +43,14 @@ def stockage() -> CachetStorage:
     return CachetStorage(settings.upload_dir, settings.max_cachet_ko)
 
 
+def est_secretariat_communal(user: User) -> bool:
+    """Directeur (PCF) du module 1 d'une commune : chef de l'unité de la Protection civile, qui tient le secrétariat du
+    plan communal (« أمانة مخطط تنظيم النجدة للبلدية : رئيس وحدة الحماية المدنية », fiche de visa du dossier réel)."""
+    territoire = user.territoire
+    return (user.role_code == RoleCode.DIRECTEUR_MODULE and user.module is not None and user.module.numero == 1
+            and territoire is not None and territoire.type == "commune")
+
+
 def _sorte(sorte: str) -> str:
     if sorte not in SORTES:
         raise BusinessRuleError("Choisissez le cachet ou la signature.")
@@ -62,20 +71,24 @@ class CachetService:
     # ------------------------------------------------------------------ droits
 
     def qualite_depot(self, user: User) -> str | None:
-        """« autorite » (P/APC, wali titulaires), « representant » (délégation en cours), sinon None."""
+        """« autorite » (P/APC, wali titulaires), « representant » (délégation en cours), « secretariat » (directeur du
+        module 1 d'une commune), sinon None."""
         territoire = user.territoire
         if (user.role_code in (RoleCode.PRESIDENT_APC, RoleCode.WALI) and territoire is not None
                 and est_autorite(user, territoire)):
             return "autorite"
         if delegation_de(self.db, user) is not None:
             return "representant"
+        if est_secretariat_communal(user):
+            return "secretariat"
         return None
 
     def _exiger_depot(self, user: User) -> str:
         qualite = self.qualite_depot(user)
         if qualite is None:
             raise PermissionDeniedError(
-                "Seuls le président de l'APC, le wali et leur représentant désigné déposent un cachet et une signature."
+                "Seuls le président de l'APC, le wali, leur représentant désigné et le chef de l'unité de la Protection "
+                "civile (module 1 de la commune) déposent un cachet et une signature."
             )
         return qualite
 

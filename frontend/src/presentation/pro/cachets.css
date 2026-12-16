@@ -11,3 +11,8 @@
 .cachets-case__image img { max-width: 100%; max-height: 160px; object-fit: contain; }
 .canv-cachet { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .canv-cachet img { max-height: 90px; max-width: 160px; object-fit: contain; }
+
+/* Complément de la tâche 51 : plans à signer pour le secrétariat (profil du directeur du module 1). */
+.cachets-secretariat {
+  margin-block-start: 1rem;
+}

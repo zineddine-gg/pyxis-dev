@@ -1220,7 +1220,16 @@ MESSAGES_AR: dict[str, str] = {
     "Le type du signalement {0} a été corrigé par la Protection civile ({1} → {2}) : l'alerte ne concerne plus votre module.": "صححت الحماية المدنية نوع البلاغ {0} ({1} ← {2}): لم يعد الإنذار يخص وحدتك.",
     # Suite 7, tâche 51 : cachet et signature scannés de l'autorité.
     "Choisissez le cachet ou la signature.": "اختر الختم أو الإمضاء.",
-    "Seuls le président de l'APC, le wali et leur représentant désigné déposent un cachet et une signature.": "رئيس المجلس الشعبي البلدي والوالي وممثلهما المعيّن وحدهم يودعون ختما وإمضاء.",
+    "Seuls le président de l'APC, le wali, leur représentant désigné et le chef de l'unité de la Protection civile (module 1 de la commune) déposent un cachet et une signature.": "رئيس المجلس الشعبي البلدي والوالي وممثلهما المعيّن ورئيس وحدة الحماية المدنية (المقياس 1 للبلدية) وحدهم يودعون ختما وإمضاء.",
+    # Suite 7, complément de la tâche 51 : actes signés joints, secrétariat du plan.
+    "Acte inconnu.": "إجراء غير معروف.",
+    "{0} visé par le wali : signez et cachetez le secrétariat du plan (Mon profil).": "أشّر الوالي على {0}: وقّعوا واختموا عن أمانة المخطط (ملفي الشخصي).",
+    "Seule l'autorité du territoire joint les actes signés du plan.": "سلطة الإقليم وحدها ترفق العقود الموقّعة للمخطط.",
+    "Les actes signés se joignent au plan soumis, approuvé ou en vigueur.": "تُرفق العقود الموقّعة بالمخطط المعروض أو المصادق عليه أو الساري.",
+    "Seul le chef de l'unité de la Protection civile (module 1 de la commune) signe le secrétariat du plan.": "رئيس وحدة الحماية المدنية (المقياس 1 للبلدية) وحده يوقّع عن أمانة المخطط.",
+    "Le secrétariat signe après le visa du wali, sur le plan approuvé ou en vigueur.": "توقّع الأمانة بعد تأشيرة الوالي، على المخطط المصادق عليه أو الساري.",
+    "Le secrétariat a déjà signé cette version du plan.": "وقّعت الأمانة على هذه النسخة من المخطط من قبل.",
+    "Déposez d'abord votre cachet et votre signature (Mon profil).": "أودع أولا ختمك وإمضاءك (ملفي الشخصي).",
     "Aucune image déposée.": "لم تُودع أي صورة.",
     "Le cachet et la signature de l'autorité ne sont pas publiés.": "ختم السلطة وإمضاؤها غير منشورين.",
     "Aucune image pour cet acte.": "لا توجد صورة لهذا الإجراء.",

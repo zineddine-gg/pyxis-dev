@@ -23,7 +23,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
-from app.modules.cachets.service import CachetService
+from app.modules.cachets.service import CachetService, est_secretariat_communal
 from app.modules.designations import horloge
 from app.modules.designations.models import ETATS_OCCUPANTS, Designation, Periode
 from app.modules.journal.service import journaliser
@@ -34,7 +34,7 @@ from app.modules.plans.destinataires import autorites_de, est_autorite
 from app.modules.redaction import controles as cc
 from app.modules.redaction import csv_import
 from app.modules.redaction import verrou
-from app.modules.redaction.models import ETATS_OUVERTS, FichePlan, ImportCsv, PlanOrsec
+from app.modules.redaction.models import ETATS_FIGES, ETATS_OUVERTS, FichePlan, ImportCsv, PlanOrsec
 from app.modules.redaction.scans import ScanStorage
 from app.modules.redaction.referentiel import (
     MISSIONS_TYPE,
@@ -89,6 +89,13 @@ def scan_storage() -> ScanStorage:
 
     settings = get_settings()
     return ScanStorage(settings.upload_dir, settings.max_scan_mb)
+
+
+# Complément de la tâche 51 (suite 7) : actes signés joints au plan, et états où l'autorité peut les joindre.
+ACTES_SCAN = ("deliberation", "arrete_designation", "arrete_approbation")
+ETATS_SCAN_ACTE = ("soumis", "vise_attente", "approuve", "en_vigueur")
+# Champs d'une fiche comparés d'une version à l'autre (tableau « التحيين »).
+CHAMPS_FICHE = ("responsable", "suppleants", "membres", "missions", "missions_releve", "moyens")
 
 
 class RedactionService:
@@ -847,6 +854,129 @@ class RedactionService:
             raise NotFoundError("Aucun scan déposé.")
         return chemin, self.scans.media_type(nom), f"{plan.reference}-{'visa' if quoi == 'visa' else 'plan'}{chemin.suffix}"
 
+    # ------------------------------------------------------------------ complément de la tâche 51 : actes signés
+
+    def peut_deposer_scan_acte(self, user: User, plan: PlanOrsec) -> bool:
+        """L'autorité du territoire (P/APC, wali) joint au plan les scans de ses actes signés (délibération, arrêté de
+        désignation des responsables des 13 modules, arrêté d'approbation), du dépôt pour approbation jusqu'à
+        l'archivage. Facultatif : l'approbation ne les exige pas (choix de l'application)."""
+        return plan.etat in ETATS_SCAN_ACTE and est_autorite(user, plan.territoire)
+
+    def deposer_scan_acte(self, user: User, plan_id: int, quoi: str, flux: BinaryIO, type_media: str | None) -> PlanOrsec:
+        if quoi not in ACTES_SCAN:
+            raise NotFoundError("Acte inconnu.")
+        plan = self.get_for(plan_id, user)
+        if not est_autorite(user, plan.territoire):
+            raise PermissionDeniedError("Seule l'autorité du territoire joint les actes signés du plan.")
+        if plan.etat not in ETATS_SCAN_ACTE:
+            raise ConflictError("Les actes signés se joignent au plan soumis, approuvé ou en vigueur.")
+        etat = plan.etat
+        nom = self.scans.save(flux, type_media)
+        ancien = (plan.scans_actes or {}).get(quoi, {}).get("fichier")
+        try:
+            with atomic(self.db):
+                verrou.verrouiller(self.db, plan, etat)
+                scans = dict(plan.scans_actes or {})
+                scans[quoi] = {"fichier": nom, "le": _now().isoformat()}
+                plan.scans_actes = scans
+                journaliser(self.db, user, "PLAN_ORSEC_ACTE_JOINT", "plan_orsec", plan.id, acte=quoi,
+                            remplace=bool(ancien))
+        except BaseException:
+            self.scans.delete(nom)
+            raise
+        if ancien:
+            self.scans.delete(ancien)
+        self.db.refresh(plan)
+        return plan
+
+    def fichier_scan_acte(self, user: User, plan_id: int, quoi: str):
+        """Mêmes droits que la lecture du plan entier (fiche 10), comme les scans du plan et du visa."""
+        if quoi not in ACTES_SCAN:
+            raise NotFoundError("Acte inconnu.")
+        plan = self.get_entier_for(plan_id, user)
+        nom = (plan.scans_actes or {}).get(quoi, {}).get("fichier")
+        chemin = self.scans.path(nom)
+        if chemin is None:
+            raise NotFoundError("Aucun scan déposé.")
+        return chemin, self.scans.media_type(nom), f"{plan.reference}-{quoi.replace('_', '-')}{chemin.suffix}"
+
+    # ------------------------------------------------------------------ complément de la tâche 51 : secrétariat
+
+    @staticmethod
+    def est_secretariat(user: User, plan: PlanOrsec) -> bool:
+        """Chef de l'unité de la Protection civile (directeur du module 1) de la commune du plan."""
+        return plan.niveau == "commune" and est_secretariat_communal(user) and user.territoire_id == plan.territoire_id
+
+    def secretariat_signe(self, plan: PlanOrsec) -> bool:
+        return any(c.acte == "secretariat" for c in CachetService(self.db).du_plan(plan.id))
+
+    def peut_viser_secretariat(self, user: User, plan: PlanOrsec) -> bool:
+        return (self.est_secretariat(user, plan) and plan.vise_le is not None
+                and plan.etat in ("approuve", "en_vigueur") and not self.secretariat_signe(plan))
+
+    def viser_secretariat(self, user: User, plan_id: int) -> PlanOrsec:
+        """Signature et cachet du secrétariat du plan communal (chef de l'unité de la Protection civile), EN DERNIER,
+        après le visa du wali (fiche « التأشيرة » du dossier réel). Ne change pas l'état du plan ; copie figée comme
+        pour l'approbation et le visa. Choix de l'application : le cachet et la signature déposés sont exigés (l'acte
+        n'est que cela), une seule fois par version."""
+        plan = self.get_for(plan_id, user)
+        if not self.est_secretariat(user, plan):
+            raise PermissionDeniedError(
+                "Seul le chef de l'unité de la Protection civile (module 1 de la commune) signe le secrétariat du plan."
+            )
+        if plan.vise_le is None or plan.etat not in ("approuve", "en_vigueur"):
+            raise ConflictError("Le secrétariat signe après le visa du wali, sur le plan approuvé ou en vigueur.")
+        if self.secretariat_signe(plan):
+            raise ConflictError("Le secrétariat a déjà signé cette version du plan.")
+        cachets = CachetService(self.db)
+        copies = cachets.preparer_copie(user)
+        if set(copies) != {"cachet", "signature"}:
+            cachets.annuler_copie(copies)
+            raise BusinessRuleError("Déposez d'abord votre cachet et votre signature (Mon profil).")
+        etat = plan.etat
+        try:
+            with atomic(self.db):
+                verrou.verrouiller(self.db, plan, etat)
+                anciennes = cachets.attacher(plan, "secretariat", user, copies)
+                journaliser(self.db, user, "PLAN_ORSEC_VISA_SECRETARIAT", "plan_orsec", plan.id, version=plan.version)
+        except BaseException:
+            cachets.annuler_copie(copies)
+            raise
+        cachets.nettoyer(anciennes)
+        self.db.refresh(plan)
+        return plan
+
+    # ------------------------------------------------------------------ complément de la tâche 51 : التحيين
+
+    def mises_a_jour(self, plan: PlanOrsec) -> list[dict]:
+        """Tableau « التحيين » : une ligne par version approuvée définitivement (visa du wali pour un plan communal,
+        approbation du wali pour un plan de wilaya), jusqu'à la version du plan, avec les modules dont la fiche a
+        changé par rapport à la version approuvée précédente et ce qui a changé. Rien d'autre n'est déduit."""
+        versions = list(self.db.scalars(
+            select(PlanOrsec).where(PlanOrsec.territoire_id == plan.territoire_id, PlanOrsec.version <= plan.version,
+                                    PlanOrsec.etat.in_(ETATS_FIGES)).order_by(PlanOrsec.version)
+        ))
+        lignes: list[dict] = []
+        precedentes: dict[int, FichePlan] | None = None
+        for v in versions:
+            # Plan communal : date du visa ; plan visé avant la règle du visa, ou plan de wilaya : date de l'approbation.
+            le = (v.vise_le if v.niveau == "commune" else None) or v.decide_le or v.en_vigueur_le
+            if le is None:
+                continue
+            fiches = {f.module_id: f for f in v.fiches}
+            changes: list[dict] = []
+            if precedentes is not None:
+                for module_id, fiche in sorted(fiches.items(), key=lambda kv: kv[1].module.numero):
+                    avant = precedentes.get(module_id)
+                    champs = [c for c in CHAMPS_FICHE
+                              if avant is None or (getattr(fiche, c) or []) != (getattr(avant, c) or [])]
+                    if champs:
+                        changes.append({"module": fiche.module.numero, "champs": champs})
+            lignes.append({"version": v.version, "le": le, "arrete_numero": v.arrete_numero,
+                           "premiere": precedentes is None, "modules": changes})
+            precedentes = fiches
+        return lignes
+
     @staticmethod
     def _deliberation(numero: str | None, jour: date | None, plan: PlanOrsec) -> tuple[str, date]:
         assemblee = "l'APC" if plan.niveau == "commune" else "l'APW"
@@ -971,6 +1101,13 @@ class RedactionService:
                 plan.vise_le = _now()
                 anciennes_copies = cachets.attacher(plan, "visa", wali, copies)
                 self._entrer_en_vigueur(plan, wali, sgs + apcs, "PLAN_ORSEC_VISE", visa=True)
+                # Complément de la tâche 51 : le secrétariat du plan (chef de l'unité de la Protection civile) signe
+                # et cachète en dernier, après le visa.
+                secretariat = [u for u in self.users.active({RoleCode.DIRECTEUR_MODULE}, territoire_ids={plan.territoire_id})
+                               if est_secretariat_communal(u)]
+                notifier(self.db, secretariat, Evenement.PLAN_APPROUVE,
+                         f"{plan.libelle} visé par le wali : signez et cachetez le secrétariat du plan (Mon profil).",
+                         "plan_orsec", plan.id)
         except BaseException:
             cachets.annuler_copie(copies)
             raise

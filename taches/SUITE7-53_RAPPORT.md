@@ -16,6 +16,17 @@ Branche : `suite7-53-integration`.
 - Test `backend/tests/test_suite7_integration.py` : les étapes sont documentées, chaque compte cité existe dans la base
   de démonstration, la CI surveille `suite7-*`.
 
+### Ajouts du 16/12 (réunis ici)
+
+- **Tâche 54** (`suite7-54-mesures-releve`) : bloc « Mesures du relèvement » en haut de la page Comptes rendus du PCF
+  (son module, état et bouton « Remplir ») et en haut de la console du plan de l'autorité (toutes les mesures, ouvert).
+  Rapport `SUITE7-54_RAPPORT.md`.
+- **Tâche 55** (`suite7-55-jira`) : numéros Jira déjà justes sur les branches des suites depuis la suite 3 ; seuls
+  `main` et `references-textes` gardent l'ancienne erreur (non touchés). Test élargi. Rapport `SUITE7-55_RAPPORT.md`.
+- **Complément de la 51** (`suite7-51b-dossier-approbation`) : secrétariat du plan signé en dernier par le directeur du
+  module 1, case du chef de daïra « …… », tableau « التحيين » d'après les versions, actes signés joints. Rapport
+  `SUITE7-51b_RAPPORT.md`.
+
 ## Points à faire valider
 
 - La CI GitHub ne tourne pas : GitHub Actions refuse de démarrer les jobs à cause de la facturation du compte. Les
@@ -29,7 +40,7 @@ Branche : `suite7-53-integration`.
 
 Faites le 16/12 sur `suite7-53-integration`, avec les mêmes commandes que la CI :
 
-- Serveur : `pytest -q` → **1096 passés, 7 ignorés** (SQLite, 14 min 37).
+- Serveur : `pytest -q` → **1109 passés, 7 ignorés** (SQLite, 13 min 28, après les ajouts du 16/12 ; 1096 avant).
 - Service IA : `pytest tests -q` dans `ai-service/` → **111 passés**.
 - Écran : `tsc -b` sans erreur ; `oxlint` → 2 avertissements, les mêmes qu'avant dans `AssistantPage.tsx` (non touché) ;
   `npm run build` réussi.

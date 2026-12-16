@@ -19,7 +19,7 @@ import type {
   Rapport,
   RapportResume, DocumentPlan,
   EtatMesureReleve, EvenementHistoriqueSaisi,
-  MotifRetraitHistorique, HistoriqueCatastrophes, SuiviReleve } from "../domain/redaction";
+  MotifRetraitHistorique, HistoriqueCatastrophes, SuiviReleve, ActeScan } from "../domain/redaction";
 import type { InondationPublic, PlanInondationRef, ReferentielInondation, SuiviInondation } from "../domain/inondation";
 import type { TerritoireGere, ZoneRisque, ZoneRisqueIn } from "../domain/risques";
 import { download, request, tokenStore, upload } from "./http";
@@ -83,6 +83,16 @@ export const redactionApi = {
   },
   scan: (plan: PlanOrsec, quoi: "plan" | "visa") =>
     download(`/api/plans-orsec/${plan.id}/scan-${quoi}`, `${plan.reference}-${quoi === "plan" ? "plan-signe" : "visa"}`),
+  /** Complément de la tâche 51 : scan d'un acte signé (délibération, arrêté de désignation, arrêté d'approbation). */
+  deposerScanActe: (id: number, quoi: ActeScan, fichier: File) => {
+    const form = new FormData();
+    form.append("fichier", fichier);
+    return upload<PlanOrsec>(`/api/plans-orsec/${id}/scans-actes/${quoi}`, form);
+  },
+  scanActe: (plan: PlanOrsec, quoi: ActeScan) =>
+    download(`/api/plans-orsec/${plan.id}/scans-actes/${quoi}`, `${plan.reference}-${quoi.replace("_", "-")}`),
+  /** Signature et cachet du secrétariat du plan communal, en dernier, après le visa du wali. */
+  viserSecretariat: (id: number) => post<PlanOrsec>(`/api/plans-orsec/${id}/visa-secretariat`, {}),
   /** L5 : historique des catastrophes du territoire (fiche 01). */
   historique: (id: number) => request<HistoriqueCatastrophes>(`/api/plans-orsec/${id}/historique`),
   ajouterHistorique: (id: number, evenement: EvenementHistoriqueSaisi) =>

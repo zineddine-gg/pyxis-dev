@@ -118,6 +118,12 @@ export type PlanOrsec = {
   scan_visa?: boolean;
   scan_visa_le?: string | null;
   peut_deposer_scan_plan?: boolean;
+  /** Complément de la tâche 51 : actes signés joints par l'autorité (acte → date du dépôt), visa du secrétariat du
+   *  plan (chef de l'unité de la Protection civile) et tableau « التحيين » d'après les versions approuvées. */
+  scans_actes?: Partial<Record<ActeScan, string>>;
+  peut_deposer_scan_acte?: boolean;
+  peut_viser_secretariat?: boolean;
+  mises_a_jour?: MiseAJour[];
   motif_renvoi: string | null;
   en_vigueur_le: string | null;
   /** Révision au plus tard (décret 19-59, art. 46) et prochain rappel au secrétaire général. */
@@ -525,3 +531,58 @@ export type SuiviReleve = {
   en_releve: boolean;
   mesures: MesureReleve[];
 };
+
+/* ---------------------------------------------------------------- complément de la tâche 51 (suite 7) */
+
+/** Actes signés du dossier d'approbation, joints par l'autorité (scans PDF ou image). */
+export const ACTES_SCAN = ["deliberation", "arrete_designation", "arrete_approbation"] as const;
+export type ActeScan = (typeof ACTES_SCAN)[number];
+
+/** Intitulés arabes des actes (document du plan toujours en arabe). */
+export const ACTES_SCAN_AR: Record<ActeScan, string> = {
+  deliberation: "مداولة المجلس الشعبي المصادقة على المخطط (نسخة موقعة)",
+  arrete_designation: "قرار تعيين مسؤولي المقاييس الثلاثة عشر (نسخة موقعة)",
+  arrete_approbation: "قرار المصادقة على المخطط (نسخة موقعة)",
+};
+
+export type ChampFiche = "responsable" | "suppleants" | "membres" | "missions" | "missions_releve" | "moyens";
+
+/** Une ligne du tableau « التحيين » : version approuvée définitivement, modules dont la fiche a changé. */
+export type MiseAJour = {
+  version: number;
+  le: string;
+  arrete_numero: string | null;
+  premiere: boolean;
+  modules: { module: number; champs: ChampFiche[] }[];
+};
+
+const CHAMPS_AR: Record<ChampFiche, string> = {
+  responsable: "المسؤول",
+  suppleants: "المستخلفون",
+  membres: "الأعضاء",
+  missions: "مهام مرحلة الاستعجال",
+  missions_releve: "مهام مرحلة التعافي",
+  moyens: "الوسائل المادية",
+};
+
+/** Fiches du canevas où paraît chaque champ (choix de l'application, d'après le rendu du plan). */
+const FICHES_DU_CHAMP: Record<ChampFiche, string[]> = {
+  responsable: ["03", "09"],
+  suppleants: ["03", "09"],
+  membres: ["09"],
+  missions: ["07"],
+  missions_releve: ["07"],
+  moyens: ["08", "09"],
+};
+
+/** Cellules d'une ligne « التحيين » : رقم البطاقة، المراجعة، التعديل (la date est formatée par l'écran). */
+export function ligneMiseAJour(m: MiseAJour): { fiches: string; revision: string; modification: string } {
+  const revision = `النسخة ${m.version}${m.arrete_numero ? `، قرار رقم ${m.arrete_numero}` : ""}`;
+  if (m.premiere) return { fiches: "كل البطاقات", revision, modification: "الإعداد الأول للمخطط في التطبيق" };
+  if (m.modules.length === 0) return { fiches: "—", revision, modification: "لا تغيير في بطاقات المقاييس" };
+  const fiches = [...new Set(m.modules.flatMap((x) => x.champs.flatMap((c) => FICHES_DU_CHAMP[c] ?? [])))].sort();
+  const modification = m.modules
+    .map((x) => `المقياس ${x.module}: ${x.champs.map((c) => CHAMPS_AR[c] ?? c).join("، ")}`)
+    .join("؛ ");
+  return { fiches: fiches.join("، "), revision, modification };
+}

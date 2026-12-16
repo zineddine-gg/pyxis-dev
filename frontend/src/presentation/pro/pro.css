@@ -2643,3 +2643,15 @@ input[type="range"] {
 .hl-bloc.is-refus strong {
   color: var(--color-danger);
 }
+
+/* Suite 7, tâche 54 : bloc « Mesures du relèvement » en haut des Comptes rendus (PCF) et de la console du plan. */
+.pro-plus.releve-haut {
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--color-warning);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+.pro-plus.releve-haut > summary {
+  font-weight: 600;
+}
