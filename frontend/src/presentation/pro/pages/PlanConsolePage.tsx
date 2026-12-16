@@ -362,6 +362,8 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
         {p.peut_gerer && t(enIntervention ? "pc.prochaineReleve" : "pc.prochaineLevee")}
       </p>
       {p.peut_gerer && (p.peut_lever ?? true) && !enIntervention && !p.levee_possible && p.levee_raison && <LeveeBloquee plan={p} />}
+      {/* L5, suite 7 (tâche 54) : en relèvement, les mesures de tous les modules en haut de la console, ouvertes. */}
+      {!enIntervention && <SuiviReleveMesures key={p.id} planId={p.id} enHaut />}
 
       {/* OC-13 : bilan, points de situation et main courante, en onglets. */}
       <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />
@@ -384,8 +386,6 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
       </details>
 
       <ComptesRendusAttendus plan={p} />
-      {/* L5 : où en sont les mesures de relèvement, module par module. */}
-      {!enIntervention && <SuiviReleveMesures key={p.id} planId={p.id} />}
       {releve.length > 0 && (
         <section className="pro-callout tone-warning" aria-label={t("pc.suggestions")}>
           <strong>{t("pc.aSuivre")}</strong>

@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
+import { useAuth } from "../../../application/auth/useAuth";
 import { compteRenduActions, useComptesRendus } from "../../../application/sprint3";
 import { errorMessage } from "../../../application/useAsync";
 import { comptesRendusApi } from "../../../data/sprint3Api";
@@ -42,10 +43,26 @@ export default function ComptesRendusPage() {
   const remis = rows.filter((c) => c.etat === "remis");
   // Le PCF ne voit que son module : la colonne « Module » n'apparaît que si plusieurs modules sont listés.
   const plusieursModules = new Set(rows.map((c) => c.module_numero)).size > 1;
+  // Suite 7, tâche 54 : le PCF voit en haut les mesures du relèvement de son module, pour chaque plan en cours (le
+  // bloc ne montre rien hors du relèvement). Un plan par compte rendu ; son module est celui de ses comptes rendus.
+  const { user } = useAuth();
+  const plansEnCours =
+    user?.role_code === "directeur_module"
+      ? [...new Map(rows.filter((c) => c.plan_actif).map((c) => [c.plan_id, c] as const)).values()]
+      : [];
 
   return (
     <div className="rc-page">
       <PageHead title={t("s3.cr.title")} lead={t("s3.cr.leadShort")} />
+      {plansEnCours.map((c) => (
+        <SuiviReleveMesures
+          key={c.plan_id}
+          planId={c.plan_id}
+          module={c.module_numero}
+          enHaut
+          titrePlan={plansEnCours.length > 1 ? c.plan : undefined}
+        />
+      ))}
       <details className="pro-plus">
         <summary>{t("ux3.moreDetails")}</summary>
         <p className="pro-sub">{t("s3.cr.lead")}</p>

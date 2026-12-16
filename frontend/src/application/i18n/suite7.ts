@@ -1,6 +1,7 @@
 // Suite 7 : textes des remarques du chef de projet après son essai du 16/12, en français et en arabe.
 // Tâche 49 : correction du type d'un signalement par le PCO de la Protection civile (souvent d'après la photo).
 // Tâche 50 : proposition de l'IA au PCO (agents, tâches, renforts).
+// Tâche 54 : mesures du relèvement en haut des Comptes rendus du PCF et de la console du plan.
 // Tâche 51 : cachet et signature scannés de l'autorité (profil, fiche 10 du plan).
 
 export const S7_FR: Record<string, string> = {
@@ -107,6 +108,9 @@ export const S7_FR: Record<string, string> = {
   "s7.pm.avisEnregistrer": "Enregistrer l'avis",
   "s7.pm.avisEnregistre": "Avis enregistré.",
   "s7.pm.avisDonne": "Votre avis : {avis} ({motif}).",
+  // Tâche 54 : mesures du relèvement en haut de la page.
+  "s7.mr.titre": "Mesures du relèvement ({faits}/{total} faites)",
+  "s7.mr.remplir": "Remplir",
 };
 
 export const S7_AR: Record<string, string> = {
@@ -213,4 +217,7 @@ export const S7_AR: Record<string, string> = {
   "s7.pm.avisEnregistrer": "حفظ الرأي",
   "s7.pm.avisEnregistre": "حُفظ الرأي.",
   "s7.pm.avisDonne": "رأيكم: {avis} ({motif}).",
+  // Tâche 54 : mesures du relèvement en haut de la page.
+  "s7.mr.titre": "تدابير التعافي ({faits}/{total} منجزة)",
+  "s7.mr.remplir": "ملء",
 };
