@@ -202,6 +202,17 @@ class Settings(BaseSettings):
     # Au-delà, le modèle est jugé trop lent et les règles simples répondent à sa place.
     proposition_ia_delai_secondes: float = Field(default=20.0, gt=0, le=300)
 
+    # Suite 6, partie B : le conseiller (anomalies classées par l'IA, conseils). Éteint par défaut : les règles
+    # d'anomalies et le dossier de situation marchent sans lui. Choix de l'application (aucun texte).
+    conseil_ia_active: bool = False
+    # Adresse de base du conseiller ; vide : AI_SERVICE_URL + /conseil (reste sur nos serveurs).
+    conseil_ia_url: str = ""
+    # Un conseil peut prendre du temps (le modèle réfléchit en étapes) ; au-delà, abandon et message simple.
+    conseil_ia_delai_secondes: float = Field(default=300.0, gt=0, le=1800)
+    # Seuils des règles d'anomalies (tâche 41), par code de règle ; JSON dans CONSEIL_REGLAGES, ex. {"exercice_ouvert":
+    # {"heures": 6}}. Les valeurs absentes gardent celles de conseil_ia/regles.py.
+    conseil_reglages: dict = {}
+
 
 @lru_cache
 def get_settings() -> Settings:

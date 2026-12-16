@@ -1,0 +1,70 @@
+"""Suite 6, tâche 41 : anomalies détectées sur un plan, par une règle (constaté) ou par l'IA (supposé, à vérifier).
+
+Une anomalie par (plan, clé) : la clé dit quelle règle et sur quel objet (« evacuation_sans_abri:12 »). Elle n'est
+jamais recréée en double : la détection suivante met à jour la même ligne. Traitée (vue, corrigée, fausse alerte,
+reportée) par l'autorité ou le module concerné ; elle ne revient pas toutes les minutes (voir anomalies.py).
+"""
+
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base
+
+ORIGINE_REGLE, ORIGINE_IA = "regle", "ia"
+OUVERTE, VUE, CORRIGEE, FAUSSE_ALERTE, REPORTEE = "ouverte", "vue", "corrigee", "fausse_alerte", "reportee"
+ETATS = (OUVERTE, VUE, CORRIGEE, FAUSSE_ALERTE, REPORTEE)
+
+# Motifs prédéfinis d'une fausse alerte (choix de l'application) ; « autre » exige une précision dictée.
+MOTIFS_FAUSSE_ALERTE: dict[str, tuple[str, str]] = {
+    "donnee_ailleurs": ("La donnée existe mais n'est pas saisie dans l'application", "المعطى موجود لكنه غير مسجل في التطبيق"),
+    "situation_connue": ("Situation connue et prise en charge", "وضعية معروفة ومتكفل بها"),
+    "regle_inadaptee": ("Règle inadaptée à cette situation", "القاعدة غير ملائمة لهذه الوضعية"),
+    "erreur_saisie": ("Erreur de saisie corrigée ailleurs", "خطأ في الإدخال صُحح في مكان آخر"),
+    "autre": ("Autre", "أخرى"),
+}
+# Report : durées proposées à l'écran, en minutes.
+REPORTS_MINUTES = (30, 60, 180)
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+class AnomalieDetectee(Base):
+    __tablename__ = "conseil_anomalies"
+    __table_args__ = (UniqueConstraint("plan_id", "cle", name="uq_conseil_anomalie_plan_cle"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id", ondelete="CASCADE"), index=True)
+    cle: Mapped[str] = mapped_column(String(80))
+    regle: Mapped[str] = mapped_column(String(40))
+    origine: Mapped[str] = mapped_column(String(8), default=ORIGINE_REGLE)
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False)
+    gravite: Mapped[str] = mapped_column(String(8), default="moyenne")
+    # Numéro du module concerné (vide : tout le plan) ; il décide qui la voit parmi les modules.
+    module: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    objet_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    objet_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Valeurs qui ont fait déclencher la règle (nombres, codes), pour le texte FR/AR et pour l'IA ; jamais de nom.
+    valeurs: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Anomalie d'évacuation déjà signalée par la Protection civile sur le même objet (pas de doublon).
+    anomalie_evacuation_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    etat: Mapped[str] = mapped_column(String(14), default=OUVERTE, index=True)
+    detectee_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    constatee_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # La règle ne la voit plus : gardée pour l'historique, plus présentée comme à traiter.
+    disparue_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    traitee_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    traitee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    motif_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    precision: Mapped[str] = mapped_column(Text, default="")
+    reportee_jusqu_au: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Lecture de l'IA (deuxième temps) : rang d'urgence, cause commune, explication, quoi vérifier, faits cités.
+    ia_rang: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ia_groupe: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    ia_explication: Mapped[str] = mapped_column(Text, default="")
+    ia_a_verifier: Mapped[str] = mapped_column(Text, default="")
+    ia_faits: Mapped[list] = mapped_column(JSON, default=list)
+    ia_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

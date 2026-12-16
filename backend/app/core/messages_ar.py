@@ -9,6 +9,15 @@ Le test `test_suite2_arabe.py` vérifie que chaque texte du serveur a sa version
 
 # fmt: off
 MESSAGES_AR: dict[str, str] = {
+    # app/modules/conseil_ia/ (suite 6, tâches 40 et 41 : dossier de situation, anomalies)
+    "Le dossier de situation est réservé à l'autorité et aux modules mobilisés.": "ملف الوضعية مخصص للسلطة وللوحدات المعبأة.",
+    "Seuls l'autorité du plan et le directeur du module concerné traitent une anomalie.": "لا يعالج الخلل إلا سلطة المخطط ومدير الوحدة المعنية.",
+    "État inconnu.": "حالة غير معروفة.",
+    "Motif de fausse alerte inconnu.": "سبب الإنذار الكاذب غير معروف.",
+    "Précisez le motif.": "وضّح السبب.",
+    "Durée de report inconnue.": "مدة التأجيل غير معروفة.",
+    "Évacuation n° {0} « {1} », état {2}, motif {3}, consignes : {4}.": "الإخلاء رقم {0} « {1} »، الحالة {2}، السبب {3}، التعليمات: {4}.",
+    "Dernier point du module {0} il y a {1} minutes : {2}.": "آخر نقطة وضعية للوحدة {0} منذ {1} دقيقة: {2}.",
     # app/modules/auth/service.py, app/modules/donnees_personnelles/ (suite 4, tâche 27 : loi 18-07)
     "Cochez « J'ai lu la notice » pour créer votre compte.": "ضع علامة على « قرأت الإشعار » لإنشاء حسابك.",
     "Cochez « J'ai 18 ans ou plus, ou l'accord de mon représentant légal » pour créer votre compte.": "ضع علامة على « عمري 18 سنة أو أكثر، أو لدي موافقة ممثلي القانوني » لإنشاء حسابك.",
