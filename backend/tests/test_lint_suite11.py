@@ -73,8 +73,10 @@ def test_dictation_field_reads_refs_and_time_outside_render():
 
 
 def test_ai_assistant_is_untouched():
-    """Suite 6 : seules les retouches permises par la consigne. Le RAG et AssistantPage.tsx restent identiques à main ;
-    dans assistant_ia, seuls schemas.py et service.py (un point d'appel) changent, le reste est en fichiers nouveaux."""
+    """Suite 6 : seules les retouches permises par la consigne. Le RAG reste identique à main ; dans assistant_ia,
+    seuls schemas.py et service.py (un point d'appel) changent, le reste est en fichiers nouveaux. AssistantPage.tsx
+    (tâche 39) : affichage des nouvelles réponses seulement, dans des composants à part ; la page garde le client de
+    l'équipe pour le reste et la retouche reste courte, pour être reportée à la main."""
     res = subprocess.run(
         ["git", "diff", "--name-status", "main", "--", "frontend/src/presentation/pages/citizen/AssistantPage.tsx",
          "backend/app/modules/assistant_ia", "backend/app/modules/rag"],
@@ -83,7 +85,8 @@ def test_ai_assistant_is_untouched():
     if res.returncode == 128:  # 128 : dépôt sans historique (archive) ; rien à comparer
         return
     assert res.returncode == 0, res.stderr
-    permis = {"backend/app/modules/assistant_ia/schemas.py", "backend/app/modules/assistant_ia/service.py"}
+    page = "frontend/src/presentation/pages/citizen/AssistantPage.tsx"
+    permis = {"backend/app/modules/assistant_ia/schemas.py", "backend/app/modules/assistant_ia/service.py", page}
     for ligne in res.stdout.splitlines():
         etat, chemin = ligne.split("\t", 1)
         if etat == "A":
@@ -95,3 +98,13 @@ def test_ai_assistant_is_untouched():
     retouches = [l for l in diff.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
     assert all(l.startswith("+") for l in retouches), "aucune ligne retirée de service.py"
     assert len(retouches) <= 8, retouches
+    diff_page = subprocess.run(["git", "diff", "-U0", "main", "--", page],
+                               cwd=FRONT.parent, capture_output=True, text=True).stdout
+    retirees = [l for l in diff_page.splitlines() if l.startswith("-") and not l.startswith("---")]
+    ajoutees = [l for l in diff_page.splitlines() if l.startswith("+") and not l.startswith("+++")]
+    assert len(retirees) <= 8, retirees
+    assert len(ajoutees) <= 60, len(ajoutees)
+    # la page n'appelle aucun service nouveau en dehors des composants et du client des réponses des données
+    for ligne in ajoutees:
+        if "import" in ligne and " from " in ligne:
+            assert "assistantBaseApi" in ligne or "components/assistant/" in ligne, ligne

@@ -1,0 +1,68 @@
+/* Suite 6, tâche 39 : réponses tirées des données (blocs), source, questions proposées, dictée.
+   Les couleurs reprennent les variables de l'assistant (AssistantPage.css). Lisible sur téléphone : les tableaux
+   défilent dans leur cadre ; sous 560 px, chaque ligne devient une petite carte. */
+.rb { display: grid; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ai-text, #44403c); }
+.rb-texte { margin: 0; white-space: pre-line; }
+.rb-source { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 12px;
+  color: var(--ai-muted, #6b6560); }
+.rb-source-libelle::before { content: "●"; margin-inline-end: 6px; font-size: 9px; vertical-align: middle; }
+.rb-source-base .rb-source-libelle::before { color: #0f766e; }
+.rb-source-documents .rb-source-libelle::before { color: #1d4ed8; }
+.rb-source-conseil .rb-source-libelle::before { color: #b45309; }
+.rb-exercice { padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-weight: 700;
+  letter-spacing: .04em; }
+.rb-choix-question { margin: 0 0 6px; font-weight: 600; color: var(--ai-ink, #1c1917); }
+.rb-choix-liste { display: flex; flex-wrap: wrap; gap: 6px; }
+.rb-choix-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px;
+  border: 1px solid var(--ai-line, #e7e2df); border-radius: 999px; background: #fff; color: var(--ai-ink, #1c1917);
+  font: inherit; cursor: pointer; }
+.rb-choix-btn:hover:not(:disabled) { border-color: var(--ai-accent); background: var(--ai-soft); }
+.rb-choix-btn:focus-visible { outline: 3px solid var(--ai-accent); outline-offset: 2px; }
+.rb-choix-btn:disabled { cursor: default; opacity: .55; }
+.rb-choix-btn.is-pris { opacity: 1; border-color: var(--ai-accent); background: var(--ai-soft); font-weight: 600; }
+.rb-choix-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--ai-bg, #faf8f7); font-size: 11px; font-weight: 700; }
+.rb-choix-ferme { margin: 6px 0 0; font-size: 12px; color: var(--ai-muted, #6b6560); }
+.rb-fiche { padding: 12px 14px; border: 1px solid var(--ai-line, #e7e2df); border-radius: 12px; background: #fff; }
+.rb-fiche-titre { margin: 0 0 8px; font-size: 15px; color: var(--ai-ink, #1c1917); }
+.rb-fiche-lignes { display: grid; gap: 4px; margin: 0; }
+.rb-fiche-ligne { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 8px; }
+.rb-fiche-ligne dt { color: var(--ai-muted, #6b6560); }
+.rb-fiche-ligne dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.rb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.rb-action { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 14px;
+  border-radius: 10px; border: 1px solid var(--ai-line, #e7e2df); background: var(--ai-bg, #faf8f7);
+  color: var(--ai-ink, #1c1917); text-decoration: none; font-weight: 600; }
+.rb-action-appeler { background: var(--ai-accent); border-color: var(--ai-accent); color: #fff; }
+.rb-action:focus-visible { outline: 3px solid var(--ai-accent); outline-offset: 2px; }
+.rb-tableau-defile { overflow-x: auto; border: 1px solid var(--ai-line, #e7e2df); border-radius: 12px; background: #fff; }
+.rb-tableau table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rb-tableau caption { padding: 8px 12px; text-align: start; font-weight: 600; color: var(--ai-ink, #1c1917); }
+.rb-tableau-total { font-weight: 400; color: var(--ai-muted, #6b6560); }
+.rb-tableau th, .rb-tableau td { padding: 7px 10px; border-top: 1px solid var(--ai-line, #e7e2df); text-align: start;
+  vertical-align: top; }
+.rb-tableau th { background: var(--ai-bg, #faf8f7); font-weight: 600; white-space: nowrap; }
+.rb-tableau-suite { margin: 6px 0 0; font-size: 12px; color: var(--ai-muted, #6b6560); }
+.rb-voir-tout { margin-top: 6px; }
+@media (max-width: 560px) {
+  .rb-tableau thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .rb-tableau tr { display: block; padding: 6px 10px; border-top: 1px solid var(--ai-line, #e7e2df); }
+  .rb-tableau td { display: grid; grid-template-columns: 40% 1fr; gap: 6px; padding: 2px 0; border: 0; }
+  .rb-tableau td::before { content: attr(data-col); color: var(--ai-muted, #6b6560); }
+  .rb-tableau td:empty { display: none; }
+}
+.rb-reafficher { margin-top: 6px; }
+.rb-suggestions { margin: 18px auto 0; max-width: 560px; text-align: center; }
+.rb-suggestions-titre { margin: 0 0 8px; font-weight: 600; color: var(--ai-ink, #1c1917); }
+.rb-suggestions-liste { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.rb-suggestion { min-height: 40px; padding: 6px 14px; border: 1px solid var(--ai-line, #e7e2df); border-radius: 999px;
+  background: #fff; color: var(--ai-ink, #1c1917); font: inherit; cursor: pointer; }
+.rb-suggestion:hover { border-color: var(--ai-accent); background: var(--ai-soft); }
+.rb-suggestion:focus-visible { outline: 3px solid var(--ai-accent); outline-offset: 2px; }
+.rb-dictee { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.rb-dictee-btn { min-height: 36px; padding: 4px 12px; border: 1px solid var(--ai-line, #e7e2df); border-radius: 999px;
+  background: #fff; font: inherit; cursor: pointer; }
+.rb-dictee-btn.is-ecoute { border-color: #b91c1c; color: #b91c1c; }
+.rb-dictee-btn:focus-visible { outline: 3px solid var(--ai-accent); outline-offset: 2px; }
+.rb-dictee-etat, .rb-dictee-message { font-size: 12px; color: var(--ai-muted, #6b6560); }
+.rb-dictee-message[role="alert"] { color: #b91c1c; }

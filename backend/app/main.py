@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core import metrics, securite_http
 from app.core.exceptions import register_exception_handlers
 from app.modules.assistant_ia import assistant_router
+from app.modules.assistant_ia.base.router import assistant_base_router
 from app.modules.auth.router import agents_router, auth_router, roles_router, users_router
 from app.modules.designations import horloge as horloge_orsec
 from app.modules.coordination_securite.router import router as coordination_securite_router
@@ -212,6 +213,8 @@ def create_app() -> FastAPI:
         dictee_router,
         traduction_router,
         assistant_router,
+        # Suite 6, tâche 39 : questions proposées à l'ouverture de l'assistant.
+        assistant_base_router,
         kpi_router,
         periodes_router,
         designations_router,
