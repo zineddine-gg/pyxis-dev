@@ -518,3 +518,60 @@ def test_notice_confidentialite_decrit_l_historique_de_l_assistant():
     assert "...S6_FR" in index and "...S6_AR" in index
     audit = (RACINE / "docs-projet/AUDIT_CONFORMITE.md").read_text(encoding="utf-8")
     assert "Assistant : recherche dans les données" in audit
+
+
+def _client_ia_qui_enregistre(appels: list):
+    """Faux service IA : garde le corps de chaque requête envoyée au modèle."""
+    from unittest.mock import MagicMock
+
+    resp = MagicMock()
+    resp.status_code = 200
+    resp.json.return_value = {"reponse": "Selon le décret…", "sources": ["DecretN°19-59.pdf"], "passages": []}
+    inst = MagicMock()
+
+    def post(url, json=None, **kw):
+        appels.append(json)
+        return resp
+
+    inst.post.side_effect = post
+    cm = MagicMock()
+    cm.__enter__.return_value = inst
+    return cm
+
+
+def test_aucun_nom_ni_numero_de_la_base_n_est_envoye_au_modele(client, demo, db):
+    """Règle 5 : après une réponse de la base (nom et numéro), la question suivante part vers les documents ; la
+    mémoire envoyée au modèle ne contient ni le nom ni le numéro, même si le navigateur les renvoie."""
+    from unittest.mock import patch
+
+    jeton = demo("pcf.elkseur")
+    r1 = client.post("/api/assistant/ask", headers=auth(jeton),
+                     json={"question": "Donne-moi le numéro du PCF de la Protection civile d'El Kseur."})
+    assert r1.status_code == 200 and r1.json()["origine"] == "base"
+    texte_base = r1.json()["reponse"]
+    pcf = db.scalar(select(User).where(User.email == "pcf.elkseur@cadm.dz"))
+    assert pcf.nom_complet in texte_base
+    conv = r1.json()["conversation_id"]
+    appels: list = []
+    with patch("app.modules.assistant_ia.service.httpx.Client", return_value=_client_ia_qui_enregistre(appels)):
+        r2 = client.post("/api/assistant/ask", headers=auth(jeton), json={
+            "question": "que dit la loi sur les plans orsec", "conversation_id": conv,
+            "history": [{"role": "user", "content": "numéro du PCF"}, {"role": "assistant", "content": texte_base}],
+        })
+    assert r2.status_code == 200 and r2.json()["origine"] == "documents"
+    envoye = str(appels)
+    assert appels and "history" in appels[0]
+    assert pcf.nom_complet not in envoye
+    for numero in [pcf.telephone, getattr(pcf, "telephone2", None)]:
+        if numero:
+            assert numero not in envoye
+    assert "non transmise au modèle" in envoye
+
+    # Sans conversation, une mémoire du navigateur est envoyée sans ses numéros.
+    appels.clear()
+    with patch("app.modules.assistant_ia.service.httpx.Client", return_value=_client_ia_qui_enregistre(appels)):
+        client.post("/api/assistant/ask", headers=auth(jeton), json={
+            "question": "que dit la loi sur les plans orsec",
+            "history": [{"role": "assistant", "content": "Appelez le 0555 12 34 56 ou le 0661123456."}],
+        })
+    assert appels and "0555 12 34 56" not in str(appels) and "0661123456" not in str(appels)

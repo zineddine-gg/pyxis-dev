@@ -26,7 +26,7 @@ from app.modules.assistant_ia.base.normalisation import contient_arabe, masquer_
 from app.modules.assistant_ia.base.reponse import Reponse, heure_locale
 from app.modules.assistant_ia.base.textes import t
 from app.modules.assistant_ia.models import AssistantConversation, AssistantMessage
-from app.modules.assistant_ia.schemas import DemandeAssistantIn, ReponseAssistantOut
+from app.modules.assistant_ia.schemas import DemandeAssistantIn, MessageHistoriqueIn, ReponseAssistantOut
 from app.modules.auth.models import User
 from app.modules.territoires.models import Territoire
 
@@ -70,6 +70,36 @@ def _sortie(user: User, reponse: Reponse, langue: str, conversation_id: int | No
     )
 
 
+# Règle 5 : aucun nom ni numéro de téléphone n'est envoyé au modèle. Quand la question part vers les documents, les
+# tours tirés de la base sont remplacés, dans la mémoire envoyée au modèle, par ces deux phrases neutres.
+QUESTION_NEUTRE = "[Question sur les données de l'application]"
+REPONSE_NEUTRE = "[Réponse tirée des données de l'application : non transmise au modèle]"
+
+
+def _memoire_pour_le_modele(conv: AssistantConversation | None, demande: DemandeAssistantIn) -> None:
+    """Remplace `demande.history` par la mémoire de la conversation lue sur le serveur, sans les tours de la base
+    (ni noms ni numéros), et masque les numéros d'une mémoire envoyée par le navigateur sans conversation."""
+    if conv is not None:
+        derniers = list(conv.messages)[-6:]
+        if not derniers:
+            return
+        base_ids = {m.id for m in derniers if m.role == "assistant" and SOURCE_BASE in (m.sources or [])}
+        memoire = []
+        for i, m in enumerate(derniers):
+            suivant = derniers[i + 1] if i + 1 < len(derniers) else None
+            if m.id in base_ids:
+                contenu = REPONSE_NEUTRE
+            elif m.role == "user" and suivant is not None and suivant.id in base_ids:
+                contenu = QUESTION_NEUTRE
+            else:
+                contenu = masquer_telephones(m.contenu or "")[:2000] or REPONSE_NEUTRE
+            memoire.append(MessageHistoriqueIn(role=m.role, content=contenu))
+        demande.history = memoire
+    elif demande.history:
+        demande.history = [MessageHistoriqueIn(role=m.role, content=masquer_telephones(m.content)[:2000])
+                           for m in demande.history]
+
+
 def repondre_depuis_base(db: Session | None, user: User, demande: DemandeAssistantIn) -> ReponseAssistantOut | None:
     if db is None:
         return None
@@ -90,6 +120,7 @@ def repondre_depuis_base(db: Session | None, user: User, demande: DemandeAssista
     sortie = traiter(db, ctx, demande.question, demande.choix, etat, langue, _communes(db))
 
     if sortie.reponse is None:
+        _memoire_pour_le_modele(conv, demande)
         if dialogue is not None:
             dialogue.etat = sortie.etat
             db.flush()
