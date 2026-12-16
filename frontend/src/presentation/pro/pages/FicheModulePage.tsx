@@ -606,7 +606,7 @@ function ChoixComptes({
   /** Un agent n'a pas de compte : ouvrir la demande de création à l'administrateur. */
   onDemander: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const space = useSpace();
   const [choisis, setChoisis] = useState<Set<number>>(new Set());
   const liste = comptes ?? [];
@@ -652,7 +652,7 @@ function ChoixComptes({
           const exclu = responsable && !c.peut_etre_responsable;
           const infos = (
             <span>
-              <strong>{`${c.prenom} ${c.nom}`.trim()}</strong> · {c.role_libelle}
+              <strong>{`${c.prenom} ${c.nom}`.trim()}</strong> · {tc(c.role_libelle)}
               <small> {c.email} · {c.telephone || "—"} / {c.telephone2 || "—"}</small>
               {(occupe || exclu) && <small className="pro-sub"> — {occupe ? t("s3.fiche.alreadyIn") : t("s3.fiche.notHead")}</small>}
             </span>

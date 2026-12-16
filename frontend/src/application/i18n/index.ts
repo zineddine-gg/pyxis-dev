@@ -1024,6 +1024,7 @@ const fr = {
   "denied.lead": "Votre rôle ({role}) ne permet pas d'ouvrir cette page. Le serveur fait aussi la vérification.",
   "denied.home": "Retour à mon espace",
   "denied.switch": "Changer de compte",
+  "denied.visitor": "visiteur",
   // Sprint 6 (D9) : compte créé sans rôle, en attente de désignation.
   "pending.title": "Compte créé",
   "pending.lead":
@@ -2155,6 +2156,7 @@ const ar: Record<string, string> = {
   "denied.lead": "دورك ({role}) لا يسمح بفتح هذه الصفحة. يتحقق الخادم من ذلك أيضًا.",
   "denied.home": "العودة إلى فضائي",
   "denied.switch": "تغيير الحساب",
+  "denied.visitor": "زائر",
   "pending.title": "تم إنشاء الحساب",
   "pending.lead":
     "أنشأ مسؤول إدارة الولاية حسابك. ستحصل على صلاحياتك عند تعيينك (مدير أو نائب أو عون في وحدة).",

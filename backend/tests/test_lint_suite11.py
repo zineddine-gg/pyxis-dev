@@ -17,11 +17,20 @@ def _lire(chemin: str) -> str:
     return (SRC / chemin).read_text(encoding="utf-8")
 
 
-def test_oxlint_only_warns_on_the_untouched_ai_assistant():
-    oxlint = FRONT / "node_modules" / ".bin" / "oxlint"
-    if not oxlint.exists() or shutil.which("node") is None:
+def commande_oxlint() -> list[str]:
+    """Suite 6, tâche 46 : lance oxlint avec Node, sur tous les systèmes. node_modules/.bin/oxlint est un script
+    « #!/usr/bin/env node » que Windows ne sait pas exécuter (erreur 193) ; son point d'entrée réel est
+    node_modules/oxlint/bin/oxlint, que `node` lance partout."""
+    node = shutil.which("node")
+    entree = FRONT / "node_modules" / "oxlint" / "bin" / "oxlint"
+    if node is None or not entree.exists():
         pytest.skip("oxlint non installé (npm ci dans frontend/)")
-    sortie = subprocess.run([str(oxlint), "--format", "json"], cwd=FRONT, capture_output=True, text=True, timeout=300)
+    return [node, str(entree)]
+
+
+def test_oxlint_only_warns_on_the_untouched_ai_assistant():
+    sortie = subprocess.run(commande_oxlint() + ["--format", "json"], cwd=FRONT, capture_output=True, text=True,
+                            encoding="utf-8", timeout=300)
     rapport = json.loads(sortie.stdout)
     fichiers = {d.get("filename", "") for d in rapport.get("diagnostics", [])}
     assert {Path(f).name for f in fichiers} <= {"AssistantPage.tsx"}, fichiers

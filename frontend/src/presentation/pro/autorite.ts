@@ -25,7 +25,7 @@ export function nomEtTitre({ tc }: Traduire, nom: string | null | undefined, tit
 export function fonctionDe(i18n: Traduire, user: User): string {
   return user.role_code === "directeur_module" && user.module_autorite
     ? lignePcf(i18n, user.module_autorite, user.module_numero)
-    : user.role_libelle;
+    : i18n.tc(user.role_libelle);
 }
 
 /** Autorité d'un territoire dans l'échange avec le module 4 (D16) : « Président de l'APC de El Kseur » ou « Wali de la

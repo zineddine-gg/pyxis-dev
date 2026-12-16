@@ -6,7 +6,7 @@ import { homePathFor } from "../../../domain/auth";
 import "./AccessDeniedPage.css";
 
 export default function AccessDeniedPage() {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -20,7 +20,7 @@ export default function AccessDeniedPage() {
         </svg>
       </div>
       <h1>{t("denied.title")}</h1>
-      <p>{t("denied.lead", { role: user?.role_libelle ?? "visiteur" })}</p>
+      <p>{t("denied.lead", { role: user ? tc(user.role_libelle) : t("denied.visitor") })}</p>
       <div className="denied__actions">
         <Link className="denied__btn is-primary" to={user ? homePathFor(user) : "/"}>
           {t("denied.home")}

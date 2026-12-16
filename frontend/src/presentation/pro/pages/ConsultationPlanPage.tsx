@@ -4,6 +4,7 @@
 // des pages (domain/canevasPagination.ts) ; la table des matières et la navigation donnent les vrais numéros imprimés.
 // Le rendu des feuilles est dans CanevasFeuilles.tsx.
 
+import { ajusterFeuilles } from "./ajustementImpression";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
@@ -163,7 +164,7 @@ export default function ConsultationPlanPage() {
   const [recherche, setRecherche] = useState("");
   const [impression, setImpression] = useState(false);
   /** Pages dont le contenu dépasse la feuille A4 (mesurées avant d'imprimer). */
-  const [debordements, setDebordements] = useState<number[] | null>(null);
+  const [debordements, setDebordements] = useState<string[] | null>(null);
 
   const referentiel = useReferentiel();
   const zones = useZonesRisque();
@@ -227,13 +228,15 @@ export default function ConsultationPlanPage() {
     // Nom du PDF proposé par le navigateur : en arabe, comme le document.
     document.title = `${plan.reference} - ${plan.niveau === "wilaya" ? "مخطط تنظيم النجدة للولاية" : "مخطط تنظيم النجدة للبلدية"} - ${traduireContenu("ar", plan.territoire)}`;
     const fin = () => {
+      effacerAjustements();
       setImpression(false);
       setDebordements(null);
     };
     window.addEventListener("afterprint", fin, { once: true });
     const minuteur = window.setTimeout(() => {
-      // Vérification A4 : une feuille dont le contenu dépasse 297 mm serait coupée ; on le dit avant d'imprimer.
-      const trop = pagesQuiDebordent();
+      // Vérification A4 de toutes les feuilles, sommaire compris : une feuille trop pleine est réduite jusqu'à tenir
+      // dans 297 mm ; seule celle qui ne tient pas même réduite est signalée avant d'imprimer.
+      const trop = ajusterPourImpression();
       if (trop.length > 0) setDebordements(trop);
       else window.print();
     }, 400);
@@ -327,12 +330,12 @@ export default function ConsultationPlanPage() {
         <div className="pro-banner tone-warning canv-debordement" role="alert">
           <p>
             {tr(
-              `محتوى الصفحات التالية يتجاوز ورقة A4 وسيُقطع عند الطباعة : ${debordements.join("، ")}.`,
-              `Le contenu de ces pages dépasse la feuille A4 et serait coupé à l'impression : ${debordements.join(", ")}.`,
+              `محتوى الصفحات التالية يتجاوز ورقة A4 حتى بعد تصغيره إلى 60 % وسيُقطع عند الطباعة : ${debordements.join("، ")}.`,
+              `Le contenu de ces pages dépasse la feuille A4 même réduit à 60 % et serait coupé à l'impression : ${debordements.join(", ")}.`,
             )}
           </p>
           <div className={`${space}-actions`}>
-            <button type="button" className={btn(space)} onClick={() => { setDebordements(null); setImpression(false); }}>
+            <button type="button" className={btn(space)} onClick={() => { effacerAjustements(); setDebordements(null); setImpression(false); }}>
               {tr("إلغاء", "Annuler")}
             </button>
             <button type="button" className={btn(space, "primary")} onClick={() => window.print()}>
@@ -493,12 +496,20 @@ function compter(numeros: number[]): Record<number, number> {
   return out;
 }
 
-/** Numéros des feuilles imprimées dont le contenu dépasse la hauteur de la feuille A4. */
-function pagesQuiDebordent(): number[] {
-  const feuilles = document.querySelectorAll<HTMLElement>(".canv-document.is-printing .canv-sheet[data-page]");
-  const out: number[] = [];
-  feuilles.forEach((f) => {
-    if (f.scrollHeight > f.clientHeight + 2) out.push(Number(f.dataset.page));
-  });
-  return out;
+function feuillesImprimees(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>(".canv-document.is-printing .canv-sheet"));
+}
+
+/** Réduit les feuilles trop pleines (variable --canv-echelle) ; rend celles qui débordent encore. */
+function ajusterPourImpression(): string[] {
+  return ajusterFeuilles(
+    feuillesImprimees(),
+    (f, e) => (e === null ? f.style.removeProperty("--canv-echelle") : f.style.setProperty("--canv-echelle", String(e))),
+    (f) => f.scrollHeight > f.clientHeight + 2,
+    (f) => f.dataset.page,
+  ).trop;
+}
+
+function effacerAjustements() {
+  document.querySelectorAll<HTMLElement>(".canv-sheet").forEach((f) => f.style.removeProperty("--canv-echelle"));
 }

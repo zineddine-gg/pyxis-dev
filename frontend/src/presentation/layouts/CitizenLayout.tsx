@@ -2,6 +2,7 @@
 
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../application/auth/useAuth";
+import { useI18n } from "../../application/i18n";
 import { COMPTE_EN_ATTENTE_PATH, DASHBOARD_PATH, LOGIN_PATH, MES_DONNEES_PATH, MY_REPORTS_PATH } from "../../config";
 import { can, homePathFor, isSansRole } from "../../domain/auth";
 import AvertissementZoneInterdite from "../components/AvertissementZoneInterdite";
@@ -22,6 +23,7 @@ export default function CitizenLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuth();
+  const { tc } = useI18n();
 
   // Compte sans rôle (D9) : connecté, il reste sur sa page d'attente jusqu'à sa désignation.
   if (isSansRole(user)) return <Navigate to={COMPTE_EN_ATTENTE_PATH} replace />;
@@ -48,7 +50,7 @@ export default function CitizenLayout() {
           <>
             <span className="app-user" title={user.email}>
               <strong>{user.nom_complet}</strong>
-              <span>{user.role_libelle}</span>
+              <span>{tc(user.role_libelle)}</span>
             </span>
             <NotificationBell user={user} />
           </>
