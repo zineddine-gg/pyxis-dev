@@ -15,6 +15,7 @@ import {
 } from "../../../domain/orsec";
 import { formatDateTime } from "../../format";
 import { PrioritesSecours } from "../PrioritesSecours";
+import { ConseilsIA } from "../ConseilsIA";
 import { Badge, Dl, Empty, Kpi, KpiRow, PageHead, type Tone } from "../ui";
 
 const TONE_INTERVENTION: Record<EtatIntervention, Tone> = {
@@ -89,6 +90,15 @@ export default function TableauSituationPage() {
       {board.data && (
         <>
           <PlanHead board={board.data} onBack={() => setParams({})} />
+          {/* Suite 6, tâche 44 : conseils de l'IA (aide à la décision). */}
+          {planId !== null && (
+            <ConseilsIA
+              key={`cia-${planId}`}
+              planId={planId}
+              exercice={board.data.exercice}
+              cas={board.data.etat === "declenche" ? ["point_situation", "oublis"] : ["apres_levee"]}
+            />
+          )}
           {board.data.modules.length === 0 && <Empty>{t("tsit.aucunModule")}</Empty>}
           {board.data.modules.map((module) => (
             <ModuleBoard key={module.numero} module={module} />

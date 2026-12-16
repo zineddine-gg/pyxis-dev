@@ -40,6 +40,7 @@ import { EffectifsTable } from "../orsecBits";
 import { useToast } from "../useToast";
 import { Badge, Chips, Dl, Drawer, Field, PageHead, type Tone } from "../ui";
 import PhrasesRapides from "../../components/PhrasesRapides";
+import { ConseilsIA } from "../ConseilsIA";
 import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
 
@@ -363,6 +364,8 @@ function PlanConsole({ plan: p, onglet }: { plan: Plan; onglet?: OngletSuivi | n
         {p.peut_gerer && t(enIntervention ? "pc.prochaineReleve" : "pc.prochaineLevee")}
       </p>
       {p.peut_gerer && (p.peut_lever ?? true) && !enIntervention && !p.levee_possible && p.levee_raison && <LeveeBloquee plan={p} />}
+      {/* Suite 6, tâche 44 : conseils de l'IA (aide à la décision, l'humain décide). */}
+      <ConseilsIA planId={p.id} exercice={p.exercice} cas={["premiere_heure", "oublis", "point_situation", "et_si"]} />
       {/* L5, suite 7 (tâche 54) : en relèvement, les mesures de tous les modules en haut de la console, ouvertes. */}
       {!enIntervention && <SuiviReleveMesures key={p.id} planId={p.id} enHaut />}
 
@@ -561,6 +564,8 @@ function PlanLeve({ plan: p, onglet }: { plan: Plan; onglet: OngletSuivi | null 
       {/* La main courante et les points de situation restent lisibles après la levée. */}
       <SuiviPlan key={`${p.id}-${onglet ?? ""}`} plan={p} initial={onglet} />
       <SuiviEnDirect plan={p} />
+      {/* Suite 6, tâche 44 : retour d'expérience après la levée (et après l'exercice). */}
+      <ConseilsIA planId={p.id} exercice={p.exercice} cas={["apres_levee", ...(p.exercice ? (["apres_exercice"] as const) : [])]} />
     </div>
   );
 }

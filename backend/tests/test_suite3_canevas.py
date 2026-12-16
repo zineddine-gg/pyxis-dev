@@ -388,8 +388,9 @@ def test_impression_a4_mesuree_avant_d_imprimer():
         assert regle in bloc
     assert "@page { size: A4; margin: 0; }" in css
     page = PAGE.read_text(encoding="utf-8")
-    assert "pagesQuiDebordent()" in page
-    assert ".canv-document.is-printing .canv-sheet[data-page]" in page
+    # Suite 6, tâche 46 : toutes les feuilles sont vérifiées (sommaire compris) et réduites au lieu d'être coupées.
+    assert "ajusterPourImpression()" in page
+    assert '".canv-document.is-printing .canv-sheet"' in page
     assert "data-page={numero ?? undefined}" in FEUILLES.read_text(encoding="utf-8")
 
 

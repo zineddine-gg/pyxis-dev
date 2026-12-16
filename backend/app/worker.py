@@ -10,12 +10,14 @@ Nécessite celery[redis] (requirements-deploy.txt), installé dans l'image Docke
 from celery import Celery
 
 import app.main  # noqa: F401  (enregistre tous les modèles)
+from app.core import database
 from app.core.config import get_settings
 from app.tasks import (
     analyser_photos,
     appliquer_periode,
     envoyer_points_superieurs,
     envoyer_sms,
+    traiter_conseils,
     purger_donnees,
     rappeler_demandes_droits,
     rappeler_comptes_rendus_et_appels,
@@ -72,6 +74,9 @@ celery_app.conf.update(
         "analyser-photos": {"task": "cadm.analyser_photos", "schedule": settings.analyse_photo_intervalle_secondes},
         # Suite 6 : SMS en attente envoyés par la passerelle SMS Gate locale (rien si elle est désactivée).
         "envoyer-sms": {"task": "cadm.envoyer_sms", "schedule": max(10, settings.intervalle_taches_secondes)},
+        # Suite 6, tâche 43 : file d'attente des conseils de l'IA (rien si CONSEIL_IA_ACTIVE est faux). Plusieurs
+        # workers : un seul calcul à la fois grâce au verrou consultatif pris pendant le tour.
+        "traiter-conseils": {"task": "cadm.traiter_conseils", "schedule": settings.conseil_ia_intervalle_secondes},
     },
 )
 
@@ -147,3 +152,14 @@ def photos() -> int:
 @celery_app.task(name="cadm.envoyer_sms")
 def sms() -> dict:
     return envoyer_sms()
+
+
+@celery_app.task(name="cadm.traiter_conseils")
+def conseils() -> int:
+    verrou = database.VerrouTaches(database.VERROU_CONSEILS)
+    if not verrou.tenir():
+        return 0
+    try:
+        return traiter_conseils()
+    finally:
+        verrou.lacher()

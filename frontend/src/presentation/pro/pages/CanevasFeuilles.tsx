@@ -557,7 +557,7 @@ function F01Type({ ctx, typeCode }: { ctx: ContexteCanevas; typeCode: string | n
             lignes={zones.map((z) => [
               traduireContenu("ar", z.libelle),
               traduireContenu("ar", z.communes[0] ?? z.territoire ?? ""),
-              traduireContenu("ar", z.niveau_libelle),
+              translate("ar", `zr.niveau.${z.niveau}`),
             ])}
           />
         </>

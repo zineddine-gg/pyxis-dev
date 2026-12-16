@@ -36,7 +36,9 @@ ADMIN = ("admin@test.dz", "Test-Admin-2026!")
 
 # Routes sans contrôle d'accès dans leurs dépendances : les routes publiques voulues (tests/test_access.py) et le flux
 # des notifications, qui lit et vérifie lui-même le jeton (en-tête Authorization) avant d'ouvrir le flux.
-CONTROLE_DANS_LA_ROUTE = {("GET", "/api/notifications/flux")}
+CONTROLE_DANS_LA_ROUTE = {("GET", "/api/notifications/flux"),
+                         # Suite 6, tâche 43 : flux d'un calcul de conseil (jeton, rôle, citoyen refusé, son calcul).
+                         ("GET", "/api/conseil/calculs/{calcul_id}/flux")}
 
 # Routes ouvertes à tout compte qui a un rôle (get_current_user) ou à tout compte, même sans rôle (get_own_account),
 # relues une par une : le contrôle fin (son propre compte, son plan, son territoire, son module) est dans le service.
@@ -150,6 +152,20 @@ ROUTES_TOUT_COMPTE = {
     ("DELETE", "/api/cachets/moi/{sorte}"): "ses propres images seulement (404 sinon)",
     ("GET", "/api/cachets/moi/{sorte}/image"): "ses propres images seulement (404 sinon)",
     ("GET", "/api/cachets/plans/{plan_id}/{acte}/{sorte}"): "mêmes droits que le plan entier, citoyen refusé",
+    # Suite 6, tâches 40 à 43 : conseiller IA. Citoyen refusé pour toutes (compte_pro) ; droits du plan dans le service.
+    ("GET", "/api/conseil/plans/{plan_id}/dossier"): "autorité ou module mobilisé du plan (403/404 sinon)",
+    ("GET", "/api/conseil/plans/{plan_id}/anomalies"): "mêmes droits que le dossier du plan",
+    ("GET", "/api/conseil/anomalies/choix"): "listes de motifs, citoyen refusé",
+    ("POST", "/api/conseil/anomalies/{anomalie_id}/traiter"): "autorité ou module concerné (403/404 sinon)",
+    ("POST", "/api/conseil/plans/{plan_id}/anomalies/classer"): "mêmes droits que le dossier du plan",
+    ("GET", "/api/conseil/choix"): "listes de cas et d'hypothèses, citoyen refusé",
+    ("POST", "/api/conseil/plans/{plan_id}/conseils"): "autorité, PCF ou PCO du plan (403/404/409 sinon)",
+    ("POST", "/api/conseil/plans-orsec/{plan_orsec_id}/conseils"): "droits de rédaction du plan ORSEC (403/404/409)",
+    ("POST", "/api/conseil/plans/{plan_id}/apres-exercice"): "autorité, exercice levé seulement (403/409)",
+    ("GET", "/api/conseil/calculs/{calcul_id}"): "son propre calcul (404 sinon)",
+    ("POST", "/api/conseil/calculs/{calcul_id}/arreter"): "son propre calcul (404 sinon)",
+    ("POST", "/api/conseil/calculs/{calcul_id}/avis"): "son propre calcul (404 sinon), avis anonyme",
+    ("GET", "/api/conseil/avis/statistiques"): "comptes anonymes, administrateur et autorités (403 sinon)",
 }
 
 # Routes qu'un compte citoyen atteint (réponse autre que 401, 403 ou 404) avec un corps de requête valide.

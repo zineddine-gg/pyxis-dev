@@ -199,10 +199,10 @@ export default function HomePage() {
       <main className="ad-page ad-page--home">
         <section className="ad-hero">
           <div className="ad-hero__text">
-            <p className="ad-eyebrow">{user.role_libelle}</p>
+            <p className="ad-eyebrow">{i18n.tc(user.role_libelle)}</p>
             <h1>{first ? i18n.t("home.bonjourNom", { nom: first }) : i18n.t("home.bonjour")}</h1>
             <p className="ad-hero__lead">
-              {i18n.t("home.adminLead", { wilaya: user.territoire_nom ? i18n.t("home.adminWilaya", { nom: user.territoire_nom }) : "" })}
+              {i18n.t("home.adminLead", { wilaya: user.territoire_nom ? i18n.t("home.adminWilaya", { nom: i18n.tc(user.territoire_nom) }) : "" })}
             </p>
             {enCours && (
               <p className="ad-hero__lead">{i18n.t("des.home.periode", { periode: libellePeriode(i18n, enCours) })}</p>

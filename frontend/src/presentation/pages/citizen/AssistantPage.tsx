@@ -4,7 +4,6 @@ import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
 import { can } from "../../../domain/auth";
 import {
-  askAssistantStream,
   deleteAssistantConversation,
   deleteAssistantDocument,
   getAssistantConversation,
@@ -18,6 +17,16 @@ import {
   type AssistantPreviewChunk,
   type ConversationSummary,
 } from "../../../data/assistantApi";
+import {
+  askAssistantStreamComplet,
+  masquerTelephones,
+  SOURCE_BASE,
+  type OrigineReponse,
+  type ReponseComplete,
+} from "../../../data/assistantBaseApi";
+import ContenuReponse from "../../components/assistant/ContenuReponse";
+import DicteeAssistant from "../../components/assistant/DicteeAssistant";
+import SuggestionsAssistant from "../../components/assistant/SuggestionsAssistant";
 import "./AssistantPage.css";
 
 type Message = {
@@ -26,6 +35,11 @@ type Message = {
   sources?: string[];
   stopped?: boolean;
   streaming?: boolean;
+  /** Suite 6 : d'où vient la réponse, blocs d'une réponse des données, message enregistré, choix pris. */
+  origine?: OrigineReponse;
+  complet?: ReponseComplete;
+  messageId?: number | null;
+  choixPris?: string | null;
 };
 
 type UploadState = {
@@ -135,7 +149,7 @@ function FormattedMessage({ text }: { text: string }) {
 }
 
 export default function AssistantPage({ onClose }: AssistantPageProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { user } = useAuth();
   const canManageDocs = can(user, "assistant:documents_gerer");
 
@@ -424,6 +438,8 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
             role: m.role,
             text: m.contenu,
             sources: clean.length > 0 ? clean : undefined,
+            origine: (m.sources ?? []).includes(SOURCE_BASE) ? ("base" as const) : ("documents" as const),
+            messageId: m.id,
           };
         })
       );
@@ -465,7 +481,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
       const author = m.role === "user" ? t("assistant.you") : t("assistant.bot");
       const src =
         m.sources && m.sources.length > 0 ? `\n\n_${t("assistant.sources")} ${m.sources.join(", ")}_` : "";
-      return `### ${author}\n\n${m.text}${src}`;
+      return `### ${author}\n\n${masquerTelephones(m.text, t("s6.numeroMasque"))}${src}`;
     });
     const blob = new Blob([lines.join("\n\n---\n\n")], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -488,7 +504,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
     }
   }
 
-  async function runAssistantQuery(value: string, baseMessages: Message[]) {
+  async function runAssistantQuery(value: string, baseMessages: Message[], choix?: string) {
     const id = ++requestRef.current;
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -512,8 +528,10 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
     const sourcesFilter = canManageDocs ? selectedSources : undefined;
 
     try {
-      const res = await askAssistantStream({
+      const res = await askAssistantStreamComplet({
         question: value,
+        choix,
+        langue: lang === "ar" ? "ar" : "fr",
         k: 6,
         sources: sourcesFilter,
         history,
@@ -544,6 +562,9 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
             text: res.reponse || last.text,
             sources: clean.length > 0 ? clean : undefined,
             streaming: false,
+            origine: res.origine,
+            complet: res,
+            messageId: res.message_id,
           };
         }
         return next;
@@ -585,6 +606,13 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
     if (!value || loading) return;
     if (!overrideText) setQuestion("");
     await runAssistantQuery(value, messages);
+  }
+
+  /** Suite 6 : un choix sous une réponse des données devient la question suivante. */
+  async function choisir(index: number, id: string, libelle: string) {
+    if (loading) return;
+    const base = messages.map((m, i) => (i === index ? { ...m, choixPris: id } : m));
+    await runAssistantQuery(libelle, base, id);
   }
 
   async function regenerateLast() {
@@ -1058,6 +1086,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
               <div className="assistant-eyebrow">{t("assistant.preventEyebrow")}</div>
               <h1>{t("assistant.hello")}<br /><em>{t("assistant.help")}</em></h1>
               <p className="assistant-intro">{t("assistant.intro")}</p>
+              <SuggestionsAssistant onPoser={(q) => void sendMessage(q)} />
             </div>
           ) : (
             <div className="assistant-chat" role="log" aria-live="polite" aria-label={t("assistant.conversationAria")}>
@@ -1113,6 +1142,16 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
                           <span className="assistant-dots" aria-hidden="true"><i /><i /><i /></span>
                           {t("assistant.typing")}
                         </div>
+                      ) : message.role === "assistant" && !message.streaming && !message.stopped ? (
+                        <ContenuReponse
+                          origine={message.origine}
+                          complet={message.complet}
+                          messageId={message.messageId}
+                          choixFermes={index < messages.length - 1 || loading}
+                          choixPris={message.choixPris}
+                          onChoisir={(id, libelle) => void choisir(index, id, libelle)}
+                          texte={<FormattedMessage text={message.text} />}
+                        />
                       ) : (
                         <FormattedMessage text={message.text} />
                       )}
@@ -1160,6 +1199,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
                 placeholder={t("assistant.placeholder")}
                 aria-label={t("assistant.questionAria")}
               />
+              <DicteeAssistant onTexte={(texte) => setQuestion(texte)} desactive={loading} />
               {loading ? (
                 <button
                   type="button"

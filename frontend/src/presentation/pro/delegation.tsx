@@ -86,7 +86,7 @@ export function MesDelegationsRecues() {
 }
 
 function LigneDelegation({ d, revocable }: { d: DelegationAutorite; revocable: boolean }) {
-  const { t, lang } = useI18n();
+  const { t, tc, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
   const [pending, setPending] = useState(false);
@@ -108,7 +108,7 @@ function LigneDelegation({ d, revocable }: { d: DelegationAutorite; revocable: b
   return (
     <div className="pro-callout">
       <p>
-        <strong>{d.delegue_nom}</strong> · {d.delegue_role_libelle} <Badge tone={TON_ETAT[d.etat]}>{t(`del.etat.${d.etat}`)}</Badge>
+        <strong>{d.delegue_nom}</strong> · {tc(d.delegue_role_libelle)} <Badge tone={TON_ETAT[d.etat]}>{t(`del.etat.${d.etat}`)}</Badge>
       </p>
       <p className="pro-sub">
         {t("del.period", { debut: date(d.debut), fin: date(d.fin) })} · {t(`del.motif.${d.motif}`)}
@@ -127,7 +127,7 @@ function LigneDelegation({ d, revocable }: { d: DelegationAutorite; revocable: b
 }
 
 function NouvelleDelegation({ onDone }: { onDone: () => void }) {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const space = useSpace();
   const { notify } = useToast();
   const candidats = useCandidatsDelegation();
@@ -182,8 +182,8 @@ function NouvelleDelegation({ onDone }: { onDone: () => void }) {
           <option value="">{t("del.pick")}</option>
           {candidats.data.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.nom_complet} — {c.role_libelle}
-              {c.module_numero ? ` (module ${c.module_numero})` : ""}
+              {c.nom_complet} — {tc(c.role_libelle)}
+              {c.module_numero ? ` (${t("s3.module", { n: c.module_numero })})` : ""}
             </option>
           ))}
         </select>

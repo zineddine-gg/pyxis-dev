@@ -93,7 +93,9 @@ function ProShell({ user }: { user: User }) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  const rattachement = [user.module_numero ? `Module ${user.module_numero}` : null, user.territoire_nom].filter(Boolean).join(" · ");
+  const rattachement = [user.module_numero ? tp("s3.module", { n: user.module_numero }) : null, user.territoire_nom ? tc(user.territoire_nom) : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <SpaceContext.Provider value={admin ? "ad" : "rc"}>
@@ -103,7 +105,7 @@ function ProShell({ user }: { user: User }) {
       storageKey={admin ? "cadm-admin-sidebar-collapsed" : "cadm-resp-sidebar-collapsed"}
       navGroupKey={admin ? "admin.shellGroup" : undefined}
       navGroupLabel={admin ? undefined : rattachement || user.role_groupe}
-      roleLabel={user.role_libelle}
+      roleLabel={tc(user.role_libelle)}
       // L2 : le représentant en cours du wali ou du président de l'APC le voit sur tout l'espace.
       banner={
         <>

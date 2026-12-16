@@ -277,7 +277,7 @@ export function PageHead({
   const { tc } = useI18n();
   // Bandeau photo du front de l'équipe. Le rôle est déjà dans le menu et sur l'accueil : dans l'espace
   // responsable, on ne le répète plus sur chaque page (seul un surtitre donné par la page s'affiche).
-  const surtitre = eyebrow ?? (space === "ad" ? user?.role_libelle : undefined);
+  const surtitre = eyebrow ?? (space === "ad" && user ? tc(user.role_libelle) : undefined);
   return (
     <section className={space === "ad" ? "ad-hero" : "rc-hero rc-hero--compact"}>
       <div className={`${space}-hero__text`}>

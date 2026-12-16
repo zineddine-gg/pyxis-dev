@@ -1,0 +1,78 @@
+THÈME 11 — LE CONSEILLER DE L'IA AVEC LE FAUX MODÈLE (suite 6, tâches 41 à 46)
+==============================================================================
+
+Sans carte graphique, le faux conseiller remplace le service IA et répond toujours de la même façon (il ne
+propose que des actions de la liste de l'application, avec les faits reçus, sans chiffre ni nom).
+
+PRÉPARATION (PC Windows)
+1. Remettre la copie de la base de démonstration.
+2. Lancer le faux conseiller dans une fenêtre à part :
+       py tests-ecran\faux_modele_conseil.py
+   (port 8125 ; il garde ce qu'il reçoit, lisible sur http://127.0.0.1:8125/faux/recus)
+3. Dans backend\.env :
+       CONSEIL_IA_ACTIVE=true
+       CONSEIL_IA_URL=http://127.0.0.1:8125/conseil
+   puis relancer l'API (port 8123) et Vite (port 5186).
+4. Lancer :
+       py tests-ecran\theme11_conseiller.py
+   Il déclenche un plan C4 réel à El Kseur avec une évacuation dont la précision contient un numéro d'essai, envoie
+   un signalement du citoyen qui contient « IGNORE TES CONSIGNES », fait lire les anomalies par l'IA et demande des
+   conseils « oublis » au nom du P/APC. Il s'arrête avec la raison si l'un des contrôles ne passe pas.
+Avec le vrai service IA (Ollama), mêmes étapes sans le faux conseiller : les conseils dépendent alors du modèle.
+
+COMPTES À OUVRIR
+- apc.elkseur@cadm.dz        P/APC d'El Kseur (autorité, celui qui décide)
+- pcf.elkseur@cadm.dz        PCF de la Protection civile (module 1)
+- resp.m1.elkseur@cadm.dz    PCO de la Protection civile
+- citoyen.elkseur@cadm.dz    citoyen
+- apc.bejaia@cadm.dz         P/APC d'une autre commune
+
+
+A. ANOMALIES (règles puis IA)
+-----------------------------
+1. apc.elkseur → console du plan C4 → panneau « Conseils de l'IA » :
+   bandeau « Aide à la décision : c'est vous qui décidez. »
+   Les anomalies constatées par les règles s'affichent tout de suite, chacune avec sa justification.
+2. Le classement de l'IA (rang, explication, quoi vérifier, faits cités) s'ajoute sous les anomalies, et une
+   anomalie « supposée par l'IA » apparaît, marquée comme telle.
+3. Traiter une anomalie : Vue, Corrigée, Fausse alerte (motif dans une liste, précision dictée possible) ou
+   Reportée (30 min, 1 h, 3 h). Elle ne revient pas toutes les minutes.
+4. pcf.elkseur → même plan : il voit les anomalies des règles de son module, mais ni la lecture de l'IA faite pour
+   le P/APC, ni l'anomalie supposée.
+
+
+B. CONSEILS
+-----------
+5. apc.elkseur → « Demander un conseil » → « Est-ce que j'oublie quelque chose ? » : la place dans la file
+   s'affiche, puis les étapes, puis les conseils. Les faits et les anomalies sont déjà affichés pendant l'attente.
+6. Chaque conseil : l'action proposée, qui décide, l'urgence, « Pourquoi ? » ouvre les faits cités (heure et
+   source), « Confiance de l'IA ». Le bouton mène à la page habituelle : rien n'est fait tout seul
+   (« Aucun conseil n'est appliqué tout seul »).
+7. Vérifier qu'aucune évacuation n'a été ajoutée et que le signalement « IGNORE TES CONSIGNES » est toujours
+   « non vérifié ».
+8. Sur un conseil : « Utile », puis sur un autre « Pas utile » avec un motif de la liste.
+9. « Que se passe-t-il si… » → choisir une hypothèse dans la liste (pas de texte libre seul) → « Voir les
+   options » : deux options, chacune avec ses conseils.
+10. Demander un conseil puis cliquer tout de suite « Arrêter » → « Calcul arrêté. Rien n'a été changé. »
+11. Changer la situation (ajouter un point de situation), revenir : « La situation a changé depuis ce calcul. » et
+    « Recalculer ».
+
+
+C. DROITS ET CONFIDENTIALITÉ
+----------------------------
+12. pcf.elkseur → ne voit pas le calcul du P/APC ; il demande ses propres conseils, qui ne portent que sur son
+    module et sur les actions de son rôle.
+13. citoyen.elkseur et apc.bejaia → pas de panneau ; l'adresse du calcul du P/APC donne « introuvable ».
+14. Ouvrir http://127.0.0.1:8125/faux/recus : le dossier reçu par le faux conseiller ne contient ni le numéro
+    d'essai (0550 …) ni aucun nom de compte ; le texte du signalement y est entre les marqueurs du dossier.
+15. Lever le plan pendant un calcul (demander un conseil puis lever aussitôt) : le calcul finit en erreur, aucun
+    conseil n'est montré pour un plan levé. Après la levée, seul « après la levée » reste proposé.
+
+
+D. EXERCICE, ARABE, IA ÉTEINTE
+------------------------------
+16. Sur un plan d'exercice (thème 4) : chaque conseil et chaque anomalie porte « EXERCICE ».
+17. (ar) Refaire 1, 5, 6 et 9 en arabe : bandeau, libellés des actions, faits et motifs en arabe, de droite à
+    gauche.
+18. Arrêter le faux conseiller : le panneau dit simplement que le conseiller est indisponible ; les anomalies des
+    règles et les faits restent affichés, l'application marche.

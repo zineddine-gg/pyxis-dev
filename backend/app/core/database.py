@@ -189,6 +189,8 @@ VERROU_TACHES = 4_341_302
 # Suite 5, tâche 33 : verrou à part pour la tâche de fond de l'analyse des photos (elle peut durer plusieurs minutes et
 # ne doit pas retarder les relances et rappels) ; même méthode que VERROU_TACHES.
 VERROU_ANALYSES_PHOTO = 4_341_305
+# Suite 6, tâche 43 : file d'attente des conseils de l'IA, un seul processus la traite à la fois (même méthode).
+VERROU_CONSEILS = 4_341_306
 
 
 @contextmanager
@@ -482,6 +484,10 @@ _ADDED_COLUMNS = {
     },
     # L3 (11/12) : évacuation décidée par l'autorité au déclenchement du plan
     "evacuations": {"au_declenchement": "BOOLEAN NOT NULL DEFAULT FALSE"},
+    # Suite 6, tâche 43 : file d'attente des conseils (reprise d'un calcul bloqué, dernier signe de vie).
+    "conseil_calculs": {"tentatives": "INTEGER NOT NULL DEFAULT 0", "vu_le": "TIMESTAMP WITH TIME ZONE"},
+    # Suite 6, tâche 47 : portée de la lecture de l'IA sur une anomalie (pas de fuite d'une portée à l'autre).
+    "conseil_anomalies": {"ia_portee": "VARCHAR(20)"},
 }
 
 

@@ -29,6 +29,7 @@ import { useToast } from "../useToast";
 import { Badge, Drawer, Empty, Field, Meter, PageHead, Panel, Stepper, type Tone } from "../ui";
 import { FicheVue } from "./FicheModulePage";
 import { ETAT_FICHE_TONE } from "../etatsRedaction";
+import { ConseilsIA } from "../ConseilsIA";
 
 const ETAT_PLAN_TONE: Record<PlanOrsec["etat"], Tone> = {
   en_redaction: "warning",
@@ -326,6 +327,8 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
         {p.etat === "en_redaction" && p.motif_renvoi && (
           <p className="pro-banner tone-warning is-compact">{t("s3.red.returned", { motif: p.motif_renvoi })}</p>
         )}
+        {/* Suite 6, tâche 44 : conseils de l'IA pour la rédaction du plan ORSEC (la PC propose, l'autorité décide). */}
+        {p.etat === "en_redaction" && p.peut_coordonner && <ConseilsIA key={`cia-orsec-${p.id}`} planOrsecId={p.id} cas={["plan_orsec"]} />}
         {/* OC-12 C1 (D27) : pas de soumission sans procès-verbal clos de la commission (motif donné par le serveur). */}
         {blocageCommission && (
           <div className="pro-callout tone-warning" role="status">

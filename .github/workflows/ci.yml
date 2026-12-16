@@ -21,6 +21,8 @@ name: CI
 # Suite 5, tâche 32 : branches suite5-* ; job « ai-service » : tests du module de vision (ai-service/tests), avec un
 # faux modèle (ni carte graphique ni Ollama dans la CI).
 # Suite 7, tâche 49 : branches suite7-* (pas de branche suite6-* dans ce dépôt).
+# Suite 6, tâche 45 : branches suite6-* ; le job « ai-service » passe aussi les tests du conseiller et de sa mesure
+# (tests/test_conseil.py, tests/test_conseil_eval.py), avec des faux modèles.
 on:
   push:
     branches:
@@ -31,6 +33,7 @@ on:
       - "suite3-*"
       - "suite4-*"
       - "suite5-*"
+      - "suite6-*"
       - "suite7-*"
       - "integration-*"
       - "lot-*"
@@ -332,6 +335,8 @@ jobs:
           - theme6_kpi
           - theme7_arabe
           - theme8_analyse_photo
+          - theme10_recherche_dialogue
+          - theme11_conseiller
     env:
       SECRET_KEY: "ci-secret-key-not-used-in-production-0123456789abcdef"
       POSTGRES_PASSWORD: "ci-password"
@@ -358,12 +363,21 @@ jobs:
         run: |
           nohup python tests-ecran/faux_modele_vision.py --port 8124 > faux-modele-vision.log 2>&1 &
           for i in $(seq 30); do python -c "import socket; socket.create_connection(('127.0.0.1', 8124), 1)" && break; sleep 1; done
+      # Suite 6, tâche 48 : le thème 11 tourne avec le faux conseiller (ni carte graphique ni Ollama).
+      - name: Démarrer le faux conseiller (thème 11)
+        if: matrix.script == 'theme11_conseiller'
+        run: |
+          nohup python tests-ecran/faux_modele_conseil.py --port 8125 > faux-conseiller.log 2>&1 &
+          for i in $(seq 30); do python -c "import socket; socket.create_connection(('127.0.0.1', 8125), 1)" && break; sleep 1; done
       - name: Démarrer le serveur sur une base neuve
         working-directory: backend
         env:
           ANALYSE_PHOTO_ACTIVE: ${{ matrix.script == 'theme8_analyse_photo' }}
           ANALYSE_PHOTO_URL: "http://127.0.0.1:8124/vision/analyser"
           ANALYSE_PHOTO_INTERVALLE_SECONDES: "2"
+          CONSEIL_IA_ACTIVE: ${{ matrix.script == 'theme11_conseiller' }}
+          CONSEIL_IA_URL: "http://127.0.0.1:8125/conseil"
+          CONSEIL_IA_INTERVALLE_SECONDES: "2"
         run: |
           nohup uvicorn app.main:app --host 127.0.0.1 --port 8123 > serveur-ecran.log 2>&1 &
           for i in $(seq 90); do curl -fsS http://127.0.0.1:8123/api/health && break; sleep 2; done
@@ -372,4 +386,4 @@ jobs:
         run: python tests-ecran/${{ matrix.script }}.py
       - name: Journal du serveur
         if: failure()
-        run: tail -n 200 backend/serveur-ecran.log; tail -n 50 faux-modele-vision.log 2>/dev/null || true
+        run: tail -n 200 backend/serveur-ecran.log; tail -n 50 faux-modele-vision.log faux-conseiller.log 2>/dev/null || true

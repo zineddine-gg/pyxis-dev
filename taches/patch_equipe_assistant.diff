@@ -1,0 +1,215 @@
+diff --git a/backend/app/modules/assistant_ia/schemas.py b/backend/app/modules/assistant_ia/schemas.py
+index 2a30a7c..abdf5ce 100644
+--- a/backend/app/modules/assistant_ia/schemas.py
++++ b/backend/app/modules/assistant_ia/schemas.py
+@@ -10,7 +10,7 @@ class MessageHistoriqueIn(BaseModel):
+ 
+ 
+ class DemandeAssistantIn(BaseModel):
+-    question: str = Field(min_length=3, max_length=500, description="Question posée à l'assistant ORSEC")
++    question: str = Field(min_length=1, max_length=500, description="Question posée à l'assistant ORSEC")
+     k: int = Field(default=8, ge=1, le=12, description="Nombre de passages à analyser")
+     sources: list[str] | None = Field(
+         default=None,
+@@ -25,6 +25,10 @@ class DemandeAssistantIn(BaseModel):
+         default=None,
+         description="Identifiant de la conversation à poursuivre (null = nouvelle conversation)",
+     )
++    # Suite 6, tâche 38 : recherche dans la base (choix touché, langue, « Afficher à nouveau »).
++    choix: str | None = Field(default=None, max_length=60)
++    langue: Literal["fr", "ar"] | None = None
++    reafficher: int | None = Field(default=None, description="Message dont on relit la réponse avec les droits du moment")
+ 
+ 
+ class PassageOut(BaseModel):
+@@ -41,6 +45,13 @@ class ReponseAssistantOut(BaseModel):
+     demande_par: str
+     role: str
+     conversation_id: int | None = None
++    # Suite 6, tâche 38 : réponse tirée de la base (blocs typés, source et heure, mention EXERCICE).
++    origine: Literal["documents", "base"] = "documents"
++    blocs: list[dict] = Field(default_factory=list)
++    source_donnees: str | None = None
++    exercice: bool = False
++    message_id: int | None = None
++    langue: Literal["fr", "ar"] | None = None
+ 
+ 
+ class ConversationOut(BaseModel):
+diff --git a/backend/app/modules/assistant_ia/service.py b/backend/app/modules/assistant_ia/service.py
+index b4c1552..99ab3a6 100644
+--- a/backend/app/modules/assistant_ia/service.py
++++ b/backend/app/modules/assistant_ia/service.py
+@@ -11,6 +11,7 @@ from sqlalchemy import func, select
+ from sqlalchemy.orm import Session
+ 
+ from app.core.config import get_settings
++from app.modules.assistant_ia.base import evenements_sse, repondre_depuis_base
+ from app.modules.assistant_ia.models import AssistantConversation, AssistantMessage
+ from app.modules.assistant_ia.schemas import (
+     AssistantDocumentOut,
+@@ -236,6 +237,9 @@ class AssistantIAService:
+         demande: DemandeAssistantIn,
+         db: Session | None = None,
+     ):
++        if (base := repondre_depuis_base(db, user, demande)) is not None:
++            yield from evenements_sse(base)
++            return
+         conv: AssistantConversation | None = None
+         history_payload: list[dict] = []
+ 
+@@ -341,6 +345,8 @@ class AssistantIAService:
+         demande: DemandeAssistantIn,
+         db: Session | None = None,
+     ) -> ReponseAssistantOut:
++        if (base := repondre_depuis_base(db, user, demande)) is not None:
++            return base
+         url = f"{self.base_url}/ask"
+         conv: AssistantConversation | None = None
+         history_payload: list[dict] = []
+diff --git a/frontend/src/presentation/pages/citizen/AssistantPage.tsx b/frontend/src/presentation/pages/citizen/AssistantPage.tsx
+index 2fa2115..e30be31 100644
+--- a/frontend/src/presentation/pages/citizen/AssistantPage.tsx
++++ b/frontend/src/presentation/pages/citizen/AssistantPage.tsx
+@@ -4,7 +4,6 @@ import { useAuth } from "../../../application/auth/useAuth";
+ import { useI18n } from "../../../application/i18n";
+ import { can } from "../../../domain/auth";
+ import {
+-  askAssistantStream,
+   deleteAssistantConversation,
+   deleteAssistantDocument,
+   getAssistantConversation,
+@@ -18,6 +17,16 @@ import {
+   type AssistantPreviewChunk,
+   type ConversationSummary,
+ } from "../../../data/assistantApi";
++import {
++  askAssistantStreamComplet,
++  masquerTelephones,
++  SOURCE_BASE,
++  type OrigineReponse,
++  type ReponseComplete,
++} from "../../../data/assistantBaseApi";
++import ContenuReponse from "../../components/assistant/ContenuReponse";
++import DicteeAssistant from "../../components/assistant/DicteeAssistant";
++import SuggestionsAssistant from "../../components/assistant/SuggestionsAssistant";
+ import "./AssistantPage.css";
+ 
+ type Message = {
+@@ -26,6 +35,11 @@ type Message = {
+   sources?: string[];
+   stopped?: boolean;
+   streaming?: boolean;
++  /** Suite 6 : d'où vient la réponse, blocs d'une réponse des données, message enregistré, choix pris. */
++  origine?: OrigineReponse;
++  complet?: ReponseComplete;
++  messageId?: number | null;
++  choixPris?: string | null;
+ };
+ 
+ type UploadState = {
+@@ -135,7 +149,7 @@ function FormattedMessage({ text }: { text: string }) {
+ }
+ 
+ export default function AssistantPage({ onClose }: AssistantPageProps) {
+-  const { t } = useI18n();
++  const { t, lang } = useI18n();
+   const { user } = useAuth();
+   const canManageDocs = can(user, "assistant:documents_gerer");
+ 
+@@ -424,6 +438,8 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+             role: m.role,
+             text: m.contenu,
+             sources: clean.length > 0 ? clean : undefined,
++            origine: (m.sources ?? []).includes(SOURCE_BASE) ? ("base" as const) : ("documents" as const),
++            messageId: m.id,
+           };
+         })
+       );
+@@ -465,7 +481,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+       const author = m.role === "user" ? t("assistant.you") : t("assistant.bot");
+       const src =
+         m.sources && m.sources.length > 0 ? `\n\n_${t("assistant.sources")} ${m.sources.join(", ")}_` : "";
+-      return `### ${author}\n\n${m.text}${src}`;
++      return `### ${author}\n\n${masquerTelephones(m.text, t("s6.numeroMasque"))}${src}`;
+     });
+     const blob = new Blob([lines.join("\n\n---\n\n")], { type: "text/markdown;charset=utf-8" });
+     const url = URL.createObjectURL(blob);
+@@ -488,7 +504,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+     }
+   }
+ 
+-  async function runAssistantQuery(value: string, baseMessages: Message[]) {
++  async function runAssistantQuery(value: string, baseMessages: Message[], choix?: string) {
+     const id = ++requestRef.current;
+     abortRef.current?.abort();
+     const controller = new AbortController();
+@@ -512,8 +528,10 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+     const sourcesFilter = canManageDocs ? selectedSources : undefined;
+ 
+     try {
+-      const res = await askAssistantStream({
++      const res = await askAssistantStreamComplet({
+         question: value,
++        choix,
++        langue: lang === "ar" ? "ar" : "fr",
+         k: 6,
+         sources: sourcesFilter,
+         history,
+@@ -544,6 +562,9 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+             text: res.reponse || last.text,
+             sources: clean.length > 0 ? clean : undefined,
+             streaming: false,
++            origine: res.origine,
++            complet: res,
++            messageId: res.message_id,
+           };
+         }
+         return next;
+@@ -587,6 +608,13 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+     await runAssistantQuery(value, messages);
+   }
+ 
++  /** Suite 6 : un choix sous une réponse des données devient la question suivante. */
++  async function choisir(index: number, id: string, libelle: string) {
++    if (loading) return;
++    const base = messages.map((m, i) => (i === index ? { ...m, choixPris: id } : m));
++    await runAssistantQuery(libelle, base, id);
++  }
++
+   async function regenerateLast() {
+     if (loading || messages.length < 2) return;
+     const lastUserIdx = [...messages].reverse().findIndex((m) => m.role === "user");
+@@ -1058,6 +1086,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+               <div className="assistant-eyebrow">{t("assistant.preventEyebrow")}</div>
+               <h1>{t("assistant.hello")}<br /><em>{t("assistant.help")}</em></h1>
+               <p className="assistant-intro">{t("assistant.intro")}</p>
++              <SuggestionsAssistant onPoser={(q) => void sendMessage(q)} />
+             </div>
+           ) : (
+             <div className="assistant-chat" role="log" aria-live="polite" aria-label={t("assistant.conversationAria")}>
+@@ -1113,6 +1142,16 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+                           <span className="assistant-dots" aria-hidden="true"><i /><i /><i /></span>
+                           {t("assistant.typing")}
+                         </div>
++                      ) : message.role === "assistant" && !message.streaming && !message.stopped ? (
++                        <ContenuReponse
++                          origine={message.origine}
++                          complet={message.complet}
++                          messageId={message.messageId}
++                          choixFermes={index < messages.length - 1 || loading}
++                          choixPris={message.choixPris}
++                          onChoisir={(id, libelle) => void choisir(index, id, libelle)}
++                          texte={<FormattedMessage text={message.text} />}
++                        />
+                       ) : (
+                         <FormattedMessage text={message.text} />
+                       )}
+@@ -1160,6 +1199,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
+                 placeholder={t("assistant.placeholder")}
+                 aria-label={t("assistant.questionAria")}
+               />
++              <DicteeAssistant onTexte={(texte) => setQuestion(texte)} desactive={loading} />
+               {loading ? (
+                 <button
+                   type="button"

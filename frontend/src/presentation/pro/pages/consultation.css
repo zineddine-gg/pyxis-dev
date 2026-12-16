@@ -207,7 +207,7 @@
   border-radius: 16px;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 4%, var(--color-surface-muted)), var(--color-surface-muted));
-  direction: inherit;
+  direction: rtl;
   font-family: var(--font-body);
 }
 
@@ -1019,13 +1019,18 @@
   padding: 14mm 13mm;
   overflow: hidden;
 }
+/* Pendant la préparation : une feuille après l'autre, sans l'espace de la grille d'écran (cet espace ajouté aux 297 mm
+   faisait passer chaque feuille sur une page blanche de plus). */
+.canv-document.is-printing { display: block; gap: 0; padding: 0; }
+/* Feuille trop pleine : son contenu est réduit (variable posée avant l'impression) au lieu d'être coupé. */
+.canv-document.is-printing .canv-sheet__inner { zoom: var(--canv-echelle, 1); }
 
 @media print {
   /* Marge nulle : le navigateur n'ajoute ni date, ni titre, ni adresse, ni numéro de page ; la marge est dans la feuille. */
   @page { size: A4; margin: 0; }
   body * { visibility: hidden; }
   .canv-document.is-printing, .canv-document.is-printing * { visibility: visible; }
-  .canv-document.is-printing { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; padding: 0; }
+  .canv-document.is-printing { position: absolute; inset: 0 auto auto 0; display: block; gap: 0; width: 100%; margin: 0; padding: 0; direction: rtl; }
   .canv-document.is-printing .canv-sheet { box-shadow: none; margin: 0; border: 0; border-radius: 0; break-after: page; page-break-after: always; }
   .canv-document.is-printing .canv-form, .canv-document.is-printing .pro-link { display: none; }
   .canv-document.is-printing .canv-sheet:last-child { break-after: auto; page-break-after: auto; }

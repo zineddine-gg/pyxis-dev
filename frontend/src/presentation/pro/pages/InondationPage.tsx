@@ -160,7 +160,7 @@ function Suivi({ planId }: { planId: number }) {
 }
 
 function PlanDpc({ r, moduleNumero }: { r: ReferentielInondation; moduleNumero: number | null }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const mien = r.modules.find((m) => m.numero === moduleNumero) ?? null;
   const autres = r.modules.filter((m) => m !== mien);
   return (
@@ -172,7 +172,7 @@ function PlanDpc({ r, moduleNumero }: { r: ReferentielInondation; moduleNumero: 
       </details>
       {r.phases.map((p) => (
         <details key={p.code} className="pi-box">
-          <summary>{p.titre} <Badge tone={ROLE_TONE[p.role] ?? "neutral"}>{p.role_libelle}</Badge> <small>p. {p.page}</small></summary>
+          <summary>{p.titre} <Badge tone={ROLE_TONE[p.role] ?? "neutral"}>{lang === "ar" ? t(`s2a.role.${p.role}`) : p.role_libelle}</Badge> <small>p. {p.page}</small></summary>
           <p className="pro-sub">{p.consigne}</p>
           <ol>{p.actions.map((a) => <li key={a.code}>{a.libelle}</li>)}</ol>
           {p.suite && <p className="pro-sub">{p.suite}</p>}

@@ -14,6 +14,8 @@ laisse l'application prête à regarder. Les étapes à l'écran sont dans le fi
 | 7. Interface en arabe | `theme7_arabe.py` | `consignes_7.txt` |
 | 8. Analyse des photos par l'IA locale | `theme8_analyse_photo.py` (avec `faux_modele_vision.py` sans carte graphique) | `consignes_8.txt` |
 | 9. Suite 7 : type corrigé, proposition de l'IA, cachet et signature | scripts des thèmes 8 et 5 | `consignes_9.txt` |
+| 10. Recherche dans la base et dialogue de l'assistant | `theme10_recherche_dialogue.py` | `consignes_10.txt` |
+| 11. Conseiller de l'IA | `theme11_conseiller.py` (avec `faux_modele_conseil.py` sans carte graphique) | `consignes_11.txt` |
 
 ## Avant chaque thème (PC Windows)
 
@@ -33,6 +35,10 @@ Thème 8 : l'API doit avoir `ANALYSE_PHOTO_ACTIVE=true`. Sans carte graphique, l
 `py tests-ecran\faux_modele_vision.py` (port 8124) et mettre
 `ANALYSE_PHOTO_URL=http://127.0.0.1:8124/vision/analyser` dans `backend\.env` (détails dans `consignes_8.txt`).
 Ses images sont dessinées par `images_essai.py` (aucune photo réelle, aucune personne).
+
+Thème 11 : sans carte graphique, lancer d'abord `py tests-ecran\faux_modele_conseil.py` (port 8125) et mettre
+`CONSEIL_IA_ACTIVE=true` et `CONSEIL_IA_URL=http://127.0.0.1:8125/conseil` dans `backend\.env` (détails dans
+`consignes_11.txt`). Le thème 10 marche service IA éteint.
 
 ## Mots de passe
 
