@@ -17,6 +17,7 @@ from app.core.access.permissions import AUTORITES
 from app.core.exceptions import NotFoundError
 from app.modules.auth.models import User
 from app.modules.notifications.models import Notification
+from app.modules.sms.models import SmsEnvoi  # noqa: F401  (suite 6 : table des SMS, créée au démarrage)
 
 
 class Evenement(StrEnum):
@@ -313,6 +314,7 @@ def notifier(
     texte = f"{PREFIXE_EXERCICE}{message}" if exercice else message
     vus: set[int] = set()
     created = []
+    envois = []
     for user in destinataires:
         if user is None or user.id in vus or not user.actif:
             continue
@@ -324,7 +326,12 @@ def notifier(
         )
         db.add(notif)
         created.append(notif)
+        envois.append((notif, user))
     db.flush()
+    # Suite 6 : SMS par la passerelle SMS Gate locale, si elle est activée et l'événement retenu (sinon, rien).
+    from app.modules.sms.service import preparer
+
+    preparer(db, evenement, envois)
     return created
 
 

@@ -15,6 +15,7 @@ from app.tasks import (
     analyser_photos,
     appliquer_periode,
     envoyer_points_superieurs,
+    envoyer_sms,
     purger_donnees,
     rappeler_demandes_droits,
     rappeler_comptes_rendus_et_appels,
@@ -69,6 +70,8 @@ celery_app.conf.update(
         # Suite 5, tâche 33 : analyse des photos (rien si ANALYSE_PHOTO_ACTIVE est faux). Plusieurs workers : chaque
         # photo n'est prise qu'une fois (mise à jour conditionnelle en_attente → en_cours).
         "analyser-photos": {"task": "cadm.analyser_photos", "schedule": settings.analyse_photo_intervalle_secondes},
+        # Suite 6 : SMS en attente envoyés par la passerelle SMS Gate locale (rien si elle est désactivée).
+        "envoyer-sms": {"task": "cadm.envoyer_sms", "schedule": max(10, settings.intervalle_taches_secondes)},
     },
 )
 
@@ -139,3 +142,8 @@ def donnees() -> dict:
 @celery_app.task(name="cadm.analyser_photos")
 def photos() -> int:
     return analyser_photos()
+
+
+@celery_app.task(name="cadm.envoyer_sms")
+def sms() -> dict:
+    return envoyer_sms()

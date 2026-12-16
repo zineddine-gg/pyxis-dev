@@ -40,8 +40,8 @@ ACTIVITE = [
     # Suite 5, tâche 33 : analyses des photos (et avis de la Protection civile), avant les signalements
     "analyses_photo", "routages", "signalements",
     "charges_interdiction", "changements_etat_zone", "missions_zone",
-    # Notifications et journal
-    "notifications", "journal",
+    # Notifications (leurs SMS à envoyer d'abord, suite 6) et journal
+    "sms_envois", "notifications", "journal",
     # Anciennes tables des sprints 1 et 2 (plus utilisées par le code)
     "incident_evenements", "incidents", "alertes", "missions", "demandes_renfort", "activations", "plans_orsec",
 ]
