@@ -1135,5 +1135,18 @@ MESSAGES_AR: dict[str, str] = {
     "Choisissez le motif de la correction.": "اختر سبب التصحيح.",
     "Type corrigé par la Protection civile : {0} à {1} ({2}). Préparez vos équipes : vous partez si elle vous demande un renfort.": "نوع صححته الحماية المدنية: {0} في {1} ({2}). جهّز فرقك: تتنقل إذا طلبت منك تعزيزا.",
     "Le type du signalement {0} a été corrigé par la Protection civile ({1} → {2}) : l'alerte ne concerne plus votre module.": "صححت الحماية المدنية نوع البلاغ {0} ({1} ← {2}): لم يعد الإنذار يخص وحدتك.",
+    # Suite 7, tâche 51 : cachet et signature scannés de l'autorité.
+    "Choisissez le cachet ou la signature.": "اختر الختم أو الإمضاء.",
+    "Seuls le président de l'APC, le wali et leur représentant désigné déposent un cachet et une signature.": "رئيس المجلس الشعبي البلدي والوالي وممثلهما المعيّن وحدهم يودعون ختما وإمضاء.",
+    "Aucune image déposée.": "لم تُودع أي صورة.",
+    "Le cachet et la signature de l'autorité ne sont pas publiés.": "ختم السلطة وإمضاؤها غير منشورين.",
+    "Aucune image pour cet acte.": "لا توجد صورة لهذا الإجراء.",
+    "Image trop lourde (maximum {0}).": "الصورة ثقيلة جدا (الحد الأقصى {0}).",
+    "Format non accepté : l'image doit être un PNG ou un JPEG.": "صيغة غير مقبولة: يجب أن تكون الصورة PNG أو JPEG.",
+    "Le contenu du fichier ne correspond pas à son format (PNG ou JPEG).": "محتوى الملف لا يطابق صيغته (PNG أو JPEG).",
+    "Image illisible ou abîmée : déposez un PNG ou un JPEG.": "صورة غير مقروءة أو تالفة: أودع صورة PNG أو JPEG.",
+    "Image trop grande ({0} × {1} pixels au plus).": "الصورة كبيرة جدا ({0} × {1} بكسل على الأكثر).",
+    "Image introuvable.": "الصورة غير موجودة.",
+    "Aucun fichier joint.": "لم يُرفق أي ملف.",
 }
 # fmt: on

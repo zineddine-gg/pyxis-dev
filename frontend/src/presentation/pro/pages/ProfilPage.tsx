@@ -14,6 +14,7 @@ import { formatNumero } from "../../../domain/numeros";
 import { telephoneValide } from "../../../domain/redaction";
 import { fonctionDe } from "../autorite";
 import { MesDelegationsRecues, MonRepresentant } from "../delegation";
+import { MonCachetSignature } from "../MonCachetSignature";
 import { PersonneDesignee } from "../designationsBits";
 import { libellePeriode } from "../designationsLibelles";
 import { btn, useSpace } from "../space";
@@ -110,6 +111,8 @@ export default function ProfilPage() {
       <MesDesignations />
       {/* L2 : le wali ou le président de l'APC désigne son représentant ; les autres comptes voient celles reçues. */}
       {designeUnRepresentant(user) ? <MonRepresentant /> : !isSansRole(user) && <MesDelegationsRecues />}
+      {/* Suite 7, tâche 51 : P/APC, wali et leur représentant désigné (le serveur dit qui peut déposer). */}
+      {!isSansRole(user) && user?.role_code !== "citoyen" && <MonCachetSignature />}
     </div>
   );
 }

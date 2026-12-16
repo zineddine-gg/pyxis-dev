@@ -1,5 +1,6 @@
 // Suite 7 : textes des remarques du chef de projet après son essai du 16/12, en français et en arabe.
 // Tâche 49 : correction du type d'un signalement par le PCO de la Protection civile (souvent d'après la photo).
+// Tâche 51 : cachet et signature scannés de l'autorité (profil, fiche 10 du plan).
 
 export const S7_FR: Record<string, string> = {
   "s7.evt.seisme": "Séisme",
@@ -38,6 +39,25 @@ export const S7_FR: Record<string, string> = {
   "s7.ct.historique": "Historique du type",
   "s7.ct.ligne": "{date} : {ancien} → {nouveau} ({motif}, par {auteur})",
   "s7.ct.citoyen": "Type corrigé par la Protection civile.",
+  // Tâche 51 : cachet et signature scannés (profil, fiche 10 du plan).
+  "s7.cs.titre": "Mon cachet et ma signature",
+  "s7.cs.aide":
+    "Images scannées, copiées sur le plan ORSEC au moment où vous l'approuvez ou le visez. Les changer plus tard ne modifie pas un plan déjà approuvé ou visé. Jamais montrées au citoyen.",
+  "s7.cs.representant":
+    "Vous êtes le représentant désigné de l'autorité. Aujourd'hui, l'approbation et le visa du plan restent faits par le titulaire : vos images ne figurent sur un plan que si cette règle change.",
+  "s7.cs.cachet": "Cachet",
+  "s7.cs.signature": "Signature",
+  "s7.cs.aucune": "Aucune image déposée.",
+  "s7.cs.deposeLe": "Déposée le {date}",
+  "s7.cs.choisir": "Choisir une image (PNG ou JPEG, 1 Mo au plus)",
+  "s7.cs.remplacer": "Remplacer",
+  "s7.cs.retirer": "Retirer",
+  "s7.cs.envoi": "Envoi…",
+  "s7.cs.format": "Format non accepté : choisissez un PNG ou un JPEG.",
+  "s7.cs.lourd": "Image trop lourde : 1 Mo au plus.",
+  "s7.cs.depose": "Image enregistrée.",
+  "s7.cs.retire": "Image retirée.",
+  "s7.cs.alt": "{sorte} de {nom}",
 };
 
 export const S7_AR: Record<string, string> = {
@@ -77,4 +97,23 @@ export const S7_AR: Record<string, string> = {
   "s7.ct.historique": "سجل النوع",
   "s7.ct.ligne": "{date}: {ancien} ← {nouveau} ({motif}، بواسطة {auteur})",
   "s7.ct.citoyen": "صححت الحماية المدنية النوع.",
+  // Tâche 51 : الختم والإمضاء الممسوحان.
+  "s7.cs.titre": "ختمي وإمضائي",
+  "s7.cs.aide":
+    "صور ممسوحة تُنسخ على مخطط تنظيم النجدة لحظة المصادقة عليه أو التأشير عليه. تغييرها لاحقا لا يغيّر مخططا صودق عليه أو أُشّر عليه. لا تُعرض أبدا على المواطن.",
+  "s7.cs.representant":
+    "أنت الممثل المعيّن للسلطة. حاليا تبقى المصادقة على المخطط والتأشير عليه من صلاحية صاحب المنصب: لا تظهر صورك على مخطط إلا إذا تغيّرت هذه القاعدة.",
+  "s7.cs.cachet": "الختم",
+  "s7.cs.signature": "الإمضاء",
+  "s7.cs.aucune": "لم تُودع أي صورة.",
+  "s7.cs.deposeLe": "أُودعت في {date}",
+  "s7.cs.choisir": "اختر صورة (PNG أو JPEG، 1 ميغابايت على الأكثر)",
+  "s7.cs.remplacer": "استبدال",
+  "s7.cs.retirer": "سحب",
+  "s7.cs.envoi": "جارٍ الإرسال…",
+  "s7.cs.format": "صيغة غير مقبولة: اختر صورة PNG أو JPEG.",
+  "s7.cs.lourd": "الصورة ثقيلة جدا: 1 ميغابايت على الأكثر.",
+  "s7.cs.depose": "حُفظت الصورة.",
+  "s7.cs.retire": "سُحبت الصورة.",
+  "s7.cs.alt": "{sorte} {nom}",
 };

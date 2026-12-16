@@ -5,9 +5,11 @@
 // remplissent le document.
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useImageDuPlan } from "../../../application/cachets";
 import { translate } from "../../../application/i18n";
 import { traduireContenu } from "../../../application/i18n/contenu";
 import { redactionApi } from "../../../data/sprint3Api";
+import { qualiteAr, type ActeCachet, type CachetActe } from "../../../domain/cachets";
 import { CANEVAS, VIDE, repartirMembres, selon } from "../../../domain/canevas";
 import {
   numeroFiche,
@@ -35,6 +37,7 @@ import {
 import type { ZoneRisque } from "../../../domain/risques";
 import { MAP_COLORS } from "../../couleurs";
 import TexteDictable from "../../components/TexteDictable";
+import "../cachets.css";
 import { btn, useSpace } from "../space";
 import { ProMap, type MapZone } from "../ui";
 
@@ -1679,6 +1682,31 @@ function Reserves({ ctx, debut, fin }: { ctx: ContexteCanevas; debut: number; fi
 
 /* ------------------------------------------------------------------ approbation et visa */
 
+/** Suite 7, tâche 51 : cachet et signature figés au moment de l'acte, à la place de la case de signature, avec nom,
+ *  qualité et date de l'acte. Sans image, la case reste vide (« …… ») : rien n'est inventé. Écran d'abord : à
+ *  l'impression, seuls le nom, la qualité et la date sont repris pour l'instant. */
+function CachetActeCase({ plan, acte, ctx, secours = "" }: {
+  plan: PlanOrsec;
+  acte: ActeCachet;
+  ctx: ContexteCanevas;
+  /** Plan approuvé ou visé avant cette tâche (pas de copie figée) : ce qui était affiché avant. */
+  secours?: string;
+}) {
+  const copie: CachetActe | undefined = (ctx.plan.cachets ?? plan.cachets ?? []).find((c) => c.acte === acte);
+  const ecran = !ctx.impression;
+  const cachet = useImageDuPlan(plan.id, acte, "cachet", ecran && !!copie?.cachet);
+  const signature = useImageDuPlan(plan.id, acte, "signature", ecran && !!copie?.signature);
+  if (!copie) return <>{secours || VIDE}</>;
+  const qui = `${qualiteAr(copie.role_code)}، ${traduireContenu("ar", copie.territoire)} : ${copie.nom}، بتاريخ ${dateAr(copie.le)}`;
+  return (
+    <div className="canv-cachet">
+      <span>{qui}</span>
+      {cachet ? <img src={cachet} alt={`ختم ${copie.nom}`} /> : <span aria-label="الختم">{VIDE}</span>}
+      {signature ? <img src={signature} alt={`إمضاء ${copie.nom}`} /> : <span aria-label="الإمضاء">{VIDE}</span>}
+    </div>
+  );
+}
+
 function ScanLien({ plan, quoi, tr }: { plan: PlanOrsec; quoi: "plan" | "visa"; tr: ContexteCanevas["tr"] }) {
   const le = quoi === "plan" ? plan.scan_plan_le : plan.scan_visa_le;
   return (
@@ -1702,6 +1730,7 @@ function ApprobationPieces({ ctx }: { ctx: ContexteCanevas }) {
       ? `مداولة ${assemblee} رقم ${plan.deliberation_numero} بتاريخ ${dateAr(plan.deliberation_date)}` : ""],
     ["المصادقة", plan.decide_par && plan.arrete_numero
       ? `${autoriteLocale(ctx.niveau)}، ${plan.decide_par}، قرار رقم ${plan.arrete_numero} بتاريخ ${dateAr(plan.decide_le)}` : ""],
+    ["الختم والإمضاء", <CachetActeCase key="approbation" plan={plan} acte="approbation" ctx={ctx} />],
     ["نسخة المخطط الموقعة والمختومة", plan.scan_plan && !ctx.impression ? <ScanLien key="plan" plan={plan} quoi="plan" tr={ctx.tr} /> : plan.scan_plan ? "✔" : ""],
   ];
   if (ctx.niveau === "commune") {
@@ -1761,7 +1790,9 @@ function ApprobationVisa({ ctx }: { ctx: ContexteCanevas }) {
   const a = CANEVAS.approbation;
   const plan = ctx.doc?.plan ?? ctx.plan;
   // Décret 19-59, art. 10 : visa du wali sur le plan communal ; seule ligne connue de l'application.
-  const visas: ReactNode[][] = ctx.niveau === "commune" && plan.vise_le ? [[dateAr(plan.vise_le), plan.vise_par ?? ""]] : [];
+  // Suite 7, tâche 51 : la case « التأشيرة » porte le cachet et la signature figés au visa (vide sans image).
+  const visas: ReactNode[][] = ctx.niveau === "commune" && plan.vise_le
+    ? [[dateAr(plan.vise_le), <CachetActeCase key="visa" plan={plan} acte="visa" ctx={ctx} secours={plan.vise_par ?? ""} />]] : [];
   return (
     <>
       <H3>{a.visa.titre}</H3>

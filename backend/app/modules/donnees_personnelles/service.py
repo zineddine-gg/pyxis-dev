@@ -12,6 +12,7 @@ from app.core.access.permissions import RoleCode
 from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from app.modules.auth.models import User
+from app.modules.cachets.models import ImageAutorite
 from app.modules.donnees_personnelles import referentiel as ref
 from app.modules.donnees_personnelles.models import DemandeDroits, ViolationDonnees
 from app.modules.donnees_personnelles.purge import _aware, anonymiser_compte
@@ -161,6 +162,11 @@ class DonneesService:
                 for p in db.scalars(
                     select(PositionSuivi).where(PositionSuivi.compte_id == user.id).order_by(PositionSuivi.id)
                 )
+            ],
+            # Suite 7, tâche 51 : cachet et signature déposés dans le profil (la date ; l'image se revoit au profil).
+            "cachet_signature": [
+                {"sorte": i.sorte, "depose_le": _iso(i.depose_le)}
+                for i in db.scalars(select(ImageAutorite).where(ImageAutorite.user_id == user.id).order_by(ImageAutorite.id))
             ],
             # Actions faites avec le compte (journal) : l'action, son objet et sa date.
             "actions": [

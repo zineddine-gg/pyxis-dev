@@ -127,7 +127,16 @@ def anonymiser_compte(db: Session, user: User, maintenant: datetime | None = Non
     user.anonymise_le = maintenant
     db.execute(delete(Notification).where(Notification.destinataire_id == user.id))
     db.execute(update(DemandeDroits).where(DemandeDroits.demandeur_id == user.id).values(precision=None))
+    # Suite 7, tâche 51 : cachet et signature du profil effacés (les copies figées sur un plan approuvé ou visé
+    # restent : elles font partie de l'acte).
+    from app.modules.cachets.models import ImageAutorite
+    from app.modules.cachets.service import stockage
+
+    fichiers = [i.fichier for i in db.scalars(select(ImageAutorite).where(ImageAutorite.user_id == user.id))]
+    db.execute(delete(ImageAutorite).where(ImageAutorite.user_id == user.id))
     db.flush()
+    for nom in fichiers:
+        stockage().delete(nom)
     return gardes
 
 

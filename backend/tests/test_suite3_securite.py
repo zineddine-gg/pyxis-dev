@@ -138,6 +138,12 @@ ROUTES_TOUT_COMPTE = {
     ("GET", "/api/moi/donnees/export"): "ses données (son propre compte)",
     ("GET", "/api/moi/demandes"): "ses demandes de droits",
     ("POST", "/api/moi/demandes"): "une demande sur son propre compte",
+    # Suite 7, tâche 51 : cachet et signature scannés de l'autorité ; copies figées sur le plan.
+    ("GET", "/api/cachets/moi"): "ses propres images seulement",
+    ("POST", "/api/cachets/moi/{sorte}"): "P/APC, wali titulaire ou leur représentant (403 sinon)",
+    ("DELETE", "/api/cachets/moi/{sorte}"): "ses propres images seulement (404 sinon)",
+    ("GET", "/api/cachets/moi/{sorte}/image"): "ses propres images seulement (404 sinon)",
+    ("GET", "/api/cachets/plans/{plan_id}/{acte}/{sorte}"): "mêmes droits que le plan entier, citoyen refusé",
 }
 
 # Routes qu'un compte citoyen atteint (réponse autre que 401, 403 ou 404) avec un corps de requête valide.
@@ -157,6 +163,7 @@ CITOYEN_ATTEINTES = {
     ("GET", "/api/demandes-internes/a-traiter"), ("GET", "/api/suivi/etat"),
     ("GET", "/api/moi/donnees"), ("GET", "/api/moi/donnees/export"), ("GET", "/api/moi/demandes"),
     ("POST", "/api/moi/demandes"),  # suite 4, tâche 27 : ses données et ses demandes de droits
+    ("GET", "/api/cachets/moi"),  # suite 7, tâche 51 : ses images (aucune, qualité vide pour le citoyen)
 }
 # Pas appelées par le balayage : l'assistant IA (hors du champ de la suite 3, couvert par les tests 401) et la
 # traduction (chargerait un modèle) ; le flux des notifications est vérifié à part.

@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     max_photo_mb: int = 5
     # L5 : taille maximale d'un scan signé du plan ORSEC ou du visa du wali (PDF ou image), choix de l'application.
     max_scan_mb: int = 10
+    # Suite 7, tâche 51 : taille maximale d'une image de cachet ou de signature (PNG, JPEG), choix de l'application.
+    max_cachet_ko: int = 1024
 
     # Comptes créés au premier démarrage.
     seed_admin_email: str = "admin@cadm.dz"

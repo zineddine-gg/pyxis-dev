@@ -1,5 +1,6 @@
 // Sprint 3 : rapport de levée, rédaction du plan ORSEC (secrétaire général, PCF, autorité), dictée vocale.
 
+import type { CachetActe } from "./cachets";
 import type { BlocageCommission } from "./commission";
 import type { Periode } from "./designations";
 
@@ -131,6 +132,8 @@ export type PlanOrsec = {
   vise_par?: string | null;
   vise_le?: string | null;
   peut_viser?: boolean;
+  /** Suite 7, tâche 51 : cachet et signature figés à l'approbation et au visa (images lues avec les droits du plan). */
+  cachets?: CachetActe[];
   /** Plan approuvé (et visé s'il est communal) ou archivé : plus modifiable, la révision passe par une nouvelle version. */
   verrouille?: boolean;
   /** OC-12 C1 (D27) : ce qui bloque la soumission du côté de la commission (pas de procès-verbal clos ou frais, réunion
