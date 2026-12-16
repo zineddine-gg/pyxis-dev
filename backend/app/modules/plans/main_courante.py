@@ -157,6 +157,7 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "DEMANDE_INTERNE_ANNULEE": ("renfort", "Demande d'agents et de moyens annulée : intervention close"),
     "HORS_CONTROLE": ("hors_controle", "Situation déclarée hors de contrôle"),
     "PLAN_DEMANDE_PAR_PCF": ("hors_controle", "Déclenchement du plan demandé par le PCF"),
+    "ESCALADE_DEMANDEE_PAR_PCF": ("hors_controle", "Escalade au plan de wilaya demandée par le PCF"),
     # Suite 2, tâche 14 (décision de l'utilisateur du 14/12) : les journaux du suivi en direct (tâche 13)
     "SUIVI_DEBUT": ("suivi", "Suivi en direct commencé"),
     "SUIVI_TRACES_TELECHARGEES": ("suivi", "Traces du suivi téléchargées"),
@@ -799,6 +800,9 @@ class MainCouranteService:
                 e.libelle += "."
         elif e.action == "PLAN_DEMANDE_PAR_PCF":
             e.libelle = (f"Le PCF du {module} demande à l'autorité le déclenchement du plan "
+                         f"(intervention {i.reference}{lieu}).")
+        elif e.action == "ESCALADE_DEMANDEE_PAR_PCF":
+            e.libelle = (f"Le PCF du {module} demande à l'autorité l'escalade au plan de wilaya "
                          f"(intervention {i.reference}{lieu}).")
 
 

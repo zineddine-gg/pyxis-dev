@@ -1,8 +1,9 @@
 // L4 (EQ02-453) : postes de commandement d'un plan déclenché (décret 19-59, art. 31 et 38).
 // - La tente du PCO est installée sur le terrain par la Protection civile (« Installer la tente ici »), déplacée ou
 //   fermée par elle ; les PCO des modules engagés la rejoignent (« Rejoindre la tente ») et la quittent.
-// - Le poste fixe, où se regroupent les PCF, est placé par un PCF du plan ou par l'autorité.
-// - Position : GPS de l'appareil, seulement avec l'accord du responsable (enregistré, révocable), ou point choisi sur
+// - Le poste fixe, où se regroupent les PCF, est choisi par un PCF du plan ou par l'autorité dans les lieux prédéfinis
+//   du territoire (test du 15/12) : ni GPS ni point libre, réservés à la tente du PCO.
+// - Position de la tente : GPS de l'appareil, seulement avec l'accord du responsable (enregistré, révocable), ou point choisi sur
 //   la carte. Chaque position est gardée (historique repliable, déplacements sur la carte à la demande).
 // Emplacements et motifs : puces prédéfinies ; précision dictée (choix de l'application). Le serveur contrôle les droits.
 
@@ -15,7 +16,6 @@ import { positionAppareil } from "../../data/postesApi";
 import type { Coords } from "../../domain/geo";
 import type { Plan } from "../../domain/orsec";
 import {
-  EMPLACEMENTS_FIXE,
   EMPLACEMENTS_TENTE,
   erreurMotifPoste,
   MOTIFS_DEPART,
@@ -24,6 +24,9 @@ import {
   presents,
   PRECISION_POSTE_MAX,
   PRECISION_POSTE_MIN,
+  type EmplacementFixe,
+  type LieuFixe,
+  type MotifDeplacement,
   type PositionSaisie,
   type PosteCommandement,
   type PostesPlan,
@@ -34,10 +37,10 @@ import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { useToast } from "./useToast";
 import { Badge, Chips, Drawer, Empty, Field, Legend, ProMap, type MapPoint } from "./ui";
-import { COULEUR_TENTE, COULEUR_TRACE, legendePostes, point, type Traduire } from "./postesCarte";
+import { COULEUR_FIXE, COULEUR_TENTE, COULEUR_TRACE, legendePostes, point, type Traduire } from "./postesCarte";
 
 function sourceTexte(t: Traduire, source: string, precision: number | null): string {
-  return source === "gps" ? t("pc.source.gps", { m: precision ?? "?" }) : t("pc.source.carte");
+  return source === "gps" ? t("pc.source.gps", { m: precision ?? "?" }) : t(`pc.source.${source}`);
 }
 
 /* ------------------------------------------------------------------ bloc du plan */
@@ -123,7 +126,7 @@ function PostesContenu({ plan, d, t, tc }: { plan: Plan; d: PostesPlan; t: Tradu
         )}
         {d.peut_poste_fixe && (
           <button type="button" className={btn(space)} onClick={() => setDialogue({ quoi: "fixe" })}>
-            {t("pc.fixeBtn")}
+            {t(fixe?.ouvert ? "pc.fixeBtnChanger" : "pc.fixeBtn")}
           </button>
         )}
       </div>
@@ -228,21 +231,12 @@ function PostesContenu({ plan, d, t, tc }: { plan: Plan; d: PostesPlan; t: Tradu
         />
       )}
       {dialogue?.quoi === "fixe" && (
-        <PositionDialog
-          titre={t("pc.dialog.fixe")}
-          lead={t("pc.dialog.fixeLead")}
-          codes={fixe?.ouvert ? MOTIFS_DEPLACEMENT : EMPLACEMENTS_FIXE}
-          prefixe={fixe?.ouvert ? "pc.m." : "pc.e."}
-          libelleCodes={t(fixe?.ouvert ? "pc.motif" : "pc.emplacement")}
-          accord={d.accord_position}
-          centre={fixe ? [fixe.latitude, fixe.longitude] : centre}
+        <PosteFixeDialog
+          lieux={d.lieux_fixes}
+          actuel={fixe?.ouvert ? fixe.emplacement_code : null}
           onClose={() => setDialogue(null)}
-          envoyer={async (pos, code, precision) => {
-            if (fixe?.ouvert) {
-              await posteActions.posteFixe(plan.id, pos, null, code as (typeof MOTIFS_DEPLACEMENT)[number], precision);
-            } else {
-              await posteActions.posteFixe(plan.id, pos, code as (typeof EMPLACEMENTS_FIXE)[number], null, precision);
-            }
+          envoyer={async (lieu, motif, precision) => {
+            await posteActions.posteFixe(plan.id, lieu, motif, precision);
             notify(t("pc.done.fixe"));
           }}
         />
@@ -368,7 +362,6 @@ function AccordPosition({ accord }: { accord: boolean }) {
 
 function PositionDialog({
   titre,
-  lead,
   codes,
   prefixe,
   libelleCodes,
@@ -378,7 +371,6 @@ function PositionDialog({
   envoyer,
 }: {
   titre: string;
-  lead?: string;
   codes: readonly string[];
   prefixe: string;
   libelleCodes: string;
@@ -450,7 +442,6 @@ function PositionDialog({
       }
     >
       <form id="poste-form" className="pro-form" onSubmit={submit} noValidate>
-        {lead && <p className="pro-sub is-wide">{lead}</p>}
         <Field label={t("pc.where")} wide>
           <Chips<"gps" | "carte">
             label={t("pc.where")}
@@ -493,6 +484,104 @@ function PositionDialog({
           <PhrasesRapides groupe="posteCommandement" value={precision} onChange={setPrecision} maxLength={PRECISION_POSTE_MAX} />
           <TexteDictable rows={2} maxLength={PRECISION_POSTE_MAX} value={precision} onChange={setPrecision} />
         </Field>
+        {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
+      </form>
+    </Drawer>
+  );
+}
+
+/** Poste fixe des PCF : un lieu de la liste du territoire, montré sur la carte ; un motif en plus s'il change de place. */
+function PosteFixeDialog({
+  lieux,
+  actuel,
+  onClose,
+  envoyer,
+}: {
+  lieux: LieuFixe[];
+  actuel: string | null;
+  onClose: () => void;
+  envoyer: (lieu: EmplacementFixe, motif: MotifDeplacement | null, precision: string) => Promise<void>;
+}) {
+  const { t } = useI18n();
+  const space = useSpace();
+  const [code, setCode] = useState<EmplacementFixe | "">("");
+  const [motif, setMotif] = useState<MotifDeplacement | "">("");
+  const [precision, setPrecision] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const proposes = lieux.filter((l) => l.code !== actuel);
+  const choisi = proposes.find((l) => l.code === code);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const invalide = !code ? "choisir" : actuel ? erreurMotifPoste(motif, precision) : null;
+    if (invalide || !code) {
+      setErreur(invalide === "preciser" ? t("pc.err.preciser", { min: PRECISION_POSTE_MIN, max: PRECISION_POSTE_MAX }) : t("pc.err.choisir"));
+      return;
+    }
+    setPending(true);
+    setErreur(null);
+    try {
+      await envoyer(code, actuel && motif ? motif : null, precision.trim());
+      onClose();
+    } catch (err) {
+      setErreur(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Drawer
+      title={t("pc.dialog.fixe")}
+      onClose={onClose}
+      footer={
+        <div className={`${space}-actions`}>
+          <button type="button" className={btn(space)} onClick={onClose}>{t("s3.cancel")}</button>
+          <button type="submit" form="poste-fixe-form" className={btn(space, "primary")} disabled={pending || proposes.length === 0}>
+            {pending ? t("sp.sending") : t(actuel ? "pc.fixeBtnChanger" : "pc.fixeBtn")}
+          </button>
+        </div>
+      }
+    >
+      <form id="poste-fixe-form" className="pro-form" onSubmit={submit} noValidate>
+        <p className="pro-sub is-wide">{t("pc.dialog.fixeLead")}</p>
+        {proposes.length === 0 && <p className="pro-sub is-wide">{t("pc.fixe.aucun")}</p>}
+        <Field label={t("pc.fixe.lieu")} wide>
+          <Chips<string>
+            label={t("pc.fixe.lieu")}
+            value={code}
+            onChange={(c) => setCode(c as EmplacementFixe)}
+            options={proposes.map((l) => ({ value: l.code, label: t(`pc.e.${l.code}`) }))}
+          />
+        </Field>
+        {choisi && (
+          <div className="is-wide">
+            {choisi.source === "centre" && <p className="pro-sub">{t("pc.source.centre")}</p>}
+            <ProMap
+              key={choisi.code}
+              points={[{ id: "fixe", pos: [choisi.latitude, choisi.longitude], color: COULEUR_FIXE, size: 10, label: t(`pc.e.${choisi.code}`) }]}
+              height={220}
+              center={[choisi.latitude, choisi.longitude]}
+              zoom={15}
+            />
+          </div>
+        )}
+        {actuel && (
+          <>
+            <Field label={t("pc.motif")} wide>
+              <Chips<string>
+                label={t("pc.motif")}
+                value={motif}
+                onChange={(m) => setMotif(m as MotifDeplacement)}
+                options={MOTIFS_DEPLACEMENT.map((m) => ({ value: m, label: t(`pc.m.${m}`) }))}
+              />
+            </Field>
+            <Field label={t(motif === "autre" ? "pc.precisionAutre" : "pc.precision")} wide>
+              <TexteDictable rows={2} maxLength={PRECISION_POSTE_MAX} value={precision} onChange={setPrecision} />
+            </Field>
+          </>
+        )}
         {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
       </form>
     </Drawer>

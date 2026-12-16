@@ -52,6 +52,14 @@ class RapportRepository:
 
     # La chronologie vient de la main courante du plan (plans/main_courante.py, OC-13 C4).
 
+    def journal_du_plan(self, plan: Plan, participation_ids: list[int] | None = None) -> list[Journal]:
+        """Entrées du journal rattachées au plan (et aux participations éventuelles), dans l'ordre chronologique.
+        Sert au brouillon IA des comptes rendus (équipe IA) ; reprise de la version de l'équipe, perdue à la fusion."""
+        conditions = [(Journal.objet_type == "plan") & (Journal.objet_id == plan.id)]
+        if participation_ids:
+            conditions.append((Journal.objet_type == "participation") & (Journal.objet_id.in_(participation_ids)))
+        return list(self.db.scalars(select(Journal).where(or_(*conditions)).order_by(Journal.id)))
+
     def actions_du_plan(self, plan_id: int, actions: tuple[str, ...]) -> dict[str, int]:
         """Nombre de lignes du journal du plan pour chacune de ces actions (0 si aucune)."""
         rows = self.db.execute(

@@ -5,6 +5,7 @@
 //    réception (modules prévenus) ;
 // 3. pour le PCO de la Protection civile et l'autorité : « Proposer » ou « Décider » une évacuation sur un plan
 //    déclenché de leur territoire (le même formulaire est dans l'onglet « Évacuations » du suivi du plan).
+// 4. en tête, pour l'autorité et la Protection civile : le contrôle des évacuations par l'IA (IA3).
 // Choix de l'application : aucun texte ne dit qui décide une évacuation (OC-12, point à confirmer n° 3).
 
 import { useState } from "react";
@@ -13,7 +14,8 @@ import { useAuth } from "../../../application/auth/useAuth";
 import { useEvacuations, useOptionsEvacuation } from "../../../application/evacuations";
 import { useI18n } from "../../../application/i18n";
 import { usePlansActifs } from "../../../application/orsec";
-import { peutSaisir } from "../../../domain/evacuation";
+import { peutSaisir, voitAnomaliesIA } from "../../../domain/evacuation";
+import { ControleIaEvacuations } from "../controleIaEvacuations";
 import { CarteEvacuations, EvacuationDrawer, EvacuationForm, ListeEvacuations } from "../evacuations";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
@@ -35,6 +37,7 @@ export default function EvacuationsPage() {
   return (
     <div className="rc-page">
       <PageHead title={t("ev.title")} lead={t("ev.lead")} leadPlus={<p>{t("ev.leadPlus")}</p>} />
+      {voitAnomaliesIA(user) && <ControleIaEvacuations />}
       {user && peutSaisir(user, { actif: true }) && <NouvelleEvacuation />}
       <Chips<Filtre>
         label={t("ev.filter")}

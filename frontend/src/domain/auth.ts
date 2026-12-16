@@ -257,8 +257,9 @@ export type RegisterInput = {
 export type AccountInput = {
   nom_complet: string;
   email: string;
-  telephone?: string;
-  telephone2?: string;
+  /** null : numéro retiré du compte. */
+  telephone?: string | null;
+  telephone2?: string | null;
   /** Compte sans rôle : fixe (profil « responsable ») ; telephone et telephone2 sont alors les deux mobiles. */
   telephone_fixe?: string | null;
   profil?: ProfilCompte | null;

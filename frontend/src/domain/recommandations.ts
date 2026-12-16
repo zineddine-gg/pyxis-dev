@@ -10,6 +10,11 @@ type Traduire = (cle: string, vars?: Record<string, string | number>) => string;
 export function suggestionsHorsControle(intervention: Intervention, t: Traduire): string[] {
   if (intervention.etat !== "hors_controle") return [];
 
+  // Plan déjà déclenché : plus rien à demander au président de l'APC, sauf l'escalade à la wilaya.
+  if (intervention.plan_couvrant) {
+    if (intervention.plan_couvrant.niveau !== "commune") return [];
+    return [t(intervention.escalade_le ? "rec.escaladeDemandee" : "rec.planActif")];
+  }
   if (intervention.demande?.etat === "en_attente") {
     return [t("rec.attente")];
   }

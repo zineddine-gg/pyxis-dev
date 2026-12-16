@@ -179,6 +179,9 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     case "EVACUATION_NON_FAITE":
     case "ANOMALIE_EVACUATION_TRAITEE":
       return id ? `/pro/evacuations?evacuation=${id}` : "/pro/evacuations";
+    // IA3 : signalement de l'IA au PCF (l'objet est le plan) : le panneau du contrôle, en tête de l'écran.
+    case "ANOMALIE_EVACUATION_IA":
+      return "/pro/evacuations";
     // L3 : mise en alerte par l'autorité, sans plan : sa console pour l'autorité et le ministre, la situation sinon.
     case "ALERTE_AUTORITE":
     case "ALERTE_AUTORITE_LEVEE":

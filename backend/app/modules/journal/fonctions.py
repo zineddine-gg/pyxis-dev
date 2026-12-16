@@ -31,7 +31,7 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     # Signalements et interventions du territoire
     "SIGNALEMENT_CONFIRME", "MODULES_ALERTES", "INTERVENTION_LANCEE", "AGENTS_AFFECTES", "PERIMETRE_SECURITE",
     "INTERVENTION_CLOTUREE", "RENFORT_DEMANDE", "RENFORT_ACCEPTE", "RENFORT_REFUSE", "HORS_CONTROLE",
-    "PLAN_DEMANDE_PAR_PCF",
+    "PLAN_DEMANDE_PAR_PCF", "ESCALADE_DEMANDEE_PAR_PCF",
     # L1 : renfort validé ou refusé par le PCF du module demandeur ; module engagé ou remis en attente
     "RENFORT_VALIDE", "RENFORT_REJETE", "MODULE_ENGAGE", "MODULE_EN_ATTENTE", "RENFORT_TRANSMIS_D_OFFICE",
     # L4 : postes de commandement (tente du PCO, poste fixe du PCF)

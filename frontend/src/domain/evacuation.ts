@@ -276,3 +276,71 @@ export function communesChoisissables(options: ListesEvacuation, zone: ZoneOptio
   if (zone.territoire_type === "commune") return [];
   return options.communes.filter((c) => zone.communes.includes(c.id));
 }
+
+// ------------------------------------------------------------------ IA3 : contrôle des évacuations par l'IA
+// (loi 24-04, art. 3). Simple signalement au PCF, à part des « évacuations non faites » de L3 (AnomalieEvacuation).
+
+export const MOTIFS_EVACUATION_NON_FAITE = [
+  "acces_bloque",
+  "moyens_insuffisants",
+  "refus_population",
+  "hebergement_indisponible",
+  "danger_immediat",
+  "autre",
+] as const;
+export type MotifEvacuationNonFaite = (typeof MOTIFS_EVACUATION_NON_FAITE)[number];
+
+export type AnomalieEvacuationIA = {
+  id: number;
+  reference: string;
+  plan: PlanRef;
+  territoire: { id: number; nom: string; niveau: string };
+  type_anomalie: "evacuation_non_faite" | "evacuation_manquante";
+  gravite: "haute" | "moyenne";
+  statut: "signalee" | "acquittee";
+  exercice: boolean;
+  motif_code: MotifEvacuationNonFaite | null;
+  precision: string;
+  raison: string;
+  raison_ar: string | null;
+  recommandation_humaine: string;
+  recommandation_humaine_ar: string | null;
+  risques_loi_24_04: number[];
+  sources: string[];
+  declaree_par: ActeurEvacuation | null;
+  signalee_le: string;
+  acquittee_par: ActeurEvacuation | null;
+  acquittee_le: string | null;
+  destinataires_notifies: number;
+  action_automatique: boolean;
+  mention_gouvernance: string;
+  mention_gouvernance_ar: string | null;
+  peut_acquitter: boolean;
+};
+
+export type VerificationAnomalieIA = {
+  anomalie_detectee: boolean;
+  deja_signalee: boolean;
+  anomalie: AnomalieEvacuationIA | null;
+  raison: string;
+  raison_ar: string | null;
+  recommandation_humaine: string;
+  recommandation_humaine_ar: string | null;
+  risques_loi_24_04: number[];
+  action_automatique: boolean;
+  mention_gouvernance: string;
+  mention_gouvernance_ar: string | null;
+  sources: string[];
+};
+
+/** Comptes qui voient les signalements de l'IA : l'autorité (ou son représentant), le ministre, la Protection civile. */
+export const voitAnomaliesIA = (user: User | null) =>
+  !!user && (estProtectionCivile(user) || ["president_apc", "wali", "ministre"].includes(roleDeCrise(user)));
+
+/** Seule la Protection civile (module 1 : PCO ou PCF) déclare « évacuation non faite » sur un plan actif. */
+export const peutDeclarerNonFaite = (user: User | null, plan: { actif?: boolean; etat?: string }) =>
+  estProtectionCivile(user) && (plan.actif ?? plan.etat === "declenche");
+
+/** Lancer le contrôle : la Protection civile, ou l'autorité sur son plan (le serveur vérifie toujours). */
+export const peutVerifierIA = (user: User | null, plan: Parameters<typeof peutSaisir>[1]) =>
+  peutDeclarerNonFaite(user, plan) || peutSaisir(user, plan);

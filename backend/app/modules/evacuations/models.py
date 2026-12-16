@@ -236,3 +236,92 @@ class AnomalieEvacuation(Base):
     @property
     def ouverte(self) -> bool:
         return self.traitee_le is None
+
+
+# ------------------------------------------------------------------ IA3 : anomalies d'évacuation (loi 24-04, art. 3)
+
+# Décision AVIS_15_CHOIX.md (point 1, 10/12/2026) : à la mise en œuvre du plan, l'évacuation concerne
+# les risques 1, 3, 5, 6, 8, 11, 13, 15, 17 et 18 de l'article 3 de la loi n° 24-04.
+RISQUES_EVACUATION_LOI_24_04: dict[int, str] = {
+    1: "Séismes",
+    3: "Inondations",
+    5: "Risques climatiques extrêmes",
+    6: "Incendies de forêts",
+    8: "Risques industriels et énergétiques",
+    11: "Risques radiologiques et nucléaires",
+    13: "Pollutions atmosphérique, marine et hydrique",
+    15: "Catastrophes liées aux grands rassemblements",
+    17: "Risques biotechnologiques",
+    18: "Risques miniers",
+}
+
+CORRESPONDANCE_TYPE_RISQUES_24_04: dict[str, list[int]] = {
+    "C1": [1],
+    "C2": [3],
+    "C3": [5],
+    "C4": [6],
+    "C5": [8, 18],
+    "C6": [11],
+    "C7": [],
+    "C8": [],
+    "C9": [13],
+    "C10": [15],
+}
+
+ANOMALIE_NON_FAITE = "evacuation_non_faite"
+ANOMALIE_MANQUANTE = "evacuation_manquante"
+STATUT_ANOMALIE_SIGNALEE = "signalee"
+STATUT_ANOMALIE_ACQUITTEE = "acquittee"
+
+MOTIFS_EVACUATION_NON_FAITE: dict[str, str] = {
+    "acces_bloque": "Accès à la zone bloqué ou impraticable",
+    "moyens_insuffisants": "Moyens de transport ou de secours insuffisants",
+    "refus_population": "Refus ou résistance d'une partie de la population",
+    "hebergement_indisponible": "Site d'hébergement provisoire non prêt ou saturé",
+    "danger_immediat": "Danger immédiat empêchant le déplacement sécurisé",
+    "autre": "Autre",
+}
+
+
+class AnomalieEvacuationIA(Base):
+    """Signalement IA d'une anomalie d'évacuation adressé au PCF concerné (IA3). À ne pas confondre avec `AnomalieEvacuation` (L3),
+    signalée à la main par la Protection civile sur une évacuation en cours.
+
+    Simple signalement, jamais d'action automatique (même principe que D35 / EQ02-387).
+    """
+
+    __tablename__ = "anomalies_evacuation_ia"
+    __table_args__ = (Index("ix_anomalies_evacuation_ia_plan_statut", "plan_id", "statut"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id", ondelete="CASCADE"), index=True)
+    territoire_id: Mapped[int] = mapped_column(ForeignKey("territoires.id"))
+    # evacuation_non_faite | evacuation_manquante
+    type_anomalie: Mapped[str] = mapped_column(String(30))
+    # haute | moyenne
+    gravite: Mapped[str] = mapped_column(String(12), default="haute")
+    # signalee | acquittee
+    statut: Mapped[str] = mapped_column(String(16), default=STATUT_ANOMALIE_SIGNALEE)
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    motif_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    precision: Mapped[str] = mapped_column(Text, default="")
+    raison: Mapped[str] = mapped_column(Text)
+    recommandation_humaine: Mapped[str] = mapped_column(Text, default="")
+    risques_loi_24_04: Mapped[list] = mapped_column(JSON, default=list)
+    sources: Mapped[list] = mapped_column(JSON, default=list)
+
+    declaree_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    signalee_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    acquittee_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    acquittee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    destinataires_notifies: Mapped[int] = mapped_column(Integer, default=0)
+
+    plan: Mapped[Plan] = relationship(lazy="joined")
+    territoire: Mapped[Territoire] = relationship(lazy="joined")
+    declaree_par: Mapped[User | None] = relationship(foreign_keys=[declaree_par_id], lazy="selectin")
+    acquittee_par: Mapped[User | None] = relationship(foreign_keys=[acquittee_par_id], lazy="selectin")
+
+    @property
+    def reference(self) -> str:
+        return f"ANO-EVA-{self.id:04d}"

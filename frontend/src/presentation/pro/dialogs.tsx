@@ -1,6 +1,7 @@
 // Fenêtre qui demande un motif avant une décision (rejet, levée d'un plan, clôture…).
 
 import { useState, type FormEvent } from "react";
+import { useI18n } from "../../application/i18n";
 import { errorMessage } from "../../application/useAsync";
 import type { GroupePhrases } from "../../domain/saisie";
 import PhrasesRapides from "../components/PhrasesRapides";
@@ -32,6 +33,7 @@ export function ReasonDialog({
   onConfirm: (reason: string) => Promise<unknown>;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const space = useSpace();
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function ReasonDialog({
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!optional && reason.trim().length < minLength) {
-      setError(`Indiquez un motif (${minLength} caractères au moins).`);
+      setError(t("s3.motifMin", { min: minLength }));
       return;
     }
     setPending(true);
@@ -62,10 +64,10 @@ export function ReasonDialog({
       footer={
         <div className={`${space}-actions`}>
           <button type="button" className={btn(space)} onClick={onClose}>
-            Annuler
+            {t("s3.cancel")}
           </button>
           <button type="submit" form="reason-form" className={btn(space, danger ? "danger" : "primary")} disabled={pending}>
-            {pending ? "Enregistrement…" : confirmLabel}
+            {pending ? t("sp.sending") : confirmLabel}
           </button>
         </div>
       }

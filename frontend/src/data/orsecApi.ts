@@ -70,6 +70,7 @@ export const interventionsApi = {
     post<RenfortRecu>(`/api/demandes-renfort/${id}/rejeter`, { motif_code, precision }),
   outOfControl: (id: number, motif: string) =>
     post<{ intervention: Intervention; demande: Demande | null; pcf: string[] }>(`/api/interventions/${id}/hors-controle`, { motif }),
+  requestEscalation: (id: number, motif: string) => post<Intervention>(`/api/interventions/${id}/escalade`, { motif }),
   requestPlan: (id: number, motif: string) =>
     post<{ intervention: Intervention; demande: Demande }>(`/api/interventions/${id}/demande-plan`, { motif }),
   close: (id: number, cloture?: Cloture) => post<Intervention>(`/api/interventions/${id}/cloturer`, cloture),

@@ -4,19 +4,23 @@
 
 import type {
   AnomalieEvacuation,
+  AnomalieEvacuationIA,
   DecisionIn,
   Evacuation,
   EvacuationIn,
+  MotifEvacuationNonFaite,
   MotifLevee,
   MotifRefus,
   MotifTraitementAnomalie,
   OptionsDeclenchement,
   OptionsEvacuation,
   SignalementAnomalieIn,
+  VerificationAnomalieIA,
 } from "../domain/evacuation";
 import { request } from "./http";
 
 const base = "/api/evacuations";
+const baseIA = "/api/anomalies-evacuation-ia";
 
 export const evacuationsApi = {
   /** Évacuations lisibles sur les plans du territoire du compte ; en cours (proposées ou décidées) ou toutes. */
@@ -42,4 +46,15 @@ export const evacuationsApi = {
     request<AnomalieEvacuation>(`${base}/anomalies/${anomalieId}/traiter`, { method: "POST", json: { motif_code, precision } }),
   anomaliesDuPlan: (planId: number, ouvertes: boolean) =>
     request<AnomalieEvacuation[]>(`/api/plans/${planId}/anomalies-evacuation`, { query: { ouvertes } }),
+  // IA3 : contrôle des évacuations par l'IA (loi 24-04, art. 3), à part des anomalies de L3.
+  anomaliesIA: () => request<AnomalieEvacuationIA[]>(baseIA),
+  declarerNonFaite: (planId: number, motif_code: MotifEvacuationNonFaite, precision: string) =>
+    request<AnomalieEvacuationIA>(`/api/plans/${planId}/anomalies-evacuation-ia/non-faite`, {
+      method: "POST",
+      json: { motif_code, precision },
+    }),
+  verifierIA: (planId: number) =>
+    request<VerificationAnomalieIA>(`/api/plans/${planId}/anomalies-evacuation-ia/verifier`, { method: "POST", json: {} }),
+  acquitterIA: (anomalieId: number) =>
+    request<AnomalieEvacuationIA>(`${baseIA}/${anomalieId}/acquitter`, { method: "POST" }),
 };

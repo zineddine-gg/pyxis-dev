@@ -5,13 +5,17 @@ from sqlalchemy.orm import Session
 
 from app.core.access.dependencies import get_current_user
 from app.core.database import get_db
+from app.core.traduction import traduire_ar
 from app.modules.auth.models import User
+from app.modules.evacuations.anomalies_ia import AnomalieEvacuationIAService
 from app.modules.evacuations.models import TYPES_EVACUATION_DECLENCHEMENT
 from app.modules.evacuations.schemas import (
+    AnomalieEvacuationIAOut,
     AnomalieOut,
     CommuneOptionOut,
     DecisionIn,
     EvacuationIn,
+    EvacuationNonFaiteIn,
     EvacuationOut,
     LeveeIn,
     ModuleOptionOut,
@@ -20,6 +24,8 @@ from app.modules.evacuations.schemas import (
     RefusIn,
     SignalementAnomalieIn,
     TraitementAnomalieIn,
+    VerificationAnomalieIAOut,
+    VerifierAnomalieIAIn,
     ZoneOptionOut,
 )
 from app.modules.evacuations.service import EvacuationService
@@ -29,6 +35,7 @@ from app.modules.territoires.schemas import TerritoireRef
 
 plan_evacuations_router = APIRouter(prefix="/api/plans", tags=["Évacuations"])
 evacuations_router = APIRouter(prefix="/api/evacuations", tags=["Évacuations"])
+evacuations_ia_router = APIRouter(prefix="/api/anomalies-evacuation-ia", tags=["Évacuations"])
 
 
 def _out(service: EvacuationService, user: User, evacuations) -> list[EvacuationOut]:
@@ -194,3 +201,73 @@ def plan_evacuation_anomalies(
     """Anomalies des évacuations du plan (badge de la console : `ouvertes=true`)."""
     service = EvacuationService(db)
     return [AnomalieOut.of(a, service, user) for a in service.anomalies_plan(plan_id, user, ouvertes)]
+
+
+# ---------------------------------------------------------------------- IA3 : contrôle des évacuations par l'IA
+# (loi 24-04, art. 3). Simple signalement au PCF : l'IA propose, elle ne décide rien. Chemins à part de L3.
+
+
+@plan_evacuations_router.get("/{plan_id}/anomalies-evacuation-ia", response_model=list[AnomalieEvacuationIAOut])
+def list_plan_evacuation_anomalies_ia(
+    plan_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Signalements IA d'anomalies d'évacuation du plan (autorité et Protection civile ; liste vide sinon)."""
+    service = AnomalieEvacuationIAService(db)
+    return [AnomalieEvacuationIAOut.of(a, service, user) for a in service.lister_plan(plan_id, user)]
+
+
+@plan_evacuations_router.post(
+    "/{plan_id}/anomalies-evacuation-ia/non-faite", response_model=AnomalieEvacuationIAOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def declare_evacuation_non_faite_ia(
+    plan_id: int, data: EvacuationNonFaiteIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """La Protection civile déclare « évacuation non faite » ; l'IA signale l'anomalie au PCF (aucune action auto)."""
+    service = AnomalieEvacuationIAService(db)
+    anomalie = service.declarer_non_faite(plan_id, user, data.motif_code, data.precision, data.risque_loi_24_04)
+    return AnomalieEvacuationIAOut.of(anomalie, service, user)
+
+
+@plan_evacuations_router.post(
+    "/{plan_id}/anomalies-evacuation-ia/verifier", response_model=VerificationAnomalieIAOut
+)
+def verify_plan_evacuation_anomaly_ia(
+    plan_id: int, data: VerifierAnomalieIAIn | None = None, db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Contrôle IA (loi 24-04, art. 3) : détecte une évacuation manquante et la signale au PCF sans action auto."""
+    service = AnomalieEvacuationIAService(db)
+    res = service.verifier_plan(plan_id, user, data.risque_loi_24_04 if data else None)
+    return VerificationAnomalieIAOut(
+        anomalie_detectee=res["anomalie_detectee"],
+        deja_signalee=res["deja_signalee"],
+        anomalie=AnomalieEvacuationIAOut.of(res["anomalie"], service, user) if res["anomalie"] else None,
+        raison=res["raison"],
+        raison_ar=traduire_ar(res["raison"]),
+        recommandation_humaine=res["recommandation_humaine"],
+        recommandation_humaine_ar=traduire_ar(res["recommandation_humaine"]),
+        risques_loi_24_04=res["risques_loi_24_04"],
+        action_automatique=False,
+        mention_gouvernance=res["mention_gouvernance"],
+        mention_gouvernance_ar=traduire_ar(res["mention_gouvernance"]),
+        sources=res["sources"],
+    )
+
+
+@evacuations_ia_router.get("", response_model=list[AnomalieEvacuationIAOut])
+def list_evacuation_anomalies_ia(
+    seulement_actives: bool = False, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Signalements IA d'anomalies d'évacuation sur les plans lisibles par le compte."""
+    service = AnomalieEvacuationIAService(db)
+    return [AnomalieEvacuationIAOut.of(a, service, user) for a in service.lister(user, seulement_actives)]
+
+
+@evacuations_ia_router.post("/{anomalie_id}/acquitter", response_model=AnomalieEvacuationIAOut)
+def acknowledge_evacuation_anomaly_ia(
+    anomalie_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Le PCF concerné prend connaissance du signalement IA d'anomalie d'évacuation."""
+    service = AnomalieEvacuationIAService(db)
+    return AnomalieEvacuationIAOut.of(service.acquitter(anomalie_id, user), service, user)

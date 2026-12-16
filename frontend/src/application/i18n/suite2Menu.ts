@@ -45,6 +45,10 @@ export const S2_MENU_AR: Record<string, string> = {
   "Plans ORSEC rédigés": "مخططات ORSEC المُعدّة",
   "Consulter le plan": "الاطلاع على المخطط",
   "Plan consultable": "المخطط المتاح للاطلاع",
+  "Scénarios d'exercice IA": "سيناريوهات التمارين بالذكاء الاصطناعي",
+  "Exercices IA": "تمارين الذكاء الاصطناعي",
+  "Scénarios d'exercice ORSEC et simulations d'entraînement IA (art. 47, aucune alerte réelle)":
+    "سيناريوهات تمارين ORSEC ومحاكاة تدريبية بالذكاء الاصطناعي (المادة 47، دون أي إنذار حقيقي)",
   "Lire le canevas ORSEC officiel en arabe : cartes 01 à 11": "قراءة نموذج ORSEC الرسمي بالعربية: البطاقات 01 إلى 11",
   "Responsable, suppléants, agents et leurs deux numéros": "المسؤول، المستخلفون، الأعوان ورقماهم",
   "À la fin de chaque phase d'un plan : le compte rendu de votre module (rapport général)":

@@ -299,6 +299,15 @@ export const PRO_MENU: ProMenuItem[] = [
     perms: ["fiche:lire", "plan_orsec:approuver", "plan_orsec:coordonner"],
   },
   {
+    path: "scenarios-exercice",
+    label: "Scénarios d'exercice IA",
+    court: "Exercices IA",
+    description: "Scénarios d'exercice ORSEC et simulations d'entraînement IA (art. 47, aucune alerte réelle)",
+    icon: "shield",
+    perms: ["plan:lire", "assistant:documents_gerer"],
+    roles: ["responsable_module", "directeur_module", "president_apc", "wali", "secretaire_general", "admin"],
+  },
+  {
     path: "fiche",
     label: "Fiche du module",
     description: "Responsable, suppléants, agents et leurs deux numéros",
@@ -514,7 +523,7 @@ export const PRO_GROUPES: ProGroupe[] = [
   { cle: "risques", label: "Risques", description: "Zones à risque et plan inondation de la Protection civile", icon: "shield",
     chemins: ["zones-risque", "zones-surveillees", "zones-interdites", "inondation", "veille"] },
   { cle: "plans-rapports", label: "Plans et rapports", description: "Plan ORSEC rédigé, fiche du module, comptes rendus, rapports",
-    icon: "journal", chemins: ["designations", "redaction", "commission", "consultation", "fiche", "comptes-rendus", "rapports", "semestres", "exercices"] },
+    icon: "journal", chemins: ["designations", "redaction", "commission", "consultation", "fiche", "comptes-rendus", "rapports", "semestres", "exercices", "scenarios-exercice"] },
 ];
 
 /** Rôles qui ont un menu encore plus court : risques et indicateurs rangés dans « Suivi ». Le secrétaire général garde

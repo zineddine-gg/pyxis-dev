@@ -94,7 +94,7 @@ export default function PlanConsolePage() {
             onChange={(v) => setChoisi(Number(v))}
             options={mesPlans.map((p) => ({
               value: String(p.id),
-              label: `${nomType(t, lang, p.type.code, p.type.libelle)}${p.gravite === "critique" ? ` · ${t("grav.critique")}` : ""} · ${t(`dom.phase.${p.phase}`)}`,
+              label: `${p.exercice ? `[${t("ev.exercise")}] ` : ""}${nomType(t, lang, p.type.code, p.type.libelle)}${p.gravite === "critique" ? ` · ${t("grav.critique")}` : ""} · ${t(`dom.phase.${p.phase}`)}`,
             }))}
           />
         </section>
@@ -174,7 +174,8 @@ function TriggerForm({ user, actifs = [] }: { user: User; actifs?: Plan[] }) {
   // L1 : gravité choisie par l'autorité (normale par défaut ; critique : points de situation plus fréquents).
   const [gravite, setGravite] = useState<GravitePlan | "">("normale");
   // L1 : un seul plan par type de catastrophe et par territoire : les types déjà actifs ne sont pas proposés.
-  const dejaActifs = new Set(actifs.map((p) => p.type.code));
+  // Un exercice en cours ne bloque jamais le vrai plan du même type (même règle que le serveur).
+  const dejaActifs = new Set(actifs.filter((p) => exercice || !p.exercice).map((p) => p.type.code));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const niveauCode = NIVEAU_DU_ROLE[roleDeCrise(user)];

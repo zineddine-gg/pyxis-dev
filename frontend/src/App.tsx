@@ -56,6 +56,7 @@ import AlertesModulePage from "./presentation/pro/pages/AlertesModulePage";
 import CommissionPage from "./presentation/pro/pages/CommissionPage";
 import ComptesRendusPage from "./presentation/pro/pages/ComptesRendusPage";
 import ConsultationPlanPage from "./presentation/pro/pages/ConsultationPlanPage";
+import ScenariosExercicePage from "./presentation/pro/pages/ScenariosExercicePage";
 import CoordinationSecuritePage from "./presentation/pro/pages/CoordinationSecuritePage";
 import EchangesInformationPage from "./presentation/pro/pages/EchangesInformationPage";
 import EvacuationsPage from "./presentation/pro/pages/EvacuationsPage";
@@ -113,6 +114,7 @@ const PRO_PAGES: Record<string, ReactNode> = {
   historique: <HistoriquePage />,
   redaction: <RedactionPage />,
   consultation: <ConsultationPlanPage />,
+  "scenarios-exercice": <ScenariosExercicePage />,
   // OC-12 C1 (D27) : commission du plan ORSEC (convocation, pointage, remarques des modules, procès-verbal).
   commission: <CommissionPage />,
   fiche: <FicheModulePage />,

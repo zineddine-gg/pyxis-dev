@@ -84,8 +84,19 @@ export const DPCF_FR: Record<string, string> = {
   "dp.motifDemande.nouvelle_mission": "Nouvelle mission à couvrir",
   "dp.motifDemande.autre": "Autre",
 
+  // Test du 15/12 : plan déjà déclenché, escalade à la wilaya
+  "esc.bouton": "Demander l'escalade à la wilaya",
+  "esc.titre": "Escalade au plan de wilaya — {commune}",
+  "esc.pourquoi": "Pourquoi le plan communal ne suffit-il plus ?",
+  "esc.hint": "Obligatoire. Le président de l'APC reçoit votre demande et décide de saisir le wali.",
+  "esc.envoyee": "Demande d'escalade envoyée au président de l'APC.",
+  "esc.planActif": "Plan ORSEC déjà déclenché : {plan}.",
+  "esc.demandeeLe": "Escalade au plan de wilaya demandée au président de l'APC le {date}.",
+
   // Suivi des demandes dans l'intervention
-  "dp.liste.title": "Demandes à mon PCF ({n})",
+  "dp.liste.title.pco": "Demandes à mon PCF ({n})",
+  "dp.liste.title.pcf": "Demandes de mon PCO ({n})",
+  "dp.liste.title.autre": "Demandes du PCO à son PCF ({n})",
   "dp.liste.demande": "{n} agent(s) demandé(s)",
   "dp.liste.envoyes": "Envoyés : {noms}",
   "dp.liste.moyensEnvoyes": "Moyens envoyés : {liste}",
@@ -237,7 +248,16 @@ export const DPCF_AR: Record<string, string> = {
   "dp.motifDemande.nouvelle_mission": "مهمة جديدة يجب تغطيتها",
   "dp.motifDemande.autre": "أخرى",
 
-  "dp.liste.title": "طلباتي إلى PCF ({n})",
+  "esc.bouton": "طلب الانتقال إلى مخطط الولاية",
+  "esc.titre": "الانتقال إلى مخطط الولاية — {commune}",
+  "esc.pourquoi": "لماذا لم يعد المخطط البلدي كافيا؟",
+  "esc.hint": "إلزامي. يتلقى رئيس المجلس الشعبي البلدي طلبك ويقرر إخطار الوالي.",
+  "esc.envoyee": "أُرسل طلب رفع المستوى إلى رئيس المجلس الشعبي البلدي.",
+  "esc.planActif": "مخطط ORSEC مفعّل من قبل: {plan}.",
+  "esc.demandeeLe": "طُلب من رئيس المجلس الشعبي البلدي الانتقال إلى مخطط الولاية في {date}.",
+  "dp.liste.title.pco": "طلباتي إلى PCF ({n})",
+  "dp.liste.title.pcf": "طلبات PCO التابع لي ({n})",
+  "dp.liste.title.autre": "طلبات PCO إلى PCF ({n})",
   "dp.liste.demande": "عدد الأعوان المطلوبين: {n}",
   "dp.liste.envoyes": "أُرسل: {noms}",
   "dp.liste.moyensEnvoyes": "الوسائل المرسلة: {liste}",

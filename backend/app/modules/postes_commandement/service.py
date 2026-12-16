@@ -13,8 +13,9 @@ Droits (contrôlés ici) :
   la fois (rejoindre une autre tente le fait partir de la première) ; quitter : le PCO lui-même, sauf le PCO de la
   Protection civile qui tient la tente (il la ferme) ;
 - poste fixe : un PCF compétent d'un module mobilisé sur le plan (`EngagementService.pcf_competents`) ou l'autorité du
-  territoire du plan (et son représentant en cours) ; un par plan, chaque changement de place est gardé.
-Position : GPS de l'appareil (seulement avec l'accord enregistré du compte) ou point choisi sur la carte ; en Algérie
+  territoire du plan (et son représentant en cours) ; un par plan, chaque changement de place est gardé. Il se
+  choisit dans les lieux prédéfinis du territoire (lieux.py), jamais par GPS ni sur la carte.
+Position d'une tente : GPS de l'appareil (seulement avec l'accord enregistré du compte) ou point choisi sur la carte ; en Algérie
 et à moins de 40 km du centre de la commune (250 km pour une wilaya) : choix de l'application, contre une erreur de
 saisie ou de GPS.
 Chaque action est journalisée sur le plan (main courante, rapport) avec le marqueur d'exercice, et notifiée.
@@ -42,6 +43,7 @@ from app.modules.plans.engagement import EngagementService, mobilisation_active,
 from app.modules.plans.models import Plan
 from app.modules.plans.points_situation import PointSituationService
 from app.modules.plans.repository import PlanRepository
+from app.modules.postes_commandement.lieux import lieux_fixes
 from app.modules.postes_commandement.models import (
     CARTE,
     EMPLACEMENTS_FIXE,
@@ -534,21 +536,24 @@ class PosteCommandementService:
         )
 
     def declarer_poste_fixe(
-        self, plan_id: int, user: User, position: dict, emplacement_code: str | None = None,
-        motif_code: str | None = None, precision: str = "",
+        self, plan_id: int, user: User, emplacement_code: str, motif_code: str | None = None, precision: str = "",
     ) -> PosteCommandement:
-        """Première déclaration (emplacement obligatoire) ou changement de place (motif obligatoire) du poste fixe."""
+        """Première déclaration ou changement de place (motif obligatoire) du poste fixe, dans un lieu prédéfini."""
         plan = self.plan_lisible(plan_id, user)
         self._declarant_fixe(plan, user)
         self._actif(plan)
         fixe = self.poste_fixe(plan)
         if fixe is None:
-            emplacement = texte_motif(EMPLACEMENTS_FIXE, emplacement_code, precision)
+            motif = ""
         else:
             motif = texte_motif(MOTIFS_DEPLACEMENT, motif_code, precision)
-            if emplacement_code is not None and emplacement_code not in EMPLACEMENTS_FIXE:
-                raise BusinessRuleError("Emplacement inconnu : choisissez-le dans la liste.")
-        pos = self._position(user, plan.territoire, position)
+            if fixe.emplacement_code == emplacement_code:
+                raise ConflictError("Le poste fixe est déjà à cet endroit : choisissez un autre lieu de la liste.")
+        lieu = next((x for x in lieux_fixes(plan.territoire) if x.code == emplacement_code), None)
+        if lieu is None:
+            raise BusinessRuleError("Emplacement inconnu : choisissez-le dans la liste.")
+        emplacement = EMPLACEMENTS_FIXE[lieu.code]
+        pos = {"latitude": lieu.latitude, "longitude": lieu.longitude, "source": lieu.source, "precision_m": None}
         with atomic(self.db):
             if fixe is None:
                 maintenant = _now()
@@ -564,10 +569,11 @@ class PosteCommandementService:
                 self.db.flush()
                 quoi, code = f"position du poste fixe (PCF) déclarée — {_initiale(emplacement)}", "declaration"
             else:
-                if emplacement_code:
-                    fixe.emplacement_code = emplacement_code
+                fixe.emplacement_code = emplacement_code
+                fixe.emplacement_precision = ""
                 self._deplacer(fixe, user, pos, motif_code, motif)
-                quoi, code = f"le poste fixe (PCF) change de place — {_initiale(motif)}", motif_code
+                quoi = f"le poste fixe (PCF) change de place — {_initiale(emplacement)} ({_initiale(motif)})"
+                code = motif_code
             message = f"{plan.libelle} : {quoi}."
             actifs = [mm.module_id for mm in plan.modules if mm.libere_le is None]
             pcf = [u for mid in actifs for u in self.engagement.pcf_competents(plan, mid)]

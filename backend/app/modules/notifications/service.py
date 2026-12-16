@@ -17,6 +17,7 @@ from app.core.access.permissions import AUTORITES
 from app.core.exceptions import NotFoundError
 from app.modules.auth.models import User
 from app.modules.notifications.models import Notification
+from app.modules.sms.models import SmsEnvoi  # noqa: F401  (suite 6 : table des SMS, créée au démarrage)
 
 
 class Evenement(StrEnum):
@@ -171,6 +172,9 @@ class Evenement(StrEnum):
     # l'autorité la marque traitée (à la Protection civile).
     EVACUATION_NON_FAITE = "EVACUATION_NON_FAITE"
     ANOMALIE_EVACUATION_TRAITEE = "ANOMALIE_EVACUATION_TRAITEE"
+    # IA3 (Sami) : « évacuation non faite » ou évacuation manquante sur un risque de l'art. 3 de la loi 24-04, signalée
+    # par l'IA au PCF concerné (simple signalement, aucune action automatique).
+    ANOMALIE_EVACUATION_IA = "ANOMALIE_EVACUATION_IA"
     # L4 (EQ02-453, décret 19-59, art. 31 et 38) : tente du PCO installée, déplacée ou fermée par la Protection
     # civile ; un PCO rejoint ou quitte la tente ; position du poste fixe (PCF) déclarée ou changée.
     TENTE_PCO_INSTALLEE = "TENTE_PCO_INSTALLEE"
@@ -288,6 +292,9 @@ EVENEMENTS_AUTORITES |= {Evenement.DECISION_AUTORITE_ENGLOBANTE}
 # président de l'APC apprend que le wali a téléchargé les traces du suivi de son plan rattaché.
 EVENEMENTS_AUTORITES |= {Evenement.EXERCICE_A_ARRETER, Evenement.TRACES_SUIVI_TELECHARGEES}
 
+# IA3 : l'autorité du plan dirige le PCF, elle reçoit le signalement de l'IA.
+EVENEMENTS_AUTORITES |= {Evenement.ANOMALIE_EVACUATION_IA}
+
 PREFIXE_EXERCICE = "[EXERCICE] "
 
 
@@ -310,6 +317,7 @@ def notifier(
     texte = f"{PREFIXE_EXERCICE}{message}" if exercice else message
     vus: set[int] = set()
     created = []
+    envois = []
     for user in destinataires:
         if user is None or user.id in vus or not user.actif:
             continue
@@ -321,7 +329,12 @@ def notifier(
         )
         db.add(notif)
         created.append(notif)
+        envois.append((notif, user))
     db.flush()
+    # Suite 6 : SMS par la passerelle SMS Gate locale, si elle est activée et l'événement retenu (sinon, rien).
+    from app.modules.sms.service import preparer
+
+    preparer(db, evenement, envois)
     return created
 
 

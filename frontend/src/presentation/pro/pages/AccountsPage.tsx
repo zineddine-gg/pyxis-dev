@@ -450,9 +450,10 @@ function AccountDrawer({
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    let numeros: { telephone?: string; telephone2?: string; telephone_fixe?: string | null; profil?: ProfilCompte } = {
-      telephone: form.telephone.replace(/\D/g, "") || undefined,
-      telephone2: form.telephone2.replace(/\D/g, "") || undefined,
+    let numeros: { telephone?: string | null; telephone2?: string | null; telephone_fixe?: string | null; profil?: ProfilCompte } = {
+      // En modification, un champ vidé retire le numéro (null) ; une clé absente le garderait.
+      telephone: form.telephone.replace(/\D/g, "") || (account ? null : undefined),
+      telephone2: form.telephone2.replace(/\D/g, "") || (account ? null : undefined),
     };
     if (controleD9) {
       // Même contrôle que le serveur, avant l'envoi : le message dit quel numéro est faux et pourquoi.

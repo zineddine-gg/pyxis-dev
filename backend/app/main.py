@@ -29,7 +29,7 @@ from app.modules.requisitions.router import plan_requisitions_router, requisitio
 from app.modules.dictee import service as dictee_service
 from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
-from app.modules.evacuations.router import evacuations_router, plan_evacuations_router
+from app.modules.evacuations.router import evacuations_ia_router, evacuations_router, plan_evacuations_router
 from app.modules.exercices.router import router as exercices_router
 from app.modules.hebergement.router import router as hebergement_router
 from app.modules.inondation.router import router as inondation_router
@@ -60,6 +60,7 @@ from app.modules.plans.router import (
     points_superieurs_router,
     situation_router,
 )
+from app.modules.scenarios_exercice import scenarios_exercice_router
 from app.modules.signalements.moderation import router as historique_router
 from app.modules.signalements.router import module_router
 from app.modules.signalements.router import router as signalements_router
@@ -183,6 +184,7 @@ def create_app() -> FastAPI:
         # OC-12 C2 (D28) : évacuations proposées, décidées et transmises aux modules.
         plan_evacuations_router,
         evacuations_router,
+        evacuations_ia_router,
         demandes_router,
         alertes_router,
         alertes_autorite_router,
@@ -226,6 +228,7 @@ def create_app() -> FastAPI:
         # L6 (EQ02-455) : programme annuel des exercices (art. 47), cellule de veille (art. 21) et sites d'hébergement
         # provisoire du module 7 (art. 16 ; partie à faire passer par un OC : une ligne à retirer ici).
         exercices_router,
+        scenarios_exercice_router,
         veille_router,
         hebergement_router,
         # Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché.

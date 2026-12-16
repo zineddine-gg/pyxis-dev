@@ -7,7 +7,7 @@ déclencher le plan ORSEC communal. S'il n'y a pas de PCF sur le territoire, la 
 directement au président de l'APC pour que la chaîne ne s'arrête jamais.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -30,6 +30,8 @@ from app.modules.journal.service import journaliser
 from app.modules.notifications.service import Evenement, notifier
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.demandes import DemandeService
+from app.modules.plans.destinataires import autorites_crise
+from app.modules.plans.models import Plan
 from app.modules.renforts.relance import RelanceRenfortService
 from app.modules.signalements.referentiels import Statut
 from app.modules.signalements.models import Signalement
@@ -305,8 +307,7 @@ class InterventionService:
                 notifier(
                     self.db, pcf, Evenement.HORS_CONTROLE,
                     f"Le PCO {auteur.nom_complet} (module {intervention.module.numero}) déclare {intervention.reference} "
-                    f"hors de contrôle à {signalement.commune} : {texte} Demandez au président de l'APC de déclencher "
-                    "le plan ORSEC.",
+                    f"hors de contrôle à {signalement.commune} : {texte} {self._suite_hors_controle(intervention)}",
                     "intervention", intervention.id,
                 )
             else:
@@ -351,6 +352,86 @@ class InterventionService:
             journaliser(self.db, pcf, "PLAN_DEMANDE_PAR_PCF", "intervention", intervention.id, demande=demande.id, motif=texte)
         self.db.refresh(intervention)
         return intervention, demande
+
+    # ------------------------------------------------------------------ plan déjà déclenché : escalade à la wilaya
+
+    def plan_couvrant(self, intervention: Intervention) -> Plan | None:
+        """Plan réel déjà déclenché pour ce type de catastrophe : celui de la wilaya s'il existe, sinon celui de la
+        commune (un exercice ne compte pas : il n'empêche jamais de demander le vrai plan)."""
+        commune = intervention.signalement.commune_ref
+        if commune is None or not intervention.active:
+            return None
+        demandes = DemandeService(self.db)
+        for territoire_id in (commune.parent_id, commune.id):
+            plan = demandes.plan_couvrant(territoire_id, intervention.signalement.type_code) if territoire_id else None
+            if plan is not None and not plan.exercice:
+                return plan
+        return None
+
+    def _suite_hors_controle(self, intervention: Intervention) -> str:
+        """Ce que le PCF peut faire ensuite, selon le plan déjà déclenché."""
+        plan = self.plan_couvrant(intervention)
+        if plan is None:
+            return "Demandez au président de l'APC de déclencher le plan ORSEC."
+        if plan.niveau == "commune":
+            return "Le plan communal est déjà déclenché : demandez l'escalade au plan de wilaya si ses moyens ne suffisent plus."
+        return "Le plan de wilaya est déjà déclenché."
+
+    def demander_escalade(self, intervention_id: int, pcf: User, motif: str) -> Intervention:
+        """Le plan communal ne suffit plus : le PCF demande au président de l'APC de saisir le wali.
+
+        Le PCF ne saisit jamais le wali lui-même : c'est le président de l'APC qui demande le plan de wilaya
+        (`DemandeService.demander_niveau_superieur`). Nouvel envoi possible après le délai de relance des demandes."""
+        texte = exiger_motif(motif)
+        intervention = self.get_for(intervention_id, pcf)
+        if not self.est_pcf(pcf, intervention):
+            raise PermissionDeniedError("Seul le PCF (directeur du module) prévenu de cette situation peut saisir le maire.")
+        if not intervention.active:
+            raise ConflictError("Cette intervention est terminée.")
+        signalement = intervention.signalement
+        plan = self.plan_couvrant(intervention)
+        if plan is None:
+            raise ConflictError("Aucun plan communal n'est déclenché pour ce type de catastrophe : demandez d'abord le plan communal.")
+        if plan.niveau != "commune":
+            raise ConflictError("Le plan de wilaya est déjà déclenché pour ce type de catastrophe.")
+        demandes = DemandeService(self.db)
+        parent = signalement.commune_ref.parent
+        if parent is not None and any(
+            d.type_code in (None, plan.type_code) and not d.exercice
+            for d in demandes.repo.pending(parent.id, any_signalement=True)
+        ):
+            raise ConflictError("Le plan de wilaya est déjà demandé : la demande attend la décision du wali.")
+        maintenant = _now()
+        delai = demandes.repo.parametres().delai_relance_minutes
+        if intervention.escalade_le is not None:
+            dernier = intervention.escalade_le
+            dernier = dernier if dernier.tzinfo else dernier.replace(tzinfo=UTC)
+            if maintenant - dernier < timedelta(minutes=delai):
+                raise ConflictError(f"Escalade déjà demandée : vous pourrez la redemander {delai} minutes après le dernier envoi.")
+        with atomic(self.db):
+            if intervention.etat == "en_cours":
+                intervention.etat = "hors_controle"
+                intervention.motif_hors_controle = texte
+                signalement.statut = Statut.HORS_CONTROLE
+            intervention.escalade_le = maintenant
+            apcs = autorites_crise(self.db, plan.territoire)
+            notifier(
+                self.db, apcs, Evenement.PROPOSITION_ESCALADE,
+                f"Le PCF {pcf.nom_complet} (module {intervention.module.numero}) demande l'escalade : le plan communal de "
+                f"{signalement.commune} ne suffit plus ({intervention.reference}). Motif : {texte} Vous pouvez demander "
+                "le plan de wilaya au wali.",
+                "plan", plan.id,
+            )
+            notifier(
+                self.db, [intervention.responsable], Evenement.DEMANDE_TRANSMISE,
+                f"Le PCF {pcf.nom_complet} a demandé au président de l'APC de {signalement.commune} l'escalade au plan de "
+                f"wilaya ({intervention.reference}).",
+                "intervention", intervention.id,
+            )
+            journaliser(self.db, pcf, "ESCALADE_DEMANDEE_PAR_PCF", "intervention", intervention.id, plan=plan.id,
+                        motif=texte, autorites=[a.id for a in apcs])
+        self.db.refresh(intervention)
+        return intervention
 
     # ------------------------------------------------------------------ alerte du terrain
 

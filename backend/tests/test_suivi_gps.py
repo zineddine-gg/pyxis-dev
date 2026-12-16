@@ -264,6 +264,11 @@ def test_traces_rapport_et_suppression_apres_30_jours(client, demo):
     assert csv_.status_code == 200 and csv_.headers["content-type"].startswith("text/csv")
     lignes = csv_.content.decode("utf-8-sig").strip().splitlines()
     assert lignes[0].startswith("plan;exercice;fonction") and len(lignes) == 3
+    # Excel en français : jamais de point décimal (4.8511 y devient la date « avr.-11 ») ; date et heure séparées.
+    entete, premiere = lignes[0].split(";"), lignes[1].split(";")
+    cellules = dict(zip(entete, premiere, strict=True))
+    assert re.fullmatch(r"-?\d+,\d{6}", cellules["latitude"]) and re.fullmatch(r"-?\d+,\d{6}", cellules["longitude"])
+    assert re.fullmatch(r"\d{2}/\d{2}/\d{4}", cellules["date"]) and re.fullmatch(r"\d{2}:\d{2}:\d{2}", cellules["heure"])
     gpx = client.get(f"/api/plans/{pid}/suivi/traces.gpx", headers=auth(apc))
     assert gpx.status_code == 200 and gpx.text.count("<trk>") == 2 and "<trkpt lat=" in gpx.text
     assert [j.details["format"] for j in _journal(pid, "SUIVI_TRACES_TELECHARGEES")] == ["csv", "gpx"]

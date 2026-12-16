@@ -226,6 +226,10 @@ export type Intervention = {
   pcf_saisi_le: string | null;
   /** Dernière demande de déclenchement envoyée au président de l'APC pour cette intervention. */
   demande: { id: number; reference: string; etat: Demande["etat"]; territoire: string; auteur: string | null } | null;
+  /** Plan ORSEC réel déjà déclenché pour ce type de catastrophe (dans le détail seulement). */
+  plan_couvrant?: { id: number; libelle: string; niveau: "commune" | "wilaya" | "national"; territoire: { nom: string } } | null;
+  /** Le PCF a demandé au président de l'APC l'escalade au plan de wilaya. */
+  escalade_le?: string | null;
   module: ModuleRef;
   responsable: AgentRef;
   signalement: SignalementResume;
@@ -735,6 +739,7 @@ export const EVENEMENTS_SIRENE = [
   "EVACUATION_DECIDEE", // PCO et PCF des modules prévenus : évacuation décidée (OC-12 C2, D28)
   "ALERTE_AUTORITE", // PCO et PCF des modules du type : territoire mis en alerte par son autorité, sans plan (L3)
   "EVACUATION_NON_FAITE", // autorité : la Protection civile signale une évacuation non faite ou pas commencée (L3)
+  "ANOMALIE_EVACUATION_IA", // PCF de la Protection civile, autorité : signalement de l'IA, à vérifier (IA3)
 ];
 
 /** Événements signalés par un bip court (sans fenêtre d'alerte). */

@@ -53,6 +53,8 @@ class Intervention(Base):
     motif_hors_controle: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Le PCO a déclaré « hors de contrôle » et le PCF a été prévenu à cette date.
     pcf_saisi_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Un plan communal de ce type est déjà déclenché : le PCF a demandé au président de l'APC de saisir le wali.
+    escalade_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Retour d'expérience facultatif de la Protection civile à la clôture (OC-11).
     retour_commentaire: Mapped[str | None] = mapped_column(Text, nullable=True)
 

@@ -27,10 +27,9 @@ export const posteActions = {
   quitter: (id: number, motif: MotifDepart, precision: string) => postesApi.quitter(id, motif, precision).then(announce),
   posteFixe: (
     planId: number,
-    position: PositionSaisie,
-    emplacement: EmplacementFixe | null,
+    emplacement: EmplacementFixe,
     motif: MotifDeplacement | null,
     precision: string,
-  ) => postesApi.posteFixe(planId, position, emplacement, motif, precision).then(announce),
+  ) => postesApi.posteFixe(planId, emplacement, motif, precision).then(announce),
   changerAccord: (accord: boolean) => postesApi.changerAccord(accord).then(announce),
 };

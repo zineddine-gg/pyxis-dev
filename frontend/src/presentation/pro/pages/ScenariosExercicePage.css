@@ -1,0 +1,145 @@
+.scex-warning-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border: 1.5px solid #f59e0b;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.scex-pill-ex {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #d97706;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.scex-pill-sm {
+  font-size: 10px;
+  padding: 1px 7px;
+}
+
+.scex-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.scex-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.scex-row-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.scex-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.scex-block {
+  margin-bottom: 16px;
+}
+
+.scex-block h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.scex-block p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.scex-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scex-step {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--color-brand);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.scex-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.scex-time {
+  font-family: monospace;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f3f4f6;
+}
+
+.scex-step-event {
+  font-weight: 600;
+  margin-bottom: 8px !important;
+}
+
+.scex-modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.scex-module-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.scex-source-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.scex-actions-list {
+  margin: 6px 0;
+  padding-inline-start: 18px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.scex-expected {
+  margin-top: 6px !important;
+  font-size: 13px;
+  color: #374151;
+}

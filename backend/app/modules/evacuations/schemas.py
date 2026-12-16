@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.traduction import traduire_ar
 from app.modules.evacuations.entrees import ConsigneEvacuation, EvacuationIn, MotifEvacuation  # noqa: F401
 from app.modules.evacuations.models import PRECISION_MAX
 from app.modules.journal.fonctions import fonction
@@ -269,3 +270,106 @@ class OptionsDeclenchementOut(BaseModel):
     modules: list[ModuleOptionOut]
     zones: list[ZoneOptionOut]
     communes: list[CommuneOptionOut]
+
+
+# ------------------------------------------------------------------ IA3 : anomalies d'évacuation (loi 24-04, art. 3)
+
+MotifEvacuationNonFaite = Literal[
+    "acces_bloque",
+    "moyens_insuffisants",
+    "refus_population",
+    "hebergement_indisponible",
+    "danger_immediat",
+    "autre",
+]
+
+
+class EvacuationNonFaiteIn(BaseModel):
+    """Déclaration « évacuation non faite » par la Protection civile (module 1)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motif_code: MotifEvacuationNonFaite
+    precision: str = Field(default="", max_length=PRECISION_MAX)
+    risque_loi_24_04: int | None = Field(default=None, ge=1, le=18)
+
+
+class VerifierAnomalieIAIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    risque_loi_24_04: int | None = Field(default=None, ge=1, le=18)
+
+
+class AnomalieEvacuationIAOut(BaseModel):
+    id: int
+    reference: str
+    plan: PlanRef
+    territoire: TerritoireRef
+    type_anomalie: str
+    gravite: str
+    statut: str
+    exercice: bool
+    motif_code: str | None
+    precision: str
+    raison: str
+    raison_ar: str | None
+    recommandation_humaine: str
+    recommandation_humaine_ar: str | None
+    risques_loi_24_04: list[int]
+    sources: list[str]
+    declaree_par: ActeurOut | None
+    signalee_le: datetime
+    acquittee_par: ActeurOut | None
+    acquittee_le: datetime | None
+    destinataires_notifies: int
+    action_automatique: bool = False
+    mention_gouvernance: str
+    mention_gouvernance_ar: str | None
+    peut_acquitter: bool
+
+    @classmethod
+    def of(cls, a, service, user) -> "AnomalieEvacuationIAOut":
+        from app.modules.evacuations.anomalies_ia import MENTION_GOUVERNANCE
+
+        return cls(
+            id=a.id,
+            reference=a.reference,
+            plan=PlanRef.of(a.plan),
+            territoire=TerritoireRef.of(a.territoire),
+            type_anomalie=a.type_anomalie,
+            gravite=a.gravite,
+            statut=a.statut,
+            exercice=a.exercice,
+            motif_code=a.motif_code,
+            precision=a.precision or "",
+            raison=a.raison,
+            raison_ar=traduire_ar(a.raison),
+            recommandation_humaine=a.recommandation_humaine or "",
+            recommandation_humaine_ar=traduire_ar(a.recommandation_humaine),
+            risques_loi_24_04=list(a.risques_loi_24_04 or []),
+            sources=list(a.sources or []),
+            declaree_par=ActeurOut.of(a.declaree_par),
+            signalee_le=a.signalee_le,
+            acquittee_par=ActeurOut.of(a.acquittee_par),
+            acquittee_le=a.acquittee_le,
+            destinataires_notifies=a.destinataires_notifies or 0,
+            action_automatique=False,
+            mention_gouvernance=MENTION_GOUVERNANCE,
+            mention_gouvernance_ar=traduire_ar(MENTION_GOUVERNANCE),
+            peut_acquitter=service.peut_acquitter(user, a),
+        )
+
+
+class VerificationAnomalieIAOut(BaseModel):
+    anomalie_detectee: bool
+    deja_signalee: bool
+    anomalie: AnomalieEvacuationIAOut | None
+    raison: str
+    raison_ar: str | None
+    recommandation_humaine: str
+    recommandation_humaine_ar: str | None
+    risques_loi_24_04: list[int]
+    action_automatique: bool = False
+    mention_gouvernance: str
+    mention_gouvernance_ar: str | None
+    sources: list[str]

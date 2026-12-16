@@ -100,6 +100,12 @@ ROUTES_TOUT_COMPTE = {
     ("POST", "/api/evacuations/{evacuation_id}/accuser-reception"): "module destinataire",
     ("POST", "/api/evacuations/{evacuation_id}/anomalies"): "module destinataire",
     ("POST", "/api/evacuations/anomalies/{anomalie_id}/traiter"): "autorité du plan",
+    # Contrôle des évacuations par l'IA (IA3) : autorité du plan et Protection civile concernée (service).
+    ("GET", "/api/anomalies-evacuation-ia"): "autorité et Protection civile de ses plans",
+    ("POST", "/api/anomalies-evacuation-ia/{anomalie_id}/acquitter"): "PCF de la Protection civile ou autorité du plan",
+    ("GET", "/api/plans/{plan_id}/anomalies-evacuation-ia"): "autorité et Protection civile du plan (liste vide sinon)",
+    ("POST", "/api/plans/{plan_id}/anomalies-evacuation-ia/verifier"): "autorité et Protection civile du plan",
+    ("POST", "/api/plans/{plan_id}/anomalies-evacuation-ia/non-faite"): "Protection civile du plan",
     # Plan « Inondations » : plans actifs visibles par le compte, démarches par les modules concernés.
     ("GET", "/api/inondation/plans"): "plans actifs visibles par le compte",
     ("GET", "/api/inondation/plans/{plan_id}"): "plan visible par le compte",

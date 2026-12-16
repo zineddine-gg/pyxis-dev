@@ -6,6 +6,7 @@ import { evacuationsApi } from "../data/evacuationsApi";
 import type {
   DecisionIn,
   EvacuationIn,
+  MotifEvacuationNonFaite,
   MotifLevee,
   MotifRefus,
   MotifTraitementAnomalie,
@@ -46,6 +47,9 @@ export const useOptionsDeclenchement = (typeCode: string, actif: boolean) =>
 export const useAnomaliesOuvertes = (planId: number) =>
   useRafraichi(useLiveAsync(() => evacuationsApi.anomaliesDuPlan(planId, true), [planId]));
 
+/** IA3 : signalements de l'IA sur les plans lisibles par le compte. */
+export const useAnomaliesIA = () => useRafraichi(useLiveAsync(() => evacuationsApi.anomaliesIA(), []));
+
 export const evacuationActions = {
   creer: (planId: number, data: EvacuationIn) => evacuationsApi.creer(planId, data).then(announce),
   decider: (id: number, data: DecisionIn) => evacuationsApi.decider(id, data).then(announce),
@@ -56,4 +60,8 @@ export const evacuationActions = {
   signaler: (id: number, data: SignalementAnomalieIn) => evacuationsApi.signaler(id, data).then(announce),
   traiter: (anomalieId: number, motif: MotifTraitementAnomalie, precision: string) =>
     evacuationsApi.traiter(anomalieId, motif, precision).then(announce),
+  declarerNonFaite: (planId: number, motif: MotifEvacuationNonFaite, precision: string) =>
+    evacuationsApi.declarerNonFaite(planId, motif, precision).then(announce),
+  verifierIA: (planId: number) => evacuationsApi.verifierIA(planId).then(announce),
+  acquitterIA: (anomalieId: number) => evacuationsApi.acquitterIA(anomalieId).then(announce),
 };

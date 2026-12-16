@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Circle, CircleMarker, MapContainer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import CouchesOns from "../components/CouchesOns";
 import FondDeCarte from "../components/FondDeCarte";
@@ -481,6 +481,7 @@ export function Dl({ items }: { items: [string, ReactNode][] }) {
 
 /** Panneau latéral de détail (tiroir rc-drawer du front de l'équipe ; plein écran sur téléphone). */
 export function Drawer({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const { t } = useI18n();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -497,7 +498,7 @@ export function Drawer({ title, onClose, children, footer }: { title: string; on
           <div className="rc-drawer__heading">
             <h2>{title}</h2>
           </div>
-          <button type="button" className="rc-drawer__close" aria-label="Fermer" onClick={onClose}>
+          <button type="button" className="rc-drawer__close" aria-label={t("s3.close")} onClick={onClose}>
             ×
           </button>
         </header>
@@ -571,14 +572,18 @@ function PickHandler({ onPick }: { onPick: (pos: Coords) => void }) {
   return null;
 }
 
-/** Recadre la carte sur les zones et les points dès que les données arrivent. */
+/** Recadre la carte quand les données arrivent ou que leur nombre change.
+ *  Un point qui se déplace (suivi en direct) ne recadre pas : le zoom choisi par l'utilisateur est gardé. */
 function FitBounds({ bounds }: { bounds: Coords[] }) {
   const map = useMap();
+  const dernierNombre = useRef(-1);
   const key = JSON.stringify(bounds);
   useEffect(() => {
     const coords = JSON.parse(key) as Coords[];
-    if (coords.length > 1) map.fitBounds(coords, { padding: [28, 28], maxZoom: 11 });
-    else if (coords.length === 1) map.setView(coords[0], 11);
+    if (coords.length === dernierNombre.current) return;
+    dernierNombre.current = coords.length;
+    if (coords.length > 1) map.fitBounds(coords, { padding: [28, 28], maxZoom: 13 });
+    else if (coords.length === 1) map.setView(coords[0], 13);
   }, [map, key]);
   return null;
 }

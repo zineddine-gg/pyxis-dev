@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.modules.journal.fonctions import fonction
+from app.modules.postes_commandement.lieux import lieux_fixes
 from app.modules.postes_commandement.models import (
     PRECISION_MAX,
     PosteCommandement,
@@ -17,7 +18,7 @@ from app.modules.postes_commandement.models import (
 from app.modules.postes_commandement.service import libelle_emplacement, libelle_motif
 
 EmplacementTente = Literal["pres_sinistre", "acces_routier", "place_publique", "terrain_degage", "autre"]
-EmplacementFixe = Literal["siege_autorite", "siege_protection_civile", "batiment_public", "autre"]
+EmplacementFixe = Literal["siege_autorite", "siege_protection_civile", "daira", "centre_culturel"]
 MotifDeplacement = Literal["evolution_sinistre", "securite", "acces", "rapprochement", "autre"]
 MotifFermeture = Literal["intervention_terminee", "regroupement", "autre"]
 MotifDepart = Literal["mission_terminee", "retour_module", "autre"]
@@ -59,10 +60,10 @@ class DepartIn(BaseModel):
 
 
 class PosteFixeIn(BaseModel):
-    """Première déclaration : `emplacement` ; changement de place : `motif` (l'emplacement peut changer aussi)."""
+    """Lieu choisi dans la liste du territoire (`lieux_fixes`) ; changement de place : `motif` en plus. La position est
+    celle du lieu : elle n'est jamais envoyée par l'écran."""
 
-    position: PositionIn
-    emplacement: EmplacementFixe | None = None
+    emplacement: EmplacementFixe
     motif: MotifDeplacement | None = None
     precision: str = Field(default="", max_length=PRECISION_MAX)
 
@@ -174,12 +175,22 @@ class PcfOut(BaseModel):
     fonction: str
 
 
+class LieuFixeOut(BaseModel):
+    """Lieu prédéfini du poste fixe. `source` : « lieu » (position connue) ou « centre » (centre du territoire)."""
+
+    code: str
+    latitude: float
+    longitude: float
+    source: str
+
+
 class PostesPlanOut(BaseModel):
     plan_id: int
     plan_libelle: str
     actif: bool
     tentes: list[PosteOut]
     poste_fixe: PosteOut | None
+    lieux_fixes: list[LieuFixeOut]
     pcf: list[PcfOut]
     peut_installer: bool
     peut_poste_fixe: bool
@@ -193,6 +204,10 @@ class PostesPlanOut(BaseModel):
             plan_id=plan.id, plan_libelle=plan.libelle, actif=plan.actif,
             tentes=[PosteOut.of(t, d["actions"].get(t.id)) for t in d["tentes"]],
             poste_fixe=PosteOut.of(d["poste_fixe"]) if d["poste_fixe"] is not None else None,
+            lieux_fixes=[
+                LieuFixeOut(code=x.code, latitude=x.latitude, longitude=x.longitude, source=x.source)
+                for x in lieux_fixes(plan.territoire)
+            ],
             pcf=[PcfOut(module_numero=m.numero, module_nom=m.nom, nom=u.nom_complet, fonction=fonction(u))
                  for m, u in d["pcf"]],
             peut_installer=d["peut_installer"], peut_poste_fixe=d["peut_poste_fixe"], dans_tente=d["dans_tente"],

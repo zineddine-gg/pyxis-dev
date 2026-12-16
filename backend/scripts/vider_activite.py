@@ -16,6 +16,8 @@ from pathlib import Path
 
 # Ordre : les tables qui en référencent d'autres d'abord.
 ACTIVITE = [
+    # Simulations d'exercice (IA4) puis scénarios (IA1), avant les plans d'exercice qu'elles référencent
+    "reponses_simulation", "evenements_simulation", "simulations_exercice", "scenarios_exercice",
     # Sprint 3 : rapports, comptes rendus, rédaction du plan ORSEC ; commission et PV (OC-12 C1, D27) : remarques des
     # modules (qui référencent les fiches) et convocations (lecture, pointage), puis les réunions, avant les plans
     # rédigés qu'elles référencent ; « positions_commission » : table de la première version, vidée sur les bases
@@ -30,7 +32,8 @@ ACTIVITE = [
     # missions de surveillance des agents (OC-12 C3, D29), avant les zones saisies pendant la démonstration
     # (supprimées plus bas) ; zones interdites confiées au module 2 (OC-12 C4, D30), avant les changements d'état
     # qu'elles référencent ; évacuations (OC-12 C2, D28) et leurs accusés de réception, avant les plans et les zones
-    "evacuation_accuses", "evacuations",
+    # (anomalies signalées par la Protection civile, L3, et par l'IA, IA3, d'abord)
+    "anomalies_evacuation_ia", "anomalies_evacuation", "evacuation_accuses", "evacuations",
     # Points de situation envoyés au wali ou au ministre (OC-13 C5, D41), avant les plans qu'ils référencent
     "points_superieurs",
     "participations", "mises_en_alerte", "modules_mobilises", "point_situation_moyens",
@@ -40,8 +43,8 @@ ACTIVITE = [
     # Suite 5, tâche 33 : analyses des photos (et avis de la Protection civile), avant les signalements
     "analyses_photo", "routages", "signalements",
     "charges_interdiction", "changements_etat_zone", "missions_zone",
-    # Notifications et journal
-    "notifications", "journal",
+    # Notifications (leurs SMS à envoyer d'abord, suite 6) et journal
+    "sms_envois", "notifications", "journal",
     # Anciennes tables des sprints 1 et 2 (plus utilisées par le code)
     "incident_evenements", "incidents", "alertes", "missions", "demandes_renfort", "activations", "plans_orsec",
 ]
