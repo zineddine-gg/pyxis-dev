@@ -27,7 +27,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, NotFoundError, PermissionDeniedError
 from app.modules.auth.models import User
 from app.modules.conseil_ia import client, regles
-from app.modules.conseil_ia.dossier import ROLES_AUTORITE, _plan_et_portee, construire
+from app.modules.conseil_ia.dossier import ROLES_AUTORITE, _numero, _plan_et_portee, construire
 from app.modules.conseil_ia.models import (
     CORRIGEE,
     FAUSSE_ALERTE,
@@ -104,24 +104,43 @@ def _visibles(user: User, module_limite: int | None, lignes: list[AnomalieDetect
     return [a for a in lignes if a.module is None or a.module == numero]
 
 
-def lister(db: Session, user: User, plan_id: int, maintenant: datetime | None = None) -> tuple:
+def portee_de(db: Session, module_limite: int | None) -> str:
+    """Même libellé que `Dossier.portee` : « autorite » ou « module N »."""
+    return "autorite" if module_limite is None else f"module {_numero(db, module_limite)}"
+
+
+def _lecture_ia_visible(a: AnomalieDetectee, portee: str) -> bool:
+    """Tâche 47 : la lecture de l'IA (rang, explication, faits cités) et les anomalies qu'elle suppose ont été faites
+    sur le dossier d'une portée ; on ne les montre qu'aux comptes de cette portée."""
+    return a.ia_le is not None and a.ia_portee == portee
+
+
+def lister_avec_portee(db: Session, user: User, plan_id: int, maintenant: datetime | None = None) -> tuple:
     """Anomalies du plan visibles par le compte (mêmes droits que le dossier), les plus graves d'abord ; les
-    disparues et les traitées après."""
+    disparues et les traitées après. Renvoie (plan, lignes, portée du compte)."""
     plan, _, module_limite = _plan_et_portee(db, user, plan_id)
+    portee = portee_de(db, module_limite)
     lignes = _visibles(user, module_limite, actualiser(db, plan, maintenant))
+    lignes = [a for a in lignes if a.origine == ORIGINE_REGLE or _lecture_ia_visible(a, portee)]
     maintenant = maintenant or _now()
     lignes = [a for a in lignes if not (a.etat == REPORTEE and a.reportee_jusqu_au
                                         and _aware(a.reportee_jusqu_au) > maintenant)]
 
     def ordre(a: AnomalieDetectee):
         a_traiter = a.etat == OUVERTE and a.disparue_le is None
-        return (not a_traiter, a.ia_rang if a.ia_rang is not None else 999, GRAVITES.get(a.gravite, 3),
-                a.origine != ORIGINE_REGLE, a.id)
+        rang = a.ia_rang if a.ia_rang is not None and _lecture_ia_visible(a, portee) else 999
+        return (not a_traiter, rang, GRAVITES.get(a.gravite, 3), a.origine != ORIGINE_REGLE, a.id)
 
-    return plan, sorted(lignes, key=ordre)
+    return plan, sorted(lignes, key=ordre), portee
 
 
-def en_dict(a: AnomalieDetectee, langue: str) -> dict:
+def lister(db: Session, user: User, plan_id: int, maintenant: datetime | None = None) -> tuple:
+    plan, lignes, _ = lister_avec_portee(db, user, plan_id, maintenant)
+    return plan, lignes
+
+
+def en_dict(a: AnomalieDetectee, langue: str, portee: str) -> dict:
+    """`portee` : celle du compte qui lit (voir `lister_avec_portee`). La lecture de l'IA d'une autre portée est cachée."""
     if a.origine == ORIGINE_REGLE:
         texte = regles.texte(a.regle, a.valeurs, langue)
         justification = regles.REGLES.get(a.regle, ("", "", "", ""))[3]
@@ -135,8 +154,9 @@ def en_dict(a: AnomalieDetectee, langue: str) -> dict:
         "exercice": a.exercice, "etat": a.etat, "disparue": a.disparue_le is not None,
         "detectee_le": a.detectee_le, "constatee_le": a.constatee_le, "reportee_jusqu_au": a.reportee_jusqu_au,
         "deja_signalee_par_pc": a.anomalie_evacuation_id,
-        "ia": None if a.ia_le is None else {"rang": a.ia_rang, "groupe": a.ia_groupe, "explication": a.ia_explication,
-                                             "a_verifier": a.ia_a_verifier, "faits": a.ia_faits},
+        "ia": None if not _lecture_ia_visible(a, portee) else {
+            "rang": a.ia_rang, "groupe": a.ia_groupe, "explication": a.ia_explication,
+            "a_verifier": a.ia_a_verifier, "faits": a.ia_faits},
     }
 
 
@@ -150,12 +170,15 @@ def _peut_traiter(user: User, module_limite: int | None, a: AnomalieDetectee) ->
 
 
 def traiter(db: Session, user: User, anomalie_id: int, etat: str, motif_code: str | None = None,
-            precision: str = "", reporter_minutes: int | None = None) -> AnomalieDetectee:
+            precision: str = "", reporter_minutes: int | None = None) -> tuple[AnomalieDetectee, str]:
+    """Renvoie (anomalie, portée du compte)."""
     a = db.get(AnomalieDetectee, anomalie_id)
     if a is None:
         raise NotFoundError("Anomalie introuvable.")
     _, _, module_limite = _plan_et_portee(db, user, a.plan_id)  # 403/404 comme l'écran du plan
-    if a not in _visibles(user, module_limite, [a]):
+    portee = portee_de(db, module_limite)
+    if a not in _visibles(user, module_limite, [a]) or (a.origine != ORIGINE_REGLE
+                                                        and not _lecture_ia_visible(a, portee)):
         raise NotFoundError("Anomalie introuvable.")
     if not _peut_traiter(user, module_limite, a):
         raise PermissionDeniedError("Seuls l'autorité du plan et le directeur du module concerné traitent une anomalie.")
@@ -177,7 +200,7 @@ def traiter(db: Session, user: User, anomalie_id: int, etat: str, motif_code: st
         a.reportee_jusqu_au = maintenant + timedelta(minutes=reporter_minutes) if etat == REPORTEE else None
         journaliser(db, user, "CONSEIL_ANOMALIE_TRAITEE", "plan", a.plan_id, anomalie=a.id, regle=a.regle, etat=etat,
                     motif_code=a.motif_code, exercice=a.exercice)
-    return a
+    return a, portee
 
 
 # --------------------------------------------------------------------------------------------- deuxième temps (IA)
@@ -227,6 +250,7 @@ def classer(db: Session, user: User, plan_id: int, langue: str = "fr") -> dict:
             a.ia_rang = rang if isinstance(rang, int) and 0 < rang < 100 else None
             a.ia_groupe = str(item.get("groupe") or "")[:40] or None
             a.ia_explication, a.ia_a_verifier, a.ia_faits, a.ia_le = explication, a_verifier, faits, maintenant
+            a.ia_portee = dossier.portee
             gardes += 1
         supposees = 0
         for item in (reponse.get("supposees") or [])[:SUPPOSEES_MAX]:
@@ -254,6 +278,7 @@ def classer(db: Session, user: User, plan_id: int, langue: str = "fr") -> dict:
             a.valeurs = {"texte": texte, "langue": langue}
             a.ia_a_verifier = str(item.get("a_verifier") or "")[:TEXTE_IA_MAX]
             a.ia_faits, a.ia_le, a.constatee_le = faits, maintenant, maintenant
+            a.ia_portee = dossier.portee
             supposees += 1
         journaliser(db, user, "CONSEIL_ANOMALIES_CLASSEES", "plan", plan.id, gardes=gardes, supposees=supposees,
                     retires=retires, exercice=plan.exercice)

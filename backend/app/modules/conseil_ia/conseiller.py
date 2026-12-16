@@ -204,6 +204,7 @@ def creer(db: Session, user: User, cas: str, plan_id: int | None = None, plan_or
                                demande_par_id=user.id, priorite=PRIORITES[cas], etat=EN_ATTENTE,
                                situation_le=dossier.etabli_le, empreinte=_empreinte(dossier))
         if avant is not None:
+            _verrou_compte(db, user.id)
             existant = avant(calcul)
             if existant is not None:
                 return existant
@@ -212,6 +213,19 @@ def creer(db: Session, user: User, cas: str, plan_id: int | None = None, plan_or
         journaliser(db, user, "CONSEIL_DEMANDE", "plan" if plan_id else "plan_orsec", plan_id or plan_orsec_id,
                     calcul=calcul.id, cas=cas, exercice=exercice)
     return calcul
+
+
+VERROU_DEMANDES = 4_306_042  # clé du verrou des demandes de conseil (choix de l'application)
+
+
+def _verrou_compte(db: Session, user_id: int) -> None:
+    """Tâche 47 : deux demandes du même compte envoyées en même temps (double clic, deux onglets) passent l'une après
+    l'autre : la seconde voit la première (même demande renvoyée, limite par compte respectée). Verrou de transaction
+    PostgreSQL (la base du déploiement), libéré à la fin du dépôt ; rien sous SQLite (tests)."""
+    if db.get_bind().dialect.name == "postgresql":
+        from sqlalchemy import text
+
+        db.execute(text("SELECT pg_advisory_xact_lock(:cle, :compte)"), {"cle": VERROU_DEMANDES, "compte": user_id})
 
 
 def _hypothese(calcul: ConseilCalcul) -> str | None:
@@ -372,6 +386,7 @@ def _executer(db: Session, calcul: ConseilCalcul, user: User, marquer) -> Consei
         marquer("proposition")
         route = "apres-exercice" if calcul.cas == "apres_exercice" else "conseiller"
         reponse = client.appeler(route, charge_pour(calcul, dossier, user))
+        _encore_valable(db, user, calcul)
     except client.ConseilIndisponible as exc:
         return _finir(db, calcul, user, ERREUR, erreur=exc.code)
     except (PermissionDeniedError, NotFoundError, ConflictError) as exc:
@@ -448,7 +463,47 @@ def lire(db: Session, user: User, calcul_id: int) -> ConseilCalcul:
     # Seul le demandeur relit son calcul : il a été fait avec les droits de son compte.
     if calcul is None or calcul.demande_par_id != user.id:
         raise NotFoundError("Calcul introuvable.")
+    # Tâche 47 : et seulement tant qu'il garde ces droits (changement de rôle, de commune ou de module, désignation
+    # terminée) : les faits enregistrés dans le calcul ne se relisent pas avec un accès perdu.
+    try:
+        verifier_acces(db, user, calcul)
+    except (PermissionDeniedError, NotFoundError):
+        raise NotFoundError("Calcul introuvable.") from None
     return calcul
+
+
+def verifier_acces(db: Session, user: User, calcul: ConseilCalcul) -> None:
+    """Le compte lit-il toujours le plan (ou le plan ORSEC) du calcul, avec la même portée ? 403/404 sinon."""
+    if calcul.cas == "plan_orsec":
+        from app.modules.redaction.service import RedactionService
+
+        RedactionService(db).get_entier_for(calcul.plan_orsec_id, user)
+        return
+    from app.modules.conseil_ia.dossier import _plan_et_portee
+
+    _plan_et_portee(db, user, calcul.plan_id)
+
+
+def _encore_valable(db: Session, user: User, calcul: ConseilCalcul) -> None:
+    """Tâche 47 : revérifié après la réponse du modèle, qui peut prendre plusieurs minutes. Plan levé ou repris en
+    rédaction, droits perdus, exercice et réel qui ne correspondent plus : la réponse est jetée (409/403/404)."""
+    verifier_acces(db, user, calcul)
+    if calcul.cas == "plan_orsec":
+        from app.modules.redaction.models import PlanOrsec
+
+        plan_orsec = db.get(PlanOrsec, calcul.plan_orsec_id)
+        db.refresh(plan_orsec)
+        if plan_orsec.etat != "en_redaction":
+            raise ConflictError("Le plan n'est plus en rédaction : rien à préparer avant la soumission.")
+        return
+    plan = _plan(db, calcul.plan_id)
+    db.refresh(plan)
+    if bool(plan.exercice) != bool(calcul.exercice):
+        raise ConflictError("La situation a changé (exercice ou réel) : demandez une nouvelle proposition.")
+    if calcul.cas == "apres_levee" and plan.actif:
+        raise ConflictError("Le plan n'est pas encore levé.")
+    if calcul.cas not in ("apres_levee", "apres_exercice") and not plan.actif:
+        raise ConflictError("Le plan est levé : seuls les conseils « après la levée » restent possibles.")
 
 
 def _page(code: str, user: User) -> str | None:

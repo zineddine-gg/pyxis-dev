@@ -318,7 +318,10 @@ def construire(db: Session, user: User, plan_id: int, taille_max: int = TAILLE_M
         attendus = sorted(int(m) for m in (e.modules or []) if str(m).isdigit())
         manquants = [m for m in attendus if m not in accuses]
         heure = e.decidee_le or e.proposee_le or e.cree_le
-        texte = (f"Évacuation n° {e.id} « {e.zone_libelle or 'zone non nommée'} », état {e.etat}, motif {e.motif_code}, "
+        # Tâche 47 : un libellé saisi (zone) passe par le masque comme les textes saisis : ni numéro, ni nom, ni saut
+        # de ligne qui imiterait une ligne de faits « [F9] … ».
+        zone = masque(e.zone_libelle or "") or "zone non nommée"
+        texte = (f"Évacuation n° {e.id} « {zone} », état {e.etat}, motif {e.motif_code}, "
                  f"consignes : {consignes}.")
         if e.rayon_m:
             texte += f" Rayon {e.rayon_m} m."
@@ -378,8 +381,8 @@ def construire(db: Session, user: User, plan_id: int, taille_max: int = TAILLE_M
                                   f"{len(surveillees)} surveillées.", None, "zones à risque",
                           {"zones": len(zones), "interdites": len(interdites), "surveillees": len(surveillees)}))
         for z in sorted(interdites, key=lambda z: z.id):
-            faits.append(Fait("zone", f"Zone interdite « {z.libelle} » (risque {z.type_code}).", z.etat_modifie_le,
-                              "zones à risque", {"zone": z.id, "type": z.type_code}))
+            faits.append(Fait("zone", f"Zone interdite « {masque(z.libelle or '')} » (risque {z.type_code}).",
+                              z.etat_modifie_le, "zones à risque", {"zone": z.id, "type": z.type_code}))
 
     # --- Réquisitions ----------------------------------------------------------------------------------------------
     from app.modules.requisitions.service import RequisitionService

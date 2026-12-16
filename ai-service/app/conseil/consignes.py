@@ -85,7 +85,7 @@ def messages_conseil(demande) -> list[dict]:
            if demande.hypothese else "")
         + f"Actions possibles : {json.dumps(actions, ensure_ascii=False)}\n"
         + f"Modules mobilisés : {demande.modules}\n"
-        + f"Articles citables : {', '.join(demande.articles[:200]) or 'aucun'}\n"
+        + f"Articles citables : {', '.join(demande.articles) or 'aucun'}\n"
         + _langue(demande.langue)
     )
     return [{"role": "system", "content": COMMUN},
@@ -107,4 +107,4 @@ def messages_anomalies(demande) -> list[dict]:
 def messages_apres_exercice(demande) -> list[dict]:
     return [{"role": "system", "content": APRES_EXERCICE},
             {"role": "user", "content": _donnees(demande.dossier) + "\n\nArticles citables : "
-             + (", ".join(demande.articles[:200]) or "aucun") + "\n" + _langue(demande.langue)}]
+             + (", ".join(demande.articles) or "aucun") + "\n" + _langue(demande.langue)}]

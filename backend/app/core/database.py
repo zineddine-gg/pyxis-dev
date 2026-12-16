@@ -486,6 +486,8 @@ _ADDED_COLUMNS = {
     "evacuations": {"au_declenchement": "BOOLEAN NOT NULL DEFAULT FALSE"},
     # Suite 6, tâche 43 : file d'attente des conseils (reprise d'un calcul bloqué, dernier signe de vie).
     "conseil_calculs": {"tentatives": "INTEGER NOT NULL DEFAULT 0", "vu_le": "TIMESTAMP WITH TIME ZONE"},
+    # Suite 6, tâche 47 : portée de la lecture de l'IA sur une anomalie (pas de fuite d'une portée à l'autre).
+    "conseil_anomalies": {"ia_portee": "VARCHAR(20)"},
 }
 
 

@@ -46,9 +46,9 @@ def lire_dossier(plan_id: int, db: Session = Depends(get_db), user: User = Depen
 def lire_anomalies(plan_id: int, langue: Langue = "fr", db: Session = Depends(get_db),
                    user: User = Depends(compte_pro)) -> dict:
     """Anomalies constatées par les règles (tout de suite) et lecture de l'IA si elle a déjà eu lieu."""
-    plan, lignes = service_anomalies.lister(db, user, plan_id)
+    plan, lignes, portee = service_anomalies.lister_avec_portee(db, user, plan_id)
     return {"plan": plan.id, "exercice": plan.exercice,
-            "anomalies": [service_anomalies.en_dict(a, langue) for a in lignes]}
+            "anomalies": [service_anomalies.en_dict(a, langue, portee) for a in lignes]}
 
 
 @conseil_router.get("/anomalies/choix")
@@ -67,9 +67,9 @@ class TraitementIn(BaseModel):
 @conseil_router.post("/anomalies/{anomalie_id}/traiter")
 def traiter_anomalie(anomalie_id: int, donnees: TraitementIn, langue: Langue = "fr", db: Session = Depends(get_db),
                      user: User = Depends(compte_pro)) -> dict:
-    a = service_anomalies.traiter(db, user, anomalie_id, donnees.etat, donnees.motif_code, donnees.precision,
-                                  donnees.reporter_minutes)
-    return service_anomalies.en_dict(a, langue)
+    a, portee = service_anomalies.traiter(db, user, anomalie_id, donnees.etat, donnees.motif_code,
+                                          donnees.precision, donnees.reporter_minutes)
+    return service_anomalies.en_dict(a, langue, portee)
 
 
 @conseil_router.post("/plans/{plan_id}/anomalies/classer")
@@ -115,8 +115,8 @@ def _reponse_depot(db: Session, user: User, calcul, langue: str) -> dict:
     if calcul.plan_id is not None:
         try:
             immediat["dossier"] = dossier_situation.construire(db, user, calcul.plan_id).en_dict()
-            _, lignes = service_anomalies.lister(db, user, calcul.plan_id)
-            immediat["anomalies"] = [service_anomalies.en_dict(a, langue) for a in lignes]
+            _, lignes, portee = service_anomalies.lister_avec_portee(db, user, calcul.plan_id)
+            immediat["anomalies"] = [service_anomalies.en_dict(a, langue, portee) for a in lignes]
         except DomainError:
             pass
     reponse["immediat"] = immediat

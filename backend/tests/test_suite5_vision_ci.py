@@ -45,12 +45,16 @@ def test_module_de_vision_seulement_des_fichiers_nouveaux():
     service (app/__init__.py, app/api/__init__.py, main.py, requirements.txt, tests/conftest.py)."""
     fichiers = _fichiers_suivis_ai()
     assert "app/api/vision.py" in fichiers and "tests/test_vision.py" in fichiers
-    attendus_prefixes = ("app/vision/", "eval/vision/")
+    # Suite 6 (tâches 42 et 45) : le conseiller suit la même règle, dans ses propres dossiers.
+    attendus_prefixes = ("app/vision/", "eval/vision/", "app/conseil/", "eval/conseil/")
     autorises = {
         "app/api/vision.py",
+        "app/api/conseil.py",
         "requirements-vision.txt",
         "tests/test_vision.py",
         "tests/test_vision_eval.py",
+        "tests/test_conseil.py",
+        "tests/test_conseil_eval.py",
     }
     for f in fichiers:
         assert f in autorises or f.startswith(attendus_prefixes), f
@@ -95,9 +99,14 @@ def test_aucune_image_ni_resultat_de_mesure_dans_le_depot():
         "ai-service/eval/vision/resultats/resultats-qwen.jsonl",
         "ai-service/eval/vision/resultats/rapport.md",
         "ai-service/eval/vision/resultats/rapport.json",
+        "ai-service/eval/conseil/resultats/rapport.md",
+        "ai-service/eval/conseil/resultats/resultats.json",
     ]:
         assert subprocess.run(["git", "check-ignore", "-q", chemin], cwd=RACINE, check=False).returncode == 0, chemin
     suivis = _fichiers_suivis_ai()
     for f in suivis:
         if f.startswith("eval/"):
-            assert Path(f).suffix in {".py", ".md", ".csv"}, f
+            # Suite 6, tâche 45 : les situations d'essai et le catalogue du conseiller sont des entrées (JSON),
+            # pas des résultats ; ceux-ci vont dans eval/conseil/resultats/, hors du dépôt.
+            json_d_entree = f in {"eval/conseil/catalogue.json", "eval/conseil/situations.json"}
+            assert Path(f).suffix in {".py", ".md", ".csv"} or json_d_entree, f

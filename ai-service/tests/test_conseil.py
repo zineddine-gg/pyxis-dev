@@ -256,3 +256,25 @@ def test_client_ollama_traduit_les_erreurs():
     with pytest.raises(ModeleIndisponible) as e:
         ClientOllama(r, lambda **k: Faux(ollama.ResponseError("absent", 404))).repondre([], {})
     assert e.value.code == "modele_absent"
+
+
+# ------------------------------------------------------------------------------------------ tâche 47 : relecture
+# Les 246 articles des textes de référence doivent tous être montrés au modèle : avant, seuls les 200 premiers
+# l'étaient (les derniers articles de la loi 24-04 restaient acceptés par les contrôles sans jamais être proposés).
+from app.conseil.consignes import messages_apres_exercice, messages_conseil  # noqa: E402
+from app.conseil.schema import DemandeApresExercice  # noqa: E402
+
+ARTICLES = [f"loi_24-04:{n}" for n in range(1, 247)]
+
+
+def test_tous_les_articles_sont_montres_au_modele_pour_un_conseil():
+    demande = DemandeConseil(cas="oublis", langue="fr", exercice=False, dossier="FAITS\nF1 x", faits=["F1"],
+                             modules=[1], actions=[], articles=ARTICLES, nombres=[1])
+    texte = messages_conseil(demande)[1]["content"]
+    assert "loi_24-04:246" in texte and "loi_24-04:201" in texte
+
+
+def test_tous_les_articles_sont_montres_au_modele_apres_un_exercice():
+    demande = DemandeApresExercice(langue="fr", dossier="FAITS\nF1 x", faits=["F1"], articles=ARTICLES)
+    texte = messages_apres_exercice(demande)[1]["content"]
+    assert "loi_24-04:246" in texte

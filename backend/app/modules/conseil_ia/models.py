@@ -68,6 +68,9 @@ class AnomalieDetectee(Base):
     ia_a_verifier: Mapped[str] = mapped_column(Text, default="")
     ia_faits: Mapped[list] = mapped_column(JSON, default=list)
     ia_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Tâche 47 : portée du compte qui a demandé la lecture (« autorite » ou « module N »). La lecture de l'IA n'est
+    # montrée qu'aux comptes de la même portée (elle a été faite sur leur dossier, numéros de faits compris).
+    ia_portee: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
 
 # ------------------------------------------------------------------------------------------ tâche 42 : calculs
