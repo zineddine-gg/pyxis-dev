@@ -120,3 +120,50 @@ def alerter_modules_intervention(db: Session, signalement: Signalement) -> list[
         modules=[m.numero for m in prevenus], sans_responsable=[m.numero for m in sans_pco],
     )
     return prevenus
+
+
+def reorienter_apres_correction(
+    db: Session, signalement: Signalement, ancien_libelle: str, nouveau_libelle: str
+) -> tuple[list[Module], list[Module]]:
+    """Suite 7, tâche 49 : type d'une alerte DÉJÀ confirmée corrigé par la Protection civile.
+
+    Les modules de la case « Intervention » du nouveau type qui n'ont pas encore été prévenus reçoivent le même
+    « préparez-vous » qu'à la confirmation ; les modules prévenus avec l'ancien type (routage « confirmation ») qui ne
+    sont plus dans la case apprennent que l'alerte ne les concerne plus. Rien d'autre : ni renfort, ni intervention
+    arrêtée, ni nouvelle association du module 2 (associé à toute alerte confirmée, quel que soit le type, OC-12 C5).
+    Les routages déjà faits restent (historique) : un module qui ne la concerne plus voit encore l'alerte.
+    """
+    module_securite = 2
+    nouveaux = ModuleRepository(db).modules_for(signalement.type_code, "urgence") if signalement.type_code else []
+    nouveaux_ids = {m.id for m in nouveaux}
+    deja_prevenus = {r.module_id for r in signalement.routages}
+    prevenus_ancien = {r.module_id: r.module for r in signalement.routages if r.motif == "confirmation"}
+    prevenus: list[Module] = []
+    for module in nouveaux:
+        if module.numero == MODULE_SECOURS or module.id in deja_prevenus:
+            continue
+        dest = alerter_module(
+            db, signalement, module, "confirmation",
+            f"Type corrigé par la Protection civile : {nouveau_libelle.lower()} à {signalement.commune} "
+            f"({signalement.reference}). Préparez vos équipes : vous partez si elle vous demande un renfort.",
+            Evenement.ALERTE_CONFIRMEE,
+        )
+        if dest:
+            prevenus.append(module)
+    plus_concernes: list[Module] = []
+    for module_id, module in sorted(prevenus_ancien.items()):
+        if module_id in nouveaux_ids or module.numero in (MODULE_SECOURS, module_securite):
+            continue
+        dest = {r.destinataire_id: r.destinataire for r in signalement.routages if r.module_id == module_id}
+        notifier(
+            db, list(dest.values()), Evenement.ALERTE_NE_CONCERNE_PLUS,
+            f"Le type du signalement {signalement.reference} a été corrigé par la Protection civile "
+            f"({ancien_libelle.lower()} → {nouveau_libelle.lower()}) : l'alerte ne concerne plus votre module.",
+            "signalement", signalement.id,
+        )
+        plus_concernes.append(module)
+    journaliser(
+        db, None, "MODULES_ALERTES_CORRECTION", "signalement", signalement.id,
+        modules=[m.numero for m in prevenus], plus_concernes=[m.numero for m in plus_concernes],
+    )
+    return prevenus, plus_concernes

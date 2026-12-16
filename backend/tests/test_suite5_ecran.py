@@ -72,8 +72,12 @@ def test_bloc_sous_la_photo_de_la_fiche_sans_toucher_a_confirmer_ni_rejeter():
     assert photo < bloc
     # La page ne lit pas l'analyse : Confirmer et Rejeter ne dépendent jamais d'elle et ne sont jamais pré-remplis.
     assert "useAnalysePhoto" not in page and "analyse.resultat" not in page
-    # Le bloc ne confirme, ne rejette et ne modifie jamais le signalement.
-    assert "signalementActions" not in BLOC and ".confirmer(" not in BLOC and ".rejeter(" not in BLOC
+    # Le bloc ne confirme et ne rejette jamais le signalement. Suite 7, tâche 49 : sa seule action sur le signalement
+    # est la correction du type, au clic du PCO de la Protection civile.
+    import re
+
+    assert set(re.findall(r"signalementActions\s*\.\s*(\w+)", BLOC)) == {"corrigerType"}
+    assert ".confirmer(" not in BLOC and ".rejeter(" not in BLOC
     assert "setGravite" not in BLOC and "setType" not in BLOC
 
 

@@ -4,7 +4,15 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.modules.signalements.referentiels import CATEGORIES, DEGATS_AGRICOLES, EVENEMENTS, GRAVITES, SourcePosition
+from app.modules.signalements.referentiels import (
+    CATEGORIES,
+    DEGATS_AGRICOLES,
+    EVENEMENTS,
+    GRAVITES,
+    MOTIFS_CORRECTION_TYPE,
+    PRECISION_CORRECTION_MAX,
+    SourcePosition,
+)
 
 
 class SignalementIn(BaseModel):
@@ -100,6 +108,8 @@ class SignalementOut(BaseModel):
     decide_par: PersonneOut | None
     auteur: PersonneOut
     cree_le: datetime
+    # Suite 7, tâche 49 : le type a été corrigé par la Protection civile (le citoyen voit le nouveau type).
+    type_corrige: bool = False
 
     @classmethod
     def fields_of(cls, s) -> dict:
@@ -130,11 +140,49 @@ class SignalementOut(BaseModel):
             decide_par=person(s.decide_par),
             auteur=person(s.auteur),
             cree_le=s.cree_le,
+            type_corrige=bool(getattr(s, "corrections_type", None)),
         )
 
     @classmethod
     def of(cls, s) -> "SignalementOut":
         return cls(**cls.fields_of(s))
+
+
+class CorrectionTypeIn(BaseModel):
+    """Suite 7, tâche 49 : nouveau type (liste prédéfinie), motif prédéfini, précision facultative (dictée)."""
+
+    categorie: str = Field(max_length=32)
+    motif: str = Field(max_length=24)
+    precision: str = Field(default="", max_length=PRECISION_CORRECTION_MAX)
+
+
+class CorrectionTypeOut(BaseModel):
+    ancienne_categorie: str
+    ancien_libelle: str
+    nouvelle_categorie: str
+    nouveau_libelle: str
+    motif: str
+    motif_libelle: str
+    motif_libelle_ar: str
+    precision: str
+    auteur: PersonneOut | None
+    le: datetime
+
+    @classmethod
+    def of(cls, c) -> "CorrectionTypeOut":
+        fr, ar = MOTIFS_CORRECTION_TYPE.get(c.motif, (c.motif, c.motif))
+        return cls(
+            ancienne_categorie=c.ancienne_categorie,
+            ancien_libelle=CATEGORIES.get(c.ancienne_categorie, c.ancienne_categorie),
+            nouvelle_categorie=c.nouvelle_categorie,
+            nouveau_libelle=CATEGORIES.get(c.nouvelle_categorie, c.nouvelle_categorie),
+            motif=c.motif,
+            motif_libelle=fr,
+            motif_libelle_ar=ar,
+            precision=c.precision,
+            auteur=person(c.auteur),
+            le=c.le,
+        )
 
 
 class InterventionResume(BaseModel):
@@ -152,6 +200,8 @@ class AlerteModuleOut(SignalementOut):
 
     modules_alertes: list[int]
     interventions: list[InterventionResume]
+    # Suite 7, tâche 49 : historique du type (corrections par la Protection civile), du plus ancien au plus récent.
+    corrections_type: list[CorrectionTypeOut] = []
 
     @classmethod
     def of(cls, s) -> "AlerteModuleOut":
@@ -159,6 +209,7 @@ class AlerteModuleOut(SignalementOut):
         return cls(
             **cls.fields_of(s),
             modules_alertes=sorted({r.module.numero for r in s.routages}),
+            corrections_type=[CorrectionTypeOut.of(c) for c in getattr(s, "corrections_type", None) or []],
             interventions=[
                 InterventionResume(
                     id=i.id,

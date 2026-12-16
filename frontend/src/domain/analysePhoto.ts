@@ -57,6 +57,10 @@ export type AnalysePhoto = {
   avis: { avis: AvisCode; motif: string | null; precision: string | null; le: string } | null;
   peut_relancer: boolean;
   peut_donner_avis: boolean;
+  /** Suite 7, tâche 49 : PCO de la Protection civile, signalement ni rejeté ni clos. */
+  peut_corriger_type?: boolean;
+  /** Types proposés d'après l'écart (bouton « Corriger le type : … »). */
+  types_proposes?: string[];
   mention_fr: string;
   mention_ar: string;
 };

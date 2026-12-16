@@ -1128,5 +1128,12 @@ MESSAGES_AR: dict[str, str] = {
     "Choisissez un motif dans la liste.": "اختر سببا من القائمة.",
     "Précisez le motif « Autre ».": "حدد السبب « آخر ».",
     "Précision trop longue ({0} caractères au plus).": "التوضيح طويل جدا ({0} حرفا على الأكثر).",
+    # Suite 7, tâche 49 : correction du type d'un signalement par la Protection civile.
+    "Seule la Protection civile corrige le type d'un signalement.": "الحماية المدنية وحدها تصحح نوع البلاغ.",
+    "Signalement rejeté ou clos : son type ne se corrige plus.": "بلاغ مرفوض أو مغلق: لم يعد نوعه قابلا للتصحيح.",
+    "Le signalement a déjà ce type.": "للبلاغ هذا النوع من قبل.",
+    "Choisissez le motif de la correction.": "اختر سبب التصحيح.",
+    "Type corrigé par la Protection civile : {0} à {1} ({2}). Préparez vos équipes : vous partez si elle vous demande un renfort.": "نوع صححته الحماية المدنية: {0} في {1} ({2}). جهّز فرقك: تتنقل إذا طلبت منك تعزيزا.",
+    "Le type du signalement {0} a été corrigé par la Protection civile ({1} → {2}) : l'alerte ne concerne plus votre module.": "صححت الحماية المدنية نوع البلاغ {0} ({1} ← {2}): لم يعد الإنذار يخص وحدتك.",
 }
 # fmt: on

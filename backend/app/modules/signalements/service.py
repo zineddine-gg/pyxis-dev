@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
 from app.core.database import atomic
-from app.core.exceptions import BusinessRuleError, NotFoundError, PermissionDeniedError, exiger_motif
+from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
 from app.modules.coordination_securite.association import associer_module_securite
 from app.modules.journal.service import journaliser
@@ -16,10 +16,25 @@ from app.modules.notifications.service import Evenement, notifier
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.risques.surveillance import alerter_si_zone_surveillee
 from app.modules.signalements import exceptions as err
-from app.modules.signalements.models import Signalement
-from app.modules.signalements.referentiels import CATEGORIES, DEGATS_AGRICOLES, EVENEMENTS, GRAVITES, Statut, type_of
+from app.modules.signalements.models import CorrectionType, Signalement
+from app.modules.signalements.referentiels import (
+    CATEGORIES,
+    DEGATS_AGRICOLES,
+    EVENEMENTS,
+    GRAVITES,
+    MOTIFS_CORRECTION_TYPE,
+    PRECISION_CORRECTION_MAX,
+    STATUTS_SANS_CORRECTION,
+    Statut,
+    type_of,
+)
 from app.modules.signalements.repository import SignalementRepository
-from app.modules.signalements.routage import MODULE_SECOURS, alerter_modules_intervention, router_signalement
+from app.modules.signalements.routage import (
+    MODULE_SECOURS,
+    alerter_modules_intervention,
+    reorienter_apres_correction,
+    router_signalement,
+)
 from app.modules.signalements.schemas import ActionsIaOut, MesureIaOut, SignalementIn, SuggestionIn, SuggestionOut
 from app.modules.signalements.storage import PhotoStorage
 from app.modules.territoires.repository import TerritoireRepository
@@ -215,6 +230,74 @@ class SignalementService:
                 f"Votre signalement {signalement.reference} a été confirmé : les secours sont informés.",
                 "signalement", signalement.id,
             )
+        self.db.refresh(signalement)
+        return signalement
+
+    # ------------------------------------------------------------------ correction du type (suite 7, tâche 49)
+
+    def peut_corriger_type(self, signalement: Signalement, user: User) -> bool:
+        """Le PCO de la Protection civile (celui qui confirme ou rejette), s'il voit le signalement, tant qu'il n'est
+        ni rejeté ni clos."""
+        return (
+            user.role_code in ROLES_DECISION
+            and user.module is not None
+            and user.module.numero == MODULE_SECOURS
+            and signalement.statut not in STATUTS_SANS_CORRECTION
+            and self.can_see(signalement, user)
+        )
+
+    def corriger_type(
+        self, signalement_id: int, user: User, categorie: str, motif: str, precision: str = ""
+    ) -> Signalement:
+        """Le PCO de la Protection civile corrige le type choisi par le citoyen (souvent d'après la photo). Rien ne
+        change sans cette action : l'analyse de la photo ne corrige jamais seule.
+
+        Gardé : ancien et nouveau type, auteur, heure, motif (historique du signalement et journal). Le citoyen voit le
+        nouveau type. Alerte déjà confirmée : les modules du nouveau type sont prévenus, ceux de l'ancien qui ne sont
+        plus concernés en sont informés (`reorienter_apres_correction`). Rien d'autre n'est déclenché. Le marqueur
+        d'exercice ne dépend pas du type (plans/perimetre.py) : un signalement d'exercice le reste.
+        """
+        if user.role_code not in ROLES_DECISION:
+            raise PermissionDeniedError("Seul le responsable de module (PCO) décide d'un signalement.")
+        signalement = self.get_for(signalement_id, user)
+        if user.module is None or user.module.numero != MODULE_SECOURS:
+            raise PermissionDeniedError("Seule la Protection civile corrige le type d'un signalement.")
+        if signalement.statut in STATUTS_SANS_CORRECTION:
+            raise ConflictError("Signalement rejeté ou clos : son type ne se corrige plus.")
+        if categorie not in EVENEMENTS:
+            raise BusinessRuleError("Type de catastrophe inconnu.")
+        if categorie == signalement.categorie:
+            raise ConflictError("Le signalement a déjà ce type.")
+        if motif not in MOTIFS_CORRECTION_TYPE:
+            raise BusinessRuleError("Choisissez le motif de la correction.")
+        precision = (precision or "").strip()
+        if len(precision) > PRECISION_CORRECTION_MAX:
+            raise BusinessRuleError(f"Précision trop longue ({PRECISION_CORRECTION_MAX} caractères au plus).")
+        with atomic(self.db):
+            ancienne = signalement.categorie
+            ancien_type = signalement.type_code
+            signalement.categorie = categorie
+            signalement.type_code = type_of(categorie)
+            self.db.add(
+                CorrectionType(
+                    signalement_id=signalement.id, ancienne_categorie=ancienne, nouvelle_categorie=categorie,
+                    auteur_id=user.id, motif=motif, precision=precision,
+                )
+            )
+            self.db.flush()
+            self.db.refresh(signalement, ["type_ref", "corrections_type"])
+            journaliser(
+                self.db, user, "SIGNALEMENT_TYPE_CORRIGE", "signalement", signalement.id,
+                ancien_type=CATEGORIES.get(ancienne, ancienne), nouveau_type=CATEGORIES[categorie],
+                ancienne_categorie=ancien_type, nouvelle_categorie=signalement.type_code, motif=motif,
+                statut=signalement.statut,
+            )
+            # Avant la confirmation, seule la Protection civile a reçu l'alerte : le nouveau type servira à la
+            # confirmation. Après, les modules suivent le type (OC-11), sans rien déclencher d'autre.
+            if signalement.statut != Statut.NON_VERIFIE and signalement.type_code != ancien_type:
+                reorienter_apres_correction(
+                    self.db, signalement, CATEGORIES.get(ancienne, ancienne), CATEGORIES[categorie]
+                )
         self.db.refresh(signalement)
         return signalement
 

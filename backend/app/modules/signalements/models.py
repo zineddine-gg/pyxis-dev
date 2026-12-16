@@ -57,6 +57,9 @@ class Signalement(Base):
     type_ref: Mapped[TypeCatastrophe | None] = relationship(lazy="joined")
     module: Mapped[Module | None] = relationship(lazy="joined")
     routages: Mapped[list["Routage"]] = relationship(back_populates="signalement", lazy="selectin")
+    corrections_type: Mapped[list["CorrectionType"]] = relationship(
+        back_populates="signalement", lazy="selectin", order_by="CorrectionType.id"
+    )
 
     @property
     def reference(self) -> str:
@@ -80,3 +83,22 @@ class Routage(Base):
     signalement: Mapped[Signalement] = relationship(back_populates="routages")
     module: Mapped[Module] = relationship(lazy="joined")
     destinataire: Mapped[User] = relationship(lazy="joined")
+
+
+class CorrectionType(Base):
+    """Suite 7, tâche 49 : type du signalement corrigé par le PCO de la Protection civile (ancien et nouveau type,
+    auteur, heure, motif). Jamais effacé : c'est l'historique du type."""
+
+    __tablename__ = "corrections_type_signalement"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    signalement_id: Mapped[int] = mapped_column(ForeignKey("signalements.id", ondelete="CASCADE"), index=True)
+    ancienne_categorie: Mapped[str] = mapped_column(String(32))
+    nouvelle_categorie: Mapped[str] = mapped_column(String(32))
+    auteur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    motif: Mapped[str] = mapped_column(String(24))
+    precision: Mapped[str] = mapped_column(String(300), default="")
+    le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    signalement: Mapped[Signalement] = relationship(back_populates="corrections_type")
+    auteur: Mapped[User] = relationship(lazy="joined")

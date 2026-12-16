@@ -46,6 +46,20 @@ ATTENDUS: dict[str, frozenset[str]] = {
     "accident": frozenset({"accident_vehicules", "route_bloquee"}),
 }
 
+# Suite 7, tâche 49 : type proposé au PCO quand la photo montre autre chose que le type déclaré (bouton « Corriger le
+# type : … »). Choix de l'application : seulement les éléments qui désignent un seul type sans hésitation ; les autres
+# (bâtiment effondré, route effondrée, fumée…) peuvent venir de plusieurs catastrophes : le PCO choisit lui-même dans
+# « Autre type… ». Rien n'est corrigé sans son clic.
+TYPE_PROPOSE: dict[str, str] = {
+    "feu": "incendie_foret",
+    "inondation": "inondation",
+    "glissement_terrain": "glissement_terrain",
+    "accident_vehicules": "accident_route",
+    "pollution_visible": "pollution",
+    "neige_ou_verglas": "froid_neige",
+    "arbre_ou_poteau_tombe": "tempete",
+}
+
 # Cause probable : types de catastrophe (C1 à C10) qui peuvent expliquer un élément vu. La photo ne dit jamais la
 # cause ; elle vient d'un plan déclenché ou de signalements proches et récents, et s'affiche toujours « à vérifier ».
 CAUSES_POSSIBLES: dict[str, tuple[str, ...]] = {

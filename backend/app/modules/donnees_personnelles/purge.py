@@ -94,6 +94,9 @@ def anonymiser_signalement(db: Session, signalement: Signalement, maintenant: da
     effacer_pour(db, signalement.id)
     signalement.photo_fichier = None
     signalement.description = ""
+    # Suite 7, tâche 49 : la précision dictée d'une correction du type peut citer l'auteur ; elle part aussi.
+    for correction in signalement.corrections_type:
+        correction.precision = ""
     signalement.adresse = None
     if signalement.latitude is not None:
         signalement.latitude = round(signalement.latitude, 2)

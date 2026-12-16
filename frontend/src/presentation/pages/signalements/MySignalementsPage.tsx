@@ -255,6 +255,8 @@ function ReportDetail({
         </div>
 
         <h3>{s.categorie_libelle}</h3>
+        {/* Suite 7, tâche 49 : le citoyen voit le nouveau type, sans le nom du PCO ni le détail. */}
+        {s.type_corrige && <p className="report-detail__ia">{t("s7.ct.citoyen")}</p>}
         <p className="report-detail__desc">{s.description}</p>
 
         <dl className="report-detail__meta">

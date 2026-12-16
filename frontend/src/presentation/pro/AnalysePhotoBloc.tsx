@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { analysePhotoActions, useAnalysePhoto } from "../../application/analysePhoto";
+import { signalementActions } from "../../application/signalements";
 import { useI18n } from "../../application/i18n";
 import { errorMessage } from "../../application/useAsync";
 import {
@@ -16,6 +17,12 @@ import {
   type AnalysePhoto,
   type AvisCode,
 } from "../../domain/analysePhoto";
+import {
+  MOTIFS_CORRECTION_TYPE,
+  PRECISION_CORRECTION_MAX,
+  TYPES_EVENEMENT,
+  type MotifCorrectionType,
+} from "../../domain/signalement";
 import TexteDictable from "../components/TexteDictable";
 import { Dl, Field } from "./ui";
 import { useToast } from "./useToast";
@@ -124,6 +131,10 @@ function Resultat({ analyse, typeDeclare }: { analyse: AnalysePhoto; typeDeclare
             })}
           </strong>
         </p>
+      )}
+      {/* Suite 7, tâche 49 : le PCO corrige le type d'un clic ; rien ne change sans lui. */}
+      {croisement?.type.accord === "ecart" && analyse.peut_corriger_type && (
+        <CorrectionTypeBloc analyse={analyse} categorie={croisement.type.type_declare} />
       )}
       <h4 className="analyse-photo__h4">{t("ap.elementsVus")}</h4>
       {elements.length ? (
@@ -279,6 +290,115 @@ function AvisPco({ analyse, onEnregistre }: { analyse: AnalysePhoto; onEnregistr
       <button type="button" className="rc-btn rc-btn--primary" disabled={pending} onClick={enregistrer}>
         {t("ap.avis.enregistrer")}
       </button>
+    </div>
+  );
+}
+
+/** Suite 7, tâche 49 : correction du type par le PCO de la Protection civile. Bouton par type proposé d'après l'écart,
+ * plus « Autre type… » (liste prédéfinie, jamais de texte libre). Motif prédéfini, précision facultative et dictable. */
+function CorrectionTypeBloc({ analyse, categorie }: { analyse: AnalysePhoto; categorie: string }) {
+  const { t } = useI18n();
+  const { notify } = useToast();
+  const [choix, setChoix] = useState<string | null>(null);
+  const [autre, setAutre] = useState(false);
+  const [motif, setMotif] = useState<MotifCorrectionType>("photo");
+  const [precision, setPrecision] = useState("");
+  const [pending, setPending] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const nomType = (code: string) => libelle(t, `s7.evt.${code}`, code);
+  const proposes = (analyse.types_proposes ?? []).filter((c) => c !== categorie);
+
+  function corriger() {
+    if (!choix) {
+      setErr(t("s7.ct.choisirLeType"));
+      return;
+    }
+    setPending(true);
+    setErr(null);
+    signalementActions
+      .corrigerType(analyse.signalement_id, choix, motif, precision)
+      .then(() => {
+        notify(t("s7.ct.fait", { type: nomType(choix) }));
+        setChoix(null);
+        setAutre(false);
+        setPrecision("");
+      })
+      .catch((e: unknown) => setErr(errorMessage(e)))
+      .finally(() => setPending(false));
+  }
+
+  return (
+    <div className="analyse-photo__correction pro-form">
+      <h4 className="analyse-photo__h4">{t("s7.ct.titre")}</h4>
+      <p className="pro-sources">{t("s7.ct.aide")}</p>
+      <div className="analyse-photo__choix" role="group" aria-label={t("s7.ct.titre")}>
+        {proposes.map((code) => (
+          <button
+            key={code}
+            type="button"
+            className={`rc-btn ${choix === code && !autre ? "rc-btn--primary" : "rc-btn--soft"}`}
+            aria-pressed={choix === code && !autre}
+            onClick={() => {
+              setAutre(false);
+              setChoix(code);
+            }}
+          >
+            {t("s7.ct.bouton", { type: nomType(code) })}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`rc-btn ${autre ? "rc-btn--primary" : "rc-btn--soft"}`}
+          aria-pressed={autre}
+          onClick={() => {
+            setAutre(true);
+            setChoix(null);
+          }}
+        >
+          {t("s7.ct.autre")}
+        </button>
+      </div>
+      {autre && (
+        <Field label={t("s7.ct.choisirType")} wide>
+          <select className="pro-input" value={choix ?? ""} onChange={(e) => setChoix(e.target.value || null)}>
+            <option value="">{t("s7.ct.choisirType")}</option>
+            {TYPES_EVENEMENT.filter((code) => code !== categorie).map((code) => (
+              <option key={code} value={code}>
+                {nomType(code)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {choix && (
+        <>
+          <div className="analyse-photo__choix" role="group" aria-label={t("s7.ct.motif")}>
+            {MOTIFS_CORRECTION_TYPE.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={`rc-btn ${motif === code ? "rc-btn--primary" : "rc-btn--soft"}`}
+                aria-pressed={motif === code}
+                onClick={() => setMotif(code)}
+              >
+                {t(`s7.ct.motif.${code}`)}
+              </button>
+            ))}
+          </div>
+          <Field label={t("s7.ct.precision")} wide>
+            <TexteDictable value={precision} onChange={setPrecision} maxLength={PRECISION_CORRECTION_MAX} rows={2} />
+          </Field>
+          <div className="rc-actions">
+            <button type="button" className="rc-btn rc-btn--soft" disabled={pending} onClick={() => setChoix(null)}>
+              {t("s7.ct.annuler")}
+            </button>
+            <button type="button" className="rc-btn rc-btn--primary" disabled={pending} onClick={corriger}>
+              {t("s7.ct.valider", { type: nomType(choix) })}
+            </button>
+          </div>
+        </>
+      )}
+      {err && <p className="pro-banner tone-danger is-compact">{err}</p>}
     </div>
   );
 }
