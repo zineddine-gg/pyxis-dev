@@ -9,7 +9,7 @@ import { useImageDuPlan } from "../../../application/cachets";
 import { translate } from "../../../application/i18n";
 import { traduireContenu } from "../../../application/i18n/contenu";
 import { redactionApi } from "../../../data/sprint3Api";
-import { qualiteAr, type ActeCachet, type CachetActe } from "../../../domain/cachets";
+import { CASE_SECRETARIAT_AR, qualiteAr, type ActeCachet, type CachetActe } from "../../../domain/cachets";
 import { CANEVAS, VIDE, repartirMembres, selon } from "../../../domain/canevas";
 import {
   numeroFiche,
@@ -22,8 +22,12 @@ import {
 import type { ReferentielInondation } from "../../../domain/inondation";
 import type { Module } from "../../../domain/orsec";
 import {
+  ACTES_SCAN,
+  ACTES_SCAN_AR,
   estVide,
+  ligneMiseAJour,
   MOTIFS_RETRAIT_HISTORIQUE,
+  type ActeScan,
   type BasculeDoc,
   type BilanHistorique,
   type DocumentPlan,
@@ -1716,6 +1720,18 @@ function ScanLien({ plan, quoi, tr }: { plan: PlanOrsec; quoi: "plan" | "visa"; 
   );
 }
 
+/** Complément de la tâche 51 : acte signé joint par l'autorité (lien à l'écran, « ✔ » à l'impression). */
+function ActeJoint({ plan, quoi, ctx }: { plan: PlanOrsec; quoi: ActeScan; ctx: ContexteCanevas }) {
+  const le = plan.scans_actes?.[quoi];
+  if (!le) return null;
+  if (ctx.impression) return <>✔</>;
+  return (
+    <button type="button" className="pro-link" onClick={() => void redactionApi.scanActe(plan, quoi)}>
+      {ctx.tr("فتح النسخة", "Ouvrir le scan")} ({le.slice(0, 10)})
+    </button>
+  );
+}
+
 function ApprobationPieces({ ctx }: { ctx: ContexteCanevas }) {
   const plan = ctx.doc?.plan ?? ctx.plan;
   const commission = ctx.doc?.commission ?? null;
@@ -1728,11 +1744,16 @@ function ApprobationPieces({ ctx }: { ctx: ContexteCanevas }) {
       : ""],
     ["المداولة", plan.deliberation_numero && plan.deliberation_date
       ? `مداولة ${assemblee} رقم ${plan.deliberation_numero} بتاريخ ${dateAr(plan.deliberation_date)}` : ""],
+    // Complément de la tâche 51 : la délibération de l'APC est visée par le chef de daïra (tutelle). L'application n'a
+    // pas de compte de daïra : la case reste « …… » (choix de l'application, aucun rôle ajouté).
+    ...(ctx.niveau === "commune" ? [["تأشيرة رئيس الدائرة على المداولة (الوصاية)", VIDE] as [string, ReactNode]] : []),
     ["المصادقة", plan.decide_par && plan.arrete_numero
       ? `${autoriteLocale(ctx.niveau)}، ${plan.decide_par}، قرار رقم ${plan.arrete_numero} بتاريخ ${dateAr(plan.decide_le)}` : ""],
     ["الختم والإمضاء", <CachetActeCase key="approbation" plan={plan} acte="approbation" ctx={ctx} />],
     ["نسخة المخطط الموقعة والمختومة", plan.scan_plan && !ctx.impression ? <ScanLien key="plan" plan={plan} quoi="plan" tr={ctx.tr} /> : plan.scan_plan ? "✔" : ""],
   ];
+  // Complément de la tâche 51 : scans des actes signés du dossier, joints par l'autorité.
+  for (const quoi of ACTES_SCAN) lignes.push([ACTES_SCAN_AR[quoi], <ActeJoint key={quoi} plan={plan} quoi={quoi} ctx={ctx} />]);
   if (ctx.niveau === "commune") {
     lignes.push(["نسخة المخطط المؤشر عليه", plan.scan_visa && !ctx.impression ? <ScanLien key="visa" plan={plan} quoi="visa" tr={ctx.tr} /> : plan.scan_visa ? "✔" : ""]);
   }
@@ -1789,16 +1810,37 @@ function ApprobationDesignations({ ctx }: { ctx: ContexteCanevas }) {
 function ApprobationVisa({ ctx }: { ctx: ContexteCanevas }) {
   const a = CANEVAS.approbation;
   const plan = ctx.doc?.plan ?? ctx.plan;
-  // Décret 19-59, art. 10 : visa du wali sur le plan communal ; seule ligne connue de l'application.
-  // Suite 7, tâche 51 : la case « التأشيرة » porte le cachet et la signature figés au visa (vide sans image).
-  const visas: ReactNode[][] = ctx.niveau === "commune" && plan.vise_le
-    ? [[dateAr(plan.vise_le), <CachetActeCase key="visa" plan={plan} acte="visa" ctx={ctx} secours={plan.vise_par ?? ""} />]] : [];
+  // Décret 19-59, art. 10 : visa du wali sur le plan communal. Suite 7, tâche 51 : la case porte le cachet et la
+  // signature figés au visa (vide sans image). Complément (dossier réel) : case du wali, puis, EN DERNIER, case
+  // « أمانة مخطط تنظيم النجدة للبلدية : رئيس وحدة الحماية المدنية » (directeur du module 1 de la commune).
+  const secretariat = (ctx.plan.cachets ?? plan.cachets ?? []).find((c) => c.acte === "secretariat");
+  const visas: ReactNode[][] = ctx.niveau === "commune"
+    ? [
+      [plan.vise_le ? dateAr(plan.vise_le) : "", (
+        <div key="visa">
+          <strong>الوالي</strong>
+          {plan.vise_le ? <CachetActeCase plan={plan} acte="visa" ctx={ctx} secours={plan.vise_par ?? ""} /> : <div>{VIDE}</div>}
+        </div>
+      )],
+      [secretariat ? dateAr(secretariat.le) : "", (
+        <div key="secretariat">
+          <strong>{CASE_SECRETARIAT_AR}</strong>
+          <CachetActeCase plan={plan} acte="secretariat" ctx={ctx} />
+        </div>
+      )],
+    ] : [];
+  // Tableau « التحيين » : une ligne par version approuvée définitivement, d'après les versions du plan.
+  const majs: ReactNode[][] = (plan.mises_a_jour ?? []).map((m) => {
+    const l = ligneMiseAJour(m);
+    return [l.fiches, dateAr(m.le), l.revision, l.modification];
+  });
   return (
     <>
       <H3>{a.visa.titre}</H3>
       <Tableau entetes={a.visa.colonnes} lignes={[...visas, ...lignesVides(Math.max(1, 6 - visas.length), 2)]} />
       <H3>{a.mise_a_jour.titre}</H3>
-      <Tableau entetes={a.mise_a_jour.colonnes} lignes={lignesVides(8, a.mise_a_jour.colonnes.length)} />
+      <Tableau entetes={a.mise_a_jour.colonnes}
+        lignes={[...majs, ...lignesVides(Math.max(1, 8 - majs.length), a.mise_a_jour.colonnes.length)]} />
     </>
   );
 }

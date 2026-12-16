@@ -3,7 +3,7 @@
 import {
   comptesRendusApi, demandesComptesApi, dicteeApi, inondationApi, redactionApi, rapportsApi, zonesRisqueApi, type FicheChanges,
 } from "../data/sprint3Api";
-import type { DemandeComptes, PersonneACreer } from "../domain/redaction";
+import type { ActeScan, DemandeComptes, PersonneACreer } from "../domain/redaction";
 import type { ZoneRisqueIn } from "../domain/risques";
 import type { ChampCompteRendu } from "../domain/redaction";
 import { useLiveGardee } from "./horsLigne";
@@ -72,6 +72,9 @@ export const redactionActions = {
     redactionApi.decider(id, approuver, arrete, motif, deliberation).then(announce),
   deposerScan: (id: number, quoi: "plan" | "visa", fichier: File) => redactionApi.deposerScan(id, quoi, fichier).then(announce),
   viser: (id: number) => redactionApi.viser(id).then(announce),
+  // Complément de la tâche 51 : actes signés joints, visa du secrétariat du plan.
+  deposerScanActe: (id: number, quoi: ActeScan, fichier: File) => redactionApi.deposerScanActe(id, quoi, fichier).then(announce),
+  viserSecretariat: (id: number) => redactionApi.viserSecretariat(id).then(announce),
   modifier: (id: number, changes: FicheChanges) => redactionApi.modifier(id, changes).then(announce),
   remettre: (id: number) => redactionApi.remettre(id).then(announce),
   designer: (id: number, redacteurId: number) => redactionApi.affecter(id, redacteurId).then(announce),

@@ -20,7 +20,9 @@ from app.core.database import Base
 from app.modules.auth.models import User
 
 SORTES = ("cachet", "signature")
-ACTES = ("approbation", "visa")
+# Complément de la tâche 51 : « secretariat » = signature et cachet du chef de l'unité de la Protection civile
+# (directeur du module 1 de la commune, secrétariat du plan), en dernier sur la fiche « التأشيرة », après le visa du wali.
+ACTES = ("approbation", "visa", "secretariat")
 
 
 def _now() -> datetime:
@@ -44,7 +46,7 @@ class CachetActe(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     plan_id: Mapped[int] = mapped_column(ForeignKey("plans_orsec_redaction.id", ondelete="CASCADE"), index=True)
-    acte: Mapped[str] = mapped_column(String(12))  # approbation | visa
+    acte: Mapped[str] = mapped_column(String(12))  # approbation | visa | secretariat
     auteur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
     # Recopiés au moment de l'acte : un changement de nom ou de rôle plus tard ne modifie pas le plan.
     nom: Mapped[str] = mapped_column(String(160))
