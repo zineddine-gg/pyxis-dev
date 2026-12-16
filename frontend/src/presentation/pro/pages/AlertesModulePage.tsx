@@ -33,6 +33,7 @@ import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import AnalysePhotoBloc from "../AnalysePhotoBloc";
+import PropositionMoyensBloc from "../PropositionMoyens";
 
 // « Pris en charge » regroupe les alertes confirmées et celles déjà en intervention.
 // « renfort » et « attente » : vues des modules autres que la Protection civile.
@@ -525,8 +526,13 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
           </section>
         )}
 
-        {pc && (
+        {/* Suite 7, tâche 50 : avant la confirmation, les mesures tirées des documents ; ensuite, la proposition de
+            l'IA (agents, tâches, renforts), que le PCO coche puis valide. */}
+        {pc && !STATUTS_INTERVENABLES.includes(s.statut) && (
           <ActionsProposeesIA signalement={s} categorie={categorie} gravite={graviteAffichee} />
+        )}
+        {responsable && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
+          <PropositionMoyensBloc key={s.id} signalementId={s.id} />
         )}
 
         {pc && s.statut === "non_verifie" && (

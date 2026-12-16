@@ -167,6 +167,14 @@ class Settings(BaseSettings):
     analyse_photo_cause_delai_heures: float = Field(default=24.0, gt=0, le=720)
     analyse_photo_cause_distance_km: float = Field(default=10.0, gt=0, le=200)
 
+    # Suite 7, tâche 50 : proposition de moyens au PCO (agents, tâches, renforts). Modèle éteint par défaut : la
+    # proposition se fait alors par des règles simples, marquée « sans IA ». Choix de l'application (aucun texte).
+    proposition_ia_active: bool = False
+    # Adresse complète de la route du modèle ; vide : AI_SERVICE_URL + /proposer-moyens (reste sur nos serveurs).
+    proposition_ia_url: str = ""
+    # Au-delà, le modèle est jugé trop lent et les règles simples répondent à sa place.
+    proposition_ia_delai_secondes: float = Field(default=20.0, gt=0, le=300)
+
 
 @lru_cache
 def get_settings() -> Settings:
