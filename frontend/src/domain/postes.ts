@@ -4,7 +4,8 @@
 // avec l'historique des déplacements. Listes prédéfinies : choix de l'application.
 
 export const EMPLACEMENTS_TENTE = ["pres_sinistre", "acces_routier", "place_publique", "terrain_degage", "autre"] as const;
-export const EMPLACEMENTS_FIXE = ["siege_autorite", "siege_protection_civile", "batiment_public", "autre"] as const;
+/** Lieux prédéfinis du poste fixe : le serveur donne ceux du territoire, avec leur position (`lieux_fixes`). */
+export const EMPLACEMENTS_FIXE = ["siege_autorite", "siege_protection_civile", "daira", "centre_culturel"] as const;
 export const MOTIFS_DEPLACEMENT = ["evolution_sinistre", "securite", "acces", "rapprochement", "autre"] as const;
 export const MOTIFS_FERMETURE = ["intervention_terminee", "regroupement", "autre"] as const;
 export const MOTIFS_DEPART = ["mission_terminee", "retour_module", "autre"] as const;
@@ -20,6 +21,9 @@ export const PRECISION_POSTE_MIN = 5;
 export const PRECISION_POSTE_MAX = 300;
 
 export type SourcePosition = "gps" | "carte";
+/** Poste fixe : position connue du lieu, ou centre du territoire faute de document. */
+export type SourcePoste = SourcePosition | "lieu" | "centre";
+export type LieuFixe = { code: EmplacementFixe; latitude: number; longitude: number; source: "lieu" | "centre" };
 
 export type PositionSaisie = {
   latitude: number;
@@ -31,7 +35,7 @@ export type PositionSaisie = {
 export type PositionPoste = {
   latitude: number;
   longitude: number;
-  source: SourcePosition;
+  source: SourcePoste;
   precision_m: number | null;
   motif_code: string;
   motif: string;
@@ -62,7 +66,7 @@ export type PosteCommandement = {
   module_numero: number | null;
   latitude: number;
   longitude: number;
-  source: SourcePosition;
+  source: SourcePoste;
   precision_m: number | null;
   emplacement_code: string;
   emplacement: string;
@@ -88,6 +92,7 @@ export type PostesPlan = {
   actif: boolean;
   tentes: PosteCommandement[];
   poste_fixe: PosteCommandement | null;
+  lieux_fixes: LieuFixe[];
   pcf: PcfAttendu[];
   peut_installer: boolean;
   peut_poste_fixe: boolean;

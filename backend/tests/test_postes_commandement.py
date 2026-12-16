@@ -241,25 +241,34 @@ def test_fermer_la_tente_termine_les_presences(client, demo):
 def test_poste_fixe_declare_par_un_pcf_puis_deplace(client, demo):
     pid = _plan(client, demo)
     url = f"/api/plans/{pid}/postes/fixe"
-    fixe = {"position": ICI, "emplacement": "siege_autorite"}
+    fixe = {"emplacement": "siege_autorite"}
     # PCO, PCF d'un module non mobilisé, SG : refusés.
     assert client.put(url, headers=auth(demo("resp.m1.elkseur")), json=fixe).status_code == 403
     assert client.put(url, headers=auth(demo("pcf.m5.elkseur")), json=fixe).status_code == 403
     assert client.put(url, headers=auth(demo("pcf.m2.bejaia")), json=fixe).status_code == 404
     # Première déclaration : emplacement obligatoire.
-    assert client.put(url, headers=auth(demo("pcf.m2.elkseur")), json={"position": ICI}).status_code == 422
+    assert client.put(url, headers=auth(demo("pcf.m2.elkseur")), json={}).status_code == 422
+    # Seulement un lieu prédéfini (test du 15/12) : ni lieu libre, ni position envoyée par l'écran.
+    for autre in ("autre", "batiment_public", "parking"):
+        assert client.put(url, headers=auth(demo("pcf.m2.elkseur")), json={"emplacement": autre}).status_code == 422
+    lieux = {x["code"]: x for x in _lire(client, demo("pcf.m2.elkseur"), pid).json()["lieux_fixes"]}
+    assert set(lieux) == {"siege_autorite", "siege_protection_civile", "daira", "centre_culturel"}
+    assert all(x["source"] == "lieu" for x in lieux.values())
     res = client.put(url, headers=auth(demo("pcf.m2.elkseur")), json=fixe)
     assert res.status_code == 200, res.text
     assert res.json()["nature"] == "fixe" and res.json()["emplacement"] == "Siège de l'APC ou de la wilaya"
     assert res.json()["historique"][0]["motif_code"] == "declaration"
+    assert (res.json()["latitude"], res.json()["source"]) == (lieux["siege_autorite"]["latitude"], "lieu")
     for qui in ("apc.elkseur", "pcf.elkseur", "resp.m1.elkseur", "pcf.m4.elkseur"):
         assert len(_notifs(client, demo(qui), "POSTE_FIXE_POSITION")) == 1, qui
     # Changement de place : motif obligatoire ; l'autorité peut aussi le faire.
-    assert client.put(url, headers=auth(demo("apc.elkseur")), json={"position": LA_BAS}).status_code == 422
+    assert client.put(url, headers=auth(demo("apc.elkseur")), json={"emplacement": "daira"}).status_code == 422
+    # Le même lieu : refusé.
+    assert client.put(url, headers=auth(demo("apc.elkseur")), json={**fixe, "motif": "securite"}).status_code == 409
     res = client.put(url, headers=auth(demo("apc.elkseur")),
-                     json={"position": LA_BAS, "motif": "securite", "emplacement": "batiment_public"})
+                     json={"motif": "securite", "emplacement": "daira"})
     assert res.status_code == 200, res.text
-    assert res.json()["emplacement_code"] == "batiment_public"
+    assert res.json()["emplacement_code"] == "daira" and res.json()["latitude"] == lieux["daira"]["latitude"]
     assert [h["motif_code"] for h in res.json()["historique"]] == ["securite", "declaration"]
     assert [h["auteur"] for h in res.json()["historique"]][1].startswith("PCF du module 2")
     libelles = _main_courante(client, demo("apc.elkseur"), pid)
@@ -270,6 +279,16 @@ def test_poste_fixe_declare_par_un_pcf_puis_deplace(client, demo):
     assert lecture["poste_fixe"]["id"] == res.json()["id"]
     assert {p["module_numero"] for p in lecture["pcf"]} >= {1, 2, 4}
     assert lecture["peut_poste_fixe"] is True and lecture["peut_installer"] is False
+
+
+def test_territoire_sans_position_connue_place_au_centre(client, demo):
+    """Aucun document ne donne les positions des sièges de Béjaïa : l'écran dit que la position est approximative."""
+    pid = _plan(client, demo, apc="apc.bejaia")
+    lieux = _lire(client, demo("apc.bejaia"), pid).json()["lieux_fixes"]
+    assert [(x["code"], x["source"]) for x in lieux] == [("siege_autorite", "centre"), ("siege_protection_civile", "centre")]
+    url = f"/api/plans/{pid}/postes/fixe"
+    assert client.put(url, headers=auth(demo("apc.bejaia")), json={"emplacement": "daira"}).status_code == 422
+    assert client.put(url, headers=auth(demo("apc.bejaia")), json={"emplacement": "siege_autorite"}).json()["source"] == "centre"
 
 
 def test_le_representant_de_l_autorite_lit_et_declare(client, demo):
@@ -284,8 +303,7 @@ def test_le_representant_de_l_autorite_lit_et_declare(client, demo):
                       json={"delegue_id": sg_id, "fin": fin, "motif": "deplacement"})
     assert res.status_code == 201, res.text
     assert _lire(client, sg, pid).status_code == 200
-    res = client.put(f"/api/plans/{pid}/postes/fixe", headers=auth(sg),
-                     json={"position": ICI, "emplacement": "siege_autorite"})
+    res = client.put(f"/api/plans/{pid}/postes/fixe", headers=auth(sg), json={"emplacement": "siege_autorite"})
     assert res.status_code == 200, res.text
     # Le P/APC apprend ce que son représentant a fait en son nom ; le journal le dit.
     assert any("poste fixe" in n["message"] for n in _notifs(client, demo("apc.elkseur"), "ACTE_REPRESENTANT"))
@@ -321,7 +339,7 @@ def test_exercice_marque_et_levee_ferme_les_postes(client, demo, db):
     _engager(client, demo, pid, 2)
     tid = _lire(client, apc, pid).json()["tentes"][0]["id"]
     assert client.post(f"/api/postes-commandement/{tid}/rejoindre", headers=auth(demo("resp.m2.elkseur"))).status_code == 200
-    client.put(f"/api/plans/{pid}/postes/fixe", headers=auth(apc), json={"position": ICI, "emplacement": "siege_autorite"})
+    client.put(f"/api/plans/{pid}/postes/fixe", headers=auth(apc), json={"emplacement": "siege_autorite"})
     assert _journal(pid, "TENTE_PCO_INSTALLEE")[0].details["exercice"] is True
     assert _notifs(client, apc, "TENTE_PCO_INSTALLEE")[0]["message"].startswith("[EXERCICE] ")
     # Levée du plan (relèvement, comptes rendus remis) : tentes et poste fixe fermés, présences terminées.

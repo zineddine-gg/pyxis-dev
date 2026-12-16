@@ -481,6 +481,7 @@ export function Dl({ items }: { items: [string, ReactNode][] }) {
 
 /** Panneau latéral de détail (tiroir rc-drawer du front de l'équipe ; plein écran sur téléphone). */
 export function Drawer({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const { t } = useI18n();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -497,7 +498,7 @@ export function Drawer({ title, onClose, children, footer }: { title: string; on
           <div className="rc-drawer__heading">
             <h2>{title}</h2>
           </div>
-          <button type="button" className="rc-drawer__close" aria-label="Fermer" onClick={onClose}>
+          <button type="button" className="rc-drawer__close" aria-label={t("s3.close")} onClick={onClose}>
             ×
           </button>
         </header>

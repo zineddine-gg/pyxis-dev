@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
 import { interventionActions, useAgentsModule, useIntervention, useInterventions } from "../../../application/orsec";
+import { libellePlan } from "../../../application/libelles";
 import { errorMessage } from "../../../application/useAsync";
 import { delegationEnCours, isAutorite, ROLES_MODULE, type User } from "../../../domain/auth";
 import { type Intervention } from "../../../domain/orsec";
@@ -15,7 +16,7 @@ import { suggestionsHorsControle } from "../../../domain/recommandations";
 import { MiniMap } from "../../components/SignalementBits";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDateTime } from "../../format";
-import { AgentPicker, DemanderPlanButton, EtatInterventionBadge, HorsControleButton } from "../orsecBits";
+import { AgentPicker, DemanderEscaladeButton, DemanderPlanButton, EtatInterventionBadge, HorsControleButton } from "../orsecBits";
 import { CloturerAvecAvis, DemanderRenforts, RenfortCard, RenfortDemande, RenfortsAValider } from "../renforts";
 import { useSuiviEnDirect } from "../suiviEnDirect";
 import { DemandeInterneDialog, DemandesATraiterPcf, DemandesInternesListe } from "../demandesPcf";
@@ -26,7 +27,7 @@ type Filtre = "actives" | "toutes";
 
 /** Hors de contrôle sans demande de déclenchement en cours ni acceptée : le PCF doit saisir le président de l'APC. */
 const aTraiterPourPcf = (i: Intervention) =>
-  i.etat === "hors_controle" && i.demande?.etat !== "en_attente" && i.demande?.etat !== "acceptee";
+  i.etat === "hors_controle" && i.demande?.etat !== "en_attente" && i.demande?.etat !== "acceptee" && !i.escalade_le;
 
 export default function InterventionsPage() {
   const { t } = useI18n();
@@ -150,8 +151,12 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
   const pcfPc = user.role_code === "directeur_module" && user.module_numero === 1;
   const peutRenforts = active && (responsable || pcfPc) && user.module_numero === 1 && i.module.numero === 1;
   const aNoter = peutRenforts && i.appuis.some((r) => r.etat === "acceptee" && r.missions.length > 0);
-  const peutDemanderPlan =
-    active && user.role_code === "directeur_module" && i.demande?.etat !== "en_attente" && i.demande?.etat !== "acceptee";
+  // Un plan ORSEC de ce type déjà déclenché ne se redemande pas : le PCF peut seulement demander l'escalade du plan
+  // communal au plan de wilaya (au président de l'APC, qui saisit le wali).
+  const plan = i.plan_couvrant ?? null;
+  const pcfActif = active && user.role_code === "directeur_module";
+  const peutDemanderPlan = pcfActif && !plan && i.demande?.etat !== "en_attente" && i.demande?.etat !== "acceptee";
+  const peutEscalader = pcfActif && plan?.niveau === "commune";
   const alertes = i.affectations.filter((a) => a.alerte);
   // Le PCO suit ses agents de près ; le PCF et les autorités décident sur le motif et la description : pour eux,
   // la liste des agents et des appuis est repliée.
@@ -177,7 +182,7 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
       title={t("itv.titreDrawer", { ref: i.reference, n: i.module.numero })}
       onClose={onClose}
       footer={
-        active && (responsable || peutDemanderPlan || peutRenforts) ? (
+        active && (responsable || peutDemanderPlan || peutEscalader || peutRenforts) ? (
           <div className="rc-actions">
             {responsable && mode === "agents" && (
               <button type="button" className="rc-btn rc-btn--primary" disabled={pending || !choisis.length}
@@ -198,6 +203,7 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
             )}
             {peutHorsControle && !mode && <HorsControleButton intervention={i} />}
             {peutDemanderPlan && <DemanderPlanButton intervention={i} />}
+            {peutEscalader && <DemanderEscaladeButton intervention={i} />}
             {responsable && !mode && (
               <details className="pro-plus pro-plus--actions">
                 <summary>{t("itv.plusActions")}</summary>
@@ -222,6 +228,12 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
           <EtatInterventionBadge etat={i.etat} />
           {i.signalement.gravite && <GraviteBadge g={i.signalement.gravite} />}
         </div>
+        {plan && (
+          <p className="pro-banner tone-info is-compact">
+            {t("esc.planActif", { plan: libellePlan(t, lang, plan) })}
+            {i.escalade_le && ` ${t("esc.demandeeLe", { date: formatDateTime(i.escalade_le, lang) })}`}
+          </p>
+        )}
         {alertes.map((a) => (
           <p key={a.id} className="pro-banner tone-danger is-compact">
             <strong>
@@ -300,7 +312,10 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
             </details>
           ))}
 
-        {(i.demandes_internes?.length ?? 0) > 0 && <DemandesInternesListe demandes={i.demandes_internes ?? []} />}
+        {(i.demandes_internes?.length ?? 0) > 0 && <DemandesInternesListe
+            demandes={i.demandes_internes ?? []}
+            lecteur={user.role_code === "responsable_module" ? "pco" : user.role_code === "directeur_module" ? "pcf" : "autre"}
+          />}
 
         {mode === "agents" && (
           <section>

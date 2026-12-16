@@ -7,6 +7,7 @@ export const S3_FR: Record<string, string> = {
   /* ---------- Communs ---------- */
   "s3.close": "Fermer",
   "s3.cancel": "Annuler",
+  "s3.motifMin": "Indiquez un motif ({min} caractères au moins).",
   "s3.save": "Enregistrer",
   "s3.saving": "Enregistrement…",
   "s3.loading": "Chargement…",
@@ -508,6 +509,7 @@ export const S3_FR: Record<string, string> = {
 export const S3_AR: Record<string, string> = {
   "s3.close": "إغلاق",
   "s3.cancel": "إلغاء",
+  "s3.motifMin": "اذكر السبب ({min} أحرف على الأقل).",
   "s3.save": "حفظ",
   "s3.saving": "جارٍ الحفظ…",
   "s3.loading": "جارٍ التحميل…",

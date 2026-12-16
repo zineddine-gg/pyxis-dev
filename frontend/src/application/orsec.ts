@@ -51,6 +51,7 @@ export const interventionActions = {
   horsControle: (id: number, motif: string) => interventionsApi.outOfControl(id, motif).then(announce),
   /** PCF : demande au président de l'APC de déclencher le plan communal. */
   demanderPlan: (id: number, motif: string) => interventionsApi.requestPlan(id, motif).then(announce),
+  demanderEscalade: (id: number, motif: string) => interventionsApi.requestEscalation(id, motif).then(announce),
   cloturer: (id: number, cloture?: Cloture) => interventionsApi.close(id, cloture).then(announce),
 };
 

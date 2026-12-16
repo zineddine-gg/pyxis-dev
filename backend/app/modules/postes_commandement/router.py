@@ -59,7 +59,7 @@ def poste_fixe(
     plan_id: int, data: PosteFixeIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> PosteOut:
     fixe = PosteCommandementService(db).declarer_poste_fixe(
-        plan_id, user, data.position.valeurs(), data.emplacement, data.motif, data.precision
+        plan_id, user, data.emplacement, data.motif, data.precision
     )
     return PosteOut.of(fixe)
 

@@ -294,7 +294,11 @@ _ADDED_COLUMNS = {
         "anonymise_le": "TIMESTAMP WITH TIME ZONE",
     },
     # Chaîne agent → PCO → PCF
-    "interventions": {"pcf_saisi_le": "TIMESTAMP WITH TIME ZONE", "retour_commentaire": "TEXT"},
+    "interventions": {
+        "pcf_saisi_le": "TIMESTAMP WITH TIME ZONE", "retour_commentaire": "TEXT",
+        # Test du 15/12 : escalade vers le plan de wilaya demandée par le PCF
+        "escalade_le": "TIMESTAMP WITH TIME ZONE",
+    },
     # OC-11 : renforts de la Protection civile (missions, urgence, périmètre, rendez-vous, réponse du module)
     "demandes_appui": {
         "urgence": "VARCHAR(20) NOT NULL DEFAULT 'des_que_possible'",

@@ -514,12 +514,12 @@ export function DemandeInterneDialog({ intervention: i, onClose }: { interventio
 }
 
 /** Demandes du PCO à son PCF, dans le tiroir de l'intervention. */
-export function DemandesInternesListe({ demandes }: { demandes: DemandeInterne[] }) {
+export function DemandesInternesListe({ demandes, lecteur }: { demandes: DemandeInterne[]; lecteur: "pco" | "pcf" | "autre" }) {
   const { t, lang } = useI18n();
   if (demandes.length === 0) return null;
   return (
     <details className="pro-plus" open={demandes.some((d) => d.etat === "a_traiter")}>
-      <summary>{t("dp.liste.title", { n: demandes.length })}</summary>
+      <summary>{t(`dp.liste.title.${lecteur}`, { n: demandes.length })}</summary>
       <ul className="pro-list">
         {[...demandes].reverse().map((d) => (
           <li key={d.id}>

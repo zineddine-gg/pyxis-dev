@@ -129,6 +129,35 @@ export function DemanderPlanButton({ intervention }: { intervention: Interventio
   );
 }
 
+/** Plan communal déjà déclenché : le PCF demande au président de l'APC de saisir le wali (plan de wilaya). */
+export function DemanderEscaladeButton({ intervention }: { intervention: Intervention }) {
+  const { t } = useI18n();
+  const { notify } = useToast();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="rc-btn rc-btn--danger" onClick={() => setOpen(true)}>
+        {t("esc.bouton")}
+      </button>
+      {open && (
+        <ReasonDialog
+          title={t("esc.titre", { commune: intervention.signalement.commune })}
+          label={t("esc.pourquoi")}
+          phrases="niveauSuperieur"
+          hint={t("esc.hint")}
+          confirmLabel={t("ob.envoyerApc")}
+          danger
+          onConfirm={async (motif) => {
+            await interventionActions.demanderEscalade(intervention.id, motif);
+            notify(t("esc.envoyee"));
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
 /** Effectifs d'un plan par module (RG-O11). À l'arrivée : « confirmés / appelés » par module ; un clic sur la
  *  ligne déplie les indisponibles, les libérés et la liste des agents. */
 export function EffectifsTable({ effectifs }: { effectifs: Effectifs }) {
