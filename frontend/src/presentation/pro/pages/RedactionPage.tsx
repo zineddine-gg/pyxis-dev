@@ -16,7 +16,7 @@ import { errorMessage } from "../../../application/useAsync";
 import { redactionApi } from "../../../data/sprint3Api";
 import { can } from "../../../domain/auth";
 import { jjmmaaaa, type EtatCycle } from "../../../domain/designations";
-import { type PlanOrsec } from "../../../domain/redaction";
+import { ACTES_SCAN, type ActeScan, type PlanOrsec } from "../../../domain/redaction";
 import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import { formatDateTime } from "../../format";
@@ -409,6 +409,8 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
             </>
           )}
         </div>
+        {/* Complément de la tâche 51 : scans des actes signés du dossier d'approbation, joints par l'autorité. */}
+        {(p.peut_deposer_scan_acte || Object.keys(p.scans_actes ?? {}).length > 0) && <ActesSignes plan={p} />}
         {/* Pour l'autorité, l'export et la commission sont secondaires : la décision (approuver / renvoyer) reste seule
             en vue. */}
         {autorite && (
@@ -614,6 +616,56 @@ function ScanSigne({ plan, quoi }: { plan: PlanOrsec; quoi: "plan" | "visa" }) {
         </p>
       )}
     </>
+  );
+}
+
+/** Complément de la tâche 51 : actes signés du dossier (délibération, arrêté de désignation des responsables des 13
+ *  modules, arrêté d'approbation). Facultatifs ; l'autorité les joint du dépôt pour approbation jusqu'à l'archivage. */
+function ActesSignes({ plan }: { plan: PlanOrsec }) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const { fail } = useToast();
+  const [envoi, setEnvoi] = useState<ActeScan | null>(null);
+
+  async function deposer(quoi: ActeScan, fichier: File | undefined) {
+    if (!fichier) return;
+    setEnvoi(quoi);
+    try {
+      await redactionActions.deposerScanActe(plan.id, quoi, fichier);
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setEnvoi(null);
+    }
+  }
+
+  return (
+    <details className="pro-plus">
+      <summary>{t("s7.da.actes")} ({Object.keys(plan.scans_actes ?? {}).length}/{ACTES_SCAN.length})</summary>
+      <p className="pro-sub">{t("s7.da.actesAide")}</p>
+      {ACTES_SCAN.map((quoi) => {
+        const le = plan.scans_actes?.[quoi];
+        return (
+          <div key={quoi}>
+            {plan.peut_deposer_scan_acte && (
+              <Field label={t(`s7.da.${quoi}`)}>
+                <input className="pro-input" type="file" accept="application/pdf,image/jpeg,image/png" disabled={envoi !== null}
+                  onChange={(e) => void deposer(quoi, e.target.files?.[0])} />
+              </Field>
+            )}
+            {le && (
+              <p className="pro-muted">
+                {!plan.peut_deposer_scan_acte && <>{t(`s7.da.${quoi}`)} · </>}
+                {t("l5.scan.deposited", { date: formatDateTime(le, lang) })}{" "}
+                <button type="button" className={btn(space, "soft", true)} onClick={() => void redactionApi.scanActe(plan, quoi)}>
+                  {t("l5.scan.open")}
+                </button>
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </details>
   );
 }
 

@@ -77,6 +77,10 @@ class PlanOrsec(Base):
     # Scan du plan communal visé par le wali (signé et cacheté), déposé par le wali avant son visa.
     scan_visa: Mapped[str | None] = mapped_column(String(80), nullable=True)
     scan_visa_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Complément de la tâche 51 (suite 7) : scans des actes signés du dossier d'approbation, déposés par l'autorité
+    # du territoire : {"deliberation" | "arrete_designation" | "arrete_approbation": {"fichier": nom, "le": iso}}.
+    # Colonne ajoutée (database.py).
+    scans_actes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # Suite 4, tâche 26 : copie du document du plan (D48 : fiches, désignations, commission, moyens à signaler, réserves)
     # figée à l'approbation définitive (entrée en vigueur, ou approbation pour le prochain semestre). L'écran et
     # l'impression d'un plan figé lisent cette copie ; vide pour un plan figé avant cette tâche.

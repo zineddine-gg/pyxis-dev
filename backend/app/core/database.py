@@ -359,6 +359,8 @@ _ADDED_COLUMNS = {
                               "deliberation_numero": "VARCHAR(40)", "deliberation_date": "DATE",
                               "scan_plan": "VARCHAR(80)", "scan_plan_le": "TIMESTAMP WITH TIME ZONE",
                               "scan_visa": "VARCHAR(80)", "scan_visa_le": "TIMESTAMP WITH TIME ZONE",
+                              # Suite 7, complément de la tâche 51 : scans des actes signés du dossier d'approbation
+                              "scans_actes": "JSON",
                               # Suite 4, tâche 26 : copie du document figée à l'approbation définitive
                               "document_fige": "JSON", "document_fige_le": "TIMESTAMP WITH TIME ZONE"},
     # L5 : missions de la phase de relèvement d'une fiche du plan

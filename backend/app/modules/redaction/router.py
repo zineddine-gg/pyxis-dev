@@ -46,7 +46,7 @@ from app.modules.redaction.models import (
 )
 from app.modules.redaction.referentiel import CATEGORIES
 from app.modules.cachets.service import CachetService
-from app.modules.redaction.service import RedactionService
+from app.modules.redaction.service import ACTES_SCAN, RedactionService
 
 router = APIRouter(prefix="/api/plans-orsec", tags=["Rédaction du plan ORSEC"])
 fiches_router = APIRouter(prefix="/api/fiches", tags=["Rédaction du plan ORSEC"])
@@ -180,6 +180,22 @@ class CachetActeOut(BaseModel):
     signature: bool
 
 
+class ModuleModifieOut(BaseModel):
+    module: int
+    # responsable | suppleants | membres | missions | missions_releve | moyens
+    champs: list[str]
+
+
+class MiseAJourOut(BaseModel):
+    """Complément de la tâche 51 : une ligne du tableau « التحيين » (version approuvée définitivement)."""
+
+    version: int
+    le: datetime
+    arrete_numero: str | None = None
+    premiere: bool
+    modules: list[ModuleModifieOut] = []
+
+
 class PlanOrsecOut(BaseModel):
     id: int
     reference: str
@@ -235,6 +251,11 @@ class PlanOrsecOut(BaseModel):
     longitude: float | None = None
     # Suite 7, tâche 51 : cachet et signature figés à l'approbation et au visa (images lues par /api/cachets/plans).
     cachets: list[CachetActeOut] = []
+    # Complément de la tâche 51 : actes signés joints (acte → date du dépôt), visa du secrétariat, tableau التحيين.
+    scans_actes: dict[str, datetime] = {}
+    peut_deposer_scan_acte: bool = False
+    peut_viser_secretariat: bool = False
+    mises_a_jour: list[MiseAJourOut] = []
 
     @classmethod
     def of(cls, p: PlanOrsec, user: User, service: RedactionService) -> "PlanOrsecOut":
@@ -278,6 +299,11 @@ class PlanOrsecOut(BaseModel):
                               cachet=bool(c.cachet), signature=bool(c.signature))
                 for c in CachetService(service.db).du_plan(p.id)
             ],
+            scans_actes={quoi: datetime.fromisoformat(v["le"]) for quoi, v in (p.scans_actes or {}).items()
+                         if quoi in ACTES_SCAN and v.get("fichier")},
+            peut_deposer_scan_acte=service.peut_deposer_scan_acte(user, p),
+            peut_viser_secretariat=service.peut_viser_secretariat(user, p),
+            mises_a_jour=[MiseAJourOut(**m) for m in service.mises_a_jour(p)],
         )
 
 
@@ -616,6 +642,32 @@ def get_scan(plan_id: int, quoi: Literal["plan", "visa"], db: Session = Depends(
     """Scan déposé (plan ou visa) : mêmes droits que la lecture du plan entier."""
     chemin, media, nom = RedactionService(db).fichier_scan(user, plan_id, quoi)
     return FileResponse(chemin, media_type=media, filename=nom)
+
+
+@router.post("/{plan_id}/scans-actes/{quoi}", response_model=PlanOrsecOut)
+def upload_scan_acte(plan_id: int, quoi: str, fichier: UploadFile = File(...), db: Session = Depends(get_db),
+                     user: User = Depends(_autorite)) -> PlanOrsecOut:
+    """Complément de la tâche 51 : l'autorité joint le scan d'un acte signé (délibération, arrêté de désignation des
+    responsables des modules, arrêté d'approbation), PDF, JPEG ou PNG."""
+    service = RedactionService(db)
+    return PlanOrsecOut.of(service.deposer_scan_acte(user, plan_id, quoi, fichier.file, fichier.content_type), user,
+                           service)
+
+
+@router.get("/{plan_id}/scans-actes/{quoi}")
+def get_scan_acte(plan_id: int, quoi: str, db: Session = Depends(get_db),
+                  user: User = Depends(_lecture)) -> FileResponse:
+    """Acte signé joint : mêmes droits que la lecture du plan entier."""
+    chemin, media, nom = RedactionService(db).fichier_scan_acte(user, plan_id, quoi)
+    return FileResponse(chemin, media_type=media, filename=nom)
+
+
+@router.post("/{plan_id}/visa-secretariat", response_model=PlanOrsecOut)
+def visa_secretariat(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_lecture)) -> PlanOrsecOut:
+    """Complément de la tâche 51 : le chef de l'unité de la Protection civile (directeur du module 1 de la commune)
+    signe et cachète le secrétariat du plan, en dernier, après le visa du wali. Droits contrôlés dans le service."""
+    service = RedactionService(db)
+    return PlanOrsecOut.of(service.viser_secretariat(user, plan_id), user, service)
 
 
 @router.post("/{plan_id}/visa", response_model=PlanOrsecOut)

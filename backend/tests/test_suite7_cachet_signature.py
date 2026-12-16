@@ -64,7 +64,9 @@ def _journal(db, action: str) -> list[Journal]:
 
 
 def test_seuls_le_p_apc_et_le_wali_deposent(client, demo, db):
-    for compte in ("sg.elkseur", "pcf.elkseur", "resp.m1.elkseur", "agent.m1.elkseur"):
+    # pcf.elkseur (module 1) dépose aussi depuis le complément de la tâche 51 (secrétariat) : voir
+    # test_suite7_dossier_approbation.py. Le PCF d'un autre module reste refusé.
+    for compte in ("sg.elkseur", "pcf.m2.elkseur", "resp.m1.elkseur", "agent.m1.elkseur"):
         assert _deposer(client, demo(compte)).status_code == 403, compte
         assert client.get(URL, headers=auth(demo(compte))).json()["qualite"] is None
     citoyen = register(client, "cit.cachet@example.com")

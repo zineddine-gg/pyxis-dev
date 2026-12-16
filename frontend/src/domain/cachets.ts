@@ -5,15 +5,18 @@
 export const SORTES_IMAGE = ["cachet", "signature"] as const;
 export type SorteImage = (typeof SORTES_IMAGE)[number];
 
-export type ActeCachet = "approbation" | "visa";
+/** « secretariat » (complément de la tâche 51) : chef de l'unité de la Protection civile, directeur du module 1 de la
+ *  commune, qui signe et cachète en dernier, après le visa du wali (fiche « التأشيرة »). */
+export type ActeCachet = "approbation" | "visa" | "secretariat";
 
 /** Formats acceptés (le serveur vérifie aussi le contenu du fichier) et taille maximale (choix de l'application). */
 export const TYPES_IMAGE_ACCEPTES = ["image/png", "image/jpeg"] as const;
 export const TAILLE_MAX_KO = 1024;
 
 export type MesImages = {
-  /** « autorite » (P/APC, wali), « representant » (délégation en cours), null : pas de dépôt possible. */
-  qualite: "autorite" | "representant" | null;
+  /** « autorite » (P/APC, wali), « representant » (délégation en cours), « secretariat » (directeur du module 1 de la
+   *  commune), null : pas de dépôt possible. */
+  qualite: "autorite" | "representant" | "secretariat" | null;
   cachet: string | null;
   signature: string | null;
 };
@@ -40,5 +43,9 @@ export function erreurFichierImage(fichier: { type: string; size: number }): "s7
 export function qualiteAr(roleCode: string): string {
   if (roleCode === "wali") return "الوالي";
   if (roleCode === "president_apc") return "رئيس المجلس الشعبي البلدي";
+  if (roleCode === "directeur_module") return "رئيس وحدة الحماية المدنية";
   return "ممثل السلطة";
 }
+
+/** Complément de la tâche 51 : intitulé de la case du secrétariat sur la fiche « التأشيرة » (dossier réel). */
+export const CASE_SECRETARIAT_AR = "أمانة مخطط تنظيم النجدة للبلدية : رئيس وحدة الحماية المدنية";
