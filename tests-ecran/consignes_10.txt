@@ -1,0 +1,72 @@
+THÈME 10 — RECHERCHE DANS LA BASE ET DIALOGUE DE L'ASSISTANT (suite 6, tâches 37 à 40)
+=====================================================================================
+
+La recherche dans la base ne passe jamais par le modèle : ce thème se fait avec le service IA éteint ou allumé.
+Partir d'une base de démonstration propre, API sur le port 8123, Vite sur le port 5186, puis :
+    py tests-ecran\theme10_recherche_dialogue.py
+Le script pose les mêmes questions par l'API et s'arrête avec la raison si une réponse n'est pas la bonne. Il ne
+crée aucun plan. Tout se fait en français, puis les étapes marquées (ar) sont refaites en arabe.
+
+COMPTES À OUVRIR
+- apc.elkseur@cadm.dz        P/APC d'El Kseur (autorité de la commune)
+- pcf.elkseur@cadm.dz        PCF de la Protection civile (module 1), El Kseur
+- resp.m2.elkseur@cadm.dz    PCO du module 2, El Kseur
+- citoyen.elkseur@cadm.dz    citoyen d'El Kseur
+
+
+A. LE DIALOGUE (P/APC)
+----------------------
+1. apc.elkseur → Assistant. À l'ouverture : des questions proposées selon le rôle, à toucher (pas de texte à
+   taper obligatoire). Le micro permet de dicter.
+2. Taper « protection civil » (sans e) → la réponse est une question à choix : « Secours, sauvetage et
+   évacuation (module 1, El Kseur). Que cherchez-vous ? », chaque choix avec son nombre, et « Autre » à la fin.
+3. Toucher « Les numéros » → question « De qui ? » avec PCF, PCO, agents disponibles, tous.
+4. Répondre par écrit « le premier » → fiche du PCF de la Protection civile avec le bouton Appeler, et sous la
+   réponse « Données de l'application, à » suivi de l'heure.
+5. Écrire « et celui de la police ? » → le sujet est gardé : le numéro du module 2 (commission de sécurité).
+6. Écrire « numéro du maire » → fiche du Président de l'APC.
+7. Écrire « c'est qui les directurs des modules » (avec la faute) → la liste des directeurs, sans redemander.
+
+
+B. LES DROITS
+-------------
+8. citoyen.elkseur → Assistant → « numéro du PCF de la protection civile d'El Kseur » → exactement
+   « Pas accessible avec ce compte. » Même réponse pour « numéro du PCF du module 13 de Gouraya » (la réponse ne
+   dit pas si la donnée existe).
+9. citoyen.elkseur → « agents disponibles », « qui est le PCF » : aucun nom d'agent, de PCO ou de PCF.
+10. resp.m2.elkseur → « numéro du PCF de la protection civile d'El Kseur » → « Pas accessible avec ce compte. »
+11. pcf.elkseur → même question → son propre numéro, bouton Appeler.
+12. pcf.elkseur → « numéro du PCO du module 2 » → « Pas accessible avec ce compte. » (aucun plan en cours).
+
+
+C. PENDANT UN PLAN, ET EN EXERCICE
+----------------------------------
+13. apc.elkseur → déclencher un plan C1 réel à El Kseur (écran habituel).
+14. pcf.elkseur → refaire 12 → le numéro du PCO du module 2 s'affiche : les modules engagés avec lui sur un plan
+    en cours deviennent visibles.
+15. apc.elkseur → Assistant : les questions proposées à l'ouverture parlent maintenant de la situation en cours.
+16. Sur un plan d'exercice (thème 4), une réponse qui porte sur ce plan est marquée « EXERCICE ».
+
+
+D. L'HISTORIQUE (loi 18-07)
+---------------------------
+17. pcf.elkseur → poser « numéro du PCF de la protection civile, je suis joignable au 0555 11 22 33 ».
+18. Ouvrir Historique → la conversation : aucun numéro de téléphone n'est enregistré, seulement « numéro masqué »
+    et « Données de l'application ».
+19. Sur cette réponse, « Afficher à nouveau » → la base est relue avec les droits du moment ; le numéro revient à
+    l'écran, l'historique ne change pas.
+
+
+E. EN ARABE (ar)
+----------------
+20. apc.elkseur, interface en arabe → « ما هو رقم هاتف مدير الوحدة 3 في القصر؟ » → réponse en arabe, de droite à
+    gauche, bouton Appeler.
+21. « من هو مسؤول مقياس النقل ؟ » → réponse en arabe.
+22. Refaire 2 à 4 en arabe : choix, « De qui ? » et fiche en arabe.
+
+
+F. IA ÉTEINTE
+-------------
+23. Arrêter le service IA (ou laisser AI_SERVICE_URL vers un port fermé), relancer l'API : refaire 2 à 5 et 8.
+    Tout marche pareil. Seules les questions sur les textes (« que dit l'article 30 de la loi 24-04 ? ») disent
+    que l'assistant des textes est indisponible.

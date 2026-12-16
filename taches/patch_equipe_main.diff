@@ -1,0 +1,49 @@
+diff --git a/backend/app/main.py b/backend/app/main.py
+index e80312d..b0909dc 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -15,6 +15,8 @@ from app.core.config import get_settings
+ from app.core import metrics, securite_http
+ from app.core.exceptions import register_exception_handlers
+ from app.modules.assistant_ia import assistant_router
++from app.modules.assistant_ia.base.router import assistant_base_router
++from app.modules.conseil_ia.router import conseil_router
+ from app.modules.auth.router import agents_router, auth_router, roles_router, users_router
+ from app.modules.designations import horloge as horloge_orsec
+ from app.modules.coordination_securite.router import router as coordination_securite_router
+@@ -79,7 +81,7 @@ from app.modules.donnees_personnelles.router import moi_router as donnees_moi_ro
+ from app.modules.donnees_personnelles.router import public_router as confidentialite_router
+ from app.modules.veille.router import router as veille_router
+ from app.seed import seed
+-from app.tasks import boucle_analyses_photo, boucle_taches
++from app.tasks import boucle_analyses_photo, boucle_conseils, boucle_taches
+ 
+ log = logging.getLogger("cadm")
+ # Messages de l'application (dictée, tâches…) dans la console du serveur, à côté de ceux d'uvicorn.
+@@ -130,9 +132,15 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+         if settings.taches_periodiques and settings.planificateur != "celery"
+         else None
+     )
++    # Suite 6, tâche 43 : file d'attente des conseils de l'IA (rien tant que CONSEIL_IA_ACTIVE est faux).
++    conseils = (
++        asyncio.create_task(boucle_conseils())
++        if settings.taches_periodiques and settings.planificateur != "celery"
++        else None
++    )
+     yield
+     memoire_modeles.arreter_surveillance()
+-    for tache in (task, analyses):
++    for tache in (task, analyses, conseils):
+         if tache is not None:
+             tache.cancel()
+             with contextlib.suppress(asyncio.CancelledError):
+@@ -212,6 +220,9 @@ def create_app() -> FastAPI:
+         dictee_router,
+         traduction_router,
+         assistant_router,
++        # Suite 6, tâche 39 : questions proposées à l'ouverture de l'assistant.
++        assistant_base_router,
++        conseil_router,
+         kpi_router,
+         periodes_router,
+         designations_router,

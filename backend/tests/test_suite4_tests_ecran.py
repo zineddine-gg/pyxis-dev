@@ -182,8 +182,9 @@ def test_ci_execute_chaque_script_de_preparation_sur_une_base_neuve():
     job = ci["jobs"]["tests-ecran"]
     scripts = job["strategy"]["matrix"]["script"]
     attendus = sorted(p.stem for p in (racine / "tests-ecran").glob("theme*.py"))
-    # Suite 5, tâche 36 : thème 8 (analyse des photos, avec le faux modèle de vision).
-    assert sorted(scripts) == attendus and len(attendus) == 8
+    # Suite 5, tâche 36 : thème 8 (analyse des photos, avec le faux modèle de vision). Suite 6, tâche 48 : thèmes 10
+    # (recherche et dialogue) et 11 (conseiller, avec le faux conseiller) ; le 9 n'a pas de script (consignes seules).
+    assert sorted(scripts) == attendus and len(attendus) == 10
     assert job["env"]["DATABASE_URL"].startswith("sqlite:")
     assert job["env"]["TEST_API"].endswith(":8123")
     etapes = "\n".join(str(e.get("run", "")) for e in job["steps"])
