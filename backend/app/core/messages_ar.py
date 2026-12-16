@@ -1066,6 +1066,7 @@ MESSAGES_AR: dict[str, str] = {
     "Zone hors des communes du bulletin : citez sa commune, ou toute la wilaya.": "منطقة خارج بلديات النشرة: اذكر بلديتها، أو كامل الولاية.",
     # HTTPException (kpi, rapports, assistant IA)
     'Conversation introuvable.': 'المحادثة غير موجودة.',
+    'Réponse introuvable.': 'الإجابة غير موجودة.',
     "Le service d'assistance IA est actuellement indisponible ou en cours de démarrage.": 'خدمة المساعدة بالذكاء الاصطناعي غير متاحة حاليًا أو قيد التشغيل.',
     'Impossible de charger la liste des documents du corpus IA.': 'تعذّر تحميل قائمة وثائق رصيد الذكاء الاصطناعي.',
     "Impossible d'envoyer le document au service IA.": 'تعذّر إرسال الوثيقة إلى خدمة الذكاء الاصطناعي.',

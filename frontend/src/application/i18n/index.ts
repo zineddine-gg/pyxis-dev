@@ -29,6 +29,7 @@ import { SUITE3_AR, SUITE3_FR } from "./suite3";
 import { SUITE4_AR, SUITE4_FR } from "./suite4";
 import { S4T_AR, S4T_FR } from "./suite4Textes";
 import { AP_AR, AP_FR } from "./analysePhoto";
+import { S6_AR, S6_FR } from "./suite6";
 import { S7_AR, S7_FR } from "./suite7";
 
 export type Lang = "fr" | "ar";
@@ -2302,8 +2303,8 @@ const ar: Record<string, string> = {
 };
 
 const dictionaries: Record<Lang, Record<string, string>> = {
-  fr: { ...fr, ...ADMIN_FR, ...S3_FR, ...ECH_FR, ...DES_FR, ...KPI_FR, ...CARTES_FR, ...COM_FR, ...SUIVI_FR, ...PH_FR, ...ZI_FR, ...RP_FR, ...EV_FR, ...PSUP_FR, ...DEL_FR, ...GRAV_FR, ...L3_FR, ...POSTES_FR, ...DPCF_FR, ...REQ_FR, ...L5_FR, ...L6_FR, ...HEB_FR, ...TRAD_FR, ...GPS_FR, ...S2A_FR, ...SUITE3_FR, ...SUITE4_FR, ...S4T_FR, ...AP_FR, ...S7_FR },
-  ar: { ...ar, ...ADMIN_AR, ...S3_AR, ...ECH_AR, ...DES_AR, ...KPI_AR, ...CARTES_AR, ...COM_AR, ...SUIVI_AR, ...PH_AR, ...ZI_AR, ...RP_AR, ...EV_AR, ...PSUP_AR, ...DEL_AR, ...GRAV_AR, ...L3_AR, ...POSTES_AR, ...DPCF_AR, ...REQ_AR, ...L5_AR, ...L6_AR, ...HEB_AR, ...TRAD_AR, ...GPS_AR, ...S2A_AR, ...SUITE3_AR, ...SUITE4_AR, ...S4T_AR, ...AP_AR, ...S7_AR },
+  fr: { ...fr, ...ADMIN_FR, ...S3_FR, ...ECH_FR, ...DES_FR, ...KPI_FR, ...CARTES_FR, ...COM_FR, ...SUIVI_FR, ...PH_FR, ...ZI_FR, ...RP_FR, ...EV_FR, ...PSUP_FR, ...DEL_FR, ...GRAV_FR, ...L3_FR, ...POSTES_FR, ...DPCF_FR, ...REQ_FR, ...L5_FR, ...L6_FR, ...HEB_FR, ...TRAD_FR, ...GPS_FR, ...S2A_FR, ...SUITE3_FR, ...SUITE4_FR, ...S4T_FR, ...AP_FR, ...S7_FR, ...S6_FR },
+  ar: { ...ar, ...ADMIN_AR, ...S3_AR, ...ECH_AR, ...DES_AR, ...KPI_AR, ...CARTES_AR, ...COM_AR, ...SUIVI_AR, ...PH_AR, ...ZI_AR, ...RP_AR, ...EV_AR, ...PSUP_AR, ...DEL_AR, ...GRAV_AR, ...L3_AR, ...POSTES_AR, ...DPCF_AR, ...REQ_AR, ...L5_AR, ...L6_AR, ...HEB_AR, ...TRAD_AR, ...GPS_AR, ...S2A_AR, ...SUITE3_AR, ...SUITE4_AR, ...S4T_AR, ...AP_AR, ...S7_AR, ...S6_AR },
 };
 
 function interpolate(text: string, vars?: Vars): string {

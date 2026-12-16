@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
+from app.modules.assistant_ia.base import evenements_sse, repondre_depuis_base
 from app.modules.assistant_ia.models import AssistantConversation, AssistantMessage
 from app.modules.assistant_ia.schemas import (
     AssistantDocumentOut,
@@ -236,6 +237,9 @@ class AssistantIAService:
         demande: DemandeAssistantIn,
         db: Session | None = None,
     ):
+        if (base := repondre_depuis_base(db, user, demande)) is not None:
+            yield from evenements_sse(base)
+            return
         conv: AssistantConversation | None = None
         history_payload: list[dict] = []
 
@@ -341,6 +345,8 @@ class AssistantIAService:
         demande: DemandeAssistantIn,
         db: Session | None = None,
     ) -> ReponseAssistantOut:
+        if (base := repondre_depuis_base(db, user, demande)) is not None:
+            return base
         url = f"{self.base_url}/ask"
         conv: AssistantConversation | None = None
         history_payload: list[dict] = []

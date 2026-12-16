@@ -26,7 +26,7 @@ def test_assistant_orsec_validation_question_trop_courte(client, demo):
     res = client.post(
         "/api/assistant/ask",
         headers=auth(citoyen_token),
-        json={"question": "ab"},
+        json={"question": ""},
     )
     assert res.status_code == 422
 

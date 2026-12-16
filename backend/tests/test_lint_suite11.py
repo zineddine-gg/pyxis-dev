@@ -73,8 +73,25 @@ def test_dictation_field_reads_refs_and_time_outside_render():
 
 
 def test_ai_assistant_is_untouched():
-    assert subprocess.run(
-        ["git", "diff", "--quiet", "main", "--", "frontend/src/presentation/pages/citizen/AssistantPage.tsx",
+    """Suite 6 : seules les retouches permises par la consigne. Le RAG et AssistantPage.tsx restent identiques à main ;
+    dans assistant_ia, seuls schemas.py et service.py (un point d'appel) changent, le reste est en fichiers nouveaux."""
+    res = subprocess.run(
+        ["git", "diff", "--name-status", "main", "--", "frontend/src/presentation/pages/citizen/AssistantPage.tsx",
          "backend/app/modules/assistant_ia", "backend/app/modules/rag"],
-        cwd=FRONT.parent,
-    ).returncode in (0, 128)  # 128 : dépôt sans historique (archive) ; rien à comparer
+        cwd=FRONT.parent, capture_output=True, text=True,
+    )
+    if res.returncode == 128:  # 128 : dépôt sans historique (archive) ; rien à comparer
+        return
+    assert res.returncode == 0, res.stderr
+    permis = {"backend/app/modules/assistant_ia/schemas.py", "backend/app/modules/assistant_ia/service.py"}
+    for ligne in res.stdout.splitlines():
+        etat, chemin = ligne.split("\t", 1)
+        if etat == "A":
+            assert chemin.startswith("backend/app/modules/assistant_ia/base/"), chemin
+        else:
+            assert etat == "M" and chemin in permis, ligne
+    diff = subprocess.run(["git", "diff", "-U0", "main", "--", "backend/app/modules/assistant_ia/service.py"],
+                          cwd=FRONT.parent, capture_output=True, text=True).stdout
+    retouches = [l for l in diff.splitlines() if l[:1] in "+-" and not l.startswith(("+++", "---"))]
+    assert all(l.startswith("+") for l in retouches), "aucune ligne retirée de service.py"
+    assert len(retouches) <= 8, retouches

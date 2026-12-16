@@ -10,7 +10,7 @@ class MessageHistoriqueIn(BaseModel):
 
 
 class DemandeAssistantIn(BaseModel):
-    question: str = Field(min_length=3, max_length=500, description="Question posée à l'assistant ORSEC")
+    question: str = Field(min_length=1, max_length=500, description="Question posée à l'assistant ORSEC")
     k: int = Field(default=8, ge=1, le=12, description="Nombre de passages à analyser")
     sources: list[str] | None = Field(
         default=None,
@@ -25,6 +25,10 @@ class DemandeAssistantIn(BaseModel):
         default=None,
         description="Identifiant de la conversation à poursuivre (null = nouvelle conversation)",
     )
+    # Suite 6, tâche 38 : recherche dans la base (choix touché, langue, « Afficher à nouveau »).
+    choix: str | None = Field(default=None, max_length=60)
+    langue: Literal["fr", "ar"] | None = None
+    reafficher: int | None = Field(default=None, description="Message dont on relit la réponse avec les droits du moment")
 
 
 class PassageOut(BaseModel):
@@ -41,6 +45,13 @@ class ReponseAssistantOut(BaseModel):
     demande_par: str
     role: str
     conversation_id: int | None = None
+    # Suite 6, tâche 38 : réponse tirée de la base (blocs typés, source et heure, mention EXERCICE).
+    origine: Literal["documents", "base"] = "documents"
+    blocs: list[dict] = Field(default_factory=list)
+    source_donnees: str | None = None
+    exercice: bool = False
+    message_id: int | None = None
+    langue: Literal["fr", "ar"] | None = None
 
 
 class ConversationOut(BaseModel):

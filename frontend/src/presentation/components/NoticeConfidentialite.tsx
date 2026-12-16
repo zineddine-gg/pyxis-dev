@@ -31,6 +31,9 @@ export default function NoticeConfidentialite() {
           <p>{t("ap.notice")}</p>
         </>
       )}
+      {/* Suite 6, tâche 38 : historique de l'assistant sans numéro de téléphone, relu avec les droits actuels. */}
+      <h3>{t("s6.notice.t")}</h3>
+      <p>{t("s6.notice")}</p>
       <h3>{t("s4.notice.collecte.t")}</h3>
       <p>{t("s4.notice.collecte")}</p>
       <h3>{t("s4.notice.base.t")}</h3>
