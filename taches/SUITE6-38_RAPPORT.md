@@ -129,6 +129,14 @@ une fonction.
   loi 18-07 dans `AUDIT_CONFORMITE.md` (fiche du traitement : il n'y a pas de page « registre des traitements » dans
   l'application).
 
+- Règle 5 : quand une question part vers les documents après des réponses de la base, la mémoire envoyée au modèle est
+  relue sur le serveur, et les tours tirés de la base y sont remplacés par « [Question sur les données de
+  l'application] » et « [Réponse tirée des données de l'application : non transmise au modèle] ». Une mémoire envoyée
+  par le navigateur avec la conversation est ignorée au profit de celle du serveur ; sans conversation, ses numéros
+  sont masqués. Test : ni le nom ni le numéro du PCF n'arrivent dans la requête envoyée au service d'IA.
+- Export de la conversation : il se fait dans le navigateur (`AssistantPage.tsx`) ; il sera aligné sur l'historique
+  (numéros masqués) avec l'écran, tâche 39. « Mes données » ne contient pas les conversations de l'assistant.
+
 ## 38.5 Réponse
 
 - Blocs typés (`texte`, `choix`, `lien`, `fiche`, `tableau`) **et** le texte en clair ; chaque bloc porte aussi son
