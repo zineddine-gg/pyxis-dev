@@ -68,3 +68,42 @@ class AnomalieDetectee(Base):
     ia_a_verifier: Mapped[str] = mapped_column(Text, default="")
     ia_faits: Mapped[list] = mapped_column(JSON, default=list)
     ia_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ------------------------------------------------------------------------------------------ tâche 42 : calculs
+EN_ATTENTE, EN_COURS, FINI, ERREUR, ARRETE = "en_attente", "en_cours", "fini", "erreur", "arrete"
+
+
+class ConseilCalcul(Base):
+    """Un calcul de conseils (un cas, pour un plan ou un plan ORSEC du semestre), avec son résultat contrôlé.
+
+    Le résultat garde les conseils retenus, les faits qu'ils citent (texte à l'heure du calcul), ce qui manque et le
+    nombre de conseils retirés par motif. `situation_le` est l'heure du dossier (« situation de 18 h 20 ») ; `empreinte`
+    permet de voir si la situation a changé depuis. La file de la tâche 43 utilise etat, priorite, etape et processus.
+    """
+
+    __tablename__ = "conseil_calculs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int | None] = mapped_column(ForeignKey("plans.id", ondelete="CASCADE"), nullable=True, index=True)
+    plan_orsec_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    cas: Mapped[str] = mapped_column(String(20))
+    langue: Mapped[str] = mapped_column(String(2), default="fr")
+    hypothese_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    precision: Mapped[str] = mapped_column(Text, default="")
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False)
+    demande_par_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"), index=True)
+    priorite: Mapped[int] = mapped_column(Integer, default=3)
+    etat: Mapped[str] = mapped_column(String(12), default=EN_ATTENTE, index=True)
+    etape: Mapped[str] = mapped_column(String(20), default="")
+    processus: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    debut_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    fin_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    situation_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    empreinte: Mapped[str] = mapped_column(String(64), default="")
+    resultat: Mapped[dict] = mapped_column(JSON, default=dict)
+    retires: Mapped[dict] = mapped_column(JSON, default=dict)
+    erreur: Mapped[str] = mapped_column(String(30), default="")
+    modele: Mapped[str] = mapped_column(String(60), default="")
+    duree_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)

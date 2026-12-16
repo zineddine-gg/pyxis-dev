@@ -62,3 +62,54 @@ def classer_anomalies(plan_id: int, langue: Langue = "fr", db: Session = Depends
         return {"disponible": True, **service_anomalies.classer(db, user, plan_id, langue)}
     except ConseilIndisponible as exc:
         return {"disponible": False, "raison": exc.code}
+
+
+# ------------------------------------------------------------------------------------------ tâche 42 : conseils
+from app.modules.conseil_ia import conseiller  # noqa: E402
+
+CasPlan = Literal["evacuation", "premiere_heure", "oublis", "et_si", "point_situation", "apres_levee"]
+
+
+class DemandeConseilIn(BaseModel):
+    cas: CasPlan
+    langue: Langue = "fr"
+    hypothese_code: str | None = Field(default=None, max_length=30)
+    precision: str = Field(default="", max_length=conseiller.PRECISION_MAX)
+
+
+class DemandeSimpleIn(BaseModel):
+    langue: Langue = "fr"
+
+
+@conseil_router.get("/choix")
+def choix_conseils(langue: Langue = "fr", user: User = Depends(get_current_user)) -> dict:
+    return conseiller.choix(langue)
+
+
+@conseil_router.post("/plans/{plan_id}/conseils", status_code=201)
+def demander_conseils(plan_id: int, donnees: DemandeConseilIn, db: Session = Depends(get_db),
+                      user: User = Depends(get_current_user)) -> dict:
+    calcul = conseiller.demander(db, user, donnees.cas, plan_id=plan_id, langue=donnees.langue,
+                                 hypothese_code=donnees.hypothese_code, precision=donnees.precision)
+    return conseiller.en_dict(calcul, user)
+
+
+@conseil_router.post("/plans-orsec/{plan_orsec_id}/conseils", status_code=201)
+def conseils_plan_orsec(plan_orsec_id: int, donnees: DemandeSimpleIn, db: Session = Depends(get_db),
+                        user: User = Depends(get_current_user)) -> dict:
+    calcul = conseiller.demander(db, user, "plan_orsec", plan_orsec_id=plan_orsec_id, langue=donnees.langue)
+    return conseiller.en_dict(calcul, user)
+
+
+@conseil_router.post("/plans/{plan_id}/apres-exercice", status_code=201)
+def relire_exercice(plan_id: int, donnees: DemandeSimpleIn, db: Session = Depends(get_db),
+                    user: User = Depends(get_current_user)) -> dict:
+    """Route à part : juge le contenu d'un exercice terminé (pas /scenarios/evaluer-simulation, qui reste tel quel)."""
+    calcul = conseiller.demander(db, user, "apres_exercice", plan_id=plan_id, langue=donnees.langue)
+    return conseiller.en_dict(calcul, user)
+
+
+@conseil_router.get("/calculs/{calcul_id}")
+def lire_calcul(calcul_id: int, langue: Langue | None = None, db: Session = Depends(get_db),
+                user: User = Depends(get_current_user)) -> dict:
+    return conseiller.en_dict(conseiller.lire(db, user, calcul_id), user, langue)
