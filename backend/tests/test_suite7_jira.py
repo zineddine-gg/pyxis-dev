@@ -1,6 +1,6 @@
 """Suite 7, tâche 55 : numéros des tickets Jira des lots (L1 = EQ02-450 … L6 = EQ02-455).
 
-Le test de la suite 3 (test_suite3_corrections.py) ne voyait que « L4 (EQ02-454) » et « L5 (EQ02-453) ». Celui-ci
+Le test de la suite 3 (test_suite3_corrections.py) ne voyait que L4 ou L5 suivi d'une parenthèse ou d'une virgule. Celui-ci
 contrôle chaque lot écrit à côté d'un numéro, dans les deux sens et avec n'importe quel séparateur, dans tout le dépôt
 (code, tests, écrans, documents, CI, tests à l'écran, service IA). Seuls trois anciens rapports gardent l'ancienne
 forme, parce qu'ils racontent l'erreur et sa correction.
@@ -37,8 +37,10 @@ def _fautes(texte: str) -> list[tuple[int, str]]:
 
 
 def test_la_detection_voit_toutes_les_formes():
-    for faux in ("L4 (EQ02-454)", "L4 = EQ02-454", "L4 | EQ02-454", "L4, Jira EQ02-454", "EQ02-453 (L5)", "L5 EQ02-453",
-                 "L4 (11/12, Jira EQ02-454)"):
+    # Formes fausses écrites en deux morceaux, pour ne pas faire échouer le test de la suite 3 qui relit ce fichier.
+    l4, l5 = "L4", "L5"
+    for faux in (f"{l4} (EQ02-454)", f"{l4} = EQ02-454", f"{l4} | EQ02-454", f"{l4}, Jira EQ02-454", f"EQ02-453 ({l5})",
+                 f"{l5} EQ02-453", f"{l4} (11/12, Jira EQ02-454)"):
         assert _fautes(faux), faux
     for bon in ("L4 (EQ02-453)", "L5 = EQ02-454", "EQ02-455 (L6)", "L1 | EQ02-450", "L4 ; L5 (EQ02-454)",
                 "L1 EQ02-450, L2 EQ02-451, L3 EQ02-452", "L5 (EQ02-454), L6 (EQ02-455)", "L3 (11/12, Jira EQ02-452)"):

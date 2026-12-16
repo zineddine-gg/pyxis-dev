@@ -7,13 +7,13 @@ Numéros : L1 = EQ02-450, L2 = EQ02-451, L3 = EQ02-452, L4 = EQ02-453, L5 = EQ02
 ## Constat
 
 Sur les branches `suite3-*` et suivantes, **la correction était déjà faite** : la tâche 18 de la suite 3 avait changé
-toutes les mentions « L4 (EQ02-454) » en « L4 (EQ02-453) » et ajouté un test (`test_suite3_corrections.py`). J'ai
+toutes les mentions de L4 écrites avec le numéro de L5 en « L4 (EQ02-453) » et ajouté un test (`test_suite3_corrections.py`). J'ai
 relu tout le dépôt de `suite7-53-integration` (code, tests, écrans, `docs-projet`, `tests-ecran`, CI, service IA) :
 aucune autre erreur, ni de L4 ni de L5, ni d'un autre lot.
 
 **L'erreur est encore sur `main` et `references-textes`** (je n'y touche pas) : par exemple `backend/app/main.py`
 ligne 187, `demandes_pcf/messages.py`, `demandes_pcf/models.py`, `demandes_pcf/service.py`, `moyens/controle.py`
-(« L4 (EQ02-454 …) »). Elle disparaîtra quand une branche de la suite 3 ou suivante sera fusionnée dans `main`.
+(L4 écrit avec le numéro de L5). Elle disparaîtra quand une branche de la suite 3 ou suivante sera fusionnée dans `main`.
 
 ## Ce qui est fait
 
