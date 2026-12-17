@@ -1,31 +1,33 @@
 // Plan d'intervention « Inondation » 2024-2025 de la DPC de Béjaïa : démarches des modules (fiche 03-01) pendant
 // un plan « Inondations », cochées par le PCF (alertes, PCF) et le PCO (au PCO) de chaque module ; texte du plan
-// (déclencheurs, phases, fiches des 9 modules engagés), sites d'hébergement (fiche 09-03), bilan feux 2024-2025.
+// (déclencheurs, phases, fiches des 9 modules engagés), sites d'hébergement (fiche 09-03). Le bilan feux 2024-2025
+// est dans bilanFeux.tsx (espace d'un plan « Feux de forêts », Rapports > KPI).
 // Pour alléger l'écran : son propre module d'abord, les autres repliés ; les documents de référence (texte du plan,
-// sites, bilan feux) sont des blocs fermés par défaut.
+// sites) sont des blocs fermés par défaut.
 
 import { useState, type ReactNode } from "react";
 import { useAuth } from "../../../application/auth/useAuth";
-import { useI18n, type Lang } from "../../../application/i18n";
+import { useI18n } from "../../../application/i18n";
 import { inondationActions, usePlansInondation, useReferentielInondation, useSuiviInondation } from "../../../application/sprint3";
 import { errorMessage } from "../../../application/useAsync";
-import { hectaresDuMois, type ModuleRef, type ModuleSuivi, type ReferentielInondation } from "../../../domain/inondation";
+import { type ModuleRef, type ModuleSuivi, type ReferentielInondation } from "../../../domain/inondation";
 import { formatDateTime } from "../../format";
 import { useSpace } from "../space";
 import { useToast } from "../useToast";
-import { Badge, Empty, Field, Kpi, KpiRow, Meter, PageHead, type Tone } from "../ui";
+import { Badge, Empty, Field, Meter, PageHead, type Tone } from "../ui";
 
 const ROLE_TONE: Record<string, Tone> = { directeur_module: "role", responsable_module: "info" };
 
-export default function InondationPage() {
-  const { t, lang } = useI18n();
+/** `planId` : plan « Inondations » fixé (espace du plan, 17/12) : pas de choix du plan. */
+export default function InondationPage({ planId: planFixe }: { planId?: number } = {}) {
+  const { t } = useI18n();
   const { user } = useAuth();
   const space = useSpace();
   const ref = useReferentielInondation();
   const plans = usePlansInondation();
   const [choisi, setChoisi] = useState<number | null>(null);
-  const liste = plans.data ?? [];
-  const planId = choisi ?? liste[0]?.id ?? null;
+  const liste = planFixe ? (plans.data ?? []).filter((p) => p.id === planFixe) : (plans.data ?? []);
+  const planId = planFixe ?? choisi ?? liste[0]?.id ?? null;
   const r = ref.data;
 
   return (
@@ -52,7 +54,6 @@ export default function InondationPage() {
 
       {r && <PlanDpc r={r} moduleNumero={user?.module_numero ?? null} />}
       {r && <Sites r={r} communeParDefaut={user?.territoire_nom ?? null} />}
-      {r && <Bilan r={r} lang={lang} />}
       {r && <p className="pro-sub pi-source">{t("pi.source")} : {r.source}.</p>}
     </div>
   );
@@ -232,55 +233,6 @@ function Sites({ r, communeParDefaut }: { r: ReferentielInondation; communeParDe
           </li>
         ))}
       </ul>
-    </SectionRepliee>
-  );
-}
-
-function Bilan({ r, lang }: { r: ReferentielInondation; lang: Lang }) {
-  const { t } = useI18n();
-  const space = useSpace();
-  const b = r.bilan_feux;
-  const nb = (v: number) => v.toLocaleString(lang === "ar" ? "ar-DZ" : "fr-FR", { maximumFractionDigits: 1 });
-  return (
-    <SectionRepliee titre={t("pi.bilan")}>
-      <p className="pro-sub">{t("pi.bilanLead")}</p>
-      {b.annees.map((a) => (
-        <div key={a.annee}>
-          <h3 className="op-h3">{a.annee} <small className="pro-sub">({a.periode})</small></h3>
-          <KpiRow>
-            <Kpi label={t("pi.k.feux")} value={nb(a.feux)} tone="danger" />
-            <Kpi label={t("pi.k.ha")} value={nb(a.hectares)} sub={t("pi.k.haSub")} tone="warning" />
-            <Kpi label={t("pi.k.importants")} value={nb(a.importants)} sub={b.note} tone="neutral" />
-          </KpiRow>
-        </div>
-      ))}
-      <details className="pro-plus">
-        <summary>{t("pi.byMonth")}</summary>
-        <div className={`${space}-table-wrap`}>
-          <table className={`${space}-table pi-table`}>
-            <thead>
-              <tr>
-                <th>{t("pi.m.mois")}</th><th>{t("pi.k.feux")}</th><th>{t("pi.m.interventions")}</th>
-                <th>{t("pi.m.forets")}</th><th>{t("pi.m.maquis")}</th><th>{t("pi.m.broussailles")}</th><th>{t("pi.m.total")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {b.mois_2024.map((m) => (
-                <tr key={m.mois}>
-                  <td>{m.mois} 2024</td><td>{m.feux}</td><td>{m.interventions}</td>
-                  <td>{nb(m.forets)}</td><td>{nb(m.maquis)}</td><td>{nb(m.broussailles)}</td><td>{nb(hectaresDuMois(m))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="pro-sub">
-          {t("pi.pertes", {
-            fumee: b.pertes_2024.intoxications_fumee, maisons: b.pertes_2024.habitations_touchees,
-            foin: nb(b.pertes_2024.bottes_foin), arbres: nb(b.natures_2024.arbres_fruitiers),
-          })}
-        </p>
-      </details>
     </SectionRepliee>
   );
 }

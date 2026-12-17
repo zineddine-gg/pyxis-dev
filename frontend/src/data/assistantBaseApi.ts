@@ -2,7 +2,7 @@
 // (assistantApi.ts reste tel quel). Même flux SSE ; l'événement de fin porte en plus les blocs typés.
 import { API_URL } from "../config";
 import { ApiError, request, tokenStore } from "./http";
-import type { HistoryMessage } from "./assistantApi";
+import type { HistoryMessage, PassageRetrouve } from "./assistantApi";
 
 export type ActionBase = { type: "appeler" | "ouvrir" | "carte"; libelle: string; valeur?: string; lien?: string };
 export type ChoixBase = { id: string; libelle: string };
@@ -33,7 +33,19 @@ export type ReponseComplete = {
   exercice: boolean;
   message_id?: number | null;
   langue?: "fr" | "ar" | null;
+  /** Passages trouvés dans les documents : l'écran en tire les articles exacts. */
+  passages: PassageRetrouve[];
 };
+
+/** Article d'un texte officiel (loi 24-04, décret 19-59, loi 18-07), mot pour mot. */
+export type ArticleOfficiel = { reference: string; article: string; texte: string; complet: boolean };
+
+/** Recherche sans IA dans les textes officiels : la réponse arrive avant celle du modèle. */
+export function chercherTextesOfficiels(question: string): Promise<ArticleOfficiel[]> {
+  return request<{ articles: ArticleOfficiel[] }>(
+    `/api/assistant/textes-officiels?q=${encodeURIComponent(question.slice(0, 500))}`,
+  ).then((r) => r.articles ?? []);
+}
 
 /** Source des réponses tirées des données (même texte que le serveur : SOURCE_BASE). */
 export const SOURCE_BASE = "Données de l'application";
@@ -57,6 +69,7 @@ export function normaliserReponse(evt: Partial<ReponseComplete>): ReponseComplet
     exercice: !!evt.exercice,
     message_id: evt.message_id ?? null,
     langue: evt.langue ?? null,
+    passages: Array.isArray(evt.passages) ? evt.passages : [],
   };
 }
 

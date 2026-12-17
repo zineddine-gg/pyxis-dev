@@ -24,6 +24,7 @@ import { lignePcf } from "../autorite";
 import { ReasonDialog } from "../dialogs";
 import { ChoixPersonne, EtatBadge, PersonneDesignee, ResultatReprise } from "../designationsBits";
 import { libellePeriode, lieuUnite } from "../designationsLibelles";
+import { useLienPro } from "../espacePlanEtat";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Chips, Empty, PageHead, Panel } from "../ui";
@@ -35,6 +36,8 @@ export default function MonEquipePage() {
   const i18n = useI18n();
   const { t, tc } = i18n;
   const space = useSpace();
+  // Dans l'espace du plan, les liens mènent aux vues de l'espace (sans en sortir) ; sans vue, pas de lien.
+  const lien = useLienPro();
   const { user } = useAuth();
   const { notify, fail } = useToast();
   const [params, setParams] = useSearchParams();
@@ -210,18 +213,18 @@ export default function MonEquipePage() {
               {prochaine ? (
                 <>
                   <p>{t("des.eq.moyensProchaine", { date })}</p>
-                  {can(user, "fiche:rediger") && (
+                  {can(user, "fiche:rediger") && lien("fiche") && (
                     <div className="s3-actions">
-                      <Link className={btn(space, "soft")} to="/pro/fiche">{t("des.eq.fiche")}</Link>
+                      <Link className={btn(space, "soft")} to={lien("fiche")!}>{t("des.eq.fiche")}</Link>
                     </div>
                   )}
                 </>
               ) : (
                 <>
                   <p>{t("des.eq.moyensEnCours")}</p>
-                  {can(user, "moyen:gerer") && (
+                  {can(user, "moyen:gerer") && lien("moyens") && (
                     <div className="s3-actions">
-                      <Link className={btn(space, "primary")} to="/pro/moyens">{t("des.eq.moyensLink")}</Link>
+                      <Link className={btn(space, "primary")} to={lien("moyens")!}>{t("des.eq.moyensLink")}</Link>
                     </div>
                   )}
                 </>

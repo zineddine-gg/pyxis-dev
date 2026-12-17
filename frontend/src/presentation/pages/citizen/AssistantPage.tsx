@@ -19,11 +19,15 @@ import {
 } from "../../../data/assistantApi";
 import {
   askAssistantStreamComplet,
+  chercherTextesOfficiels,
   masquerTelephones,
   SOURCE_BASE,
+  type ArticleOfficiel,
   type OrigineReponse,
   type ReponseComplete,
 } from "../../../data/assistantBaseApi";
+import ArticlesTrouves from "../../components/assistant/ArticlesTrouves";
+import { articlesTrouves } from "../../components/assistant/articles";
 import ContenuReponse from "../../components/assistant/ContenuReponse";
 import DicteeAssistant from "../../components/assistant/DicteeAssistant";
 import SuggestionsAssistant from "../../components/assistant/SuggestionsAssistant";
@@ -40,6 +44,8 @@ type Message = {
   complet?: ReponseComplete;
   messageId?: number | null;
   choixPris?: string | null;
+  /** Articles des textes officiels, cherchés une fois la réponse finie. */
+  articles?: ArticleOfficiel[];
 };
 
 type UploadState = {
@@ -93,7 +99,13 @@ function renderInlineBold(line: string) {
   );
 }
 
-function FormattedMessage({ text }: { text: string }) {
+/** Numéros internes des morceaux indexés (« §1608 ») : jamais montrés, ce ne sont pas des articles. */
+function sansNumerosInternes(texte: string): string {
+  return texte.replace(/[ \t]*§[ \t]*\d+/g, "");
+}
+
+function FormattedMessage({ text: brut }: { text: string }) {
+  const text = sansNumerosInternes(brut);
   const dir = detectTextDir(text);
   const lines = text.split(/\r?\n/);
   const blocks: Array<{ kind: "p" | "ul"; items: string[] }> = [];
@@ -481,7 +493,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
       const author = m.role === "user" ? t("assistant.you") : t("assistant.bot");
       const src =
         m.sources && m.sources.length > 0 ? `\n\n_${t("assistant.sources")} ${m.sources.join(", ")}_` : "";
-      return `### ${author}\n\n${masquerTelephones(m.text, t("s6.numeroMasque"))}${src}`;
+      return `### ${author}\n\n${masquerTelephones(sansNumerosInternes(m.text), t("s6.numeroMasque"))}${src}`;
     });
     const blob = new Blob([lines.join("\n\n---\n\n")], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -551,6 +563,8 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
         },
       });
       if (id !== requestRef.current) return;
+      const articles = res.origine === "documents" ? await chercherTextesOfficiels(value).catch(() => []) : [];
+      if (id !== requestRef.current) return;
       const clean = cleanSourceNames(res.sources);
       setMessages((prev) => {
         if (prev.length === 0) return prev;
@@ -565,6 +579,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
             origine: res.origine,
             complet: res,
             messageId: res.message_id,
+            articles,
           };
         }
         return next;
@@ -1129,7 +1144,7 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
                             <button
                               type="button"
                               className={`assistant-copy-btn${copiedIndex === index ? " is-copied" : ""}`}
-                              onClick={() => void copyMessage(index, message.text)}
+                              onClick={() => void copyMessage(index, sansNumerosInternes(message.text))}
                               title={t("assistant.copy")}
                             >
                               {copiedIndex === index ? `✓ ${t("assistant.copied")}` : t("assistant.copy")}
@@ -1154,6 +1169,21 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
                         />
                       ) : (
                         <FormattedMessage text={message.text} />
+                      )}
+                      {message.role === "assistant" && !message.streaming && message.origine !== "base" && message.origine !== "conseil" && (
+                        <ArticlesTrouves
+                          articles={
+                            message.articles && message.articles.length > 0
+                              ? message.articles
+                              : message.complet
+                                ? articlesTrouves(
+                                    message.complet.passages,
+                                    messages[index - 1]?.role === "user" ? messages[index - 1].text : "",
+                                    message.complet.reponse,
+                                  )
+                                : []
+                          }
+                        />
                       )}
                       {message.sources && message.sources.length > 0 && (
                         <div className="assistant-sources-chips">

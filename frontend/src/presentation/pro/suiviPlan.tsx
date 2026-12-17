@@ -77,8 +77,10 @@ export function ErreurChargement({ message, onReload }: { message: string; onRel
   );
 }
 
-/** Onglets du suivi d'un plan. `initial` : onglet demandé (lien d'une notification). */
-export function SuiviPlan({ plan, initial }: { plan: Plan; initial?: OngletSuivi | null }) {
+/** Onglets du suivi d'un plan. `initial` : onglet demandé (lien d'une notification). `seulement` : espace du plan
+ *  (17/12), où chaque onglet du suivi est une vue à part : on n'affiche que ceux-là, sans titre ni puces s'il n'y en a
+ *  qu'un. */
+export function SuiviPlan({ plan, initial, seulement }: { plan: Plan; initial?: OngletSuivi | null; seulement?: OngletSuivi[] }) {
   const { t } = useI18n();
   const { user } = useAuth();
   const bilan = !!user && litLeBilan(user);
@@ -87,6 +89,7 @@ export function SuiviPlan({ plan, initial }: { plan: Plan; initial?: OngletSuivi
   const superieur = !!user && voitNiveauSuperieur(user, plan);
   const disponibles = ONGLETS.filter(
     (o) =>
+      (!seulement || seulement.includes(o)) &&
       (o !== "bilan" || bilan) &&
       (o !== "retards" || retards) &&
       (o !== "agents" || agents) &&
@@ -98,17 +101,20 @@ export function SuiviPlan({ plan, initial }: { plan: Plan; initial?: OngletSuivi
   const [onglet, setOnglet] = useState<OngletSuivi>(
     initial && disponibles.includes(initial) ? initial : disponibles[0],
   );
-  if (!user) return null;
+  if (!user || !onglet) return null;
+  const seul = !!seulement && disponibles.length === 1;
 
   return (
-    <section className="suivi-plan" aria-label={t("sp.title")}>
-      <h3 className="op-h3">{t("sp.title")}</h3>
-      <Chips<OngletSuivi>
-        label={t("sp.title")}
-        value={onglet}
-        onChange={setOnglet}
-        options={disponibles.map((o) => ({ value: o, label: t(`sp.tab.${o}`) }))}
-      />
+    <section className="suivi-plan" aria-label={seul ? t(`sp.tab.${onglet}`) : t("sp.title")}>
+      {!seul && <h3 className="op-h3">{t("sp.title")}</h3>}
+      {!seul && (
+        <Chips<OngletSuivi>
+          label={t("sp.title")}
+          value={onglet}
+          onChange={setOnglet}
+          options={disponibles.map((o) => ({ value: o, label: t(`sp.tab.${o}`) }))}
+        />
+      )}
       <div className="suivi-plan__panneau">
         {onglet === "bilan" && <BilanVue plan={plan} />}
         {onglet === "points" && <PointsVue plan={plan} />}

@@ -21,6 +21,7 @@ import type {
   NiveauAlerte,
   Parametres,
   Phase,
+  Plan,
   TypeMoyen,
   GravitePlan,
   MotifGravite,
@@ -108,6 +109,16 @@ export const useTableauSituation = (id: number | null) =>
   useLiveAsync(() => (id ? plansApi.tableauSituation(id) : Promise.resolve(null)), [id]);
 export const useAlertesTerritoires = () => useLiveAsync(() => plansApi.alertes(), []);
 export const useDemandes = (etat?: Demande["etat"]) => useLiveAsync(() => demandesApi.list(etat), [etat]);
+/** Espace du plan (17/12) : plans actifs, chargés seulement si le compte les lit (sinon le serveur refuserait). */
+export const usePlansActifsSi = (actif: boolean) =>
+  useLiveAsync(() => (actif ? plansApi.actifs() : Promise.resolve([] as Plan[])), [actif]);
+/** Menu hors plan (17/12) : demandes de déclenchement qui attendent ce compte ; le bouton « Demandes » n'apparaît
+ *  que s'il y en a. */
+export const useDemandesEnAttenteSi = (actif: boolean) =>
+  useLiveAsync(
+    () => (actif ? demandesApi.list("en_attente").then((ds) => ds.filter((d) => d.peut_traiter)) : Promise.resolve([] as Demande[])),
+    [actif],
+  );
 
 /** Bandeau du citoyen : plan ou alerte sur sa commune, et consignes. */
 export const useSituation = (enabled: boolean) =>

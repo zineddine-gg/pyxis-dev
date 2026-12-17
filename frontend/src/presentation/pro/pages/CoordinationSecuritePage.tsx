@@ -41,6 +41,7 @@ import type { Coords } from "../../../domain/geo";
 import { ETATS_INTERVENTION } from "../../../domain/orsec";
 import TexteDictable from "../../components/TexteDictable";
 import { formatDateTime } from "../../format";
+import type { SignalementDuPlan } from "../espacePlanEtat";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { useToast } from "../useToast";
@@ -81,12 +82,13 @@ function useLibelleModule() {
         : t("cs.moduleNum", { n: m.numero });
 }
 
-export default function CoordinationSecuritePage() {
+/** `duPlan` (espace du plan, 17/12) : seulement les alertes coordonnées qui relèvent du plan. */
+export default function CoordinationSecuritePage({ duPlan }: { duPlan?: (s: SignalementDuPlan) => boolean } = {}) {
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const liste = useCoordinations();
   const alerteId = Number(params.get("alerte")) || null;
-  const rows = liste.data ?? [];
+  const rows = (liste.data ?? []).filter((c) => !duPlan || duPlan(c.signalement));
   const enCours = rows.filter((c) => actif(c.signalement.statut));
   const terminees = rows.filter((c) => !actif(c.signalement.statut));
   const ouvrir = (c: CoordinationResume) => setParams({ alerte: String(c.signalement.id) });

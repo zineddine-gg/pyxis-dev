@@ -726,6 +726,38 @@ class RapportService:
         )
         journal = self.repo.journal_du_plan(plan, [p.id for p in toutes_participations])[-25:]
 
+        affectations_agents = []
+        interventions_details = []
+        for i in interventions_module[:25]:
+            affs = []
+            for a in getattr(i, "affectations", []) or []:
+                nom_agent = a.agent.nom_complet if getattr(a, "agent", None) else f"Agent #{a.agent_id}"
+                etat_aff = a.etat
+                detail_aff = f"{nom_agent} (état: {etat_aff})"
+                if getattr(a, "alerte_message", None):
+                    detail_aff += f" — alerte: {a.alerte_message}"
+                affs.append(detail_aff)
+                affectations_agents.append(detail_aff)
+            sig = getattr(i, "signalement", None)
+            interventions_details.append({
+                "numero": i.id,
+                "debut_heure_locale": _heure_locale(getattr(i, "debut", None)),
+                "etat": i.etat,
+                "signalement": {
+                    "type": getattr(sig, "type_code", None) if sig else None,
+                    "description": (getattr(sig, "description", "") or "")[:240] if sig else None,
+                    "gravite": getattr(sig, "gravite", None) if sig else None,
+                } if sig else None,
+                "agents_affectes": affs,
+                "situation_hors_controle": "oui" if i.motif_hors_controle else "non",
+                "motif_hors_controle": i.motif_hors_controle or None,
+                "retour_terrain": getattr(i, "retour_commentaire", None) or None,
+            })
+
+        moyens_engages = [f"{m.designation} (x{m.quantite})" for m in moyens if m.etat == "engage"]
+        moyens_indisponibles = [f"{m.designation} (x{m.quantite})" for m in moyens if m.etat == "indisponible"]
+        moyens_disponibles = [f"{m.designation} (x{m.quantite})" for m in moyens if m.etat == "disponible"]
+
         return {
             "plan": {
                 "reference": plan.reference,
@@ -735,28 +767,21 @@ class RapportService:
                 "type_operation": "Exercice de simulation" if plan.exercice else "Crise réelle",
             },
             "effectifs_module": {
-                "appeles": len(participations),
-                "confirmes": sum(1 for p in participations if p.confirme_le is not None),
+                "appeles_au_plan": len(participations),
+                "confirmes_au_plan": sum(1 for p in participations if p.confirme_le is not None),
                 "indisponibles": sum(1 for p in participations if p.etat == "indisponible"),
-                "agents": [
+                "agents_affectes_sur_interventions": affectations_agents,
+                "agents_appeles": [
                     f"{p.agent.nom_complet} ({'indisponible' if p.etat == 'indisponible' else ('présent' if p.confirme_le else 'sans réponse')})"
                     for p in participations[:25]
                 ],
             },
-            "moyens_module": [
-                f"{m.designation} (type: {m.type}, quantité: {m.quantite}, état: {m.etat})"
-                for m in moyens[:30]
-            ],
-            "interventions_module": [
-                {
-                    "numero": i.id,
-                    "etat": i.etat,
-                    "situation_hors_controle": "oui" if i.motif_hors_controle else "non",
-                    "motif_hors_controle": i.motif_hors_controle or None,
-                    "retour_terrain": getattr(i, "retour_commentaire", None) or None,
-                }
-                for i in interventions_module[:25]
-            ],
+            "moyens_module": {
+                "engages": moyens_engages,
+                "indisponibles": moyens_indisponibles,
+                "disponibles": moyens_disponibles[:20],
+            },
+            "interventions_module": interventions_details,
             "chronologie_plan": [
                 f"{_heure_locale(e.date)} — {ACTION_LIBELLE.get(e.action, e.action)}"
                 for e in journal
@@ -783,7 +808,7 @@ class RapportService:
             "langue": "ar" if langue == "ar" else "fr",
         }
         try:
-            with httpx.Client(timeout=180.0) as client:
+            with httpx.Client(timeout=300.0) as client:
                 resp = client.post(url, json=payload)
             if resp.status_code >= 400:
                 raise HTTPException(
@@ -825,7 +850,7 @@ class RapportService:
             "langue": "ar" if langue == "ar" else "fr",
         }
         try:
-            with httpx.Client(timeout=180.0) as client:
+            with httpx.Client(timeout=300.0) as client:
                 resp = client.post(url, json=payload)
             if resp.status_code >= 400:
                 raise HTTPException(

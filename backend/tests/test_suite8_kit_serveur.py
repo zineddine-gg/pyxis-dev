@@ -72,7 +72,7 @@ def _env_propre(monkeypatch) -> None:
 def _fichier(tmp_path: Path, **valeurs: str) -> Path:
     texte = EXEMPLE.read_text(encoding="utf-8")
     for cle, valeur in valeurs.items():
-        texte, n = re.subn(rf"^#?\s?{cle}=.*$", f"{cle}={valeur}", texte, flags=re.M)
+        texte, n = re.subn(rf"^#?\s?{cle}=.*$", lambda _m, c=cle, v=valeur: f"{c}={v}", texte, flags=re.M)
         if not n:
             texte += f"\n{cle}={valeur}\n"
     chemin = tmp_path / "env-serveur"

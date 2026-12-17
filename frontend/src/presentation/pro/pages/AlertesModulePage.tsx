@@ -33,6 +33,7 @@ import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import AnalysePhotoBloc from "../AnalysePhotoBloc";
+import { useLienPro, type SignalementDuPlan } from "../espacePlanEtat";
 import PropositionMoyensBloc from "../PropositionMoyens";
 
 // « Pris en charge » regroupe les alertes confirmées et celles déjà en intervention.
@@ -82,7 +83,8 @@ function ReportPhoto({ id, hasPhoto }: { id: number; hasPhoto: boolean }) {
   return url ? <img className="rc-report__photo" src={url} alt="" loading="lazy" /> : <span className="rc-report__photo" aria-hidden="true" />;
 }
 
-export default function AlertesModulePage() {
+/** `filtre` (espace du plan, 17/12) : seulement les alertes qui relèvent du plan. */
+export default function AlertesModulePage({ duPlan }: { duPlan?: (s: SignalementDuPlan) => boolean } = {}) {
   const { t, tc } = useI18n();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -90,7 +92,8 @@ export default function AlertesModulePage() {
   const [filtre, setFiltre] = useState<Filtre>(pc ? "non_verifie" : "all");
   const recus = useRenfortsRecus(!!user && !pc);
   const [showMap, setShowMap] = useState(false);
-  const all = useAlertesModule();
+  const toutes = useAlertesModule();
+  const all = duPlan ? { ...toutes, data: toutes.data?.filter(duPlan) } : toutes;
   const selectedId = Number(params.get("id")) || null;
   if (!user) return null;
 
@@ -324,6 +327,8 @@ function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: 
 
 function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; renfort?: RenfortRecu; onClose: () => void }) {
   const { t, lang } = useI18n();
+  // Dans l'espace du plan, l'intervention s'ouvre dans la vue de l'espace (sans en sortir) ; sans vue, pas de lien.
+  const lien = useLienPro();
   const { notify } = useToast();
   const { data: s, error } = useSignalement(id);
   const photo = usePhotoUrl(id, !!s?.a_photo);
@@ -517,9 +522,13 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
             <ul className="pro-list">
               {s.interventions.map((i) => (
                 <li key={i.id}>
-                  <Link className="pro-link" to={`/pro/interventions?id=${i.id}`}>
-                    {t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })}
-                  </Link>
+                  {lien("interventions", `?id=${i.id}`) ? (
+                    <Link className="pro-link" to={lien("interventions", `?id=${i.id}`)!}>
+                      {t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })}
+                    </Link>
+                  ) : (
+                    t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })
+                  )}
                 </li>
               ))}
             </ul>

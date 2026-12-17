@@ -11,6 +11,7 @@ import { libellePlan } from "../../../application/libelles";
 import { errorMessage } from "../../../application/useAsync";
 import { delegationEnCours, isAutorite, ROLES_MODULE, type User } from "../../../domain/auth";
 import { type Intervention } from "../../../domain/orsec";
+import type { SignalementDuPlan } from "../espacePlanEtat";
 import { useNomModule } from "../../../application/nomModule";
 import { suggestionsHorsControle } from "../../../domain/recommandations";
 import { MiniMap } from "../../components/SignalementBits";
@@ -29,12 +30,14 @@ type Filtre = "actives" | "toutes";
 const aTraiterPourPcf = (i: Intervention) =>
   i.etat === "hors_controle" && i.demande?.etat !== "en_attente" && i.demande?.etat !== "acceptee" && !i.escalade_le;
 
-export default function InterventionsPage() {
+/** `duPlan` (espace du plan, 17/12) : seulement les interventions qui relèvent du plan. */
+export default function InterventionsPage({ duPlan }: { duPlan?: (s: SignalementDuPlan) => boolean } = {}) {
   const { t } = useI18n();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [filtre, setFiltre] = useState<Filtre>("actives");
-  const list = useInterventions(filtre === "actives");
+  const toutes = useInterventions(filtre === "actives");
+  const list = duPlan ? { ...toutes, data: toutes.data?.filter((i) => duPlan(i.signalement)) } : toutes;
   const selectedId = Number(params.get("id")) || null;
   if (!user) return null;
 
@@ -101,7 +104,7 @@ export default function InterventionsPage() {
       {/* L1 : le PCF du module qui demande valide ou refuse les renforts de son PCO (rien si aucune demande). */}
       {pcf && <RenfortsAValider />}
       {/* L4 : renforts demandés à son module (il envoie ses agents) et demandes d'agents et de moyens de ses PCO. */}
-      {pcf && <DemandesATraiterPcf />}
+      {pcf && <DemandesATraiterPcf duPlan={duPlan} />}
 
       {list.error && <p className="pro-banner tone-danger is-compact">{list.error}</p>}
       {list.data?.length === 0 && <Empty>{t("itv.aucune")}</Empty>}

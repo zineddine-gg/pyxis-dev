@@ -26,6 +26,7 @@ import {
 import TexteDictable from "../../components/TexteDictable";
 import { formatDateTime } from "../../format";
 import { CarteZone, EnvoyerAgents, MissionsZoneVue } from "../missionsZone";
+import { useLienPro } from "../espacePlanEtat";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { useToast } from "../useToast";
@@ -158,6 +159,8 @@ function ChargeDetail({ charge: c }: { charge: ChargeInterdiction }) {
   if (c.relance_le) suivi.push(t("zi.pro.relance", { date: formatDateTime(c.relance_le, lang) }));
   if (c.retard_le) suivi.push(t("zi.pro.retard", { date: formatDateTime(c.retard_le, lang) }));
   if (c.prise_par && c.prise_le) suivi.push(t("zi.pro.prise", { who: c.prise_par, date: formatDateTime(c.prise_le, lang) }));
+  // Dans l'espace du plan, la zone s'ouvre dans la vue de l'espace (sans en sortir).
+  const lien = useLienPro();
   if (c.levee_le)
     suivi.push(t("zi.pro.levee", { date: formatDateTime(c.levee_le, lang), etat: t(`zs.etat.${c.levee_etat ?? "normale"}`) }));
 
@@ -177,9 +180,11 @@ function ChargeDetail({ charge: c }: { charge: ChargeInterdiction }) {
               {t("zi.pro.send")}
             </button>
           )}
-          <Link className={btn(space, "soft")} to={`/pro/zones-surveillees?zone=${c.zone_id}`}>
-            {t("zi.pro.openZone")}
-          </Link>
+          {lien("zones-surveillees", `?zone=${c.zone_id}`) && (
+            <Link className={btn(space, "soft")} to={lien("zones-surveillees", `?zone=${c.zone_id}`)!}>
+              {t("zi.pro.openZone")}
+            </Link>
+          )}
         </div>
       )}
       {envoi && z && <EnvoyerAgents zone={z} missionInitiale="interdire_acces" onClose={() => setEnvoi(false)} />}

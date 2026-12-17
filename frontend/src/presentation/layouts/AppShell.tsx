@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, Outlet, useLocation } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import logo from "../assets/Logo CADM.png";
 import AssistantPage from "../pages/citizen/AssistantPage";
 import LiensLegaux from "../legal/LiensLegaux";
@@ -21,6 +21,8 @@ export type ShellNavItem = {
   separatorBefore?: boolean;
   /** Sous-sections : le lien devient un menu déroulant, ouvert quand on est sur l'une de ses pages. */
   children?: ShellNavItem[];
+  /** Lien marqué actif sur d'autres pages que la sienne (bouton à onglets, onglet de l'espace du plan). */
+  actif?: boolean;
 };
 
 /** Menu déroulant de la barre latérale : un bouton qui ouvre ou ferme ses sous-sections. */
@@ -332,6 +334,12 @@ function AppShell({
               {item.separatorBefore && <span className="app-nav__sep" aria-hidden="true" />}
               {item.children?.length ? (
                 <NavGroup item={item} label={item.label ?? t(item.labelKey ?? "")} onNavigate={() => setMenuOpen(false)} />
+              ) : item.actif ? (
+                // Bouton à onglets sur une autre page de son groupe : allumé ET annoncé comme la page en cours.
+                <Link to={item.to} className="active" aria-current="page" onClick={() => setMenuOpen(false)}>
+                  {item.label ?? t(item.labelKey ?? "")}
+                  {item.badge}
+                </Link>
               ) : (
                 <NavLink to={item.to} end={item.end} onClick={() => setMenuOpen(false)}>
                   {item.label ?? t(item.labelKey ?? "")}

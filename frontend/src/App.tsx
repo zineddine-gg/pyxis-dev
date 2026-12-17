@@ -92,6 +92,8 @@ import HebergementPage from "./presentation/pro/pages/HebergementPage";
 import ZonesInterditesPage from "./presentation/pro/pages/ZonesInterditesPage";
 import InondationPage from "./presentation/pro/pages/InondationPage";
 import ProLayout from "./presentation/pro/ProLayout";
+// Allègement du 17/12 : espace d'un plan actif (onglets du plan à la place du menu).
+import EspacePlanPage from "./presentation/pro/pages/EspacePlanPage";
 
 // Pages de l'espace pro (OC-04) ; la permission exigée est celle de l'entrée de menu correspondante.
 const PRO_PAGES: Record<string, ReactNode> = {
@@ -182,6 +184,16 @@ function App() {
             element={<RequirePermission perms={route.perms}>{PRO_PAGES[route.path]}</RequirePermission>}
           />
         ))}
+        {/* Espace d'un plan actif (autorité ou son représentant, PCF, PCO d'un module mobilisé) : onglet et vue dans le
+            chemin. Le serveur reste juge de chaque lecture. */}
+        <Route
+          path="plan-actif/:planId/:onglet?/:vue?"
+          element={
+            <RequirePermission perms={["plan:lire"]}>
+              <EspacePlanPage />
+            </RequirePermission>
+          }
+        />
         {/* Mes numéros d'urgence : ouvert à tout l'espace professionnel. */}
         <Route path="profil" element={<ProfilPage />} />
         <Route path="mes-donnees" element={<MesDonneesPage />} />

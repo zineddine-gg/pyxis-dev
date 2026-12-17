@@ -1,0 +1,50 @@
+.art-trouves {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #c9d6e8;
+  border-inline-start: 4px solid #1f4e8c;
+  border-radius: 8px;
+  background: #f5f8fc;
+  color: #1b2430;
+}
+.art-titre {
+  display: block;
+  font-size: 14px;
+}
+.art-aide {
+  margin: 2px 0 8px;
+  font-size: 12px;
+  color: #4a5768;
+}
+.art-bloc + .art-bloc {
+  margin-top: 10px;
+}
+.art-ref {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1f4e8c;
+}
+.art-extrait {
+  font-weight: 400;
+  color: #4a5768;
+}
+.art-texte {
+  margin: 4px 0 0;
+  padding: 0;
+  white-space: pre-line;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: start;
+}
+:root[data-theme="dark"] .art-trouves {
+  background: #16202c;
+  border-color: #33465e;
+  color: #e3e9f1;
+}
+:root[data-theme="dark"] .art-aide,
+:root[data-theme="dark"] .art-extrait {
+  color: #a9b6c6;
+}
+:root[data-theme="dark"] .art-ref {
+  color: #8db4e8;
+}

@@ -81,4 +81,6 @@ export const S2_MENU_AR: Record<string, string> = {
   "Tout ce que CADM garde sur vous ; rectification ou effacement": "كل ما يحتفظ به CADM عنك؛ التصحيح أو المسح",
   "Données personnelles": "المعطيات الشخصية",
   "Demandes des citoyens (10 jours) et registre des violations": "طلبات المواطنين (10 أيام) وسجل الانتهاكات",
+  // Menu allégé (espace du plan) : libellé court des situations remontées du PCF.
+  "Remontées": "الحالات المرفوعة",
 };

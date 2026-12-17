@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, File, UploadFile, status
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -16,9 +16,23 @@ from app.modules.assistant_ia.schemas import (
     ReponseAssistantOut,
 )
 from app.modules.assistant_ia.service import AssistantIAService
+from app.modules.assistant_ia.textes_officiels import chercher as chercher_textes
 from app.modules.auth.models import User
 
 assistant_router = APIRouter(prefix="/api/assistant", tags=["Assistant ORSEC"])
+
+
+@assistant_router.get(
+    "/textes-officiels",
+    status_code=status.HTTP_200_OK,
+    summary="Articles de la loi 24-04, du décret 19-59 et de la loi 18-07 qui répondent à la question",
+)
+def textes_officiels(
+    q: str = Query(..., min_length=2, max_length=500),
+    _: None = Depends(require_permission(Perm.ASSISTANT_INTERROGER)),
+) -> dict:
+    """Recherche sans IA dans les textes officiels : réponse immédiate, texte mot pour mot (il fait foi)."""
+    return {"articles": chercher_textes(q)}
 
 
 @assistant_router.post(

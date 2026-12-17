@@ -5,6 +5,7 @@ import { useI18n } from "../../../application/i18n";
 import { periodeGlissee, useKpi, type KpiFiltres, type KpiGravite } from "../../../application/kpi";
 import { useRafraichissement } from "../../../application/live";
 import { useReferentiel, useTerritoires } from "../../../application/orsec";
+import { BilanFeux } from "../bilanFeux";
 import { btn, useSpace } from "../space";
 import { Chips, Empty, Field, Kpi, KpiRow, PageHead, Panel, type Tone } from "../ui";
 
@@ -733,6 +734,8 @@ export default function KpiPage() {
           </Panel>
         </>
       )}
+      {/* 17/12 : bilan feux de forêts 2024-2025 de la DPC de Béjaïa (sorti du plan inondation), replié. */}
+      <BilanFeux />
     </div>
   );
 }

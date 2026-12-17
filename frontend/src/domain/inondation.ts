@@ -1,6 +1,14 @@
 // Plan d'intervention « Inondation » 2024-2025 de la DPC de Béjaïa : référentiel (fiches 02, 03-01, 04 à 12,
 // 09-03), information publique (sites d'hébergement, secours, voies inondées) et suivi des démarches d'un plan C2.
 
+/** Type de catastrophe « Inondations » (miroir de backend/app/modules/inondation/service.py : TYPE_INONDATION). Le plan
+ *  inondation ne s'ouvre que dans l'espace d'un plan de ce type. */
+export const TYPE_INONDATION = "C2";
+
+/** Type de catastrophe « Feux de forêts » (seed : C4). Le bilan feux de forêts 2024-2025 de la DPC de Béjaïa s'ouvre
+ *  dans l'espace d'un plan de ce type, et hors plan dans Rapports > KPI. */
+export const TYPE_FEUX_FORETS = "C4";
+
 export type ActionInondation = { code: string; libelle: string; fait: boolean; fait_par: string | null; fait_le: string | null };
 export type PhaseSuivi = { code: string; faites: number; total: number; peut_cocher: boolean; actions: ActionInondation[] };
 export type ModuleSuivi = {

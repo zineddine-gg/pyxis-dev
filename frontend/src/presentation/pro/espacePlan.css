@@ -1,0 +1,160 @@
+/* Espace du plan et menus allégés (17/12) : bandeau des plans actifs, boutons à onglets, en-tête et vues de l'espace.
+   Propriétés logiques (inline-start/end) : le sens droite-gauche de l'arabe se fait de lui-même. */
+
+/* ---------- Bandeau des plans actifs (haut de chaque page pro) et lignes de l'accueil ---------- */
+
+.ep-bandeau {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 1500px;
+  margin: 12px auto 0;
+  padding-inline: clamp(16px, 3vw, 40px);
+}
+
+.ep-lignes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ep-ligne {
+  --tone: var(--color-danger, #c0392b);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  border-inline-start: 4px solid var(--tone);
+  border-radius: var(--radius-card, 12px);
+  background: color-mix(in srgb, var(--tone) 8%, var(--color-surface, #fff));
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.ep-ligne.is-exercice {
+  --tone: var(--color-text-muted, #6b7280);
+}
+
+.ep-ligne__pastille {
+  color: var(--tone);
+  font-size: 1rem;
+  line-height: 1;
+  animation: ep-pouls 2.2s infinite;
+}
+
+.ep-ligne.is-exercice .ep-ligne__pastille {
+  animation: none;
+}
+
+.ep-ligne__texte {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.ep-ligne > a {
+  margin-inline-start: auto;
+}
+
+@keyframes ep-pouls {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ep-ligne__pastille {
+    animation: none;
+  }
+}
+
+/* ---------- Boutons à onglets du menu hors plan : onglets au-dessus de la page ---------- */
+
+.ep-onglets-groupe {
+  max-width: 1500px;
+  margin: 12px auto 0;
+  padding-inline: clamp(16px, 3vw, 40px);
+}
+
+.ep-onglets-groupe .rc-tab,
+.ep-vues .rc-tab {
+  text-decoration: none;
+}
+
+/* ---------- Espace du plan ---------- */
+
+.ep-tete .rc-hero__text h1 {
+  margin-bottom: 8px;
+  font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+}
+
+.ep-tete__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  color: #f0dedd;
+  font-size: 0.94rem;
+}
+
+.ep-tete__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ep-tete.is-exercice {
+  --hero-photo: url("/topographic.svg");
+}
+
+.ep-evac {
+  margin: 0;
+}
+
+.ep-ferme {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+}
+
+/* Les écrans repris dans une vue de l'espace : sans leur propre marge de page ni leur grand bandeau photo (le titre
+   est dans l'en-tête du plan). Leurs boutons et « À quoi sert cet écran ? » restent. */
+.ep-vue .rc-page {
+  padding: 0;
+  max-width: none;
+}
+
+.ep-vue .rc-hero {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+
+.ep-vue .rc-hero h1,
+.ep-vue .rc-hero .rc-eyebrow,
+.ep-vue .rc-hero p.rc-hero__lead {
+  display: none;
+}
+
+.ep-vue .rc-hero .rc-hero__lead {
+  color: var(--color-text-muted, inherit);
+}
+
+.ep-vue .rc-hero:not(:has(details, .rc-hero__aside)) {
+  display: none;
+}
+
+.ep-vue .plan-console.is-espace .plan-console__head {
+  margin-top: 0;
+}

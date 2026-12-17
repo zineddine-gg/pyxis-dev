@@ -110,6 +110,13 @@ class AssistantIAService:
 
     def supprimer_conversation(self, db: Session, user: User, conversation_id: int) -> dict:
         conv = self._get_owned_conversation(db, user, conversation_id)
+        # SQLite n'applique pas ON DELETE CASCADE et reprend les numéros libérés : sans ce ménage, la conversation
+        # suivante retrouve l'ancien dialogue et l'assistant échoue.
+        from app.modules.assistant_ia.base.models import AssistantDialogue, AssistantRequeteBase
+
+        messages = [m.id for m in conv.messages]
+        db.query(AssistantRequeteBase).filter(AssistantRequeteBase.message_id.in_(messages)).delete(synchronize_session=False)
+        db.query(AssistantDialogue).filter(AssistantDialogue.conversation_id == conv.id).delete(synchronize_session=False)
         db.delete(conv)
         db.commit()
         return {"deleted": True, "id": conversation_id}
@@ -267,6 +274,7 @@ class AssistantIAService:
                 "type": "done",
                 "reponse": cached["reponse"],
                 "sources": cached.get("sources", []),
+                "passages": cached.get("passages", []),
                 "conversation_id": conv_id,
                 "cached": True,
             }
@@ -305,7 +313,8 @@ class AssistantIAService:
                                 user,
                                 demande,
                                 has_history,
-                                {"reponse": reponse_texte, "sources": sources_liste},
+                                {"reponse": reponse_texte, "sources": sources_liste,
+                                 "passages": evt.get("passages", [])},
                             )
                             conv_id = self._save_turn(
                                 db, user, conv, demande.question, reponse_texte, sources_liste

@@ -14,7 +14,7 @@ import { useBulletins, useChoixVeille, veilleActions } from "../../../applicatio
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
 import { errorMessage } from "../../../application/useAsync";
-import { can } from "../../../domain/auth";
+import { can, roleDeCrise } from "../../../domain/auth";
 import {
   MOTIFS_LEVEE_VEILLE,
   NIVEAUX_VEILLE,
@@ -31,6 +31,8 @@ import { TYPES_RISQUE } from "../../../domain/risques";
 import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import { formatDateTime } from "../../format";
+import { AlertesAutoriteConsole } from "../alertesAutorite";
+import { menuFor } from "../menu";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { useToast } from "../useToast";
@@ -47,10 +49,25 @@ export default function VeillePage() {
   const [filtre, setFiltre] = useState<"en_cours" | "tous">("en_cours");
   const bulletins = useBulletins(filtre === "en_cours");
   const [ouvert, setOuvert] = useState(false);
+  // Allègement du 17/12 : la cellule de veille parle au wali et au président de l'APC, qui parlent ensuite au module 4
+  // (bouton « Informer la population ») et peuvent mettre leur territoire en alerte (L3) sans plan déclenché.
+  const autorite = !!user && can(user, "plan:declencher");
+  const informe = !!user && autorite && menuFor(user).some((i) => i.path === "communication");
 
   return (
     <div className="rc-page">
-      <PageHead title={t("bv.title")} lead={t(cellule ? "bv.leadCellule" : "bv.lead")} leadPlus={<p>{t("bv.leadPlus")}</p>} />
+      <PageHead
+        title={t("bv.title")}
+        lead={t(cellule ? "bv.leadCellule" : "bv.lead")}
+        leadPlus={<p>{t("bv.leadPlus")}</p>}
+        actions={
+          informe ? (
+            <Link className="rc-btn rc-btn--soft" to="/pro/communication">
+              {t("ep.veille.informer")}
+            </Link>
+          ) : undefined
+        }
+      />
       {cellule && (
         <Panel>
           <details className="pro-plus" open={ouvert} onToggle={(e) => setOuvert((e.currentTarget as HTMLDetailsElement).open)}>
@@ -77,6 +94,8 @@ export default function VeillePage() {
           ))}
         </ul>
       )}
+      {/* L3 : mise en alerte du territoire sans plan (wali, président de l'APC) ; le ministre voit les alertes. */}
+      {autorite && user && <AlertesAutoriteConsole peutMettre={["president_apc", "wali"].includes(roleDeCrise(user))} />}
     </div>
   );
 }

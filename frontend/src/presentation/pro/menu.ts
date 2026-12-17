@@ -67,6 +67,7 @@ export const PRO_MENU: ProMenuItem[] = [
     variants: {
       directeur_module: {
         label: "Situations remontées",
+        court: "Remontées",
         description: "Hors de contrôle déclarés par les PCO : demander le plan ORSEC au maire",
       },
       president_apc: { label: "Interventions", description: "Interventions des modules sur votre commune" },
@@ -512,65 +513,140 @@ export function navLabelOf(item: ProMenuItem, user: User): string {
   return v ? (v.court ?? v.label) : (item.court ?? item.label);
 }
 
-/* ---------- Navigation regroupée : moins de charge mentale pour le PCO, le PCF et les autorités ---------- */
+/* ---------- Menu hors plan : boutons simples et boutons à onglets (allègement du 17/12) ---------- */
+// Demande de l'utilisateur (17/12) : les écrans de crise (situation, tableau, interventions de l'autorité, coordination,
+// évacuations, points au niveau supérieur, communication avec le module 4, moyens de l'autorité, plan inondation) ne
+// sont plus dans le menu de l'autorité : ils s'ouvrent dans l'espace d'un plan actif (/pro/plan-actif/…, voir
+// espacePlan.ts). Hors plan, chaque rôle n'a que son travail courant. Un bouton « à onglets » ouvre la première page
+// permise d'un groupe ; les autres pages du groupe sont des onglets au-dessus de la page (ongletsGroupe.tsx). Les
+// adresses des pages ne changent pas : les liens des notifications et de l'assistant marchent toujours.
 
-export type ProGroupe = { cle: string; label: string; description: string; icon: string; chemins: string[] };
+export type CleGroupe = "plan-orsec" | "zones" | "exercices" | "rapports" | "equipe" | "preparation";
 
-/** Écrans de consultation et de préparation, rangés en trois groupes dépliables. */
-export const PRO_GROUPES: ProGroupe[] = [
-  { cle: "suivi", label: "Suivi", description: "Carte de la situation, tableau, interventions, effectifs et moyens", icon: "map",
-    chemins: ["situation", "tableau-situation", "interventions", "coordination-securite", "evacuations", "points-superieurs", "agents", "moyens", "hebergement"] },
-  { cle: "risques", label: "Risques", description: "Zones à risque et plan inondation de la Protection civile", icon: "shield",
-    chemins: ["zones-risque", "zones-surveillees", "zones-interdites", "inondation", "veille"] },
-  { cle: "plans-rapports", label: "Plans et rapports", description: "Plan ORSEC rédigé, fiche du module, comptes rendus, rapports",
-    icon: "journal", chemins: ["designations", "redaction", "commission", "consultation", "fiche", "comptes-rendus", "rapports", "semestres", "exercices", "scenarios-exercice"] },
-];
+/** Bouton à onglets : `libelle` est une clé de traduction ; `onglets`, les chemins des pages dans l'ordre ; `module` :
+ *  groupe réservé aux comptes de ce module. */
+export type ProGroupe = { cle: CleGroupe; libelle: string; icon: string; onglets: string[]; module?: number };
 
-/** Rôles qui ont un menu encore plus court : risques et indicateurs rangés dans « Suivi ». Le secrétaire général garde
- *  les trois groupes. */
-const GROUPES_LEGERS: ProGroupe[] = [
-  { ...PRO_GROUPES[0], chemins: [...PRO_GROUPES[0].chemins, ...PRO_GROUPES[1].chemins, "kpi"] },
-  PRO_GROUPES[2],
-];
-
-/** Cartes de l'accueil : l'essentiel de chaque rôle ; les autres écrans sont repliés (et toujours dans le menu). */
-export const ESSENTIEL: Partial<Record<RoleCode, string[]>> = {
-  agent_module: ["taches", "appels"],
-  responsable_module: ["alertes", "interventions"],
-  directeur_module: ["interventions", "equipe", "comptes-rendus", "communication"],
-  president_apc: ["demandes", "plans", "designations", "communication"],
-  wali: ["demandes", "plans", "designations", "communication"],
-  ministre: ["demandes", "plans"],
-  veille: ["veille"],
+const ICONE_GROUPE: Record<CleGroupe, string> = {
+  "plan-orsec": "shield",
+  zones: "map",
+  exercices: "target",
+  rapports: "journal",
+  equipe: "users",
+  preparation: "users",
 };
 
-/** Écrans du travail courant de chaque rôle : toujours au premier niveau, en un clic. */
-const PREMIER_NIVEAU: Partial<Record<RoleCode, string[]>> = {
-  agent_module: ["taches", "appels", "moyens", "fiche"],
-  // Coordination de l'intervention : pour les PCO de tous les modules (chacun n'y voit que les alertes où il est engagé).
-  responsable_module: ["alertes", "interventions", "coordination-securite"],
-  directeur_module: ["interventions", "equipe", "comptes-rendus"],
-  president_apc: ["designations"],
-  wali: ["designations"],
+function groupe(cle: CleGroupe, onglets: string[], module?: number): ProGroupe {
+  return { cle, libelle: `ep.g.${cle}`, icon: ICONE_GROUPE[cle], onglets, module };
+}
+
+const ZONES = ["zones-risque", "zones-surveillees", "zones-interdites"];
+
+/** Autorités (président de l'APC, wali, ministre). « demandes » n'apparaît que s'il y a des demandes en attente : un
+ *  plan se déclenche seulement depuis une demande reçue (plus de bouton « Plan ORSEC » libre) ; un exercice se lance
+ *  depuis Exercices. La veille (bulletins, mise en alerte du territoire) reste hors plan. */
+const MENU_AUTORITE: (string | ProGroupe)[] = [
+  "demandes",
+  groupe("plan-orsec", ["consultation", "redaction", "designations", "semestres"]),
+  groupe("zones", ZONES),
+  groupe("exercices", ["exercices", "scenarios-exercice"]),
+  groupe("rapports", ["rapports", "kpi"]),
+  "veille",
+];
+
+/** Menu hors plan de chaque rôle, dans l'ordre (après l'accueil). Une page que le compte ne peut pas ouvrir est
+ *  sautée ; un groupe réduit à une page devient un bouton simple. */
+const MENU_HORS_PLAN: Partial<Record<RoleCode, (string | ProGroupe)[]>> = {
+  // Agent : ses tâches et ses appels ; la fiche du module et les moyens n'ont rien à faire dans son menu.
+  agent_module: ["taches", "appels"],
+  // PCO : le travail d'avant le plan (alerte confirmée, renforts, coordination) reste hors plan.
+  responsable_module: [
+    "alertes",
+    "interventions",
+    "coordination-securite",
+    groupe("equipe", ["equipe", "agents", "moyens", "hebergement"]),
+    groupe("zones", ZONES),
+    groupe("plan-orsec", ["fiche", "consultation"]),
+  ],
+  // PCF : situations remontées et renforts (avant le plan), coordination, son équipe (équipe, effectifs, moyens) et le
+  // plan ORSEC. La veille, le plan inondation, la situation et le tableau ne sont plus dans son menu.
+  directeur_module: [
+    "interventions",
+    "coordination-securite",
+    // PCF du module 4 : consignes de l'autorité, même hors plan (la cellule de veille parle au wali et au P/APC, qui
+    // parlent au module 4). Les autres PCF ne l'ont pas (menuFor : module 4 seulement).
+    "communication",
+    groupe("equipe", ["equipe", "agents", "moyens", "hebergement"]),
+    groupe("plan-orsec", ["fiche", "commission", "consultation", "comptes-rendus"]),
+    groupe("zones", ZONES),
+    // Avis de la Protection civile sur les exercices (art. 47) : PCF du module 1 seulement.
+    groupe("exercices", ["exercices", "scenarios-exercice"], 1),
+  ],
+  president_apc: MENU_AUTORITE,
+  wali: MENU_AUTORITE,
+  ministre: MENU_AUTORITE,
+  secretaire_general: [
+    groupe("plan-orsec", ["redaction", "commission", "consultation", "semestres"]),
+    groupe("zones", ZONES),
+    groupe("exercices", ["exercices", "scenarios-exercice"]),
+    groupe("rapports", ["rapports", "kpi"]),
+    "veille",
+  ],
   veille: ["veille"],
 };
 
 export type ProEntree = { type: "item"; item: ProMenuItem } | { type: "groupe"; groupe: ProGroupe; items: ProMenuItem[] };
+export type EntreeGroupe = Extract<ProEntree, { type: "groupe" }>;
 
-/** Accueil, puis les écrans d'urgence, puis les groupes. Le profil (« Mes numéros ») s'ouvre par les initiales, en haut. */
-export function navigationFor(user: User): ProEntree[] {
+/** `demandesEnAttente` : au moins une demande de déclenchement attend ce compte (sinon pas de bouton « Demandes »). */
+export type OptionsNavigation = { demandesEnAttente?: boolean };
+
+/** Accueil, puis le menu hors plan du rôle ; le profil (« Mes numéros ») s'ouvre par les initiales, en haut. */
+export function navigationFor(user: User, options: OptionsNavigation = {}): ProEntree[] {
   const items = menuFor(user).filter((i) => i.path !== "profil");
-  const groupes = user.role_code === "secretaire_general" ? PRO_GROUPES : GROUPES_LEGERS;
+  // Espace administrateur : ses sections et sous-sections, comme avant.
   if (items.some((i) => i.children)) return items.map((item) => ({ type: "item", item }));
-  const premier = new Set(PREMIER_NIVEAU[user.role_code] ?? []);
-  const groupeDe = (path: string) => (premier.has(path) ? undefined : groupes.find((g) => g.chemins.includes(path)));
-  const entrees: ProEntree[] = items
-    .filter((i) => !groupeDe(i.path))
-    .map((item) => ({ type: "item", item }));
-  for (const groupe of groupes) {
-    const membres = items.filter((i) => groupeDe(i.path) === groupe);
+  const parChemin = new Map(items.map((i) => [i.path, i]));
+  const places = new Set<string>();
+  const entrees: ProEntree[] = [];
+  const ajouter = (entree: string | ProGroupe) => {
+    if (typeof entree === "string") {
+      const item = parChemin.get(entree);
+      if (!item || places.has(entree) || (entree === "demandes" && !options.demandesEnAttente)) return;
+      places.add(entree);
+      entrees.push({ type: "item", item });
+      return;
+    }
+    if (entree.module !== undefined && user.module_numero !== entree.module) return;
+    const membres = entree.onglets.flatMap((chemin) => {
+      const item = parChemin.get(chemin);
+      return item && !places.has(chemin) ? [item] : [];
+    });
+    membres.forEach((m) => places.add(m.path));
     if (membres.length === 1) entrees.push({ type: "item", item: membres[0] });
-    else if (membres.length > 1) entrees.push({ type: "groupe", groupe, items: membres });
-  }
+    else if (membres.length > 1) {
+      entrees.push({ type: "groupe", groupe: { ...entree, onglets: membres.map((m) => m.path) }, items: membres });
+    }
+  };
+  ajouter("");
+  (MENU_HORS_PLAN[user.role_code] ?? []).forEach(ajouter);
+  // L2 : le représentant en cours d'une autorité traite les demandes de déclenchement comme elle ; le reste de la
+  // conduite de la crise est dans l'espace du plan.
+  if (delegationEnCours(user)) ajouter("demandes");
+  // OC-10 : le directeur désigné pour le prochain semestre garde son équipe, sa fiche et la commission (celles qui ne
+  // sont pas déjà dans son menu), ouvertes par ses droits de préparation seulement (l'agent n'y gagne pas la fiche).
+  ajouter(groupe("preparation", CHEMINS_PREPARATION.filter((chemin) => {
+    const item = parChemin.get(chemin);
+    return !!item && parPreparation(item, user);
+  })));
+  // Suite 4, tâche 27 : chacun voit ses données (loi 18-07).
+  ajouter("mes-donnees");
   return entrees;
+}
+
+/** Bouton à onglets dont la page fait partie (onglets au-dessus de la page), s'il a au moins deux pages. */
+export function groupeDe(user: User, path: string): EntreeGroupe | undefined {
+  return navigationFor(user, { demandesEnAttente: true }).find(
+    (e): e is EntreeGroupe => e.type === "groupe" && e.groupe.onglets.includes(path),
+  );
 }

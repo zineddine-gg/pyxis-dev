@@ -47,6 +47,7 @@ import {
   type PhraseMessagePcf,
 } from "../../domain/demandesPcf";
 import type { Intervention, Plan, RenfortRecu } from "../../domain/orsec";
+import type { SignalementDuPlan } from "./espacePlanEtat";
 import { erreurMotif, PRECISION_AUTRE_MIN } from "../../domain/suiviPlan";
 import PhrasesRapides from "../components/PhrasesRapides";
 import TexteDictable from "../components/TexteDictable";
@@ -180,16 +181,18 @@ function messageMotif(t: (k: string, v?: Record<string, string | number>) => str
 
 /* ---------------------------------------------------------------- le PCF : demandes à traiter */
 
-export function DemandesATraiterPcf() {
+/** `duPlan` (espace du plan, 17/12) : seulement les demandes dont le signalement relève du plan. */
+export function DemandesATraiterPcf({ duPlan }: { duPlan?: (s: SignalementDuPlan) => boolean } = {}) {
   const { t } = useI18n();
   const space = useSpace();
   const renforts = useRenfortsADecider();
   const internes = useDemandesInternesATraiter();
   const [envoi, setEnvoi] = useState<Cible | null>(null);
   const [refus, setRefus] = useState<Cible | null>(null);
+  const garde = (s: SignalementDuPlan) => !duPlan || duPlan(s);
   const liste: Cible[] = [
-    ...(renforts.data ?? []).map((renfort) => ({ nature: "renfort", renfort }) as Cible),
-    ...(internes.data ?? []).map((demande) => ({ nature: "interne", demande }) as Cible),
+    ...(renforts.data ?? []).filter((r) => garde(r.signalement)).map((renfort) => ({ nature: "renfort", renfort }) as Cible),
+    ...(internes.data ?? []).filter((d) => garde(d.signalement)).map((demande) => ({ nature: "interne", demande }) as Cible),
   ];
   const erreur = renforts.error ?? internes.error;
   if (liste.length === 0 && !erreur) return null;

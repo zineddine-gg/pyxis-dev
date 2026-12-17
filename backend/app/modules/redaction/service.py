@@ -998,7 +998,8 @@ class RedactionService:
             raise BusinessRuleError(f"Numéro de délibération : {DELIBERATION_MAX} caractères au plus.")
         if jour is None:
             raise BusinessRuleError(f"Indiquez la date de la délibération de {assemblee}.")
-        if jour > _now().date():
+        # Date du jour en Algérie (UTC+1, sans heure d'été) : entre minuit et 1 h, la date UTC est encore celle de la veille.
+        if jour > (_now() + timedelta(hours=1)).date():
             raise BusinessRuleError("La date de la délibération ne peut pas être dans le futur.")
         return texte, jour
 

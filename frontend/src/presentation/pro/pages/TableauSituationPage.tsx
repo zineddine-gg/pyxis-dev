@@ -7,7 +7,7 @@ import { useI18n } from "../../../application/i18n";
 import { libellePlan, nomType } from "../../../application/libelles";
 import { useNomModule } from "../../../application/nomModule";
 import { useRafraichissement } from "../../../application/live";
-import { usePlansActifs, useTableauSituation } from "../../../application/orsec";
+import { usePlansActifsSi, useTableauSituation } from "../../../application/orsec";
 import {
   type EtatIntervention,
   type SituationModule,
@@ -36,12 +36,14 @@ function anciennete(t: Traduire, iso: string): string {
   return t("tsit.ilYaJ", { n: Math.round(heures / 24) });
 }
 
-export default function TableauSituationPage() {
+/** `planId` : tableau d'un plan fixé (espace du plan, 17/12) : ni liste des plans, ni « Changer de plan ». */
+export default function TableauSituationPage({ planId: planFixe }: { planId?: number } = {}) {
   const { t, lang } = useI18n();
   const [params, setParams] = useSearchParams();
-  const planId = Number(params.get("id")) || null;
+  const planId = planFixe ?? (Number(params.get("id")) || null);
   const board = useTableauSituation(planId);
-  const plans = usePlansActifs();
+  // Plan fixé (espace du plan) : la liste des plans actifs ne sert pas, elle n'est pas lue.
+  const plans = usePlansActifsSi(planFixe === undefined);
   // D44 : tant que le plan est actif (et l'onglet visible), le tableau est relu toutes les 15 s.
   useRafraichissement(board.data?.etat === "declenche", board.reload);
 
@@ -89,7 +91,7 @@ export default function TableauSituationPage() {
       {board.error && <p className="pro-banner tone-danger is-compact">{board.error}</p>}
       {board.data && (
         <>
-          <PlanHead board={board.data} onBack={() => setParams({})} />
+          <PlanHead board={board.data} onBack={planFixe ? undefined : () => setParams({})} />
           {/* Suite 6, tâche 44 : conseils de l'IA (aide à la décision). */}
           {planId !== null && (
             <ConseilsIA
@@ -109,7 +111,7 @@ export default function TableauSituationPage() {
   );
 }
 
-function PlanHead({ board, onBack }: { board: TableauSituation; onBack: () => void }) {
+function PlanHead({ board, onBack }: { board: TableauSituation; onBack?: () => void }) {
   const { t, lang } = useI18n();
   const appeles = board.modules.reduce((n, m) => n + m.appeles, 0);
   const confirmes = board.modules.reduce((n, m) => n + m.confirmes, 0);
@@ -128,9 +130,11 @@ function PlanHead({ board, onBack }: { board: TableauSituation; onBack: () => vo
             {t("tsit.phaseDeclenche", { phase: t(`dom.phase.${board.phase}`), date: formatDateTime(board.declenche_le, lang) })}
           </p>
         </div>
-        <button type="button" className="rc-btn rc-btn--soft" onClick={onBack}>
-          {t("tsit.changerPlan")}
-        </button>
+        {onBack && (
+          <button type="button" className="rc-btn rc-btn--soft" onClick={onBack}>
+            {t("tsit.changerPlan")}
+          </button>
+        )}
       </div>
       <KpiRow>
         <Kpi

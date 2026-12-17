@@ -1,5 +1,8 @@
 // Espaces professionnel et administrateur : la coque du front de l'équipe (AppShell « responsable » ou
 // « administrateur »), avec le menu propre au rôle (OC-04), la personne connectée et la cloche des alertes.
+// Allègement du 17/12 : hors plan, le menu du rôle (boutons simples et boutons à onglets, voir menu.ts) ; dans l'espace
+// d'un plan actif (/pro/plan-actif/…), le menu devient les onglets du plan et « Sortir du plan ». Le bandeau des plans
+// actifs (« Entrer ») est en haut de chaque page de l'autorité, du PCF et du PCO d'un module mobilisé.
 
 import { useEffect, useRef } from "react";
 import { Link, Navigate, useLocation } from "react-router";
@@ -9,11 +12,16 @@ import { useEtatCycle } from "../../application/designations";
 import { useI18n } from "../../application/i18n";
 import { ACCESS_DENIED_PATH, COMPTE_EN_ATTENTE_PATH } from "../../config";
 import { isPopulation, isSansRole, prepare, type User } from "../../domain/auth";
+import { libellePlan } from "../../application/libelles";
 import NotificationBell from "../components/NotificationBell";
 import AppShell from "../layouts/AppShell";
 import { RequireAuth } from "../layouts/guards";
 import { MenuBadge } from "./badges";
 import { navigationFor, navLabelOf, sousSectionsDe } from "./menu";
+import { cheminEspace, ongletsEspace } from "./espacePlan";
+import { BandeauPlansActifs, EspacePlanProvider } from "./espacePlanContexte";
+import { useEspacePlan } from "./espacePlanEtat";
+import { OngletsGroupe } from "./ongletsGroupe";
 import { BandeauDelegation } from "./delegation";
 import { BandeauSuivi } from "./suiviGps";
 import { SpaceContext } from "./space";
@@ -28,6 +36,7 @@ import "./pages/orsec.css";
 import "./pages/consultation.css";
 import "./space.css";
 import "./pages/designations.css";
+import "./espacePlan.css";
 
 export default function ProLayout() {
   return (
@@ -46,7 +55,9 @@ function ProGate() {
   if (!user || isPopulation(user)) return <Navigate to={ACCESS_DENIED_PATH} replace />;
   return (
     <ToastProvider>
-      <ProShell user={user} />
+      <EspacePlanProvider user={user}>
+        <ProShell user={user} />
+      </EspacePlanProvider>
     </ToastProvider>
   );
 }
@@ -55,7 +66,8 @@ function ProShell({ user }: { user: User }) {
   const { pathname } = useLocation();
   const { updateUser } = useAuth();
   const deconnecter = useDeconnexion();
-  const { tc, t: tp } = useI18n();
+  const { tc, t: tp, lang } = useI18n();
+  const { espace, demandesEnAttente } = useEspacePlan();
   // Semestre et mode démonstration : sous-section « Horloge (démo) ».
   const cycle = useEtatCycle(user).data;
   const admin = user.role_code === "admin";
@@ -93,6 +105,10 @@ function ProShell({ user }: { user: User }) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // Espace d'un plan actif : le menu devient les onglets du plan, puis « Sortir du plan ».
+  const dansLEspace = /^\/pro\/plan-actif\/(\d+)/.exec(pathname);
+  const planCourant = dansLEspace ? espace.find((p) => p.id === Number(dansLEspace[1])) : undefined;
+
   const rattachement = [user.module_numero ? tp("s3.module", { n: user.module_numero }) : null, user.territoire_nom ? tc(user.territoire_nom) : null]
     .filter(Boolean)
     .join(" · ");
@@ -104,38 +120,50 @@ function ProShell({ user }: { user: User }) {
       homePath="/pro"
       storageKey={admin ? "cadm-admin-sidebar-collapsed" : "cadm-resp-sidebar-collapsed"}
       navGroupKey={admin ? "admin.shellGroup" : undefined}
-      navGroupLabel={admin ? undefined : rattachement || user.role_groupe}
+      navGroupLabel={admin ? undefined : planCourant ? libellePlan(tp, lang, { ...planCourant, territoire: { ...planCourant.territoire, nom: tc(planCourant.territoire.nom) } }) : rattachement || user.role_groupe}
       roleLabel={tc(user.role_libelle)}
       // L2 : le représentant en cours du wali ou du président de l'APC le voit sur tout l'espace.
       banner={
         <>
           <BandeauDelegation user={user} />
           <BandeauSuivi user={user} />
+          <BandeauPlansActifs />
+          <OngletsGroupe user={user} />
         </>
       }
-      navItems={navigationFor(user).map((e) =>
-        e.type === "item"
-          ? {
-              to: e.item.path ? `/pro/${e.item.path}` : "/pro",
-              label: tc(navLabelOf(e.item, user)),
-              end: e.item.path === "",
-              badge: <MenuBadge path={e.item.path} user={user} />,
-              children: sousSectionsDe(e.item, user, !!cycle?.mode_demo)?.map((child) => ({ to: `/pro/${child.path}`, label: tc(child.label) })),
-            }
-          : {
-              to: `/pro/groupe-${e.groupe.cle}`,
-              label: tc(e.groupe.label),
-              // Groupe fermé : ses compteurs restent visibles sur la ligne du groupe.
-              badge: (
-                <>
-                  {e.items.map((i) => (
-                    <MenuBadge key={i.path} path={i.path} user={user} />
-                  ))}
-                </>
-              ),
-              children: e.items.map((i) => ({ to: `/pro/${i.path}`, label: tc(navLabelOf(i, user)), badge: <MenuBadge path={i.path} user={user} /> })),
-            },
-      )}
+      navItems={
+        dansLEspace
+          ? [
+              ...(planCourant
+                ? ongletsEspace(user, planCourant).map((o) => ({ to: cheminEspace(planCourant.id, o), label: tp(`ep.onglet.${o}`) }))
+                : []),
+              { to: "/pro", label: tp("ep.sortir"), end: true, separatorBefore: !!planCourant },
+            ]
+          : navigationFor(user, { demandesEnAttente: demandesEnAttente > 0 }).map((e) =>
+              e.type === "item"
+                ? {
+                    to: e.item.path ? `/pro/${e.item.path}` : "/pro",
+                    label: tc(navLabelOf(e.item, user)),
+                    end: e.item.path === "",
+                    badge: <MenuBadge path={e.item.path} user={user} />,
+                    children: sousSectionsDe(e.item, user, !!cycle?.mode_demo)?.map((child) => ({ to: `/pro/${child.path}`, label: tc(child.label) })),
+                  }
+                : {
+                    // Bouton à onglets : il ouvre la première page du groupe ; les autres sont des onglets au-dessus de
+                    // la page (OngletsGroupe). Il reste allumé sur chacune d'elles.
+                    to: `/pro/${e.items[0].path}`,
+                    label: tp(e.groupe.libelle),
+                    actif: e.items.some((i) => pathname === `/pro/${i.path}` || pathname.startsWith(`/pro/${i.path}/`)),
+                    badge: (
+                      <>
+                        {e.items.map((i) => (
+                          <MenuBadge key={i.path} path={i.path} user={user} />
+                        ))}
+                      </>
+                    ),
+                  },
+            )
+      }
       controls={
         <>
           <span className="app-user" title={user.email}>

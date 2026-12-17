@@ -25,7 +25,8 @@ import { Badge, Drawer, Empty, Field, PageHead, Panel } from "../ui";
 /** Champs toujours ouverts ; les autres se replient (ouverts d'office s'ils sont déjà remplis). */
 const CHAMPS_PRINCIPAUX: ChampCompteRendu[] = ["actions", "bilan"];
 
-export default function ComptesRendusPage() {
+/** `planId` (espace du plan, 17/12) : seulement les comptes rendus de ce plan. */
+export default function ComptesRendusPage({ planId }: { planId?: number } = {}) {
   const { t } = useI18n();
   const [params] = useSearchParams();
   const comptes = useComptesRendus();
@@ -37,7 +38,7 @@ export default function ComptesRendusPage() {
     setDemandeVue(demande);
     if (demande) setOuvert(demande);
   }
-  const rows = comptes.data ?? [];
+  const rows = (comptes.data ?? []).filter((c) => planId === undefined || c.plan_id === planId);
   const courant = rows.find((c) => c.id === ouvert) ?? null;
   const aRediger = rows.filter((c) => c.etat !== "remis");
   const remis = rows.filter((c) => c.etat === "remis");

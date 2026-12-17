@@ -5,6 +5,10 @@
 export const S6_FR: Record<string, string> = {
   "s6.source.base": "Données de l'application",
   "s6.source.documents": "Réponse tirée des documents officiels",
+  "s6.articles.titre": "Ce que disent les textes",
+  "s6.articles.aide": "Extrait exact du texte officiel trouvé par la recherche. C'est lui qui fait foi, pas la réponse de l'IA.",
+  "s6.articles.article": "article",
+  "s6.articles.extrait": "extrait",
   "s6.source.conseil": "Conseil de l'IA, à vérifier",
   "s6.exercice": "EXERCICE",
   "s6.reafficher": "Afficher à nouveau",
@@ -30,6 +34,10 @@ export const S6_FR: Record<string, string> = {
 export const S6_AR: Record<string, string> = {
   "s6.source.base": "بيانات التطبيق",
   "s6.source.documents": "إجابة مأخوذة من الوثائق الرسمية",
+  "s6.articles.titre": "ما تنص عليه النصوص",
+  "s6.articles.aide": "مقتطف حرفي من النص الرسمي الذي عثر عليه البحث. النص هو المرجع، لا إجابة الذكاء الاصطناعي.",
+  "s6.articles.article": "المادة",
+  "s6.articles.extrait": "مقتطف",
   "s6.source.conseil": "نصيحة الذكاء الاصطناعي، يجب التحقق منها",
   "s6.exercice": "تمرين",
   "s6.reafficher": "عرض من جديد",
