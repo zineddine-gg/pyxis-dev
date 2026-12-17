@@ -71,8 +71,9 @@ def test_le_directeur_du_module_1_de_la_commune_depose_son_cachet(client, demo):
     assert client.get("/api/cachets/moi", headers=auth(pcf1)).json()["qualite"] == "secretariat"
     for sorte in ("cachet", "signature"):
         assert _deposer(client, pcf1, sorte).status_code == 200
-    # Autre module de la commune, PCO du module 1, PCF du module 1 de la wilaya : refusés.
-    for compte in ("pcf.m2.elkseur", "resp.m1.elkseur", "directeur.m1"):
+    # Autre module de la commune, PCO du module 1, autre module de la wilaya : refusés. Le directeur du module 1 de la
+    # wilaya signe le secrétariat du plan de wilaya depuis la suite 8, tâche 57 (test_suite8_plan_serveur).
+    for compte in ("pcf.m2.elkseur", "resp.m1.elkseur", "directeur.m2"):
         assert _deposer(client, demo(compte), "cachet").status_code == 403, compte
         assert client.get("/api/cachets/moi", headers=auth(demo(compte))).json()["qualite"] is None
 

@@ -774,6 +774,9 @@ MESSAGES_AR: dict[str, str] = {
     "Décret exécutif n° 19-59 du 2 février 2019 - canevas ORSEC": "المرسوم التنفيذي رقم 19-59 المؤرخ في 2 فبراير 2019 - نموذج ORSEC",
     "Fiche : {0} - moyens humains : {1} cadre(s), {2} agent(s) de maîtrise, {3} agent(s) d'exécution": "البطاقة: {0} - الوسائل البشرية: {1} إطار، {2} عون تحكم، {3} عون تنفيذ",
     "Responsable du module (PCF) : {0}": "مسؤول الوحدة (PCF): {0}",
+    # Suite 8, tâche 57 : page des actes signés du PDF du plan (nom, territoire, date de l'acte).
+    "{0} - {1} - le {2}": "{0} - {1} - بتاريخ {2}",
+    "(aucune image déposée)": "(لم تودَع أي صورة)",
     "État : {0}": "الحالة: {0}",
     # app/modules/redaction/historique_catastrophes.py
     "Bilan : chiffre inconnu « {0} ».": "الحصيلة: رقم غير معروف « {0} ».",
@@ -1248,14 +1251,17 @@ MESSAGES_AR: dict[str, str] = {
     "Le type du signalement {0} a été corrigé par la Protection civile ({1} → {2}) : l'alerte ne concerne plus votre module.": "صححت الحماية المدنية نوع البلاغ {0} ({1} ← {2}): لم يعد الإنذار يخص وحدتك.",
     # Suite 7, tâche 51 : cachet et signature scannés de l'autorité.
     "Choisissez le cachet ou la signature.": "اختر الختم أو الإمضاء.",
-    "Seuls le président de l'APC, le wali, leur représentant désigné et le chef de l'unité de la Protection civile (module 1 de la commune) déposent un cachet et une signature.": "رئيس المجلس الشعبي البلدي والوالي وممثلهما المعيّن ورئيس وحدة الحماية المدنية (المقياس 1 للبلدية) وحدهم يودعون ختما وإمضاء.",
     # Suite 7, complément de la tâche 51 : actes signés joints, secrétariat du plan.
     "Acte inconnu.": "إجراء غير معروف.",
     "{0} visé par le wali : signez et cachetez le secrétariat du plan (Mon profil).": "أشّر الوالي على {0}: وقّعوا واختموا عن أمانة المخطط (ملفي الشخصي).",
     "Seule l'autorité du territoire joint les actes signés du plan.": "سلطة الإقليم وحدها ترفق العقود الموقّعة للمخطط.",
     "Les actes signés se joignent au plan soumis, approuvé ou en vigueur.": "تُرفق العقود الموقّعة بالمخطط المعروض أو المصادق عليه أو الساري.",
-    "Seul le chef de l'unité de la Protection civile (module 1 de la commune) signe le secrétariat du plan.": "رئيس وحدة الحماية المدنية (المقياس 1 للبلدية) وحده يوقّع عن أمانة المخطط.",
     "Le secrétariat signe après le visa du wali, sur le plan approuvé ou en vigueur.": "توقّع الأمانة بعد تأشيرة الوالي، على المخطط المصادق عليه أو الساري.",
+    # Suite 8, tâche 57 : secrétariat du plan de wilaya (directeur de la Protection civile de la wilaya).
+    "Le secrétariat signe après l'approbation du wali, sur le plan approuvé ou en vigueur.": "توقّع الأمانة بعد مصادقة الوالي، على المخطط المصادق عليه أو الساري.",
+    "Seul le chef de la Protection civile (module 1 du territoire du plan) signe le secrétariat du plan.": "مسؤول الحماية المدنية (المقياس 1 لإقليم المخطط) وحده يوقّع عن أمانة المخطط.",
+    "Seuls le président de l'APC, le wali, leur représentant désigné et le chef de la Protection civile (module 1 de la commune ou de la wilaya) déposent un cachet et une signature.": "رئيس المجلس الشعبي البلدي والوالي وممثلهما المعيّن ومسؤول الحماية المدنية (المقياس 1 للبلدية أو للولاية) وحدهم يودعون ختما وإمضاء.",
+    "{0} approuvé par le wali : signez et cachetez le secrétariat du plan (Mon profil).": "صادق الوالي على {0}: وقّعوا واختموا عن أمانة المخطط (ملفي الشخصي).",
     "Le secrétariat a déjà signé cette version du plan.": "وقّعت الأمانة على هذه النسخة من المخطط من قبل.",
     "Déposez d'abord votre cachet et votre signature (Mon profil).": "أودع أولا ختمك وإمضاءك (ملفي الشخصي).",
     "Aucune image déposée.": "لم تُودع أي صورة.",

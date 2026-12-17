@@ -51,6 +51,16 @@ def est_secretariat_communal(user: User) -> bool:
             and territoire is not None and territoire.type == "commune")
 
 
+def est_secretariat_plan(user: User) -> bool:
+    """Suite 8, tâche 57 : directeur (PCF) du module 1 d'une commune ou de la wilaya, qui tient le secrétariat du plan
+    de son territoire. Au niveau de la wilaya (directeur de la Protection civile), choix de l'application à la demande
+    du chef de projet (« wilaya : approbation du wali, puis le secrétariat ») : le dossier réel ne montre que la case
+    communale."""
+    territoire = user.territoire
+    return (user.role_code == RoleCode.DIRECTEUR_MODULE and user.module is not None and user.module.numero == 1
+            and territoire is not None and territoire.type in ("commune", "wilaya"))
+
+
 def _sorte(sorte: str) -> str:
     if sorte not in SORTES:
         raise BusinessRuleError("Choisissez le cachet ou la signature.")
@@ -72,14 +82,14 @@ class CachetService:
 
     def qualite_depot(self, user: User) -> str | None:
         """« autorite » (P/APC, wali titulaires), « representant » (délégation en cours), « secretariat » (directeur du
-        module 1 d'une commune), sinon None."""
+        module 1 d'une commune ou de la wilaya, suite 8), sinon None."""
         territoire = user.territoire
         if (user.role_code in (RoleCode.PRESIDENT_APC, RoleCode.WALI) and territoire is not None
                 and est_autorite(user, territoire)):
             return "autorite"
         if delegation_de(self.db, user) is not None:
             return "representant"
-        if est_secretariat_communal(user):
+        if est_secretariat_plan(user):
             return "secretariat"
         return None
 
@@ -87,8 +97,8 @@ class CachetService:
         qualite = self.qualite_depot(user)
         if qualite is None:
             raise PermissionDeniedError(
-                "Seuls le président de l'APC, le wali, leur représentant désigné et le chef de l'unité de la Protection "
-                "civile (module 1 de la commune) déposent un cachet et une signature."
+                "Seuls le président de l'APC, le wali, leur représentant désigné et le chef de la Protection civile "
+                "(module 1 de la commune ou de la wilaya) déposent un cachet et une signature."
             )
         return qualite
 

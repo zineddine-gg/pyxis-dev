@@ -163,4 +163,52 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
                   ETATS_MOYEN.get(m.get("etat") or "disponible", "-"), m.get("localisation") or "-"] for m in f.moyens],
                 [70, 24, 18, 36, 32],
             )
+    _actes_signes(pdf, plan)
     return bytes(pdf.output())
+
+
+# Suite 8, tâche 57 : ordre des actes et libellés de la dernière page du PDF.
+_ACTES_PDF = (
+    ("approbation", "Approbation de l'autorité du territoire"),
+    ("visa", "Visa du wali (décret 19-59, art. 10)"),
+    ("secretariat", "Secrétariat du plan (Protection civile)"),
+)
+
+
+def _actes_signes(pdf: _Pdf, plan: PlanOrsec) -> None:
+    """Suite 8, tâche 57 : dernière page du PDF, les actes signés du plan dans l'ordre (approbation, visa, secrétariat)
+    avec la copie figée du cachet et de la signature de chaque signataire. Rien n'est ajouté pour un plan sans acte."""
+    from app.modules.cachets.models import CachetActe
+    from app.modules.cachets.service import stockage
+
+    session = object_session(plan)
+    if session is None:
+        return
+    actes = {c.acte: c for c in session.scalars(select(CachetActe).where(CachetActe.plan_id == plan.id))}
+    if not actes:
+        return
+    fichiers = stockage()
+    pdf.add_page()
+    _section(pdf, "Approbation, visa et secrétariat")
+    for acte, titre in _ACTES_PDF:
+        c = actes.get(acte)
+        if c is None:
+            continue
+        if pdf.get_y() > pdf.h - 70:
+            pdf.add_page()
+        pdf.set_font("Helvetica", "B", 10)
+        pdf.cell(0, 6, latin1(titre), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        pdf.cell(0, 5, latin1(f"{c.nom} - {c.territoire} - le {c.le.strftime('%d/%m/%Y')}"), new_x="LMARGIN", new_y="NEXT")
+        haut, x = pdf.get_y() + 1, pdf.l_margin
+        posees = 0
+        for sorte in ("cachet", "signature"):
+            chemin = fichiers.path(getattr(c, sorte))
+            if chemin is None:
+                continue
+            pdf.image(str(chemin), x=x + posees * 60, y=haut, h=32)
+            posees += 1
+        pdf.set_y(haut + (34 if posees else 0))
+        if not posees:
+            pdf.cell(0, 5, latin1("(aucune image déposée)"), new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(3)

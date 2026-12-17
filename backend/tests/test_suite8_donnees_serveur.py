@@ -60,12 +60,10 @@ def test_compte_exact_sur_une_base_neuve(remplie, capsys):
             for role, attendu in (("directeur_module", 1), ("responsable_module", 2), ("agent_module", 5)):
                 trouve = sum(v for (_, u, m, r), v in resultat["designations"].items() if (u, m, r) == (unite, n, role))
                 assert trouve == attendu, (unite, n, role)
-    # Moyens : MOYENS_DEMO de chaque module, dans la commune et dans la wilaya.
-    from app.seed import MOYENS_DEMO
-
+    # Moyens : MOYENS_DEMO et MOYENS_COMPLEMENT de chaque module, dans la commune et dans la wilaya : les 13 en ont.
     for unite in ds.UNITES:
-        for n, liste in MOYENS_DEMO.items():
-            assert resultat["moyens"][(unite, n)] == len(liste)
+        for n in range(1, ds.NB_MODULES + 1):
+            assert resultat["moyens"][(unite, n)] == len(ds.moyens_du_module(n)) > 0
     # Aucune activité.
     assert all(v == 0 for v in resultat["activite"].values())
 

@@ -62,7 +62,7 @@ export const S7_FR: Record<string, string> = {
   "s7.cs.alt": "{sorte} de {nom}",
   // Complément de la tâche 51 : secrétariat du plan communal, actes signés joints.
   "s7.da.secretariat":
-    "Vous tenez le secrétariat du plan communal (chef de l'unité de la Protection civile) : vous signez et cachetez en dernier, après le visa du wali.",
+    "Vous tenez le secrétariat du plan ORSEC (Protection civile, module 1) : vous signez et cachetez en dernier, après le visa du wali (plan communal) ou son approbation (plan de wilaya).",
   "s7.da.aSigner": "Plans à signer pour le secrétariat",
   "s7.da.aucun": "Aucun plan n'attend votre signature.",
   "s7.da.signer": "Signer et cacheter",
@@ -184,7 +184,7 @@ export const S7_AR: Record<string, string> = {
   "s7.cs.retire": "سُحبت الصورة.",
   "s7.cs.alt": "{sorte} {nom}",
   "s7.da.secretariat":
-    "أنتم تتولون أمانة المخطط البلدي (رئيس وحدة الحماية المدنية): توقّعون وتختمون في الأخير، بعد تأشيرة الوالي.",
+    "أنتم تتولون أمانة مخطط تنظيم النجدة (الحماية المدنية، المقياس 1): توقّعون وتختمون في الأخير، بعد تأشيرة الوالي (المخطط البلدي) أو مصادقته (مخطط الولاية).",
   "s7.da.aSigner": "مخططات للتوقيع عن الأمانة",
   "s7.da.aucun": "لا يوجد مخطط ينتظر توقيعكم.",
   "s7.da.signer": "التوقيع والختم",

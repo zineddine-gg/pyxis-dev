@@ -49,3 +49,6 @@ export function qualiteAr(roleCode: string): string {
 
 /** Complément de la tâche 51 : intitulé de la case du secrétariat sur la fiche « التأشيرة » (dossier réel). */
 export const CASE_SECRETARIAT_AR = "أمانة مخطط تنظيم النجدة للبلدية : رئيس وحدة الحماية المدنية";
+/** Suite 8, tâche 57 : case du secrétariat du plan de wilaya (directeur de la Protection civile de la wilaya), après
+ *  l'approbation du wali. Le dossier réel ne montre que la case communale : libellé marqué comme ajout de l'application. */
+export const CASE_SECRETARIAT_WILAYA_AR = "أمانة مخطط تنظيم النجدة للولاية : مدير الحماية المدنية (إضافة من التطبيق)";

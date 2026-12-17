@@ -47,6 +47,27 @@ TABLES_ACTIVITE = (
     "evacuations", "points_situation", "incidents",
 )
 
+# Tâche 57 : moyens fictifs des six modules que MOYENS_DEMO laisse vides (4, 5, 6, 11, 12, 13), pour que chaque fiche
+# du plan recense des moyens (contrôle CC-11). Choix du jeu de données d'essai, à remplacer par l'inventaire réel.
+MOYENS_COMPLEMENT: dict[int, list[tuple[str, str, str]]] = {
+    4: [("Mégaphones portatifs (lot)", "materiel", "disponible"), ("Véhicule de liaison", "vehicule", "disponible")],
+    5: [("Camion de ravitaillement", "vehicule", "disponible"), ("Lot de rations alimentaires", "materiel", "disponible")],
+    6: [("Groupe électrogène mobile", "materiel", "disponible"),
+        ("Véhicule d'intervention technique", "vehicule", "disponible")],
+    11: [("Postes radio portatifs (lot)", "materiel", "disponible"),
+         ("Véhicule de liaison radio", "vehicule", "disponible")],
+    12: [("Autocar de transport", "vehicule", "disponible"), ("Camion plateau", "vehicule", "disponible")],
+    13: [("Véhicule de reconnaissance", "vehicule", "disponible"),
+         ("Lot d'appareils de mesure", "materiel", "disponible")],
+}
+
+
+def moyens_du_module(numero: int) -> list[tuple[str, str, str]]:
+    from app.seed import MOYENS_DEMO
+
+    return list(MOYENS_DEMO.get(numero, [])) + list(MOYENS_COMPLEMENT.get(numero, []))
+
+
 # Comptes attendus par rôle (tâche 56) : rien d'autre.
 ATTENDU = {
     "admin": 1,
@@ -277,7 +298,6 @@ def remplir(client, mot_de_passe: str, admin_email: str, admin_mdp: str, dire=pr
     from app.modules.designations import horloge
     from app.modules.designations.service import DesignationService
     from app.modules.moyens.models import Moyen
-    from app.seed import MOYENS_DEMO
 
     refuser_si_activite(database.get_engine())
     api, bilan = Api(client), Bilan()
@@ -352,11 +372,11 @@ def remplir(client, mot_de_passe: str, admin_email: str, admin_mdp: str, dire=pr
             if c.module == d.module and c.unite == d.unite and c.role in ("responsable_module", "agent_module"):
                 designer(d.email, c)
 
-    # 3. Moyens : MOYENS_DEMO saisis par le directeur de chaque module, dans la commune et dans la wilaya.
+    # 3. Moyens : MOYENS_DEMO (et MOYENS_COMPLEMENT) saisis par le directeur de chaque module, commune et wilaya.
     with database.new_session() as db:
         presents = {(m.territoire_id, m.organisme.module_id, m.designation) for m in db.scalars(select(Moyen))}
     for d in directeurs:
-        for designation, type_, etat in MOYENS_DEMO.get(d.module, []):
+        for designation, type_, etat in moyens_du_module(d.module):
             if (territoires[d.unite], modules[d.module], designation) in presents:
                 continue
             api.appel("POST", "/api/moyens", api.jeton(d.email, mot_de_passe),

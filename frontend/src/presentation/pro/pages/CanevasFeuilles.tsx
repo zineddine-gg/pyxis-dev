@@ -9,7 +9,7 @@ import { useImageDuPlan } from "../../../application/cachets";
 import { translate } from "../../../application/i18n";
 import { traduireContenu } from "../../../application/i18n/contenu";
 import { redactionApi } from "../../../data/sprint3Api";
-import { CASE_SECRETARIAT_AR, qualiteAr, type ActeCachet, type CachetActe } from "../../../domain/cachets";
+import { CASE_SECRETARIAT_AR, CASE_SECRETARIAT_WILAYA_AR, qualiteAr, type ActeCachet, type CachetActe } from "../../../domain/cachets";
 import { CANEVAS, VIDE, repartirMembres, selon } from "../../../domain/canevas";
 import {
   numeroFiche,
@@ -1828,7 +1828,15 @@ function ApprobationVisa({ ctx }: { ctx: ContexteCanevas }) {
           <CachetActeCase plan={plan} acte="secretariat" ctx={ctx} />
         </div>
       )],
-    ] : [];
+    ] : [
+      // Suite 8, tâche 57 : plan de wilaya, le secrétariat signe en dernier, après l'approbation du wali.
+      [secretariat ? dateAr(secretariat.le) : "", (
+        <div key="secretariat">
+          <strong>{CASE_SECRETARIAT_WILAYA_AR}</strong>
+          <CachetActeCase plan={plan} acte="secretariat" ctx={ctx} />
+        </div>
+      )],
+    ];
   // Tableau « التحيين » : une ligne par version approuvée définitivement, d'après les versions du plan.
   const majs: ReactNode[][] = (plan.mises_a_jour ?? []).map((m) => {
     const l = ligneMiseAJour(m);

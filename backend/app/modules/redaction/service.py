@@ -23,7 +23,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
-from app.modules.cachets.service import CachetService, est_secretariat_communal
+from app.modules.cachets.service import CachetService, est_secretariat_communal, est_secretariat_plan
 from app.modules.designations import horloge
 from app.modules.designations.models import ETATS_OCCUPANTS, Designation, Periode
 from app.modules.journal.service import journaliser
@@ -904,28 +904,39 @@ class RedactionService:
 
     @staticmethod
     def est_secretariat(user: User, plan: PlanOrsec) -> bool:
-        """Chef de l'unité de la Protection civile (directeur du module 1) de la commune du plan."""
-        return plan.niveau == "commune" and est_secretariat_communal(user) and user.territoire_id == plan.territoire_id
+        """Chef de la Protection civile (directeur du module 1) du territoire du plan : commune ou, suite 8, wilaya."""
+        return (plan.niveau in ("commune", "wilaya") and est_secretariat_plan(user)
+                and user.territoire_id == plan.territoire_id)
+
+    @staticmethod
+    def acte_avant_secretariat(plan: PlanOrsec) -> bool:
+        """Le secrétariat signe en dernier : après le visa du wali (plan communal), après l'approbation du wali (plan de
+        wilaya, suite 8)."""
+        fait = plan.vise_le if plan.niveau == "commune" else plan.decide_le
+        return fait is not None and plan.etat in ("approuve", "en_vigueur")
 
     def secretariat_signe(self, plan: PlanOrsec) -> bool:
         return any(c.acte == "secretariat" for c in CachetService(self.db).du_plan(plan.id))
 
     def peut_viser_secretariat(self, user: User, plan: PlanOrsec) -> bool:
-        return (self.est_secretariat(user, plan) and plan.vise_le is not None
-                and plan.etat in ("approuve", "en_vigueur") and not self.secretariat_signe(plan))
+        return (self.est_secretariat(user, plan) and self.acte_avant_secretariat(plan)
+                and not self.secretariat_signe(plan))
 
     def viser_secretariat(self, user: User, plan_id: int) -> PlanOrsec:
-        """Signature et cachet du secrétariat du plan communal (chef de l'unité de la Protection civile), EN DERNIER,
-        après le visa du wali (fiche « التأشيرة » du dossier réel). Ne change pas l'état du plan ; copie figée comme
+        """Signature et cachet du secrétariat du plan (chef de la Protection civile), EN DERNIER : après le visa du wali
+        pour un plan communal (fiche « التأشيرة » du dossier réel), après l'approbation du wali pour un plan de wilaya
+        (suite 8, tâche 57, choix de l'application). Ne change pas l'état du plan ; copie figée comme
         pour l'approbation et le visa. Choix de l'application : le cachet et la signature déposés sont exigés (l'acte
         n'est que cela), une seule fois par version."""
         plan = self.get_for(plan_id, user)
         if not self.est_secretariat(user, plan):
             raise PermissionDeniedError(
-                "Seul le chef de l'unité de la Protection civile (module 1 de la commune) signe le secrétariat du plan."
+                "Seul le chef de la Protection civile (module 1 du territoire du plan) signe le secrétariat du plan."
             )
-        if plan.vise_le is None or plan.etat not in ("approuve", "en_vigueur"):
-            raise ConflictError("Le secrétariat signe après le visa du wali, sur le plan approuvé ou en vigueur.")
+        if not self.acte_avant_secretariat(plan):
+            if plan.niveau == "commune":
+                raise ConflictError("Le secrétariat signe après le visa du wali, sur le plan approuvé ou en vigueur.")
+            raise ConflictError("Le secrétariat signe après l'approbation du wali, sur le plan approuvé ou en vigueur.")
         if self.secretariat_signe(plan):
             raise ConflictError("Le secrétariat a déjà signé cette version du plan.")
         cachets = CachetService(self.db)
@@ -1065,6 +1076,15 @@ class RedactionService:
                 # Attachée avant l'entrée en vigueur : la copie du document figé (D48) la contient.
                 anciennes_copies += cachets.attacher(plan, "approbation", autorite, copies)
                 self._entrer_en_vigueur(plan, autorite, sgs, "PLAN_ORSEC_APPROUVE")
+                if plan.niveau == "wilaya":
+                    # Suite 8, tâche 57 : le secrétariat du plan de wilaya (directeur de la Protection civile) signe
+                    # et cachète en dernier, après l'approbation du wali.
+                    secretariat = [u for u in self.users.active({RoleCode.DIRECTEUR_MODULE},
+                                                                territoire_ids={plan.territoire_id})
+                                   if est_secretariat_plan(u)]
+                    notifier(self.db, secretariat, Evenement.PLAN_APPROUVE,
+                             f"{plan.libelle} approuvé par le wali : signez et cachetez le secrétariat du plan "
+                             f"(Mon profil).", "plan_orsec", plan.id)
             else:
                 plan.motif_renvoi = texte
                 # Le scan signé valait pour la version soumise : renvoyée, elle sera modifiée puis signée de nouveau.

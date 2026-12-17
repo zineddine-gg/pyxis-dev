@@ -99,7 +99,8 @@ sans doublon ; `--verifier` sans écriture ; base vide ; refus sans mot de passe
 - **Pas de cellule de veille** (`veille.bejaia@cadm.dz`) : le thème d'essai qui l'utilise ne peut pas tourner sur ce
   serveur.
 - **Moyens** : `MOYENS_DEMO` n'a de moyens que pour les modules 1, 2, 3, 7, 8, 9 et 10 (24 lignes par unité, 48 en tout) ;
-  les modules 4, 5, 6, 11, 12 et 13 n'ont aucun moyen recensé.
+  les modules 4, 5, 6, 11, 12 et 13 n'ont aucun moyen recensé. *Corrigé par la tâche 57 : deux moyens fictifs par
+  module ajoutés (`MOYENS_COMPLEMENT`), 72 lignes en tout.*
 - **Semestre** : les désignations sont celles du semestre en cours au moment du lancement (« ORSEC S2 2026 » le 16
   décembre 2026). Au 1er janvier, la bascule de l'application ouvre S1 2027 : sans reconduction préparée, les comptes
   redeviennent sans rôle (règle de la bascule déjà en place, `app/seed.py`).
