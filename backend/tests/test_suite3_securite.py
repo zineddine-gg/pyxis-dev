@@ -36,7 +36,11 @@ ADMIN = ("admin@test.dz", "Test-Admin-2026!")
 
 # Routes sans contrôle d'accès dans leurs dépendances : les routes publiques voulues (tests/test_access.py) et le flux
 # des notifications, qui lit et vérifie lui-même le jeton (en-tête Authorization) avant d'ouvrir le flux.
-CONTROLE_DANS_LA_ROUTE = {("GET", "/api/notifications/flux")}
+CONTROLE_DANS_LA_ROUTE = {
+    ("GET", "/api/notifications/flux"),
+    # Accusés des SMS renvoyés par le téléphone (ZSMS) : pas de compte, signature HMAC contrôlée dans la route.
+    ("POST", "/api/sms/etat"),
+}
 
 # Routes ouvertes à tout compte qui a un rôle (get_current_user) ou à tout compte, même sans rôle (get_own_account),
 # relues une par une : le contrôle fin (son propre compte, son plan, son territoire, son module) est dans le service.
@@ -152,8 +156,9 @@ CITOYEN_ATTEINTES = {
     ("POST", "/api/moi/demandes"),  # suite 4, tâche 27 : ses données et ses demandes de droits
 }
 # Pas appelées par le balayage : l'assistant IA (hors du champ de la suite 3, couvert par les tests 401) et la
-# traduction (chargerait un modèle) ; le flux des notifications est vérifié à part.
-NON_BALAYEES = ("/api/assistant", "/api/traduction", "/api/notifications/flux")
+# traduction (chargerait un modèle) ; le flux des notifications est vérifié à part, comme les accusés des SMS (signés
+# par le téléphone, sans jeton : tests/test_suite6_sms.py).
+NON_BALAYEES = ("/api/assistant", "/api/traduction", "/api/notifications/flux", "/api/sms/etat")
 
 
 # ---------------------------------------------------------------------- inventaire des routes

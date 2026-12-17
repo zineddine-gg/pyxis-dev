@@ -313,6 +313,9 @@ Par défaut, deux cas seulement :
 | `SMS_GATE_VALIDITE_MINUTES` | 60 | un SMS plus ancien n'est plus envoyé |
 | `SMS_GATE_LONGUEUR_MAX` | 459 | caractères au plus (texte coupé avec « … ») |
 | `SMS_GATE_DELAI_SECONDES` | 10 | attente au plus d'une réponse du téléphone |
+| `SMS_GATE_CLE_SIGNATURE` | (vide) | clé de signature des accusés, affichée par l'application (Webhooks, « Signing key ») ; jamais dans le code |
+| `SMS_GATE_URL_RETOUR` | (vide) | adresse de CADM vue depuis le téléphone, par exemple `http://192.168.1.20:8000/api/sms/etat` |
+| `SMS_GATE_ECART_ACCUSE_SECONDES` | 300 | écart au plus entre l'heure d'un accusé et celle du serveur (30 à 3600) |
 
 - L'adresse du service cloud de SMS Gate (`*.sms-gate.app`) est refusée : l'envoi reste alors désactivé et le
   serveur l'écrit dans son journal. Aucun proxy n'est utilisé et aucune redirection n'est suivie.
@@ -322,5 +325,11 @@ Par défaut, deux cas seulement :
   démonstration (0555… et 0661…) ne reçoivent jamais de SMS : ils peuvent appartenir à de vraies personnes. Pour
   une démonstration, mettre un vrai numéro sur le compte (page Profil, ou l'administrateur). Le journal garde l'identifiant du compte et
   l'événement, jamais le numéro ni le texte (`SMS_ENVOYE`, `SMS_ECHEC`, `SMS_ABANDONNE`).
+- **Accusés (ZSMS)** : avec `SMS_GATE_CLE_SIGNATURE` et `SMS_GATE_URL_RETOUR`, CADM inscrit lui-même son adresse
+  auprès du téléphone, qui lui renvoie l'état de chaque SMS : parti, reçu ou échoué (`SMS_PARTI`, `SMS_RECU`,
+  `SMS_ECHOUE` dans le journal, sans numéro ni texte). Chaque accusé est signé avec la clé ; un accusé non signé,
+  mal signé ou trop ancien est refusé (`POST /api/sms/etat`, réponse 401). L'application ZSMS (basée sur SMS Gate,
+  https://github.com/zineddine-gg/zsms) accepte une adresse http du réseau local ; SMS Gate n'accepte que https.
+  Sans ces deux réglages, rien ne change : CADM n'attend aucun accusé.
 - Avec Docker, le service `backend` lit `.env` : le téléphone doit être joignable depuis le conteneur (même réseau
   local que la machine).

@@ -256,6 +256,12 @@ class VerrouTaches:
 # pour qu'une base déjà créée continue de fonctionner sans perte de données (pas d'Alembic dans le MVP).
 _ADDED_COLUMNS = {
     "roles": {"groupe": "VARCHAR(60) NOT NULL DEFAULT ''"},
+    # Accusés des SMS renvoyés par le téléphone (ZSMS).
+    "sms_envois": {
+        "remise": "VARCHAR(16)",
+        "remise_le": "TIMESTAMP WITH TIME ZONE",
+        "remise_motif": "VARCHAR(200)",
+    },
     "utilisateurs": {
         "organisme_id": "INTEGER",
         "territoire_id": "INTEGER",

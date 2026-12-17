@@ -39,6 +39,7 @@ from app.modules.interventions.router import router as interventions_router
 from app.modules.journal.router import router as journal_router
 from app.modules.moyens.router import router as moyens_router
 from app.modules.notifications.router import router as notifications_router
+from app.modules.sms.router import router as sms_router
 from app.modules.organismes.router import admin_router as modules_admin_router
 from app.modules.organismes.router import referentiel_router
 from app.modules.organismes.router import router as organismes_router
@@ -225,6 +226,8 @@ def create_app() -> FastAPI:
         confidentialite_router,
         donnees_moi_router,
         donnees_admin_router,
+        # Accusés des SMS renvoyés par le téléphone (ZSMS), signés : pas de compte CADM.
+        sms_router,
     ):
         app.include_router(router)
 

@@ -120,6 +120,14 @@ class Settings(BaseSettings):
     # numéros reçoivent un SMS, par exemple SMS_GATE_NUMEROS='["+213555000000"]'. Les numéros fictifs posés sur les
     # comptes de démonstration ne reçoivent jamais de SMS (ils peuvent appartenir à de vraies personnes).
     sms_gate_numeros: list[str] = []
+    # Accusés (parti, reçu, échoué) renvoyés par le téléphone à CADM. Les deux réglages sont requis, sinon rien n'est
+    # reçu : la clé de signature affichée par l'application (Webhooks, « Signing key ») et l'adresse de CADM vue depuis
+    # le téléphone, par exemple http://192.168.1.20:8000/api/sms/etat. CADM inscrit lui-même cette adresse auprès du
+    # téléphone. ZSMS accepte une adresse http du réseau local ; SMS Gate n'accepte que https (ou 127.0.0.1).
+    sms_gate_cle_signature: str = ""
+    sms_gate_url_retour: str = ""
+    # Écart au plus (secondes) entre l'heure de l'accusé et celle du serveur : un accusé rejoué plus tard est refusé.
+    sms_gate_ecart_accuse_secondes: int = Field(default=300, ge=30, le=3600)
     # Choix de l'application : attente d'une réponse du téléphone, essais au plus (un par tour des tâches de fond),
     # âge au-delà duquel un SMS n'est plus envoyé, longueur au plus du texte (3 SMS de 160 caractères environ).
     sms_gate_delai_secondes: float = Field(default=10.0, gt=0, le=120)

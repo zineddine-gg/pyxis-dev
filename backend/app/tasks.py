@@ -166,8 +166,10 @@ def purger_donnees() -> dict:
 
 def envoyer_sms() -> dict:
     """Suite 6 : SMS en attente envoyés par la passerelle SMS Gate en mode serveur local (rien si elle est désactivée)."""
-    from app.modules.sms.service import envoyer_en_attente
+    from app.modules.sms.service import envoyer_en_attente, inscrire_accuses
 
+    # Accusés (ZSMS) : adresse de retour de CADM inscrite auprès du téléphone, une fois (rien si non réglé).
+    inscrire_accuses()
     with database.new_session() as db:
         compte = envoyer_en_attente(db)
     if any(compte.values()):
