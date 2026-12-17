@@ -33,3 +33,9 @@ class SmsEnvoi(Base):
     erreur: Mapped[str | None] = mapped_column(String(200), nullable=True)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
     traite_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Accusé renvoyé par le téléphone (ZSMS, ou SMS Gate quand il peut joindre CADM) : parti (le téléphone l'a envoyé à
+    # l'opérateur), recu (remis au destinataire), echoue (le téléphone n'a pas pu l'envoyer). Vide : pas d'accusé.
+    remise: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    remise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Raison donnée par le téléphone pour un échec, sans le numéro ni le texte.
+    remise_motif: Mapped[str | None] = mapped_column(String(200), nullable=True)

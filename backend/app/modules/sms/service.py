@@ -15,8 +15,12 @@ Choix de l'application (aucun texte ne parle de SMS, D32 à confirmer) : quels �
 
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 import logging
 import re
+import time
 import unicodedata
 import uuid
 from collections.abc import Iterable
@@ -236,3 +240,75 @@ def envoyer_en_attente(db: Session, limite: int = 50) -> dict[str, int]:
         compte[envoi.etat] += 1
         db.commit()
     return compte
+
+
+# ---------------------------------------------------------------------- accusés renvoyés par le téléphone (ZSMS)
+
+# Événement du téléphone -> état de remise gardé par CADM et action du journal.
+ACCUSES = {
+    "sms:sent": ("parti", "SMS_PARTI"),
+    "sms:delivered": ("recu", "SMS_RECU"),
+    "sms:failed": ("echoue", "SMS_ECHOUE"),
+}
+# Un accusé ne fait jamais reculer l'état : « reçu » reste « reçu » si un « parti » arrive après lui.
+_ORDRE_REMISE = {None: 0, "parti": 1, "echoue": 2, "recu": 2}
+_ACCUSES_INSCRITS = False
+
+
+def accuses_actifs() -> bool:
+    s = get_settings()
+    return sms_actif() and bool(s.sms_gate_cle_signature) and bool(s.sms_gate_url_retour.strip())
+
+
+def inscrire_accuses() -> None:
+    """Une fois par processus (et de nouveau tant que ça échoue) : demande au téléphone d'envoyer les accusés à CADM."""
+    global _ACCUSES_INSCRITS
+    if _ACCUSES_INSCRITS or not accuses_actifs():
+        return
+    raison = passerelle.inscrire_accuses(get_settings().sms_gate_url_retour.strip())
+    if raison is None:
+        _ACCUSES_INSCRITS = True
+        log.info("Accusés des SMS : adresse de retour inscrite auprès du téléphone.")
+    else:
+        _avertir_une_fois(f"Accusés des SMS non inscrits : {raison}.")
+
+
+def signature_valide(corps: bytes, signature: str | None, horodatage: str | None) -> bool:
+    """Signature du téléphone : HMAC-SHA256 (clé de signature de l'application) du corps suivi de l'horodatage."""
+    s = get_settings()
+    if not (s.sms_gate_cle_signature and signature and horodatage and horodatage.isdigit()):
+        return False
+    if abs(time.time() - int(horodatage)) > s.sms_gate_ecart_accuse_secondes:
+        return False
+    attendu = hmac.new(s.sms_gate_cle_signature.encode(), corps + horodatage.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(attendu, signature.strip().lower())
+
+
+def recevoir_accuse(db: Session, corps: bytes) -> str:
+    """Enregistre un accusé déjà vérifié. Rend « enregistre », « ignore » (événement ou SMS inconnu) ou « illisible »."""
+    try:
+        donnees = json.loads(corps)
+        evenement = str(donnees["event"])
+        detail = donnees.get("payload") or {}
+        reference = str(detail["messageId"])
+    except (ValueError, KeyError, TypeError):
+        return "illisible"
+    if evenement not in ACCUSES:
+        return "ignore"
+    envoi = db.scalar(select(SmsEnvoi).where(SmsEnvoi.reference == reference))
+    if envoi is None:
+        return "ignore"
+    remise, action = ACCUSES[evenement]
+    if _ORDRE_REMISE[remise] < _ORDRE_REMISE[envoi.remise] or envoi.remise == remise:
+        return "ignore"
+    # Seule la raison d'un échec est gardée, coupée ; jamais le numéro ni le texte (loi 18-07, art. 9).
+    motif = (str(detail.get("reason") or "")[:200] or None) if remise == "echoue" else None
+    envoi.remise, envoi.remise_le, envoi.remise_motif = remise, datetime.now(UTC), motif
+    notification = db.get(Notification, envoi.notification_id)
+    journaliser(
+        db, None, action, "notification", envoi.notification_id,
+        destinataire=notification.destinataire_id if notification else None,
+        evenement=notification.evenement if notification else None, motif=motif,
+    )
+    db.commit()
+    return "enregistre"
