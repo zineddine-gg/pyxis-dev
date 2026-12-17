@@ -1,0 +1,30 @@
+# Suite 8, tâche 58 : API CADM (FastAPI, uvicorn) servie derrière nginx sur le serveur de la faculté.
+# Installation (docs-projet/INSTALLATION_SERVEUR_FAC.md, § 6) :
+#   sudo cp deploiement/cadm-api.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now cadm-api
+#   journalctl -u cadm-api -f
+# L'API lit ses réglages dans /opt/cadm/backend/.env (aucun secret ici). Elle n'écoute que sur 127.0.0.1 : seul nginx
+# est ouvert sur le réseau.
+[Unit]
+Description=CADM - API (uvicorn)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cadm
+Group=cadm
+WorkingDirectory=/opt/cadm/backend
+# 2 processus (avec PostgreSQL) ; garder 2 x (DB_POOL_SIZE + DB_MAX_OVERFLOW) sous max_connections.
+ExecStart=/opt/cadm/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips 127.0.0.1
+Restart=on-failure
+RestartSec=5
+# Durcissement : le service n'écrit que dans ses dossiers de données et de journaux.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/cadm /var/log/cadm /opt/cadm/backend
+
+[Install]
+WantedBy=multi-user.target
