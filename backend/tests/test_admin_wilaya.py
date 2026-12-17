@@ -112,7 +112,10 @@ def test_parametres_only_keep_the_reminder_delay(client, admin_token):
                # Responsable et contact vides tant que l'administrateur ne les renseigne pas ; durées par défaut :
                # choix de l'application.
                "responsable_traitement": None, "contact_donnees": None, "duree_signalements_mois": 24,
-               "duree_comptes_inactifs_mois": 36, "duree_journal_mois": 60, "duree_ip_journal_acces_jours": 30}
+               "duree_comptes_inactifs_mois": 36, "duree_journal_mois": 60, "duree_ip_journal_acces_jours": 30,
+               # Tâche 61 : champs des pages légales, vides tant que l'administrateur ne les renseigne pas.
+               "editeur_application": None, "responsable_publication": None, "hebergeur": None,
+               "numero_declaration_anpdp": None}
     assert params == {"delai_relance_minutes": 15, "point_situation_minutes": 30,
                       "relance_renfort_immediat_minutes": 5, "relance_renfort_minutes": 15,
                       "relance_interdiction_minutes": 10, "rappel_compte_rendu_minutes": 360,

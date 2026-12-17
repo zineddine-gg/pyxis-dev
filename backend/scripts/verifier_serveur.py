@@ -7,7 +7,8 @@
 Contrôles, dans l'ordre :
 1. réglages : clé secrète (refus d'une clé vide, d'exemple ou de moins de 32 caractères), pas de jeu de démonstration,
    pas d'horloge de démonstration, origines des navigateurs, SMS ;
-2. base : connexion, comptes attendus (tâche 56), plans ORSEC en vigueur d'El Kseur et de la wilaya (tâche 57) ;
+2. base : connexion, comptes attendus (tâche 56), plans ORSEC en vigueur d'El Kseur et de la wilaya (tâche 57),
+   champs des pages légales (tâche 61 : « ATTENTION » tant qu'ils sont vides) ;
 3. fichiers déposés : dossier présent et accessible en écriture ;
 4. services IA : chacun est dit « allumé » ou « éteint ». Un service éteint n'est pas une erreur : la fonction est
    simplement absente de l'application.
@@ -157,8 +158,33 @@ def controler_base(s, bilan: Bilan) -> None:
                 else:
                     periode = trouve.periode.libelle if trouve.periode else "sans semestre"
                     bilan.note(OK, f"Plan ORSEC {niveau} {nom}", f"en vigueur, {periode}")
+            controler_pages_legales(db, bilan)
     finally:
         engine.dispose()
+
+
+# Tâche 61 : champs des pages légales et de la notice « Confidentialité » (page Paramètres de l'administrateur).
+CHAMPS_LEGAUX = {
+    "responsable_traitement": "responsable du traitement",
+    "contact_donnees": "contact pour les données",
+    "editeur_application": "éditeur",
+    "responsable_publication": "directeur de la publication",
+    "hebergeur": "hébergeur",
+    "numero_declaration_anpdp": "numéro de déclaration à l'autorité nationale",
+}
+
+
+def controler_pages_legales(db, bilan: Bilan) -> None:
+    """Un champ vide n'est pas une erreur (les pages affichent « à renseigner par l'administrateur »), mais il doit
+    être rempli avant que de vraies personnes utilisent l'application (loi 18-07, art. 12 à 14 et 32)."""
+    from app.modules.plans.models import Parametres
+
+    params = db.get(Parametres, 1)  # lecture seule : pas de ligne créée ici
+    vides = [libelle for champ, libelle in CHAMPS_LEGAUX.items() if not getattr(params, champ, None)]
+    if vides:
+        bilan.note(ATTENTION, "Pages légales", "à renseigner (Paramètres) : " + ", ".join(vides))
+    else:
+        bilan.note(OK, "Pages légales", "éditeur, hébergeur, responsable, contact et déclaration renseignés")
 
 
 def controler_comptes(engine, bilan: Bilan) -> None:

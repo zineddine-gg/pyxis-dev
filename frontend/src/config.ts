@@ -16,6 +16,11 @@ export const SUBMIT_REPORT_PATH = "/signaler";
 export const MY_REPORTS_PATH = "/mes-signalements";
 // Suite 4, tâche 27 : « Mes données » (loi 18-07, art. 34 et 35).
 export const MES_DONNEES_PATH = "/mes-donnees";
+// Tâche 61 : pages légales, publiques, liées en bas de chaque écran.
+export const MENTIONS_LEGALES_PATH = "/mentions-legales";
+export const CONFIDENTIALITE_PATH = "/confidentialite";
+export const CONDITIONS_PATH = "/conditions-utilisation";
+export const COOKIES_PATH = "/cookies";
 /** Section des zones interdites d'accès dans la page des alertes (OC-12 C4, D30). */
 export const ZONES_INTERDITES_ANCRE = "zones-interdites";
 export const ZONES_INTERDITES_PATH = `/alerts#${ZONES_INTERDITES_ANCRE}`;

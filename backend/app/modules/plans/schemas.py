@@ -84,6 +84,11 @@ class ParametresOut(BaseModel):
     duree_comptes_inactifs_mois: int = 36
     duree_journal_mois: int = 60
     duree_ip_journal_acces_jours: int = 30
+    # Pages légales (tâche 61) : mentions légales et numéro de déclaration à l'autorité nationale.
+    editeur_application: str | None = None
+    responsable_publication: str | None = None
+    hebergeur: str | None = None
+    numero_declaration_anpdp: str | None = None
 
 
 class ParametresIn(BaseModel):
@@ -125,6 +130,11 @@ class ParametresIn(BaseModel):
     duree_comptes_inactifs_mois: int | None = Field(default=None, ge=6, le=120)
     duree_journal_mois: int | None = Field(default=None, ge=12, le=120)
     duree_ip_journal_acces_jours: int | None = Field(default=None, ge=1, le=365)
+    # Pages légales (tâche 61) : textes vides = « à renseigner par l'administrateur » sur les pages.
+    editeur_application: str | None = Field(default=None, max_length=200)
+    responsable_publication: str | None = Field(default=None, max_length=200)
+    hebergeur: str | None = Field(default=None, max_length=200)
+    numero_declaration_anpdp: str | None = Field(default=None, max_length=100)
 
 
 class TypeRef(BaseModel):

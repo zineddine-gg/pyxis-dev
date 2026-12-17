@@ -9,9 +9,13 @@ import {
   ADMIN_LOGIN_PATH,
   ASSISTANT_PATH,
   COMPTE_EN_ATTENTE_PATH,
+  CONDITIONS_PATH,
+  CONFIDENTIALITE_PATH,
+  COOKIES_PATH,
   DASHBOARD_PATH,
   FORGOT_PASSWORD_PATH,
   LOGIN_PATH,
+  MENTIONS_LEGALES_PATH,
   MES_DONNEES_PATH,
   MY_REPORTS_PATH,
   REGISTER_PATH,
@@ -20,6 +24,7 @@ import {
 } from "./config";
 import { RequireAuth, RequirePermission } from "./presentation/layouts/guards";
 import CitizenLayout from "./presentation/layouts/CitizenLayout";
+import { ConditionsPage, ConfidentialitePage, CookiesPage, MentionsLegalesPage } from "./presentation/legal/PagesLegales";
 // La landing est écrite en JSX sans déclarations de types.
 // @ts-expect-error No declaration file is available for this JSX module.
 import Landing from "./presentation/landing/Landing";
@@ -158,6 +163,11 @@ function App() {
       <Route path={ACCESS_DENIED_PATH} element={<AccessDeniedPage />} />
       {/* Sprint 6 (D9) : compte créé sans rôle, en attente de désignation ; les espaces de rôle le renvoient ici. */}
       <Route path={COMPTE_EN_ATTENTE_PATH} element={<CompteEnAttentePage />} />
+      {/* Tâche 61 : pages légales, publiques (sans compte), liées en bas de chaque écran. */}
+      <Route path={MENTIONS_LEGALES_PATH} element={<MentionsLegalesPage />} />
+      <Route path={CONFIDENTIALITE_PATH} element={<ConfidentialitePage />} />
+      <Route path={CONDITIONS_PATH} element={<ConditionsPage />} />
+      <Route path={COOKIES_PATH} element={<CookiesPage />} />
       {/* Adresses du front de l'équipe : même compte, mêmes écrans. */}
       <Route path="/responsable/*" element={<Navigate to="/pro" replace />} />
       <Route path="/admin/*" element={<Navigate to="/pro" replace />} />

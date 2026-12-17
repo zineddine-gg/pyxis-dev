@@ -4,6 +4,7 @@ import { useI18n } from "../../../application/i18n";
 import { LOGIN_PATH } from "../../../config";
 import { homePathFor } from "../../../domain/auth";
 import "./AccessDeniedPage.css";
+import LiensLegaux from "../../legal/LiensLegaux";
 
 export default function AccessDeniedPage() {
   const { t, tc } = useI18n();
@@ -36,6 +37,8 @@ export default function AccessDeniedPage() {
           {t("denied.switch")}
         </button>
       </div>
+      {/* Tâche 61 : pages légales en bas de l'écran. */}
+      <LiensLegaux />
     </main>
   );
 }

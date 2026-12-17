@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { LOGIN_PATH, REGISTER_PATH, RESP_LOGIN_PATH } from "../../../config";
 import { useLandingCopy } from "../landingCopy";
 import logo from "../../assets/Logo CADM.png";
+import LiensLegaux from "../../legal/LiensLegaux";
 
 export default function Footer({ onRequestSubmit, onOpenPrivacy }) {
   const copy = useLandingCopy();
@@ -54,6 +55,8 @@ export default function Footer({ onRequestSubmit, onOpenPrivacy }) {
           </div>
         </div>
         <p className="copy">{footer.copy}</p>
+        {/* Tâche 61 : les quatre pages légales, comme en bas de chaque écran de l'application. */}
+        <LiensLegaux sombre />
       </div>
     </footer>
   );

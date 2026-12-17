@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import logo from "../../assets/Logo CADM.png";
 import LanguageToggle from "../../components/LanguageToggle";
+import LiensLegaux from "../../legal/LiensLegaux";
 import { useI18n } from "../../../application/i18n";
 import "./AuthLayout.css";
 
@@ -84,6 +85,8 @@ function AuthLayout({
       </section>
 
       <p className="auth-foot">{t("auth.foot")}</p>
+      {/* Tâche 61 : pages légales, aussi depuis la connexion et l'inscription. */}
+      <LiensLegaux sombre />
     </main>
   );
 }

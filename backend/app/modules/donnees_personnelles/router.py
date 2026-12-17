@@ -1,7 +1,8 @@
 """Suite 4, tâche 27 : routes des données personnelles (loi 18-07).
 
-- `GET /api/confidentialite` (publique) : ce que la notice « Confidentialité » doit afficher et qui vient des réglages
-  (responsable du traitement, contact, durées de conservation).
+- `GET /api/confidentialite` (publique) : ce que la notice « Confidentialité » et les pages légales doivent afficher
+  et qui vient des réglages (responsable du traitement, contact, durées de conservation ; éditeur, directeur de la
+  publication, hébergeur et numéro de déclaration à l'autorité nationale, tâche 61).
 - `GET /api/moi/donnees`, `GET /api/moi/donnees/export` : toutes les données du compte connecté (art. 34).
 - `GET` et `POST /api/moi/demandes` : demandes de rectification ou d'effacement (art. 35).
 - `/api/admin/demandes-droits` : suivi par l'administrateur de la wilaya (dix jours, art. 35).
@@ -52,6 +53,11 @@ class ConfidentialiteOut(BaseModel):
     delai_reponse_jours: int = ref.DELAI_REPONSE_JOURS
     # Suite 5, tâche 33 : la notice décrit l'analyse des photos seulement quand elle est active.
     analyse_photo_active: bool = False
+    # Pages légales (tâche 61) : mentions légales et déclaration (vides : « à renseigner par l'administrateur »).
+    editeur_application: str | None = None
+    responsable_publication: str | None = None
+    hebergeur: str | None = None
+    numero_declaration_anpdp: str | None = None
 
 
 class ReferentielOut(BaseModel):

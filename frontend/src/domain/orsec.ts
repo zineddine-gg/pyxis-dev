@@ -69,6 +69,11 @@ export type Parametres = {
   duree_comptes_inactifs_mois?: number;
   duree_journal_mois?: number;
   duree_ip_journal_acces_jours?: number;
+  // Tâche 61 : pages légales (éditeur, directeur de la publication, hébergeur, déclaration à l'autorité nationale).
+  editeur_application?: string | null;
+  responsable_publication?: string | null;
+  hebergeur?: string | null;
+  numero_declaration_anpdp?: string | null;
   // OC-13 C1 (D37), C3 (D39), OC-12 C4 (D30), OC-13 C7 (D43) : délais réglables par l'administrateur.
   point_situation_minutes: number;
   relance_renfort_immediat_minutes: number;

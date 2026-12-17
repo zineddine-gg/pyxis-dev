@@ -19,6 +19,7 @@ import { jjmmaaaa } from "../../../domain/designations";
 import { formatNumero } from "../../../domain/numeros";
 import { libelleDesignation, libellePeriode } from "../../pro/designationsLibelles";
 import "./AccessDeniedPage.css";
+import LiensLegaux from "../../legal/LiensLegaux";
 
 export default function CompteEnAttentePage() {
   const i18n = useI18n();
@@ -145,6 +146,8 @@ export default function CompteEnAttentePage() {
           {t("pending.logout")}
         </button>
       </div>
+      {/* Tâche 61 : pages légales en bas de l'écran. */}
+      <LiensLegaux />
     </main>
   );
 }

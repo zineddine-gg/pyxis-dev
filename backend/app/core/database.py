@@ -415,6 +415,11 @@ _ADDED_COLUMNS = {
         "duree_comptes_inactifs_mois": "INTEGER NOT NULL DEFAULT 36",
         "duree_journal_mois": "INTEGER NOT NULL DEFAULT 60",
         "duree_ip_journal_acces_jours": "INTEGER NOT NULL DEFAULT 30",
+        # Pages légales (tâche 61) : éditeur, directeur de la publication, hébergeur, numéro de déclaration
+        "editeur_application": "VARCHAR(200)",
+        "responsable_publication": "VARCHAR(200)",
+        "hebergeur": "VARCHAR(200)",
+        "numero_declaration_anpdp": "VARCHAR(100)",
     },
     # OC-13 C7 (D43) : appel sans réponse rappelé à l'agent, signalé au PCO, relancé par le PCO
     "participations": {

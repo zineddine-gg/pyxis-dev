@@ -79,6 +79,12 @@ class Parametres(Base):
     duree_comptes_inactifs_mois: Mapped[int] = mapped_column(Integer, default=36)
     duree_journal_mois: Mapped[int] = mapped_column(Integer, default=60)
     duree_ip_journal_acces_jours: Mapped[int] = mapped_column(Integer, default=30)
+    # Pages légales (tâche 61) : mentions légales et déclaration à l'autorité nationale (loi 18-07, art. 12 à 14 et
+    # 32). Vides : les pages affichent « à renseigner par l'administrateur ». Aucune valeur n'est inventée.
+    editeur_application: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    responsable_publication: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    hebergeur: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    numero_declaration_anpdp: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
 class DemandeDeclenchement(Base):

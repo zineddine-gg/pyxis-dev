@@ -83,6 +83,12 @@ cd /opt/cadm/backend
   actes suivants.
 - `verifier_serveur.py` lit `.env` et répond « Conforme. » ou la liste des échecs. Il refuse une clé secrète d'exemple
   ou trop courte. Un service d'IA absent est affiché « ÉTEINT », sans erreur.
+- Pages légales (tâche 61) : avant d'ouvrir l'application au public, l'administrateur se connecte et remplit dans
+  « Paramètres » le responsable du traitement, le contact pour les données, l'éditeur de l'application, le directeur
+  de la publication, l'hébergeur et le numéro de déclaration à l'autorité nationale (loi 18-07, art. 12 à 14). Tant
+  qu'un de ces champs est vide, les pages « Mentions légales », « Confidentialité », « Conditions d'utilisation » et
+  « Cookies » l'affichent « à renseigner par l'administrateur » et `verifier_serveur.py` affiche « ATTENTION Pages
+  légales » avec la liste des champs manquants.
 
 Tous les comptes ont `DONNEES_MOT_DE_PASSE` comme mot de passe de départ : chaque titulaire le change dans « Mon
 profil ». Retirer ensuite `DONNEES_MOT_DE_PASSE` de `.env`.

@@ -498,6 +498,15 @@ const TEXTES_DONNEES: { cle: "responsable_traitement" | "contact_donnees"; label
   { cle: "responsable_traitement", label: "s4.param.responsable" },
   { cle: "contact_donnees", label: "s4.param.contact" },
 ];
+// Tâche 61 : champs des pages légales (mentions légales et déclaration à l'autorité nationale, loi 18-07, art. 12 à
+// 14). Mêmes longueurs que le serveur (ParametresIn).
+type CleLegale = "editeur_application" | "responsable_publication" | "hebergeur" | "numero_declaration_anpdp";
+const TEXTES_LEGAUX: { cle: CleLegale; label: string; max: number }[] = [
+  { cle: "editeur_application", label: "leg.m.editeur", max: 200 },
+  { cle: "responsable_publication", label: "leg.m.publication", max: 200 },
+  { cle: "hebergeur", label: "leg.m.hebergeur", max: 200 },
+  { cle: "numero_declaration_anpdp", label: "leg.c.declaration.t", max: 100 },
+];
 
 export function ParametresPage() {
   const { t } = useI18n();
@@ -526,6 +535,9 @@ export function ParametresPage() {
               }
               // Vide : le serveur remet « à renseigner par l'administrateur » dans la notice.
               for (const d of TEXTES_DONNEES) {
+                if (values[d.cle] !== undefined) changes[d.cle] = values[d.cle].trim();
+              }
+              for (const d of TEXTES_LEGAUX) {
                 if (values[d.cle] !== undefined) changes[d.cle] = values[d.cle].trim();
               }
               await run(() => adminActions.modifierParametres(changes), t("s2a.ad.param.enregistres"));
@@ -606,6 +618,23 @@ export function ParametresPage() {
                   min={d.min}
                   max={d.max}
                   required
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
+            {TEXTES_LEGAUX.some((d) => values[d.cle] !== undefined) && (
+              <>
+                <h3 className="is-wide">{t("leg.param.title")}</h3>
+                <p className="pro-sub is-wide">{t("leg.param.lead")}</p>
+              </>
+            )}
+            {TEXTES_LEGAUX.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(d.label)} hint={t("s4.param.vide")}>
+                <input
+                  className="pro-input"
+                  type="text"
+                  maxLength={d.max}
                   value={values[d.cle]}
                   onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
                 />

@@ -15,6 +15,11 @@ export type Confidentialite = {
   delai_reponse_jours: number;
   /** Suite 5 : l'analyse des photos des signalements par l'IA locale est active. */
   analyse_photo_active?: boolean;
+  /** Tâche 61 : pages légales (vides : « à renseigner par l'administrateur »). */
+  editeur_application?: string | null;
+  responsable_publication?: string | null;
+  hebergeur?: string | null;
+  numero_declaration_anpdp?: string | null;
 };
 
 export type ReferentielDonnees = {

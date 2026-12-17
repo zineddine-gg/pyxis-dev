@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import logo from "../assets/Logo CADM.png";
 import AssistantPage from "../pages/citizen/AssistantPage";
+import LiensLegaux from "../legal/LiensLegaux";
 import CadmIaLogo from "../components/CadmIaLogo";
 import ConnectionStatus from "../components/ConnectionStatus";
 import LanguageToggle from "../components/LanguageToggle";
@@ -376,6 +377,8 @@ function AppShell({
       <div className="app-main">
         {banner}
         <Outlet />
+        {/* Tâche 61 : pages légales en bas de chaque écran des espaces citoyen, professionnel et administrateur. */}
+        <LiensLegaux />
       </div>
 
       {/* Assistant IA : fenêtre modale commune aux trois espaces. */}
