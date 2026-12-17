@@ -205,6 +205,9 @@ def controler_ia(s, brut: dict[str, str], bilan: Bilan) -> None:
         bilan.note(OK if present else ETEINT, nom, str(dossier_modele(chemin)) + ("" if present else " : modèle absent"))
     bilan.note(OK if s.dictee_materiel == "auto" else ATTENTION, "Matériel de la dictée",
                "auto (carte NVIDIA si elle marche)" if s.dictee_materiel == "auto" else "cpu seulement")
+    bilan.note(OK, "Matériel de la traduction",
+               "carte NVIDIA (retour sur le processeur si elle échoue)" if s.traduction_materiel == "cuda"
+               else "processeur")
     # Service IA de l'équipe.
     ecoute, detail = joignable(s.ai_service_url)
     bilan.note(OK if ecoute else ETEINT, "Service IA de l'équipe", f"{s.ai_service_url} ({detail})")

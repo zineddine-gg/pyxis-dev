@@ -140,6 +140,52 @@ proposition de moyens, conseiller, assistant, brouillons de rapports.
 
 Après chaque changement : `sudo systemctl restart cadm-api`, puis `scripts/verifier_serveur.py`.
 
+### Modèles : PC 6 Go / serveur 24 Go
+
+Le chef de projet choisit et télécharge les modèles ; rien n'est téléchargé par l'application. Les tailles sont celles
+des pages de téléchargement (Ollama, Hugging Face), pas des mesures : la mémoire vidéo réelle est un peu plus grande
+(contexte, image) et se mesure avec `scripts/mesurer_modeles.py` (ci-dessous). Aucun gain de qualité n'a été mesuré
+sur ces modèles plus gros : à vérifier sur le serveur avant de les garder.
+
+| Fonction | Variable | PC 6 Go (actuel) | Serveur 24 Go (proposé) | Taille du téléchargement | Licence | Commande |
+|---|---|---|---|---|---|---|
+| Conseiller | `CONSEIL_MODEL` (service IA) | `qwen2.5:7b` (4,7 Go) | `qwen2.5:14b` | 9,0 Go | Apache 2.0 | `ollama pull qwen2.5:14b` |
+| Assistant | `LLM_MODEL` (service de l'équipe) | `qwen2.5:3b` | `qwen2.5:14b` (le même que le conseiller : un seul modèle en mémoire) | 9,0 Go | Apache 2.0 (le 3B est sous licence Qwen) | même modèle |
+| Analyse des photos | `VISION_MODEL` (service IA) | `qwen3-vl:4b-instruct` (≈ 3,3 Go) | `qwen3-vl:8b-instruct` | 6,2 Go | Apache 2.0 | `ollama pull qwen3-vl:8b-instruct` |
+| Vecteurs de l'assistant | `EMBED_MODEL`, `EMBED_DIM` (service de l'équipe) | `bge-m3`, 1024 | `bge-m3` inchangé | - | MIT | aucune |
+| Dictée : transcription | `DICTEE_MODELE_TURBO_DIR` | `modeles/whisper-large-v3-turbo` | `modeles/whisper-large-v3` | voir la page du modèle | MIT | `.venv/bin/python scripts/telecharger_modele_dictee.py large-v3` |
+| Dictée : type de calcul | `DICTEE_TYPE_CALCUL_GPU` | `int8_float16` | `float16` (à essayer) | - | - | aucune |
+| Dictée : langue (« Auto ») | `DICTEE_MODELE_PRECIS_DIR` | `modeles/whisper-small` | `whisper-small` inchangé | - | MIT | aucune |
+| Traduction | `TRADUCTION_MODELE_DIR`, `TRADUCTION_MATERIEL` | `modeles/nllb-200-600m`, `cpu` | `modeles/nllb-200-3.3b`, `cuda` (ou `nllb-200-distilled-1.3b`) | 3,3 milliards de paramètres | CC-BY-NC 4.0 (non commercial) | `python scripts/preparer_modeles_langues.py traduction --nllb=facebook/nllb-200-3.3B` |
+| Dictée kabyle | `DICTEE_MODELE_KAB_DIR` | `modeles/kabyle-nvidia` | inchangé (reste sur le processeur) | - | CC-BY-4.0 | aucune |
+
+Notes :
+
+- `bge-m3` reste le modèle des vecteurs : en changer oblige à changer `EMBED_DIM` et à refaire toute l'indexation des
+  documents de l'assistant (dépôt de l'équipe).
+- `whisper-small` reste pour reconnaître la langue : sur les mêmes 90 enregistrements, il trouvait la bonne langue
+  aussi souvent que turbo, en environ 3 fois moins de temps (mesure faite sur processeur, voir app/modules/dictee/service.py).
+- La préparation de NLLB se fait dans un environnement à part (voir l'en-tête de `scripts/preparer_modeles_langues.py`).
+- Tout ensemble (14b, vision 8b, bge-m3, Whisper large-v3, NLLB 3.3B) approche les 24 Go : Ollama libère un modèle
+  après `CONSEIL_KEEP_ALIVE` et `VISION_KEEP_ALIVE`, l'API après `MODELES_INACTIVITE_MINUTES`. Mesurer avant de
+  tout garder.
+- Les variables du service de l'équipe et le correctif à y reporter sont dans `taches/patch_modeles_serveur.md`.
+
+Mesure sur le serveur (à lancer par le chef de projet, modèles déjà téléchargés ; un modèle absent est dit « absent ») :
+
+```bash
+cd /opt/cadm/backend
+.venv/bin/python scripts/mesurer_modeles.py --ollama qwen2.5:7b --ollama qwen2.5:14b \
+  --vision qwen3-vl:4b-instruct --vision qwen3-vl:8b-instruct
+.venv/bin/python scripts/mesurer_modeles.py --audio /chemin/essai.wav \
+  --whisper modeles/whisper-large-v3-turbo --whisper modeles/whisper-large-v3 \
+  --nllb modeles/nllb-200-600m --nllb modeles/nllb-200-3.3b --materiel cuda
+nvidia-smi    # mémoire de la carte, modèles chargés
+```
+
+Le script affiche, pour chaque modèle, le temps du premier appel (chargement compris), le temps des appels suivants
+et la mémoire de la carte, en tableau Markdown à recopier dans le rapport.
+
 ## 8. Sauvegarde et restauration
 
 ```bash

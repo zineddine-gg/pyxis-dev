@@ -9,6 +9,8 @@ Rôles (dossiers modeles/whisper-<taille>, déjà ceux des réglages par défaut
   que small sur des voix réelles, mais plus lent sur processeur (DICTEE_MODELE_TURBO_DIR) ;
 - small : reconnaissance automatique de la langue, aussi exacte, 3 à 5 fois plus rapide (DICTEE_MODELE_PRECIS_DIR) ;
 - base : dernier repli si ni l'un ni l'autre n'est installé (DICTEE_MODELE_DIR).
+- large-v3 (suite 8, tâche 59, serveur à carte de 24 Go) : Whisper large-v3 complet, à la place de turbo, dans
+  modeles/whisper-large-v3 ; dans .env : DICTEE_MODELE_TURBO_DIR=modeles/whisper-large-v3 (gain non mesuré ici).
 Plusieurs tailles peuvent être données à la suite. Si le téléchargement reste bloqué à 0 octet, relancer avec
 HF_HUB_DISABLE_XET=1 devant la commande.
 """
@@ -16,7 +18,7 @@ HF_HUB_DISABLE_XET=1 devant la commande.
 import sys
 from pathlib import Path
 
-TAILLES = {"tiny", "base", "small", "medium", "large-v3-turbo"}
+TAILLES = {"tiny", "base", "small", "medium", "large-v3-turbo", "large-v3"}
 ALIAS = {"turbo": "large-v3-turbo"}
 # Réglage qui lit chaque dossier (valeur par défaut de app/core/config.py).
 REGLAGES = {
@@ -24,6 +26,8 @@ REGLAGES = {
     "small": "DICTEE_MODELE_PRECIS_DIR",
     "large-v3-turbo": "DICTEE_MODELE_TURBO_DIR",
 }
+# Tailles qui remplacent un modèle par défaut : la ligne à écrire dans .env.
+REMPLACE = {"large-v3": "DICTEE_MODELE_TURBO_DIR"}
 
 
 def main() -> None:
@@ -44,7 +48,9 @@ def main() -> None:
         print(f"Téléchargement du modèle {taille} dans {cible} …")
         download_model(taille, output_dir=str(cible))
         reglage = REGLAGES.get(taille)
-        if reglage:
+        if taille in REMPLACE:
+            print(f"Terminé. Pour l'utiliser, dans backend/.env : {REMPLACE[taille]}=modeles/whisper-{taille}")
+        elif reglage:
             print(f"Terminé : lu par {reglage}=modeles/whisper-{taille} (valeur par défaut, rien à ajouter dans .env).")
         else:
             print(f"Terminé. Pour l'utiliser, dans backend/.env : DICTEE_MODELE_DIR=modeles/whisper-{taille}")

@@ -161,6 +161,10 @@ class Settings(BaseSettings):
     # requirements-dictee-gpu.txt et essai réussi dans un processus à part, voir dictee/gpu.py), sinon processeur ;
     # « cpu » = processeur seulement. Le kabyle reste sur le processeur.
     dictee_materiel: Literal["auto", "cpu"] = "auto"
+    # Suite 8, tâche 59 : type de calcul de Whisper sur la carte graphique. « int8_float16 » (défaut, valeur d'avant)
+    # = poids en int8, environ 1 Go de mémoire vidéo pour turbo ; « float16 » = poids non réduits, plus de mémoire
+    # vidéo (carte de 24 Go du serveur) ; « int8 ». Sans effet sur le processeur (toujours int8).
+    dictee_type_calcul_gpu: Literal["int8_float16", "float16", "int8"] = "int8_float16"
     # Durée au plus de l'essai de la carte graphique : au-delà, il est arrêté et la dictée reste sur le processeur.
     dictee_essai_gpu_secondes: float = Field(default=60.0, ge=5, le=600)
     # Dictée en kabyle : modèle NVIDIA stt_kab_conformer_transducer_large (CC-BY-4.0) converti en ONNX,
@@ -169,6 +173,10 @@ class Settings(BaseSettings):
 
     # Traduction locale français / arabe / kabyle : modèle NLLB-200 (CTranslate2, int8) déjà téléchargé ici.
     traduction_modele_dir: str = "modeles/nllb-200-600m"
+    # Suite 8, tâche 59 : matériel de la traduction. « cpu » (défaut, valeur d'avant) = processeur, int8 ; « cuda » =
+    # carte graphique NVIDIA (int8_float16), avec retour sur le processeur si la carte ne se charge pas. Pour les
+    # NLLB plus gros (1.3B, 3.3B) préparés par scripts/preparer_modeles_langues.py --nllb.
+    traduction_materiel: Literal["cpu", "cuda"] = "cpu"
     # Charge le modèle de traduction au démarrage (en arrière-plan) : la première traduction n'attend pas. Suite,
     # tâche 9 : désactivé par défaut, le modèle se charge à la première traduction.
     traduction_prechauffage: bool = False

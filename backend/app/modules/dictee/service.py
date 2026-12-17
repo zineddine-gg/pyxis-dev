@@ -209,8 +209,8 @@ def _charger(dossier: str):
 
     if gpu.cuda_utilisable(dossier):
         try:
-            log.info("Chargement du modèle de dictée %s (carte graphique, %s)", dossier, gpu.TYPE_CALCUL)
-            moteur = WhisperModel(dossier, device="cuda", compute_type=gpu.TYPE_CALCUL, local_files_only=True)
+            log.info("Chargement du modèle de dictée %s (carte graphique, %s)", dossier, gpu.type_calcul())
+            moteur = WhisperModel(dossier, device="cuda", compute_type=gpu.type_calcul(), local_files_only=True)
             _materiels[dossier] = "carte graphique"
             return moteur
         except Exception:

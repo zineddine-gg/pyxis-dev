@@ -27,8 +27,14 @@ from app.core.config import get_settings
 
 log = logging.getLogger("cadm.dictee")
 ESSAI = Path(__file__).with_name("essai_gpu.py")
-# Calcul sur la carte : poids en int8, calculs en float16 (environ 1 Go de mémoire vidéo pour turbo, 0,4 Go pour small).
+# Calcul sur la carte, par défaut : poids en int8, calculs en float16 (environ 1 Go de mémoire vidéo pour turbo, 0,4 Go
+# pour small). Suite 8, tâche 59 : réglable par DICTEE_TYPE_CALCUL_GPU (type_calcul()).
 TYPE_CALCUL = "int8_float16"
+
+
+def type_calcul() -> str:
+    """Type de calcul de Whisper sur la carte graphique (DICTEE_TYPE_CALCUL_GPU, défaut int8_float16)."""
+    return get_settings().dictee_type_calcul_gpu
 
 _verrou = threading.Lock()
 _verrou_essai = threading.Lock()
@@ -108,7 +114,7 @@ def _essayer(dossier: str) -> bool:
     options = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
     try:
         fin = subprocess.run(
-            [sys.executable, str(ESSAI), dossier, TYPE_CALCUL],
+            [sys.executable, str(ESSAI), dossier, type_calcul()],
             capture_output=True, text=True, timeout=delai, env=os.environ.copy(), **options,
         )
     except subprocess.TimeoutExpired:

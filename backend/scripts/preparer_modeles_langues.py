@@ -35,6 +35,12 @@ Dossiers produits (ignorés par git, comme les modèles whisper) :
     le décodeur/joint reste en float32 (en int8 il change les textes pour 2 Mo de gain). Les mels sont calculés par la
     plateforme en numpy (backend/app/modules/dictee/kabyle.py), comme le prétraitement NeMo du modèle.
 
+Option --nllb=SOURCE (suite 8, tâche 59, serveur à carte de 24 Go) : prépare un NLLB-200 plus gros que le 600M
+distillé, dans son propre dossier ; le script donne la ligne TRADUCTION_MODELE_DIR à écrire dans backend/.env.
+Sources acceptées : celles de NLLB_SOURCES (toutes CC-BY-NC 4.0, usage non commercial uniquement).
+
+    python scripts/preparer_modeles_langues.py traduction --nllb=facebook/nllb-200-3.3B
+
 Option --fp32 : garde l'encodeur kabyle en float32 (≈ 480 Mo) au lieu de la version int8 (≈ 186 Mo).
 """
 
@@ -48,6 +54,28 @@ ESSAI_KABYLE = Path(__file__).resolve().parents[1] / "tests" / "donnees" / "kaby
 
 NLLB_SOURCE = "facebook/nllb-200-distilled-600M"
 NLLB_DIR = MODELES / "nllb-200-600m"
+# Suite 8, tâche 59 : NLLB-200 de Meta publiés sur Hugging Face, et leur dossier sous modeles/.
+NLLB_SOURCES = {
+    "facebook/nllb-200-distilled-600M": "nllb-200-600m",
+    "facebook/nllb-200-distilled-1.3B": "nllb-200-distilled-1.3b",
+    "facebook/nllb-200-1.3B": "nllb-200-1.3b",
+    "facebook/nllb-200-3.3B": "nllb-200-3.3b",
+}
+
+
+def dossier_nllb(source: str) -> Path:
+    """Dossier produit pour une source NLLB connue ; une autre source est refusée."""
+    if source not in NLLB_SOURCES:
+        raise SystemExit(f"Source NLLB inconnue : {source} (choisir parmi {', '.join(NLLB_SOURCES)}).")
+    return MODELES / NLLB_SOURCES[source]
+
+
+def option(nom: str, argv: list[str], defaut: str) -> str:
+    """Valeur d'une option --nom=valeur (défaut si absente)."""
+    for a in argv:
+        if a.startswith(f"--{nom}="):
+            return a.split("=", 1)[1]
+    return defaut
 
 KABYLE_SOURCE = "nvidia/stt_kab_conformer_transducer_large"
 KABYLE_DIR = MODELES / "kabyle-nvidia"
@@ -66,10 +94,12 @@ def aujourd_hui() -> str:
     return datetime.date.today().isoformat()
 
 
-def preparer_traduction() -> None:
-    """Convertit NLLB-200 (600M distillé) en CTranslate2 int8, avec son tokenizer."""
+def preparer_traduction(source: str = NLLB_SOURCE) -> None:
+    """Convertit NLLB-200 (600M distillé par défaut, ou --nllb=SOURCE) en CTranslate2 int8, avec son tokenizer."""
     from ctranslate2.converters import TransformersConverter
 
+    NLLB_DIR = dossier_nllb(source)  # noqa: N806 (même nom que la constante du dossier par défaut)
+    NLLB_SOURCE = source  # noqa: N806
     print(f"Conversion de {NLLB_SOURCE} en CTranslate2 int8 dans {NLLB_DIR} …")
     convertisseur = TransformersConverter(
         NLLB_SOURCE,
@@ -95,6 +125,8 @@ def preparer_traduction() -> None:
         "Produit par backend/scripts/preparer_modeles_langues.py ; aucune connexion à l'exécution.\n",
         encoding="utf-8",
     )
+    if NLLB_DIR.name != "nllb-200-600m":
+        print(f"Pour l'utiliser, dans backend/.env : TRADUCTION_MODELE_DIR=modeles/{NLLB_DIR.name}")
     print("Traduction prête.")
 
 
@@ -198,6 +230,8 @@ def preparer_dictee(fp32: bool) -> None:
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     fp32 = "--fp32" in sys.argv[1:]
+    source = option("nllb", sys.argv[1:], NLLB_SOURCE)
+    dossier_nllb(source)  # source inconnue : arrêt avant tout téléchargement
     quoi = args[0] if args else "tout"
     if quoi not in {"tout", "traduction", "dictee"}:
         raise SystemExit("Usage : preparer_modeles_langues.py [tout|traduction|dictee] [--fp32]")
@@ -222,7 +256,7 @@ def main() -> None:
             ) from None
     MODELES.mkdir(exist_ok=True)
     if quoi in {"tout", "traduction"}:
-        preparer_traduction()
+        preparer_traduction(source)
     if quoi in {"tout", "dictee"}:
         preparer_dictee(fp32)
     print("Terminé. La plateforme utilise ces dossiers sans Internet.")

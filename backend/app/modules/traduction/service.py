@@ -90,13 +90,23 @@ def etat() -> tuple[bool, str]:
 
 
 class Moteur:
-    """Modèle NLLB-200 (CTranslate2, processeur, int8) et son tokenizer."""
+    """Modèle NLLB-200 (CTranslate2) et son tokenizer. Processeur en int8 par défaut ; suite 8, tâche 59 : carte
+    graphique NVIDIA (int8_float16) avec TRADUCTION_MATERIEL=cuda, et retour sur le processeur si elle échoue."""
 
     def __init__(self, chemin: Path):
         import ctranslate2
         from tokenizers import Tokenizer
 
         self.tokenizer = Tokenizer.from_file(str(chemin / "tokenizer.json"))
+        self.materiel = "processeur"
+        if get_settings().traduction_materiel == "cuda":
+            try:
+                self.traducteur = ctranslate2.Translator(str(chemin), device="cuda", compute_type="int8_float16")
+                self.materiel = "carte graphique"
+                return
+            except Exception:
+                log.warning("Modèle de traduction %s : carte graphique impossible, processeur.", chemin.name,
+                            exc_info=True)
         self.traducteur = ctranslate2.Translator(str(chemin), device="cpu", compute_type="int8")
 
     def jetons(self, texte: str) -> list[str]:
