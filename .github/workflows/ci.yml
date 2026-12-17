@@ -23,6 +23,9 @@ name: CI
 # Suite 7, tâche 49 : branches suite7-* (pas de branche suite6-* dans ce dépôt).
 # Suite 6, tâche 45 : branches suite6-* ; le job « ai-service » passe aussi les tests du conseiller et de sa mesure
 # (tests/test_conseil.py, tests/test_conseil_eval.py), avec des faux modèles.
+# Suite 8, tâche 60 : branches suite8-* ; job « serveur-fac » : installation du serveur de la faculté sur une base
+# SQLite neuve, avec .env.serveur.example (secrets tirés au hasard dans le job) : jeu de données (tâche 56), plans
+# en vigueur (tâche 57), deuxième passage sans effet, puis --verifier et scripts/verifier_serveur.py (tâche 58).
 on:
   push:
     branches:
@@ -35,6 +38,7 @@ on:
       - "suite5-*"
       - "suite6-*"
       - "suite7-*"
+      - "suite8-*"
       - "integration-*"
       - "lot-*"
   pull_request:
@@ -134,6 +138,52 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -r requirements-vision.txt fastapi "pydantic>=2" pytest
       - run: python -m pytest tests -q
+
+  # Suite 8, tâche 60 : installation du serveur de la faculté (docs-projet/INSTALLATION_SERVEUR_FAC.md, § 3 et 4)
+  # sur une base SQLite neuve, avec le .env d'exemple du serveur. Aucun secret dans le dépôt : clé et mots de passe
+  # tirés au hasard ici, sans valeur hors de ce job.
+  serveur-fac:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - name: Préparer .env à partir de .env.serveur.example
+        run: |
+          donnees="$RUNNER_TEMP/cadm"
+          mkdir -p "$donnees/uploads" "$donnees/acces"
+          cp .env.serveur.example .env
+          sed -i \
+            -e "s|^DATABASE_URL=.*|DATABASE_URL=sqlite:///$donnees/cadm.db|" \
+            -e "s|^JWT_SECRET=.*|JWT_SECRET=$(python -c 'import secrets; print(secrets.token_hex(32))')|" \
+            -e "s|^SEED_ADMIN_PASSWORD=.*|SEED_ADMIN_PASSWORD=$(python -c 'import secrets; print(secrets.token_urlsafe(18))')|" \
+            -e "s|^DONNEES_MOT_DE_PASSE=.*|DONNEES_MOT_DE_PASSE=$(python -c 'import secrets; print(secrets.token_urlsafe(18))')|" \
+            -e "s|^UPLOAD_DIR=.*|UPLOAD_DIR=$donnees/uploads|" \
+            -e "s|^JOURNAL_ACCES_DOSSIER=.*|JOURNAL_ACCES_DOSSIER=$donnees/acces|" \
+            -e 's|^CORS_ORIGINS=.*|CORS_ORIGINS=["https://cadm.exemple.test"]|' \
+            .env
+      - name: Jeu de données du serveur (tâche 56)
+        run: python scripts/donnees_serveur.py --csv "$RUNNER_TEMP/comptes_serveur.csv"
+      - name: Plans ORSEC S2 en vigueur (tâche 57)
+        run: python scripts/plan_serveur.py
+      - name: Deuxième passage sans effet
+        run: |
+          python scripts/donnees_serveur.py --csv "$RUNNER_TEMP/comptes_serveur.csv"
+          python scripts/plan_serveur.py
+      - run: python scripts/donnees_serveur.py --verifier
+      - name: Vérification du serveur (tâche 58)
+        run: python scripts/verifier_serveur.py | tee verification.txt
+      - name: Aucun mot de passe dans le fichier des comptes
+        run: |
+          test -s "$RUNNER_TEMP/comptes_serveur.csv"
+          ! grep -F "$(grep '^DONNEES_MOT_DE_PASSE=' .env | cut -d= -f2-)" "$RUNNER_TEMP/comptes_serveur.csv"
 
   # Suite 3, tâche 22 : essai de sauvegarde puis restauration sur un vrai PostgreSQL 16 (backend/scripts/sauvegarde.py).
   # L'essai est sauté hors de ce job ; ici, un test sauté fait échouer le job.
