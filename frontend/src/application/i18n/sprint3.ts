@@ -485,6 +485,10 @@ export const S3_FR: Record<string, string> = {
   "s3.dic.limit": "60 secondes au plus par dictée ; le texte s'écrit pendant que vous parlez (transcription sur le serveur, sans Internet).",
   "s3.dic.languageKab": "Langue de la dictée : Auto (arabe, français ou anglais, reconnue seule), FR, ع, EN ou Kab (kabyle / taqbaylit)",
   "s3.dic.kab": "Kabyle / Taqbaylit",
+  // Tâche 62 : darija algérienne, choisie à la main (« DZ »), seulement si son modèle est installé sur le serveur.
+  "s3.dic.darija": "Darija algérienne",
+  "s3.dic.languageDz": "Langue de la dictée : Auto (arabe, français ou anglais, reconnue seule), FR, ع, DZ (darija algérienne, à choisir vous-même), EN{kab}",
+  "s3.dic.kabOption": " ou Kab (kabyle / taqbaylit)",
   "s3.dic.undoTranslate": "Annuler la traduction",
 
   /* ---------- Traduction locale ---------- */
@@ -979,6 +983,9 @@ export const S3_AR: Record<string, string> = {
   "s3.dic.limit": "60 ثانية كحد أقصى لكل إملاء؛ يُكتب النص أثناء كلامك (التفريغ على الخادم دون إنترنت).",
   "s3.dic.languageKab": "لغة الإملاء: تلقائي (عربية أو فرنسية أو إنجليزية)، FR، ع، EN أو Kab (القبائلية)",
   "s3.dic.kab": "القبائلية / Taqbaylit",
+  "s3.dic.darija": "الدارجة الجزائرية",
+  "s3.dic.languageDz": "لغة الإملاء: تلقائي (عربية أو فرنسية أو إنجليزية)، FR، ع، DZ (الدارجة الجزائرية، تختارها بنفسك)، EN{kab}",
+  "s3.dic.kabOption": " أو Kab (القبائلية)",
   "s3.dic.undoTranslate": "إلغاء الترجمة",
 
   "s3.tr.translate": "ترجمة",

@@ -1,0 +1,9 @@
+# Tâche 62 : entraînement de Whisper sur la darija algérienne (scripts/entrainer_darija.py).
+# Environnement À PART de l'API (voir l'en-tête du script et docs-projet/INSTALLATION_SERVEUR_FAC.md) :
+#   pip install -r requirements.txt -r requirements-dictee.txt -r requirements-entrainement-darija.txt
+# torch : la roue Linux de PyPI contient CUDA (carte NVIDIA du serveur).
+torch>=2.4
+# Écrit pour l'interface de transformers 4 (Seq2SeqTrainer, eval_strategy).
+transformers>=4.46,<5
+accelerate>=1.0
+# ctranslate2 (conversion vers faster-whisper) vient avec faster-whisper (requirements-dictee.txt).

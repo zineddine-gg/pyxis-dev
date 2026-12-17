@@ -225,6 +225,7 @@ def controler_ia(s, brut: dict[str, str], bilan: Bilan) -> None:
         ("Dictée (Whisper small)", s.dictee_modele_precis_dir, "model.bin"),
         ("Dictée (Whisper base)", s.dictee_modele_dir, "model.bin"),
         ("Dictée kabyle", s.dictee_modele_kab_dir, "tokens.txt"),
+        ("Dictée darija algérienne", s.dictee_modele_darija_dir, "model.bin"),
         ("Traduction (NLLB-200)", s.traduction_modele_dir, "model.bin"),
     ):
         present = (dossier_modele(chemin) / temoin).is_file()

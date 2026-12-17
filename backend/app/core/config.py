@@ -170,6 +170,10 @@ class Settings(BaseSettings):
     # Dictée en kabyle : modèle NVIDIA stt_kab_conformer_transducer_large (CC-BY-4.0) converti en ONNX,
     # encoder.onnx + decoder_joint.onnx + tokens.txt dans ce dossier.
     dictee_modele_kab_dir: str = "modeles/kabyle-nvidia"
+    # Tâche 62 : dictée en darija algérienne, choisie explicitement à l'écran (« DZ »). Modèle Whisper affiné sur la
+    # darija (scripts/entrainer_darija.py, sur le serveur de la faculté), au format faster-whisper (model.bin). Absent
+    # ou illisible : la darija n'est pas proposée et un envoi en darija est transcrit comme de l'arabe (repli).
+    dictee_modele_darija_dir: str = "modeles/whisper-darija"
 
     # Traduction locale français / arabe / kabyle : modèle NLLB-200 (CTranslate2, int8) déjà téléchargé ici.
     traduction_modele_dir: str = "modeles/nllb-200-600m"

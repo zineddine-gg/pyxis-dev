@@ -25,6 +25,8 @@ class EtatOut(BaseModel):
     arabe_renforce: bool = False
     # Dictée en kabyle disponible (modèle local indépendant de Whisper).
     kabyle: bool = False
+    # Tâche 62 : dictée en darija algérienne disponible (« arq » dans langues), modèle Whisper affiné installé.
+    darija: bool = False
     # Modèles Whisper utilisés (noms des dossiers), si la dictée est disponible : transcription
     # (« whisper-large-v3-turbo » s'il est installé) et reconnaissance de la langue (« whisper-small »).
     modele_transcription: str | None = None
@@ -41,13 +43,14 @@ class TranscriptionOut(BaseModel):
 def dictation_status(_: User = Depends(get_current_user)) -> EtatOut:
     disponible, message = service.etat()
     kabyle = service.kabyle.disponible()
+    darija = service.darija_disponible()
     if kabyle and not disponible:
         message = "Dictée disponible en kabyle seulement (le modèle arabe/français n'est pas installé)."
     modeles = service.modeles() if disponible else {}
     return EtatOut(
         disponible=disponible, message=message, duree_max_secondes=get_settings().dictee_duree_max_secondes,
-        langues=sorted(service.LANGUES) + ([service.KABYLE] if kabyle else []),
-        arabe_renforce=disponible and service.arabe_renforce(), kabyle=kabyle,
+        langues=sorted(service.LANGUES) + ([service.DARIJA] if darija else []) + ([service.KABYLE] if kabyle else []),
+        arabe_renforce=disponible and service.arabe_renforce(), kabyle=kabyle, darija=darija,
         modele_transcription=modeles.get(service.TRANSCRIPTION), modele_detection=modeles.get(service.DETECTION),
     )
 
@@ -57,7 +60,8 @@ async def dictate(
     request: Request,
     audio: UploadFile = File(...),
     duree: float | None = Form(default=None),
-    # fr, ar, en, auto (le serveur reconnaît l'arabe, le français ou l'anglais) ou kab (kabyle, choisi explicitement).
+    # fr, ar, en, auto (le serveur reconnaît l'arabe, le français ou l'anglais), kab (kabyle, choisi explicitement) ou
+    # arq (darija algérienne, choisie explicitement ; repli sur l'arabe sans son modèle, réponse « ar »).
     # Dictée en direct : le navigateur impose aux morceaux suivants la langue reconnue sur le premier.
     langue: str = Form(default="auto"),
     # Facultatif : fin du texte déjà dicté (morceaux précédents), pour la continuité ; nettoyé et borné par le service.

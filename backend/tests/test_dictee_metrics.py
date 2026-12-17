@@ -64,7 +64,7 @@ def test_dictation_is_disabled_with_an_explanation_when_no_model(client, demo, m
     etat = client.get("/api/dictee/etat", headers=auth(token)).json()
     assert etat == {"disponible": False, "message": "Dictée indisponible : modèle absent.", "duree_max_secondes": 60,
                     "langues": ["ar", "en", "fr"], "arabe_renforce": False, "kabyle": False,
-                    "modele_transcription": None, "modele_detection": None}
+                    "darija": False, "modele_transcription": None, "modele_detection": None}
     res = _envoyer(client, token, _wav(1), duree="1")
     assert res.status_code == 503 and "indisponible" in res.json()["detail"]
     dictee._moteur.cache_clear()
@@ -316,8 +316,9 @@ def test_preload_loads_small_then_turbo_once(modeles_essai, monkeypatch):
 
 
 def test_two_models_fit_in_the_cache():
-    """Small et turbo restent tous deux en mémoire (aucun rechargement en alternant détection et transcription)."""
-    assert dictee._charger.cache_parameters()["maxsize"] == 2
+    """Small et turbo restent tous deux en mémoire (aucun rechargement en alternant détection et transcription).
+    Tâche 62 : une place de plus pour le modèle de darija, qui ne doit pas chasser small ou turbo."""
+    assert dictee._charger.cache_parameters()["maxsize"] == 3
 
 
 def test_dictation_recognises_arabic_or_french_by_itself(client, demo, monkeypatch):

@@ -22,6 +22,15 @@ Kabyle : Whisper ne le connaît pas ; la langue « kab », choisie explicitement
 automatique reste arabe/français/anglais), est transcrite par le modèle NVIDIA Conformer-Transducer local, en ONNX
 (voir kabyle.py).
 
+Darija algérienne (tâche 62) : la langue « arq » (code ISO 639-3 de l'arabe algérien, choix de l'application), choisie
+explicitement par l'agent (bouton « DZ »), est transcrite par un Whisper affiné sur la darija (DICTEE_MODELE_DARIJA_DIR,
+préparé avec scripts/entrainer_darija.py sur le serveur de la faculté). Whisper n'a pas de jeton pour la darija : le
+modèle affiné garde le jeton de l'arabe, et la réponse dit « arq ». La reconnaissance automatique (« Auto ») reste
+arabe/français/anglais : Whisper ne sait pas distinguer la darija de l'arabe. Repli : modèle de darija absent,
+incomplet ou illisible → l'enregistrement est transcrit comme de l'arabe par le modèle habituel, et la réponse dit
+« ar » (l'écran sait ainsi que ce n'était pas le modèle de darija) ; jamais d'erreur 500. Il n'est pas préchargé :
+la première dictée en darija attend son chargement.
+
 Le navigateur envoie du WAV (PCM 16 kHz mono), décodé ici avec la bibliothèque standard : la dictée ne dépend
 d'aucun décodeur externe. Les autres formats (WebM, Ogg, MP4) sont décodés avec PyAV s'il est disponible.
 Enregistrements de 60 secondes au plus (durée mesurée sur l'audio lui-même), jamais écrits sur le disque.
@@ -61,9 +70,12 @@ log = logging.getLogger("cadm.dictee")
 # Langues reconnues par Whisper.
 LANGUES = {"fr", "ar", "en"}
 KABYLE = "kab"
+# Tâche 62 : darija algérienne (code ISO 639-3 de l'arabe algérien).
+DARIJA = "arq"
 # « auto » : le serveur reconnaît lui-même si l'enregistrement est en arabe, en français ou en anglais (par défaut).
 # « kab » : choisi explicitement, transcrit par le modèle kabyle local.
-CHOIX = LANGUES | {"auto", KABYLE}
+# « arq » : darija algérienne, choisie explicitement, transcrite par le Whisper affiné sur la darija (repli : arabe).
+CHOIX = LANGUES | {"auto", KABYLE, DARIJA}
 # Vocabulaire du domaine donné au moteur avant l'enregistrement : il reconnaît mieux ces mots (darja non garantie).
 VOCABULAIRE = {
     "fr": "Feu de forêt, inondation, crue d'oued, évacuation, blessés, Protection civile, PCO, PCF, plan ORSEC, El Kseur, Béjaïa.",
@@ -74,6 +86,8 @@ FREQUENCE = 16000  # attendue par le moteur
 # Rôles des modèles Whisper : reconnaître la langue (mode « Auto »), puis transcrire.
 DETECTION = "detection"
 TRANSCRIPTION = "transcription"
+# Tâche 62 : transcription de la darija (modèle affiné, puis les modèles de la transcription en repli).
+TRANSCRIPTION_DARIJA = "transcription_darija"
 # Fenêtre de Whisper : jusqu'à 30 s, l'enregistrement est calculé en une seule passe.
 FENETRE_SECONDES = 30
 # Contexte (fin du texte déjà dicté) : 200 caractères gardés ; au-delà de 1000 reçus, l'envoi est refusé.
@@ -132,13 +146,26 @@ def _modele_turbo() -> Path | None:
     return _installe(get_settings().dictee_modele_turbo_dir)
 
 
+def _modele_darija() -> Path | None:
+    """Whisper affiné sur la darija algérienne (DICTEE_MODELE_DARIJA_DIR, tâche 62), s'il est utilisable."""
+    return _installe(get_settings().dictee_modele_darija_dir)
+
+
+def darija_disponible() -> bool:
+    """Le modèle de darija est installé en entier et ne s'est pas montré illisible : « DZ » est proposé à l'écran."""
+    return etat()[0] and _modele_darija() is not None
+
+
 def _candidats(role: str = TRANSCRIPTION) -> list[Path]:
     """Les modèles à essayer pour ce rôle, du préféré au dernier repli :
     - reconnaissance de la langue : small (aussi exact que turbo, 3 à 5 fois plus rapide), sinon turbo, sinon base ;
-    - transcription du français, de l'arabe et de l'anglais : turbo, sinon small, sinon base.
+    - transcription du français, de l'arabe et de l'anglais : turbo, sinon small, sinon base ;
+    - transcription de la darija (tâche 62) : le modèle affiné sur la darija, puis ceux de la transcription.
     Le modèle commun « base » ferme toujours la liste (s'il manque aussi, etat() l'explique)."""
     precis, turbo = _modele_precis(), _modele_turbo()
     preferes = (precis, turbo) if role == DETECTION else (turbo, precis)
+    if role == TRANSCRIPTION_DARIJA:
+        preferes = (_modele_darija(), *preferes)
     dossiers = [d for d in preferes if d is not None] + [_chemin(get_settings().dictee_modele_dir)]
     return list(dict.fromkeys(dossiers))  # sans doublon (deux réglages vers le même dossier)
 
@@ -172,12 +199,17 @@ def etat() -> tuple[bool, str]:
 def _moteur(role: str = TRANSCRIPTION):
     """Le moteur Whisper pour ce rôle : le premier des candidats qui se charge. Un modèle illisible est écarté et le
     suivant prend le relais ; si aucun ne se charge, 503 (jamais d'erreur 500)."""
+    return _moteur_et_dossier(role)[0]
+
+
+def _moteur_et_dossier(role: str = TRANSCRIPTION):
+    """Comme _moteur, avec le dossier du modèle chargé (tâche 62 : savoir si la darija a eu son modèle ou le repli)."""
     disponible, raison = etat()
     if not disponible:
         raise DicteeIndisponible(raison)
     for dossier in _candidats(role):
         try:
-            return _charger_une_fois(str(dossier))
+            return _charger_une_fois(str(dossier)), dossier
         except Exception:
             log.warning("Modèle de dictée %s illisible : le suivant prend le relais.", dossier.name, exc_info=True)
             _illisibles.add(str(dossier))
@@ -197,10 +229,12 @@ def _charger_une_fois(dossier: str):
 _materiels: dict[str, str] = {}
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _charger(dossier: str):
     """Deux modèles au plus en mémoire : small (langue) et turbo (transcription), environ 0,7 + 2 Go au plus haut.
     Les replis n'en chargent jamais un troisième : base ne sert que si small et turbo manquent tous deux.
+    Tâche 62 : le modèle de darija s'y ajoute, seulement après une première dictée en darija (environ 2 Go de plus
+    pour un modèle affiné à partir de turbo).
     Carte graphique NVIDIA si elle marche (DICTEE_MATERIEL=auto, essai dans un processus à part : voir gpu.py), sinon
     processeur avec DICTEE_THREADS fils (0 = choix de la bibliothèque). Un échec sur la carte retombe sur le processeur."""
     from faster_whisper import WhisperModel
@@ -470,46 +504,61 @@ def _transcrire(contenu: bytes, duree: float | None, langue: str, contexte: str 
         raise BusinessRuleError(f"Enregistrement trop long : {maximum} secondes au plus.")
     contexte = nettoyer_contexte(contexte)
     langue = langue if langue in CHOIX else "auto"
+    role = TRANSCRIPTION_DARIJA if langue == DARIJA else TRANSCRIPTION
     # Dictée indisponible : 503 avant de décoder.
     if langue == KABYLE:
         kabyle._moteur()
     else:
-        _moteur(TRANSCRIPTION)
+        _moteur(role)
     echantillons = decoder(contenu)
     # La durée réelle se mesure sur l'audio, pas sur ce qu'annonce le navigateur.
     duree_reelle = len(echantillons) / FREQUENCE
     if duree_reelle > maximum + 0.5:
         raise BusinessRuleError(f"Enregistrement trop long : {maximum} secondes au plus.")
     if duree_reelle < 0.2:
-        return {"texte": "", "langue": "fr" if langue == "auto" else langue, "duree": round(duree_reelle, 1)}
+        reponse = "fr" if langue == "auto" else langue
+        if langue == DARIJA and _modele_darija() is None:
+            reponse = "ar"  # repli : pas de modèle de darija
+        return {"texte": "", "langue": reponse, "duree": round(duree_reelle, 1)}
     if langue == KABYLE:
         return _transcrire_kabyle(echantillons, duree_reelle)
     debut = time.perf_counter()
     if langue == "auto":
         langue = detecter_langue(echantillons)
+    # Darija : Whisper n'a pas de jeton pour elle ; le modèle affiné garde celui de l'arabe (et son vocabulaire).
+    langue_whisper = "ar" if langue == DARIJA else langue
     for essai in (1, 2):
-        moteur = _moteur(TRANSCRIPTION)
+        if langue == DARIJA:
+            moteur, dossier = _moteur_et_dossier(role)
+        else:
+            moteur, dossier = _moteur(role), None
         with _calcul(moteur):
             try:
-                segments, _ = moteur.transcribe(echantillons, **_options(langue, duree_reelle, _invite(langue, contexte)))
+                segments, _ = moteur.transcribe(
+                    echantillons, **_options(langue_whisper, duree_reelle, _invite(langue_whisper, contexte))
+                )
                 # Les segments se calculent pendant cette lecture : elle reste dans le verrou.
                 texte = " ".join(s.text.strip() for s in segments).strip()
                 break
             except Exception as exc:
-                if essai == 1 and _repli_processeur(TRANSCRIPTION, exc):
+                if essai == 1 and _repli_processeur(role, exc):
                     continue  # la carte a lâché : même calcul sur le processeur
                 # panne du moteur : la saisie au clavier reste possible
                 log.exception("Échec de la transcription")
                 raise DicteeIndisponible("Dictée indisponible pour le moment : saisissez le texte au clavier.") from exc
     # Sur un enregistrement presque muet, Whisper peut « répéter » le vocabulaire donné : ce n'est pas une dictée.
-    if texte and texte.strip(" .،,") in VOCABULAIRE[langue]:
+    if texte and texte.strip(" .،,") in VOCABULAIRE[langue_whisper]:
         texte = ""
     texte = _sans_reprise(texte, contexte)
+    if langue == DARIJA and dossier != _modele_darija():
+        # Repli : le modèle de darija manque ou s'est montré illisible ; transcrit comme de l'arabe.
+        log.warning("Dictée en darija : modèle de darija absent ou illisible, transcription comme de l'arabe.")
+        langue = "ar"
     # Diagnostic sans le contenu (le texte dicté n'est jamais écrit dans les journaux).
     log.info(
         "Dictée : langue %s, %.1f s d'audio, %d caractères transcrits en %.1f s (modèle %s, %s).",
-        langue, duree_reelle, len(texte), time.perf_counter() - debut, _dossier_modele(TRANSCRIPTION).name,
-        materiel(TRANSCRIPTION),
+        langue, duree_reelle, len(texte), time.perf_counter() - debut, (dossier or _dossier_modele(role)).name,
+        materiel(role),
     )
     return {"texte": texte, "langue": langue, "duree": round(duree_reelle, 1)}
 

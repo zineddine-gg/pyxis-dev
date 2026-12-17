@@ -164,6 +164,7 @@ sur ces modèles plus gros : à vérifier sur le serveur avant de les garder.
 | Dictée : langue (« Auto ») | `DICTEE_MODELE_PRECIS_DIR` | `modeles/whisper-small` | `whisper-small` inchangé | - | MIT | aucune |
 | Traduction | `TRADUCTION_MODELE_DIR`, `TRADUCTION_MATERIEL` | `modeles/nllb-200-600m`, `cpu` | `modeles/nllb-200-3.3b`, `cuda` (ou `nllb-200-distilled-1.3b`) | 3,3 milliards de paramètres | CC-BY-NC 4.0 (non commercial) | `python scripts/preparer_modeles_langues.py traduction --nllb=facebook/nllb-200-3.3B` |
 | Dictée kabyle | `DICTEE_MODELE_KAB_DIR` | `modeles/kabyle-nvidia` | inchangé (reste sur le processeur) | - | CC-BY-4.0 | aucune |
+| Dictée darija algérienne | `DICTEE_MODELE_DARIJA_DIR` | absent (la darija n'est pas proposée) | `modeles/whisper-darija`, entraîné sur le serveur | environ 1,6 Go (turbo en float16) | MIT pour le modèle de départ ; les données gardent la leur | `scripts/entrainer_darija.py` (ci-dessous) |
 
 Notes :
 
@@ -188,6 +189,69 @@ cd /opt/cadm/backend
   --nllb modeles/nllb-200-600m --nllb modeles/nllb-200-3.3b --materiel cuda
 nvidia-smi    # mémoire de la carte, modèles chargés
 ```
+
+### Dictée en darija algérienne : entraînement (tâche 62)
+
+La dictée propose « DZ » (darija algérienne) seulement quand `DICTEE_MODELE_DARIJA_DIR` contient un modèle complet
+(`model.bin`). Sans lui, rien ne change pour les utilisateurs ; un envoi en darija venu d'un ancien écran est
+transcrit comme de l'arabe. « Auto » ne reconnaît jamais la darija seule : l'agent la choisit.
+
+1. **Les données, hors du dépôt.** Des voix sont des données personnelles (loi 18-07) : un consentement écrit de
+   chaque personne enregistrée, pour cet usage, avant tout enregistrement ; un code par personne, jamais son nom ; le
+   dossier reste sur le serveur, lisible par `cadm` seulement. Le script refuse un dossier placé dans le dépôt.
+
+   ```text
+   /srv/cadm-darija/
+     transcriptions.csv      fichier,texte,locuteur   (UTF-8 ; colonne « partie » facultative)
+     audio/0001.wav ...      30 secondes au plus chacun
+   ```
+
+   Le texte est écrit en lettres arabes, comme on le dit (mots français en lettres latines). Le format complet est en
+   tête de `backend/scripts/entrainer_darija.py`.
+
+2. **Un environnement à part** (torch et transformers ne vont pas dans celui de l'API) :
+
+   ```bash
+   cd /opt/cadm/backend
+   python3 -m venv /opt/cadm/venv-darija
+   /opt/cadm/venv-darija/bin/pip install -r requirements.txt -r requirements-dictee.txt -r requirements-entrainement-darija.txt
+   ```
+
+3. **Contrôler les données** (fichiers, durées, découpage entraînement / évaluation par locuteur) :
+
+   ```bash
+   /opt/cadm/venv-darija/bin/python scripts/entrainer_darija.py verifier --donnees /srv/cadm-darija
+   ```
+
+4. **Répétition générale** (quelques minutes, vérifie la carte et la conversion ; modèle sans valeur, à ne pas
+   installer) :
+
+   ```bash
+   /opt/cadm/venv-darija/bin/python scripts/entrainer_darija.py entrainer --donnees /srv/cadm-darija --essai 32 --sortie /tmp/darija-essai
+   ```
+
+5. **Entraînement** (plusieurs heures selon le nombre d'heures d'audio ; lancer dans `tmux` pour pouvoir se
+   déconnecter). Le WER du modèle de départ et celui du modèle affiné s'affichent à la fin :
+
+   ```bash
+   /opt/cadm/venv-darija/bin/python scripts/entrainer_darija.py entrainer --donnees /srv/cadm-darija
+   ```
+
+   Manque de mémoire de la carte : `--lot 4 --accumulation 4`, ou `--geler-encodeur`. Arrêter Ollama et l'API pendant
+   l'entraînement libère la carte (`sudo systemctl stop cadm-api ollama`).
+
+6. **Installer et mesurer.** Le modèle est écrit dans `backend/modeles/whisper-darija` ; dans `backend/.env` :
+   `DICTEE_MODELE_DARIJA_DIR=modeles/whisper-darija`, puis :
+
+   ```bash
+   sudo systemctl restart cadm-api
+   .venv/bin/python scripts/entrainer_darija.py evaluer --donnees /srv/cadm-darija --modele modeles/whisper-darija
+   .venv/bin/python scripts/verifier_serveur.py
+   ```
+
+   `evaluer` mesure le modèle comme la dictée l'utilise. Garder le modèle seulement si son WER est nettement plus bas
+   que celui du modèle de départ (affiché à l'étape 5). `entrainement_darija.json`, dans le dossier du modèle, garde
+   le modèle de départ, les heures d'audio et les deux WER, pour le rapport.
 
 Le script affiche, pour chaque modèle, le temps du premier appel (chargement compris), le temps des appels suivants
 et la mémoire de la carte, en tableau Markdown à recopier dans le rapport.

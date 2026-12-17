@@ -4,7 +4,8 @@
 // Sprint 4 (D4) : par défaut (« Auto »), le serveur reconnaît seul si l'on dicte en arabe ou en français. Le bouton
 // à côté de « Dicter » permet d'imposer une langue (Auto → FR → ع) ; le choix est retenu sur l'appareil.
 // Kabyle (taqbaylit) : choix « Kab » en plus, visible seulement si le modèle kabyle est installé sur le serveur (la
-// reconnaissance automatique reste arabe/français). Après une dictée, le texte peut être traduit vers le français ou
+// reconnaissance automatique reste arabe/français). Tâche 62 : darija algérienne, choix « DZ » (code « arq »), visible
+// seulement si son modèle est installé ; sans lui, le serveur la transcrit comme de l'arabe et répond « ar ». Après une dictée, le texte peut être traduit vers le français ou
 // l'arabe (traduction locale, sans Internet) ; « Annuler la traduction » remet le texte dicté.
 // Sprint 6 (EQ02-325) : dictée en direct. Pendant qu'on parle, l'enregistrement est coupé sur les silences
 // (data/decoupe.ts) et chaque morceau part au serveur dès qu'il est prêt, un envoi à la fois (les morceaux qui ont
@@ -30,11 +31,16 @@ type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChan
 
 const DUREE_MAX = 60;
 const CLE_LANGUE = "cadm-dictee-langue";
-type LangueDictee = "auto" | "fr" | "ar" | "en" | "kab";
-const ORDRE: LangueDictee[] = ["auto", "fr", "ar", "en", "kab"];
-const ETIQUETTE: Record<LangueDictee, string> = { auto: "Auto", fr: "FR", ar: "ع", en: "EN", kab: "Kab" };
+type LangueDictee = "auto" | "fr" | "ar" | "arq" | "en" | "kab";
+const ORDRE: LangueDictee[] = ["auto", "fr", "ar", "arq", "en", "kab"];
+const ETIQUETTE: Record<LangueDictee, string> = { auto: "Auto", fr: "FR", ar: "ع", arq: "DZ", en: "EN", kab: "Kab" };
 // Langues qu'une réponse du serveur peut donner : seules celles-ci sont imposées aux morceaux suivants.
-const RECONNUES: string[] = ["fr", "ar", "en", "kab"];
+const RECONNUES: string[] = ["fr", "ar", "arq", "en", "kab"];
+
+/** Langue d'origine pour le traducteur : la darija s'écrit en lettres arabes, le traducteur la lit comme de l'arabe. */
+function sourceTraduction(langue: string): LangueTraduction {
+  return (langue === "arq" ? "ar" : langue) as LangueTraduction;
+}
 
 function langueRetenue(): LangueDictee {
   try {
@@ -101,7 +107,9 @@ export default function TexteDictable({ value, onChange, className = "pro-input"
   const [traduction, setTraduction] = useState(false);
 
   // Langues proposées : celles de Whisper si le modèle est installé, le kabyle si son modèle l'est.
-  const possibles = ORDRE.filter((l) => (l === "kab" ? etat.data?.kabyle : etat.data?.disponible));
+  const possibles = ORDRE.filter((l) =>
+    l === "kab" ? etat.data?.kabyle : l === "arq" ? etat.data?.disponible && etat.data?.darija : etat.data?.disponible,
+  );
   const langueEffective: LangueDictee = possibles.includes(langue) ? langue : possibles[0] ?? "auto";
 
   function changerLangue() {
@@ -231,7 +239,7 @@ export default function TexteDictable({ value, onChange, className = "pro-input"
     session.current = null;
     setPhase("repos");
     const reconnue = s.reconnue;
-    if (reconnue) setProposition({ langue: reconnue, source: s.champVide ? (reconnue as LangueTraduction) : "auto" });
+    if (reconnue) setProposition({ langue: reconnue, source: s.champVide ? sourceTraduction(reconnue) : "auto" });
     else setErreur(t("s3.dic.nothing"));
   }
 
@@ -285,7 +293,10 @@ export default function TexteDictable({ value, onChange, className = "pro-input"
   const ecoute = phase === "ecoute";
   const occupe = phase !== "repos";
   const traduisible = (etatTraduction.data?.disponible ?? false) && !!proposition && !!value.trim() && !occupe;
-  const cibles = (["fr", "ar"] as LangueTraduction[]).filter((l) => l !== proposition?.langue);
+  // Darija : seulement vers le français (le traducteur la lit comme de l'arabe : « vers l'arabe » ne changerait rien).
+  const cibles = (["fr", "ar"] as LangueTraduction[]).filter(
+    (l) => l !== proposition?.langue && !(proposition?.langue === "arq" && l === "ar"),
+  );
   const annulable = !!annulation && annulation.apres === value;
   let libelle = t("s3.dic.start");
   if (ecoute) libelle = t("s3.dic.stop", { s: Math.max(0, max - secondes) });
@@ -326,9 +337,15 @@ export default function TexteDictable({ value, onChange, className = "pro-input"
               type="button"
               className="dictable__btn dictable__langue"
               disabled={occupe || possibles.length < 2}
-              title={etat.data?.kabyle ? t("s3.dic.languageKab") : t("s3.dic.language")}
+              title={
+                etat.data?.darija
+                  ? t("s3.dic.languageDz", { kab: etat.data?.kabyle ? t("s3.dic.kabOption") : "" })
+                  : etat.data?.kabyle
+                    ? t("s3.dic.languageKab")
+                    : t("s3.dic.language")
+              }
               aria-label={`${t("s3.dic.language")} : ${
-                langueEffective === "ar" ? "العربية" : langueEffective === "fr" ? "français" : langueEffective === "en" ? "English" : langueEffective === "kab" ? t("s3.dic.kab") : "auto"
+                langueEffective === "ar" ? "العربية" : langueEffective === "fr" ? "français" : langueEffective === "en" ? "English" : langueEffective === "kab" ? t("s3.dic.kab") : langueEffective === "arq" ? t("s3.dic.darija") : "auto"
               }`}
               onClick={changerLangue}
             >

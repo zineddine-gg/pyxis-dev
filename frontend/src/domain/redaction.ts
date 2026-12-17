@@ -404,6 +404,8 @@ export type EtatDictee = {
   arabe_renforce?: boolean;
   /** Dictée en kabyle disponible (modèle local, choisi explicitement). */
   kabyle?: boolean;
+  /** Tâche 62 : dictée en darija algérienne disponible (modèle Whisper affiné, choisie explicitement). */
+  darija?: boolean;
 };
 
 /** Numéro algérien : mobile 05/06/07 + 8 chiffres ou fixe 02 à 04 + 7 chiffres. */
