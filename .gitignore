@@ -38,6 +38,8 @@ docker-compose.override.yml
 *.sqlite
 *.sqlite3
 *.dump
+# Suite 8, tâche 56 : liste des comptes du serveur (sans mot de passe, mais personnelle au chef de projet)
+comptes_serveur.csv
 *.sql.gz
 *.bak
 *.backup
