@@ -124,6 +124,8 @@ const ONGLET_POINT: Record<string, string> = {
   // Suite 9, tâche 67a : communiqué à valider (autorité), décision sur un communiqué (module 4).
   COMMUNIQUE_A_VALIDER: "outils",
   COMMUNIQUE_DECIDE: "outils",
+  // Suite 9, tâche 67b : rapport des dégâts remis par le module 13 (autorité).
+  DEGATS_RAPPORT_REMIS: "outils",
 };
 
 /** Notifications des écrans de suivi de crise (OC-12, OC-13) : écran propre à l'événement. `undefined` : la règle
@@ -142,6 +144,7 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     case "DECISION_PCF":
     case "COMMUNIQUE_A_VALIDER":
     case "COMMUNIQUE_DECIDE":
+    case "DEGATS_RAPPORT_REMIS":
     case "MODULE_SUPPLEMENTAIRE": {
       if (!id) return null;
       if (user.role_code === "agent_module") return "/pro/appels";

@@ -39,6 +39,7 @@ import {
   type Rotation,
 } from "../../domain/outilsMetier";
 import { MAP_COLORS } from "../couleurs";
+import { OutilsTerrain } from "./outilsTerrain";
 import CarteOutils, { type Repere, type Trace } from "../components/CarteOutils";
 import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
@@ -588,7 +589,8 @@ export function OutilsMetier({ plan }: { plan: Plan }) {
   if (droits.error) return <p className="pro-banner tone-danger is-compact">{droits.error}</p>;
   if (!droits.data) return <p className="pro-sub">…</p>;
   const d = droits.data;
-  const aucun = !d.communiques.lire && !d.axes.lire && !d.rotations.lire && !d.evacuations_sites.lire;
+  const aucun = !d.communiques.lire && !d.axes.lire && !d.rotations.lire && !d.evacuations_sites.lire
+    && !d.reseaux.lire && !d.distributions.lire && !d.sante.lire && !d.degats.lire;
   return (
     <div>
       <p className="pro-sub">{t("om.lead")}</p>
@@ -598,6 +600,8 @@ export function OutilsMetier({ plan }: { plan: Plan }) {
       {d.axes.lire && <Axes plan={plan} />}
       {d.evacuations_sites.lire && <SitesEtEvacuations plan={plan} ecrire={d.evacuations_sites.ecrire} />}
       {d.rotations.lire && <Rotations plan={plan} />}
+      <OutilsTerrain plan={plan} droits={{ reseaux: d.reseaux.lire, distributions: d.distributions.lire, sante: d.sante.lire,
+        degats: d.degats.lire }} />
     </div>
   );
 }

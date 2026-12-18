@@ -140,7 +140,7 @@ export const S9O_FR: Record<string, string> = {
   "om.site.vide": "Aucune évacuation orientée vers un site.",
 
   "oc.titre": "Informations des autorités",
-  "oc.lead": "Communiqués envoyés, sites d'hébergement ouverts et routes à éviter pour votre commune.",
+  "oc.lead": "Communiqués envoyés, consignes sur l'eau, sites d'hébergement et points de distribution ouverts, routes à éviter pour votre commune.",
   "oc.communiques": "Communiqués",
   "oc.sites": "Sites d'hébergement ouverts",
   "oc.places": "{n} place(s) libre(s)",
@@ -285,7 +285,7 @@ export const S9O_AR: Record<string, string> = {
   "om.site.vide": "لا يوجد أي إجلاء موجّه نحو موقع.",
 
   "oc.titre": "معلومات السلطات",
-  "oc.lead": "البلاغات المرسلة ومواقع الإيواء المفتوحة والطرق الواجب تجنبها في بلديتك.",
+  "oc.lead": "البلاغات المرسلة وتعليمات الماء ومواقع الإيواء ونقاط التوزيع المفتوحة والطرق الواجب تجنبها في بلديتك.",
   "oc.communiques": "البلاغات",
   "oc.sites": "مواقع الإيواء المفتوحة",
   "oc.places": "{n} مكان شاغر",

@@ -805,5 +805,6 @@ export const EVENEMENTS_BIP = [
   "COMMUNIQUE_A_VALIDER", // autorité : communiqué du module 4 à valider (suite 9, tâche 67a)
   "COMMUNIQUE_OFFICIEL", // citoyen : communiqué validé par l'autorité (suite 9, tâche 67a)
   "COMMUNIQUE_DECIDE", // module 4 : communiqué validé ou refusé (suite 9, tâche 67a)
+  "DEGATS_RAPPORT_REMIS", // autorité : rapport des dégâts remis par le module 13 (suite 9, tâche 67b)
 ];
 

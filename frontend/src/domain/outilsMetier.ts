@@ -133,12 +133,20 @@ export type DroitsOutils = {
   axes: DroitOutil;
   rotations: DroitOutil;
   evacuations_sites: DroitOutil;
+  /** Tâche 67b. */
+  reseaux: DroitOutil;
+  distributions: DroitOutil;
+  sante: DroitOutil;
+  degats: DroitOutil;
 };
 
 export type OutilsCitoyen = {
   communiques: { id: number; reference: string; texte_fr: string; texte_ar: string; envoye_le: string | null }[];
   sites: { id: number; nom: string; latitude: number | null; longitude: number | null; places_libres: number }[];
   axes: { id: number; nom: string; points: Point[]; etat: EtatAxe; deviation: string; consigne_fr: string; consigne_ar: string }[];
+  /** Tâche 67b : secteurs où l'eau du robinet n'est pas potable, points de distribution ouverts. */
+  eau: { id: number; secteur: string; qualite: string; consigne_fr: string; consigne_ar: string }[];
+  distributions: { id: number; nom: string; nature: string; latitude: number; longitude: number }[];
 };
 
 /** Aperçu d'un communiqué à partir du modèle et des champs saisis (le serveur fait le même rendu). */
@@ -156,8 +164,9 @@ export function tonAxe(etat: EtatAxe): "danger" | "warning" | "success" {
   return etat === "ferme" ? "danger" : etat === "devie" ? "warning" : "success";
 }
 
-/** Modules qui lisent au moins un outil (le serveur reste juge) : Protection civile, 2, 4, 7, 8, 12. */
-export const MODULES_OUTILS = [1, 2, 4, 7, 8, 12];
+/** Modules qui lisent au moins un outil (le serveur reste juge) : Protection civile, 2, 4, 7, 8, 12 (tâche 67a) et
+ *  3, 5, 6, 9, 11, 13 (tâche 67b). */
+export const MODULES_OUTILS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13];
 
 /** Onglet « Outils des modules » : l'autorité (ou son représentant), le PCF ou le PCO d'un module qui a un outil. */
 export function voitLesOutils(user: User | null | undefined): boolean {
