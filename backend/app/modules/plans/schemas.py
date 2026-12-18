@@ -282,6 +282,10 @@ class PlanOut(BaseModel):
     peut_lire_messages_pcf: bool = False
     # Suite, tâche 8 : le compte lit le registre des décisions des PCF (même règle que GET /decisions-pcf).
     peut_lire_decisions_pcf: bool = False
+    # Suite 9, tâche 66 : le compte lit la préparation des modules et les demandes de la Protection civile (mêmes règles
+    # que GET /preparation et GET /demandes-pc).
+    peut_lire_preparation: bool = False
+    peut_lire_demandes_pc: bool = False
     # Contrôle de la levée : comptes rendus attendus des deux phases ; levée possible une fois tous remis.
     comptes_rendus: list[CompteRenduAttenduOut] = []
     levee_possible: bool = False
@@ -886,7 +890,7 @@ class BilanOut(BaseModel):
 
 CategorieMainCourante = Literal[
     "phase", "signalement", "intervention", "renfort", "hors_controle", "point_situation", "compte_rendu", "module",
-    "evacuation", "poste", "message", "requisition", "decision", "suivi",
+    "evacuation", "poste", "message", "requisition", "decision", "suivi", "demande_pc",
 ]
 
 

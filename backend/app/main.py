@@ -29,6 +29,8 @@ from app.modules.delegations.router import router as delegations_router
 from app.modules.postes_commandement.router import plan_postes_router, postes_router
 from app.modules.suivi_gps.router import plan_suivi_router, suivi_router
 from app.modules.demandes_pcf.router import router as demandes_pcf_router
+# Suite 9, tâche 66 : préparation des modules et demandes précises de la Protection civile.
+from app.modules.demandes_pc.router import router as demandes_pc_router
 from app.modules.requisitions.router import plan_requisitions_router, requisitions_router
 from app.modules.dictee import service as dictee_service
 from app.modules.dictee.router import router as dictee_router
@@ -237,6 +239,7 @@ def create_app() -> FastAPI:
         plan_postes_router,
         postes_router,
         demandes_pcf_router,
+        demandes_pc_router,
         # L4 (tâche C) : registre des réquisitions de l'autorité du plan (décret 19-59, art. 42 ; loi 24-04, art. 70).
         plan_requisitions_router,
         requisitions_router,

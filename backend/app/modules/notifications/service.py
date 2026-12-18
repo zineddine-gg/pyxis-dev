@@ -222,6 +222,12 @@ class Evenement(StrEnum):
     # Suite 7, tâche 49 : type d'un signalement confirmé corrigé par la Protection civile ; un module prévenu avec
     # l'ancien type apprend que l'alerte ne le concerne plus (ceux du nouveau type reçoivent ALERTE_CONFIRMEE).
     ALERTE_NE_CONCERNE_PLUS = "ALERTE_NE_CONCERNE_PLUS"
+    # Suite 9, tâche 66 : demande précise de la Protection civile à un module (à transmettre par le PCF de la PC, ou à
+    # exécuter par le PCF du module), réponse (transmise, refusée, agents engagés, faite, impossible, annulée), module
+    # qui se déclare « pas prêt » (PCF de la Protection civile prévenu).
+    DEMANDE_ACTION_PC = "DEMANDE_ACTION_PC"
+    DEMANDE_ACTION_PC_REPONSE = "DEMANDE_ACTION_PC_REPONSE"
+    MODULE_PAS_PRET = "MODULE_PAS_PRET"
 
 
 EVENEMENTS_DE_PLAN = {

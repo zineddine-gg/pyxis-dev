@@ -69,6 +69,8 @@ const VUES_DU_SUIVI: Partial<Record<VueEspace, OngletSuivi>> = {
   "main-courante": "main-courante",
   "messages-pcf": "messages-pcf",
   "decisions-pcf": "decisions-pcf",
+  preparation: "preparation",
+  "demandes-pc": "demandes-pc",
   retards: "retards",
   superieur: "superieur",
   "agents-sans-reponse": "agents",

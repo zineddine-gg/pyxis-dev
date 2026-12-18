@@ -51,6 +51,9 @@ ACTIONS_AVEC_FONCTION: frozenset[str] = frozenset({
     "PARTICIPATION_INDISPONIBLE",
     # Suite 2, tâche 14 : suivi en direct (main courante)
     "SUIVI_DEBUT", "SUIVI_TRACES_TELECHARGEES", "SUIVI_TRACES_SUPPRIMEES",
+    # Suite 9, tâche 66 : préparation des modules, demandes précises de la Protection civile (main courante)
+    "PREPARATION_DECLAREE", "DEMANDE_PC_CREEE", "DEMANDE_PC_TRANSMISE", "DEMANDE_PC_REFUSEE", "DEMANDE_PC_ENGAGEE",
+    "DEMANDE_PC_FAITE", "DEMANDE_PC_IMPOSSIBLE", "DEMANDE_PC_ANNULEE",
 })
 
 # Compte réel dont la fonction n'est pas connue (sans rôle, rôle inconnu) : jamais « Plateforme », qui désigne une

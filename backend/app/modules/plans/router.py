@@ -107,6 +107,12 @@ class _ServicesDeListe:
         self.decisions = DecisionPcfService(service.db)
         self.decisions.points = self.messages.points  # territoires du compte calculés une fois
         self.engagement = EngagementService(service.db)
+        # Suite 9, tâche 66
+        from app.modules.demandes_pc.service import DemandePcService, PreparationService
+
+        self.preparation = PreparationService(service.db)
+        self.demandes_pc = DemandePcService(service.db)
+        self.preparation.acces.points = self.demandes_pc.acces.points = self.messages.points
 
 
 def _plan_out(service: PlanService, user: User, plan, liste: _ServicesDeListe | None = None) -> PlanOut:
@@ -122,7 +128,7 @@ def _plan_out(service: PlanService, user: User, plan, liste: _ServicesDeListe | 
         messages, decisions, engagement = (
             MessagePcfService(service.db), DecisionPcfService(service.db), EngagementService(service.db)
         )
-    return PlanOut.of(
+    out = PlanOut.of(
         plan, service.peut_gerer(user, plan), rapports.suivi_levee(plan),
         pilotables=engagement.modules_pilotables(user, plan),
         # L1 : délais des points de situation de ce plan (rythme : gravité et phase).
@@ -135,6 +141,16 @@ def _plan_out(service: PlanService, user: User, plan, liste: _ServicesDeListe | 
         # Suite, tâche 8 : l'onglet « Décisions des PCF », de même.
         peut_lire_decisions_pcf=decisions.peut_lire(user, plan),
     )
+    # Suite 9, tâche 66 : onglets « Préparation des modules » et « Demandes de la Protection civile ».
+    if liste is not None:
+        preparation, demandes_pc = liste.preparation, liste.demandes_pc
+    else:
+        from app.modules.demandes_pc.service import DemandePcService, PreparationService
+
+        preparation, demandes_pc = PreparationService(service.db), DemandePcService(service.db)
+    out.peut_lire_preparation = preparation.peut_lire(user, plan)
+    out.peut_lire_demandes_pc = demandes_pc.peut_lire(user, plan)
+    return out
 
 
 # ---------------------------------------------------------------------- plans

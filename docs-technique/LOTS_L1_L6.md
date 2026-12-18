@@ -352,3 +352,27 @@ quand le seul plan actif du territoire est un exercice ; un plan d'exercice ne p
 l'avis de levée va à tous les modules mobilisés pendant le plan ; les PCO des modules concernés reçoivent les
 décisions du PCF ; la période des indicateurs glisse d'elle-même pendant une crise ; libellés de la délégation
 (« responsable de module (PCO) »).
+
+## Suite 9, tâche 66 : préparation des modules et demandes de la Protection civile
+
+Branche `suite9-66-pret-demandes` ; le détail est dans `taches/SUITE9-66_RAPPORT.md`. Module ajouté : `demandes_pc`.
+
+| Méthode | Route | Qui |
+|---|---|---|
+| GET | /api/plans/{plan_id}/preparation | autorité du plan, Protection civile (PCF et PCO du module 1) : tous les modules mobilisés ; PCF d'un module mobilisé : son module, avec les noms des agents ; sinon 403 (404 hors du territoire) |
+| POST | /api/plans/{plan_id}/preparation | PCF d'un module mobilisé, plan non levé ; « prêt » ou « pas prêt » avec motif prédéfini |
+| GET | /api/plans/{plan_id}/demandes-pc | autorité et Protection civile : toutes les demandes (liste fermée des actions pour la PC) ; PCF et PCO d'un module mobilisé : les demandes transmises à leur module |
+| POST | /api/plans/{plan_id}/demandes-pc | PCO (à valider) ou PCF (transmise) de la Protection civile ; action de la liste fermée du module (référentiel de la tâche 64) |
+| POST | /api/demandes-pc/{demande_id}/transmettre | PCF de la Protection civile, demande de son PCO |
+| POST | /api/demandes-pc/{demande_id}/refuser | PCF de la Protection civile, motif prédéfini |
+| POST | /api/demandes-pc/{demande_id}/engager | PCF du module demandé, agents choisis par leur nom |
+| POST | /api/demandes-pc/{demande_id}/compte-rendu | PCF du module demandé : « faite » (agents engagés) ou « impossible » avec motif |
+| POST | /api/demandes-pc/{demande_id}/annuler | Protection civile du plan, demande ouverte, motif prédéfini |
+
+**Tables** : `preparations_modules`, `demandes_actions_pc`.
+
+**Événements de notification** : `DEMANDE_ACTION_PC`, `DEMANDE_ACTION_PC_REPONSE`, `MODULE_PAS_PRET` (à la fin de
+l'énumération).
+
+Événements du journal : `PREPARATION_DECLAREE`, `DEMANDE_PC_CREEE`, `DEMANDE_PC_TRANSMISE`, `DEMANDE_PC_REFUSEE`,
+`DEMANDE_PC_ENGAGEE`, `DEMANDE_PC_FAITE`, `DEMANDE_PC_IMPOSSIBLE`, `DEMANDE_PC_ANNULEE`.
