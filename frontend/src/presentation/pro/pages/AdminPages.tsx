@@ -485,6 +485,18 @@ const DELAIS_MOYENS: { cle: CleNombre; label: string; hint: string; min: number;
   { cle: "controle_moyens_mois", label: "ctl.set", hint: "ctl.setHint", min: 1, max: 36 },
 ];
 
+// Suite 9, tâche 64 : délais indicatifs du référentiel des actions attendues (exercices/attendus.py ; choix de
+// l'application). Mêmes bornes que le serveur (ParametresIn).
+const DELAIS_ATTENDUS: { cle: CleNombre; label: string; hint: string; min: number; max: number }[] = [
+  { cle: "delai_confirmation_minutes", label: "s9a.set.confirmation", hint: "s9a.set.confirmationHint", min: 1, max: 240 },
+  { cle: "delai_intervention_minutes", label: "s9a.set.intervention", hint: "s9a.set.interventionHint", min: 1, max: 240 },
+  { cle: "delai_sur_place_minutes", label: "s9a.set.surPlace", hint: "s9a.set.surPlaceHint", min: 5, max: 480 },
+  { cle: "delai_hors_controle_minutes", label: "s9a.set.horsControle", hint: "s9a.set.horsControleHint", min: 1, max: 240 },
+  { cle: "delai_engagement_minutes", label: "s9a.set.engagement", hint: "s9a.set.engagementHint", min: 5, max: 480 },
+  { cle: "delai_accuse_evacuation_minutes", label: "s9a.set.accuseEvacuation", hint: "s9a.set.accuseEvacuationHint", min: 1, max: 240 },
+  { cle: "delai_demande_pc_minutes", label: "s9a.set.demandePc", hint: "s9a.set.demandePcHint", min: 5, max: 480 },
+];
+
 // Suite 4, tâche 27 (loi 18-07, art. 9 e) : durées de conservation, choix de l'application. Mêmes bornes que le
 // serveur (ParametresIn).
 type CleDuree = "duree_signalements_mois" | "duree_comptes_inactifs_mois" | "duree_journal_mois" | "duree_ip_journal_acces_jours";
@@ -527,7 +539,7 @@ export function ParametresPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               const changes: Partial<Parametres> = { delai_relance_minutes: Number(values.delai_relance_minutes) };
-              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS]) {
+              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS, ...DELAIS_ATTENDUS]) {
                 if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
               }
               for (const d of DUREES_DONNEES) {
@@ -581,6 +593,25 @@ export function ParametresPage() {
               </Field>
             ))}
             {DELAIS_MOYENS.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
+                <input
+                  className="pro-input"
+                  type="number"
+                  min={d.min}
+                  max={d.max}
+                  required
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
+            {DELAIS_ATTENDUS.some((d) => values[d.cle] !== undefined) && (
+              <>
+                <h3 className="is-wide">{t("s9a.set.title")}</h3>
+                <p className="pro-sub is-wide">{t("s9a.set.lead")}</p>
+              </>
+            )}
+            {DELAIS_ATTENDUS.filter((d) => values[d.cle] !== undefined).map((d) => (
               <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
                 <input
                   className="pro-input"

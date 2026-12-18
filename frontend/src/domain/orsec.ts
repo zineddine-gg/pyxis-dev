@@ -90,6 +90,14 @@ export type Parametres = {
   point_superieur_releve_minutes?: number;
   // L4 (tâche C) : délai entre deux contrôles d'un moyen de l'inventaire, en mois (1 à 36 ; 6 par défaut).
   controle_moyens_mois?: number;
+  // Suite 9, tâche 64 : délais indicatifs du référentiel des actions attendues (choix de l'application).
+  delai_confirmation_minutes?: number;
+  delai_intervention_minutes?: number;
+  delai_sur_place_minutes?: number;
+  delai_hors_controle_minutes?: number;
+  delai_engagement_minutes?: number;
+  delai_accuse_evacuation_minutes?: number;
+  delai_demande_pc_minutes?: number;
 };
 
 /* ---------- Historique des signalements (administrateur) ---------- */

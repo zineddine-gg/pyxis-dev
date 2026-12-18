@@ -115,7 +115,11 @@ def test_parametres_only_keep_the_reminder_delay(client, admin_token):
                "duree_comptes_inactifs_mois": 36, "duree_journal_mois": 60, "duree_ip_journal_acces_jours": 30,
                # Tâche 61 : champs des pages légales, vides tant que l'administrateur ne les renseigne pas.
                "editeur_application": None, "responsable_publication": None, "hebergeur": None,
-               "numero_declaration_anpdp": None}
+               "numero_declaration_anpdp": None,
+               # Suite 9, tâche 64 : délais indicatifs du référentiel des actions attendues (choix de l'application).
+               "delai_confirmation_minutes": 10, "delai_intervention_minutes": 10, "delai_sur_place_minutes": 30,
+               "delai_hors_controle_minutes": 15, "delai_engagement_minutes": 30,
+               "delai_accuse_evacuation_minutes": 15, "delai_demande_pc_minutes": 30}
     assert params == {"delai_relance_minutes": 15, "point_situation_minutes": 30,
                       "relance_renfort_immediat_minutes": 5, "relance_renfort_minutes": 15,
                       "relance_interdiction_minutes": 10, "rappel_compte_rendu_minutes": 360,

@@ -117,3 +117,49 @@ def _rapport(e: ExerciceProgramme) -> dict:
 
     rapport = session.scalar(select(RapportLevee).where(RapportLevee.plan_id == e.plan_id))
     return {"rapport_id": rapport.id, "rapport_reference": rapport.reference} if rapport else {}
+
+
+# ---------------------------------------------------------------------- suite 9, tâche 64 : actions attendues
+
+
+class SourceAttenduOut(BaseModel):
+    fichier: str
+    citation: str
+
+
+class AttenduOut(BaseModel):
+    """Une action attendue (exercices/attendus.py). `delai_minutes` : valeur actuelle du réglage de l'administrateur."""
+
+    code: str
+    phase: str
+    module: int | None
+    acteur: str
+    ordre: int
+    fr: str
+    ar: str
+    sources: list[SourceAttenduOut]
+    choix_application: bool
+    choix: str | None
+    delai: str | None
+    delai_minutes: int | None
+    depuis: str | None
+    controle: str
+    types: list[str] | None
+
+    @classmethod
+    def of(cls, a, minutes: dict[str, int]) -> "AttenduOut":
+        return cls(
+            code=a.code, phase=a.phase, module=a.module, acteur=a.acteur, ordre=a.ordre, fr=a.fr, ar=a.ar,
+            sources=[SourceAttenduOut(fichier=s.fichier, citation=s.citation) for s in a.sources],
+            choix_application=a.choix_application, choix=a.choix, delai=a.delai,
+            delai_minutes=minutes.get(a.delai) if a.delai else None, depuis=a.depuis, controle=a.controle,
+            types=sorted(a.types, key=lambda c: int(c[1:])) if a.types else None,
+        )
+
+
+class DerouleOut(BaseModel):
+    type_code: str
+    complet: bool
+    modules_urgence: list[int]
+    modules_releve: list[int]
+    etapes: list[AttenduOut]

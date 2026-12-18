@@ -77,6 +77,14 @@ class ParametresOut(BaseModel):
     point_superieur_releve_minutes: int = 1440
     # L4 (tâche C) : délai entre deux contrôles d'un moyen, en mois.
     controle_moyens_mois: int = 6
+    # Suite 9, tâche 64 : délais indicatifs des actions attendues (choix de l'application).
+    delai_confirmation_minutes: int = 10
+    delai_intervention_minutes: int = 10
+    delai_sur_place_minutes: int = 30
+    delai_hors_controle_minutes: int = 15
+    delai_engagement_minutes: int = 30
+    delai_accuse_evacuation_minutes: int = 15
+    delai_demande_pc_minutes: int = 30
     # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact, durées de conservation.
     responsable_traitement: str | None = None
     contact_donnees: str | None = None
@@ -119,6 +127,15 @@ class ParametresIn(BaseModel):
     # L4 (tâche C) : délai entre deux contrôles d'un moyen de l'inventaire (1 à 36 mois ; 6 par défaut, choix de
     # l'application) ; au-delà, le directeur du module reçoit un rappel.
     controle_moyens_mois: int | None = Field(default=None, ge=1, le=36)
+    # Suite 9, tâche 64 : délais indicatifs des actions attendues (exercices/attendus.py, DELAIS_NOUVEAUX : mêmes bornes).
+    # Aucun texte n'en fixe : valeurs et bornes = choix de l'application.
+    delai_confirmation_minutes: int | None = Field(default=None, ge=1, le=240)
+    delai_intervention_minutes: int | None = Field(default=None, ge=1, le=240)
+    delai_sur_place_minutes: int | None = Field(default=None, ge=5, le=480)
+    delai_hors_controle_minutes: int | None = Field(default=None, ge=1, le=240)
+    delai_engagement_minutes: int | None = Field(default=None, ge=5, le=480)
+    delai_accuse_evacuation_minutes: int | None = Field(default=None, ge=1, le=240)
+    delai_demande_pc_minutes: int | None = Field(default=None, ge=5, le=480)
     # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact cités dans la notice
     # « Confidentialité » (texte vide : la notice affiche « à renseigner par l'administrateur ») ; durées de
     # conservation (choix de l'application, aucun texte ne les fixe) : signalements clos ou rejetés (6 mois à 10 ans),

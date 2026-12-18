@@ -408,6 +408,14 @@ _ADDED_COLUMNS = {
         "point_superieur_releve_minutes": "INTEGER NOT NULL DEFAULT 1440",
         # L4 (tâche C) : délai entre deux contrôles d'un moyen (6 mois par défaut, choix de l'application)
         "controle_moyens_mois": "INTEGER NOT NULL DEFAULT 6",
+        # Suite 9, tâche 64 : délais indicatifs des actions attendues (choix de l'application)
+        "delai_confirmation_minutes": "INTEGER NOT NULL DEFAULT 10",
+        "delai_intervention_minutes": "INTEGER NOT NULL DEFAULT 10",
+        "delai_sur_place_minutes": "INTEGER NOT NULL DEFAULT 30",
+        "delai_hors_controle_minutes": "INTEGER NOT NULL DEFAULT 15",
+        "delai_engagement_minutes": "INTEGER NOT NULL DEFAULT 30",
+        "delai_accuse_evacuation_minutes": "INTEGER NOT NULL DEFAULT 15",
+        "delai_demande_pc_minutes": "INTEGER NOT NULL DEFAULT 30",
         # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact et durées de conservation
         "responsable_traitement": "VARCHAR(200)",
         "contact_donnees": "VARCHAR(200)",

@@ -70,6 +70,15 @@ class Parametres(Base):
     # L4 (tâche C) : décret 19-59, art. 46 al. 3 (ressources « disponibles et opérationnelles à tout moment ») ; le
     # contrôle et son délai de 6 mois par défaut, réglable par l'administrateur, sont des choix de l'application.
     controle_moyens_mois: Mapped[int] = mapped_column(Integer, default=6)
+    # Suite 9, tâche 64 : délais indicatifs des actions attendues (exercices/attendus.py), réglables par
+    # l'administrateur. Aucun texte n'en fixe : valeurs par défaut = choix de l'application.
+    delai_confirmation_minutes: Mapped[int] = mapped_column(Integer, default=10)
+    delai_intervention_minutes: Mapped[int] = mapped_column(Integer, default=10)
+    delai_sur_place_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    delai_hors_controle_minutes: Mapped[int] = mapped_column(Integer, default=15)
+    delai_engagement_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    delai_accuse_evacuation_minutes: Mapped[int] = mapped_column(Integer, default=15)
+    delai_demande_pc_minutes: Mapped[int] = mapped_column(Integer, default=30)
     # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact affichés dans la notice
     # « Confidentialité » (vides : « à renseigner par l'administrateur ») ; durées de conservation. Les valeurs par
     # défaut sont des choix de l'application : aucun texte ne fixe de durée.
