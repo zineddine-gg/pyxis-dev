@@ -250,6 +250,8 @@ Modules ajoutés : `exercices`, `veille`, `hebergement` (partie soumise à un or
 | POST | /api/exercices/{exercice_id}/avis/relancer | autorité du territoire, tant que l'avis manque |
 | POST | /api/exercices/{exercice_id}/arreter | autorité du territoire, après l'avis |
 | POST | /api/exercices/{exercice_id}/lancer | autorité ou son représentant, exercice arrêté, à partir de la date prévue |
+| GET | /api/exercices/attendus | suite 9, tâche 64 : `exercice:lire`, `exercice:avis` ou `referentiel:gerer` ; référentiel des actions attendues (filtres type, module, phase) |
+| GET | /api/exercices/attendus/deroule/{type_code} | mêmes droits ; déroulé attendu d'un type de plan (modules du type, actions par phase) |
 | GET | /api/veille/bulletins | `veille:lire` : cellule, autorités, SG, PCO et PCF des territoires concernés |
 | GET | /api/veille/choix | cellule de veille |
 | POST | /api/veille/bulletins | cellule de veille de la wilaya |
