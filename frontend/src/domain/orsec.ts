@@ -802,5 +802,8 @@ export const EVENEMENTS_BIP = [
   "DECISION_PCF", // PCF d'un module concerné : décision d'un autre PCF du plan (suite, tâche 8)
   "EXERCICE_A_ARRETER", // autorité : plan réel déclenché pendant un exercice du même type (suite 2, tâche 14)
   "TRACES_SUIVI_TELECHARGEES", // président de l'APC : traces du suivi de son plan téléchargées par le wali (suite 2)
+  "COMMUNIQUE_A_VALIDER", // autorité : communiqué du module 4 à valider (suite 9, tâche 67a)
+  "COMMUNIQUE_OFFICIEL", // citoyen : communiqué validé par l'autorité (suite 9, tâche 67a)
+  "COMMUNIQUE_DECIDE", // module 4 : communiqué validé ou refusé (suite 9, tâche 67a)
 ];
 

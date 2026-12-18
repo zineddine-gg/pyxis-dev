@@ -121,6 +121,9 @@ const ONGLET_POINT: Record<string, string> = {
   MESSAGE_PCF: "messages-pcf",
   // Suite, tâche 8 : décision d'un PCF, sur l'onglet du registre des décisions.
   DECISION_PCF: "decisions-pcf",
+  // Suite 9, tâche 67a : communiqué à valider (autorité), décision sur un communiqué (module 4).
+  COMMUNIQUE_A_VALIDER: "outils",
+  COMMUNIQUE_DECIDE: "outils",
 };
 
 /** Notifications des écrans de suivi de crise (OC-12, OC-13) : écran propre à l'événement. `undefined` : la règle
@@ -137,6 +140,8 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     case "APPELS_SANS_REPONSE":
     case "MESSAGE_PCF":
     case "DECISION_PCF":
+    case "COMMUNIQUE_A_VALIDER":
+    case "COMMUNIQUE_DECIDE":
     case "MODULE_SUPPLEMENTAIRE": {
       if (!id) return null;
       if (user.role_code === "agent_module") return "/pro/appels";

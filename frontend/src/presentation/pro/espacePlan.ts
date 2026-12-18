@@ -9,6 +9,7 @@
 import { can, conduitCrise, delegationEnCours, isAutorite, type User } from "../../domain/auth";
 import { TYPE_FEUX_FORETS, TYPE_INONDATION } from "../../domain/inondation";
 import type { Plan } from "../../domain/orsec";
+import { voitLesOutils } from "../../domain/outilsMetier";
 import { voitNiveauSuperieur } from "../../domain/pointsSuperieurs";
 import { litLesRetards, voitLesAgentsSansReponse } from "../../domain/rappels";
 import { enAttente, litLeBilan, monModuleMobilise, type OngletSuivi } from "../../domain/suiviPlan";
@@ -56,7 +57,8 @@ export type VueEspace =
   | "zones-surveillees"
   | "zones-interdites"
   | "bilan-feux"
-  | "inondation";
+  | "inondation"
+  | "outils";
 
 /** Rôle du compte dans l'espace du plan ; `null` : pas d'espace (agent, secrétaire général, cellule de veille…).
  *  L2 : un PCF ou un PCO représentant en cours d'une autorité GARDE son espace de module (son équipe, ses demandes, son
@@ -126,13 +128,14 @@ const VUES: Record<ModeEspace, Partial<Record<OngletEspace, VueEspace[]>>> = {
       "messages-pcf",
       "decisions-pcf",
       "retards",
+      "outils",
     ],
     communication: ["communication"],
   },
   pcf: {
     // « conduite » et « superieur » : seulement pour le PCF représentant en cours de l'autorité (L2).
     situation: ["carte", "tableau", "bilan", "modules", "conduite", "zones-surveillees", "zones-interdites", "bilan-feux"],
-    remontees: ["interventions", "points", "evacuations", "comptes-rendus", "retards", "agents-sans-reponse", "main-courante", "superieur"],
+    remontees: ["interventions", "points", "evacuations", "comptes-rendus", "retards", "agents-sans-reponse", "main-courante", "superieur", "outils"],
     equipe: ["agents", "suppleants", "moyens", "envoyer", "hebergement"],
     messages: ["messages-pcf", "decisions-pcf", "consignes"],
   },
@@ -150,6 +153,7 @@ const VUES: Record<ModeEspace, Partial<Record<OngletEspace, VueEspace[]>>> = {
       "conduite",
       "superieur",
       "bilan-feux",
+      "outils",
     ],
     equipe: ["agents", "demander", "agents-sans-reponse", "moyens", "hebergement"],
     coordination: ["coordination", "messages-pcf", "decisions-pcf"],
@@ -192,6 +196,9 @@ function vueOuverte(user: User, plan: Plan, vue: VueEspace): boolean {
     // L6 : sites d'hébergement provisoire du module 7.
     case "hebergement":
       return can(user, "hebergement:lire") && user.module_numero === 7;
+    // Suite 9, tâche 67a : outils métier (le serveur dit ensuite quelles sections ce compte lit ou écrit).
+    case "outils":
+      return voitLesOutils(user);
     case "alertes":
       return can(user, "module:alertes_lire");
     case "suppleants":

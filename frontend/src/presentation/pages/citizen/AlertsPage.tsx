@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import WarningCard from "../../components/WarningCard";
 import IncidentMapModal from "../../components/IncidentMapModal";
 import ZonesInterditesSection from "../../components/ZonesInterditesSection";
+import OutilsCitoyenSection from "../../components/OutilsCitoyenSection";
 import type { MapItem } from "../../components/IncidentMapModal";
 import { type Severity, type Warning } from "../../../domain/warning";
 import { resolveCoords, useDonneesBejaia, useWarnings } from "../../../application/citizen/content";
@@ -221,6 +222,9 @@ function AlertsPage() {
           {/* OC-12 C4 (D30) : zones interdites d'accès (carte publique) et avertissement si le citoyen partage sa
               position (calcul dans le navigateur). */}
           <ZonesInterditesSection />
+
+          {/* Suite 9, tâche 67a : communiqués, sites ouverts et routes à éviter (citoyen connecté, plan réel). */}
+          <OutilsCitoyenSection />
         </section>
       </div>
 

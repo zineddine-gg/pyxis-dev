@@ -19,6 +19,7 @@ import { useReferentiel } from "../../application/orsec";
 import { suiviPlanActions, useBilan, useMainCourante, useOptionsPoint, usePointsSituation } from "../../application/suiviPlan";
 import { errorMessage } from "../../application/useAsync";
 import type { Plan } from "../../domain/orsec";
+import { voitLesOutils } from "../../domain/outilsMetier";
 import { voitNiveauSuperieur } from "../../domain/pointsSuperieurs";
 import { litLesRetards, voitLesAgentsSansReponse } from "../../domain/rappels";
 import {
@@ -57,6 +58,7 @@ import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
 import { FilMessagesPcf, RegistreDecisionsPcf } from "./demandesPcf";
 import { EvacuationsPlanVue } from "./evacuations";
+import { OutilsMetier } from "./outilsMetier";
 import { PointsSuperieursPlanVue } from "./pointsSuperieurs";
 import { AgentsSansReponseVue, ComptesRendusRetardVue } from "./rappelsPlan";
 import { btn, useSpace } from "./space";
@@ -87,6 +89,7 @@ export function SuiviPlan({ plan, initial, seulement }: { plan: Plan; initial?: 
   const retards = !!user && litLesRetards(user);
   const agents = !!user && voitLesAgentsSansReponse(user);
   const superieur = !!user && voitNiveauSuperieur(user, plan);
+  const outils = !!user && voitLesOutils(user);
   const disponibles = ONGLETS.filter(
     (o) =>
       (!seulement || seulement.includes(o)) &&
@@ -94,6 +97,7 @@ export function SuiviPlan({ plan, initial, seulement }: { plan: Plan; initial?: 
       (o !== "retards" || retards) &&
       (o !== "agents" || agents) &&
       (o !== "superieur" || superieur) &&
+      (o !== "outils" || outils) &&
       // L4 : fil des PCF du plan, seulement si le serveur dit que ce compte le lit (PCF compétents, autorité).
       (o !== "messages-pcf" || !!plan.peut_lire_messages_pcf) &&
       (o !== "decisions-pcf" || !!plan.peut_lire_decisions_pcf),
@@ -126,6 +130,7 @@ export function SuiviPlan({ plan, initial, seulement }: { plan: Plan; initial?: 
         {onglet === "retards" && <ComptesRendusRetardVue plan={plan} />}
         {onglet === "agents" && <AgentsSansReponseVue plan={plan} />}
         {onglet === "superieur" && <PointsSuperieursPlanVue plan={plan} />}
+        {onglet === "outils" && <OutilsMetier plan={plan} />}
       </div>
     </section>
   );

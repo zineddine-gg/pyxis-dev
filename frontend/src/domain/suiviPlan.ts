@@ -20,7 +20,8 @@ export type OngletSuivi =
   | "decisions-pcf"
   | "retards"
   | "agents"
-  | "superieur";
+  | "superieur"
+  | "outils";
 
 // L4 (tâche A) : « messages-pcf » = fil des PCF du plan (PCF des modules mobilisés, autorité en lecture).
 export const ONGLETS_SUIVI: OngletSuivi[] = [
@@ -33,6 +34,8 @@ export const ONGLETS_SUIVI: OngletSuivi[] = [
   "retards",
   "agents",
   "superieur",
+  // Suite 9, tâche 67a : outils métier des modules (communiqués, axes, rotations, sites).
+  "outils",
 ];
 
 export function ongletSuivi(valeur: string | null): OngletSuivi | null {
