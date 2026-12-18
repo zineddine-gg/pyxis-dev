@@ -67,7 +67,10 @@ n'agissent qu'à sa demande. Aucune tâche autonome : un module ne peut pas se c
 - Tests voisins (sécurité des routes, documentation, main courante, décisions des PCF, circuits PCF, arabe…) :
   **215 réussis**, et les 2 qui listaient les routes ont été mis à jour (`test_suite3_securite` : liste relue des
   routes ouvertes ; `test_documentation_lots` : routes de la tâche 64 ajoutées à la documentation).
-- Suite complète du backend : voir plus bas.
+- Suite complète du backend (sur `07c79ee`, branche reposée sur la tâche 64) : **1511 réussis, 7 sautés, 2 échecs**
+  déjà présents et sans lien avec la tâche : `test_lint_suite11::test_ai_assistant_is_untouched` (il compare avec
+  une référence `main` locale ancienne) et `test_suite6_integration::test_patch_equipe_reflete_le_code_de_la_branche`
+  (il échoue aussi sur `main` `77de071` ; point déjà signalé dans le rapport de la tâche 64).
 - Frontend : `tsc` sans erreur ; `lint` avec les 2 avertissements habituels d'AssistantPage. `build` : même blocage
   que pour la tâche 64 (police `@fontsource/manrope` non installée ici, je ne l'ai pas installée sans ton accord).
 
