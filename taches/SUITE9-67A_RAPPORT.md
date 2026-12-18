@@ -104,7 +104,10 @@ Résultats locaux (la CI est bloquée) :
   tous passent après les corrections.
 - `npx tsc -b --noEmit` : aucune erreur. `npm run lint` : 2 avertissements, ceux d'`AssistantPage` déjà présents.
 - `npm run build` : échoue sur `@fontsource/manrope` absent du `node_modules` local (il faut `npm ci`, non lancé).
-- Suite complète du serveur : voir plus bas.
+- Suite complète du serveur (`pytest -n 3`) : **1 499 passent, 7 ignorés, 2 échouent**. Les 2 échecs existaient déjà
+  et ne viennent pas de cette tâche : `test_lint_suite11::test_ai_assistant_is_untouched` compare au `main` local
+  périmé de la machine, et `test_suite6_integration::test_patch_equipe_reflete_le_code_de_la_branche` échoue aussi
+  sur `main` (`77de071`).
 
 ## Points à faire valider
 
