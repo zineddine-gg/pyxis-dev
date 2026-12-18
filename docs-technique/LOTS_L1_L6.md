@@ -388,3 +388,38 @@ l'énumération) ; un communiqué avec SMS demandé utilise l'événement exista
 `AXE_ETAT`, `ROTATION_PREVUE`, `ROTATION_PARTIE`, `ROTATION_ARRIVEE`, `ROTATION_ANNULEE`, `EVACUATION_ORIENTEE_SITE`,
 `EVACUATION_ORIENTATION_RETIREE`.
 
+## Suite 9, tâche 67b : outils métier des modules 6, 9, 11, 5, 3 et 13
+
+Branche `suite9-67b-outils` (partie de `suite9-67a-outils`) ; le détail est dans `taches/SUITE9-67B_RAPPORT.md`.
+Même module `outils_metier` (fichiers `*_terrain.py`). Chaque outil est un choix de l'application, à écrire dans un
+futur OC ; champs vides, aucune donnée pré-remplie ; le module 3 ne saisit que des nombres (loi 18-07).
+
+| Méthode | Route | Qui |
+|---|---|---|
+| GET | /api/plans/{plan_id}/reseaux | autorité, Protection civile, PCF et PCO des modules 6, 9 et 11 |
+| POST | /api/plans/{plan_id}/reseaux | PCF ou PCO du module du réseau (électricité et gaz : 6 ; eau : 9, qualité obligatoire ; télécommunications : 11) |
+| POST | /api/reseaux/{reseau_id}/etat | PCF ou PCO du module du réseau |
+| GET | /api/plans/{plan_id}/distributions | autorité, Protection civile, PCF et PCO des modules 5 et 9 |
+| POST | /api/plans/{plan_id}/distributions | PCF ou PCO du module 5 (eau, vivres, produits non alimentaires) ou 9 (eau) : point placé sur la carte |
+| POST | /api/distributions/{point_id}/etat | PCF ou PCO du module qui a ouvert le point : ouvert ou fermé, personnes servies |
+| GET | /api/plans/{plan_id}/sante | autorité, Protection civile, PCF et PCO du module 3 (des nombres seulement) |
+| POST | /api/plans/{plan_id}/sante/hopitaux | PCF ou PCO du module 3 : établissement, lits, lits libres |
+| POST | /api/sante/hopitaux/{hopital_id}/places | PCF ou PCO du module 3 |
+| POST | /api/plans/{plan_id}/sante/evacuations | PCF ou PCO du module 3 : lieu de départ et nombre de blessés, sans nom |
+| POST | /api/sante/evacuations/{evacuation_id}/arriver | PCF ou PCO du module 3 |
+| GET | /api/plans/{plan_id}/degats | autorité, Protection civile, PCF et PCO du module 13 : lignes, totaux, rapports remis |
+| POST | /api/plans/{plan_id}/degats | PCF ou PCO du module 13 : lieu, catégorie, gravité, nombre, coût estimé facultatif |
+| POST | /api/degats/{degat_id} | PCF ou PCO du module 13 : correction d'une ligne |
+| POST | /api/plans/{plan_id}/degats/rapport | PCF ou PCO du module 13 : rapport remis à l'autorité (copie des totaux) |
+
+**Tables** : `etats_reseaux`, `points_distribution`, `places_hopital`, `evacuations_sanitaires`, `recensement_degats`, `rapports_degats`.
+
+**Événements de notification** : `DEGATS_RAPPORT_REMIS` (à la fin de l'énumération, autorité du plan).
+
+La route du citoyen `GET /api/situation/outils` rend en plus les secteurs où l'eau n'est pas potable (consigne) et
+les points de distribution ouverts.
+
+Événements du journal : `RESEAU_ETAT`, `DISTRIBUTION_OUVERTE`, `DISTRIBUTION_MAJ`, `DISTRIBUTION_FERMEE`,
+`PLACES_HOPITAL`, `EVACUATION_SANITAIRE`, `EVACUATION_SANITAIRE_ARRIVEE`, `DEGATS_RECENSES`, `DEGATS_CORRIGES`,
+`DEGATS_RAPPORT_REMIS`.
+

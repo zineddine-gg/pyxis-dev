@@ -37,6 +37,7 @@ from app.modules.evacuations.router import evacuations_ia_router, evacuations_ro
 from app.modules.exercices.router import router as exercices_router
 from app.modules.hebergement.router import router as hebergement_router
 from app.modules.outils_metier.router import router as outils_metier_router
+from app.modules.outils_metier.router_terrain import router as outils_terrain_router
 from app.modules.inondation.router import router as inondation_router
 from app.modules.releve.router import router as releve_router
 from app.modules.interventions.router import affectations_router
@@ -248,6 +249,7 @@ def create_app() -> FastAPI:
         veille_router,
         hebergement_router,
         outils_metier_router,
+        outils_terrain_router,
         # Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché.
         suivi_router,
         plan_suivi_router,

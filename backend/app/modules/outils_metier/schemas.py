@@ -23,6 +23,7 @@ from app.modules.outils_metier.models import (
     EvacuationSite,
     RotationTransport,
 )
+from app.modules.outils_metier.schemas_terrain import DistributionCitoyenOut, EauCitoyenOut
 
 ModeleCommunique = Literal["evacuation", "site_ouvert", "route_fermee", "numero_utile", "retour_normale", "dementi"]
 EtatAxeCode = Literal["ferme", "devie", "degage"]
@@ -256,6 +257,9 @@ class OutilsCitoyenOut(BaseModel):
     communiques: list[CommuniqueCitoyenOut]
     sites: list[SiteCitoyenOut]
     axes: list[AxeCitoyenOut]
+    # Tâche 67b : secteurs où l'eau du robinet n'est pas potable (consigne) et points de distribution ouverts.
+    eau: list[EauCitoyenOut] = []
+    distributions: list[DistributionCitoyenOut] = []
 
 
 # ---------------------------------------------------------------- droits (onglets du plan)
@@ -273,3 +277,8 @@ class DroitsOutilsOut(BaseModel):
     axes: DroitOutil
     rotations: DroitOutil
     evacuations_sites: DroitOutil
+    # Tâche 67b.
+    reseaux: DroitOutil
+    distributions: DroitOutil
+    sante: DroitOutil
+    degats: DroitOutil

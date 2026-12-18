@@ -228,6 +228,8 @@ class Evenement(StrEnum):
     COMMUNIQUE_A_VALIDER = "COMMUNIQUE_A_VALIDER"
     COMMUNIQUE_OFFICIEL = "COMMUNIQUE_OFFICIEL"
     COMMUNIQUE_DECIDE = "COMMUNIQUE_DECIDE"
+    # Suite 9, tâche 67b : rapport du module 13 sur les dégâts remis à l'autorité du plan.
+    DEGATS_RAPPORT_REMIS = "DEGATS_RAPPORT_REMIS"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -302,7 +304,7 @@ EVENEMENTS_AUTORITES |= {Evenement.DECISION_AUTORITE_ENGLOBANTE}
 EVENEMENTS_AUTORITES |= {Evenement.EXERCICE_A_ARRETER, Evenement.TRACES_SUIVI_TELECHARGEES}
 
 # Suite 9, tâche 67a : l'autorité valide les communiqués du module 4 avant l'envoi aux citoyens.
-EVENEMENTS_AUTORITES |= {Evenement.COMMUNIQUE_A_VALIDER}
+EVENEMENTS_AUTORITES |= {Evenement.COMMUNIQUE_A_VALIDER, Evenement.DEGATS_RAPPORT_REMIS}
 
 # IA3 : l'autorité du plan dirige le PCF, elle reçoit le signalement de l'IA.
 EVENEMENTS_AUTORITES |= {Evenement.ANOMALIE_EVACUATION_IA}

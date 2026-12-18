@@ -443,22 +443,23 @@ def consigne_axe(code: str) -> dict[str, str]:
 
 class OutilsCitoyenService:
     """Ce qui concerne le citoyen dans sa commune : communiqués envoyés, sites ouverts placés sur la carte, axes fermés
-    ou déviés avec leur consigne. Plans réels seulement (un exercice n'est jamais montré au citoyen)."""
+    ou déviés avec leur consigne ; tâche 67b : secteurs où l'eau n'est pas potable (consigne) et points de distribution
+    ouverts. Plans réels seulement (un exercice n'est jamais montré au citoyen)."""
 
     def __init__(self, db: Session):
         self.db = db
 
-    def pour(self, user: User, commune_id: int | None) -> tuple[list[Communique], list[tuple[SiteHebergement, OccupationSite]], list[EtatAxe]]:
+    def pour(self, user: User, commune_id: int | None) -> tuple[list, list, list, list, list]:
         from app.modules.plans.service import PlanService
 
         service = PlanService(self.db)
         commune, _plan, _alerte = service.situation(user, commune_id)
         if commune is None:
-            return [], [], []
+            return [], [], [], [], []
         plans = [p for p in service.plans_de_commune(commune) if not p.exercice]
         ids = [p.id for p in plans]
         if not ids:
-            return [], [], []
+            return [], [], [], [], []
         communiques = list(self.db.scalars(
             select(Communique).where(Communique.plan_id.in_(ids), Communique.etat == ENVOYE)
             .order_by(Communique.decide_le.desc(), Communique.id.desc()).limit(20)
@@ -473,4 +474,8 @@ class OutilsCitoyenService:
         axes = list(self.db.scalars(
             select(EtatAxe).where(EtatAxe.plan_id.in_(ids), EtatAxe.etat != "degage").order_by(EtatAxe.id)
         ))
-        return communiques, sites, axes
+        # Suite 9, tâche 67b : consignes sur l'eau du robinet et points de distribution ouverts.
+        from app.modules.outils_metier.service_terrain import pour_citoyen
+
+        eau, distributions = pour_citoyen(self.db, ids)
+        return communiques, sites, axes, eau, distributions

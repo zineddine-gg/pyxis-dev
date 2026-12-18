@@ -41,6 +41,13 @@ from app.modules.outils_metier.schemas import (
     modeles,
 )
 from app.modules.outils_metier.acces import AccesOutils
+from app.modules.outils_metier.models_terrain import (
+    MODULE_DEGATS,
+    MODULE_SANTE,
+    MODULES_DISTRIBUTION,
+    MODULES_RESEAUX,
+)
+from app.modules.outils_metier.schemas_terrain import DistributionCitoyenOut, EauCitoyenOut
 from app.modules.outils_metier.service import (
     AxeService,
     CommuniqueService,
@@ -70,6 +77,8 @@ def tools_rights(plan_id: int, db: Session = Depends(get_db), user: User = Depen
         valider_communiques=plan.actif and acces.autorite(user, plan), axes=droit(MODULES_AXES, MODULES_AXES),
         rotations=droit((MODULE_TRANSPORT, MODULE_HEBERGEMENT), (MODULE_TRANSPORT,)),
         evacuations_sites=droit((MODULE_HEBERGEMENT, MODULE_TRANSPORT), (MODULE_HEBERGEMENT,)),
+        reseaux=droit(MODULES_RESEAUX, MODULES_RESEAUX), distributions=droit(MODULES_DISTRIBUTION, MODULES_DISTRIBUTION),
+        sante=droit((MODULE_SANTE,), (MODULE_SANTE,)), degats=droit((MODULE_DEGATS,), (MODULE_DEGATS,)),
     )
 
 
@@ -199,7 +208,7 @@ def citizen_tools(commune_id: int | None = None, db: Session = Depends(get_db),
                   user: User = Depends(get_current_user)) -> OutilsCitoyenOut:
     """Ce qui concerne le citoyen dans sa commune : communiqués envoyés, sites ouverts, axes fermés ou déviés avec leur
     consigne. Plans réels seulement."""
-    communiques, sites, axes = OutilsCitoyenService(db).pour(user, commune_id)
+    communiques, sites, axes, eau, distributions = OutilsCitoyenService(db).pour(user, commune_id)
     return OutilsCitoyenOut(
         communiques=[CommuniqueCitoyenOut(id=c.id, reference=c.reference, texte_fr=c.texte_fr, texte_ar=c.texte_ar,
                                           envoye_le=c.decide_le) for c in communiques],
@@ -207,4 +216,5 @@ def citizen_tools(commune_id: int | None = None, db: Session = Depends(get_db),
         axes=[AxeCitoyenOut(id=a.id, nom=a.nom, points=a.points or [], etat=a.etat, deviation=a.deviation or "",
                             consigne_fr=consigne_axe(a.consigne_code)["fr"],
                             consigne_ar=consigne_axe(a.consigne_code)["ar"]) for a in axes],
+        eau=[EauCitoyenOut.of(r) for r in eau], distributions=[DistributionCitoyenOut.of(p) for p in distributions],
     )
