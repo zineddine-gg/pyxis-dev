@@ -1328,5 +1328,7 @@ MESSAGES_AR: dict[str, str] = {
     "Autorité": "السلطة",
     "Administration": "الإدارة",
     "En attente de désignation": "في انتظار التعيين",
+    # app/modules/exercices/attendus.py
+    "types inconnus : {0}": "أنواع غير معروفة: {0}",
 }
 # fmt: on
