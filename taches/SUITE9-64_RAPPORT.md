@@ -73,7 +73,14 @@ modifié (verrou des modules, signalement d'exercice, bandeau EXERCICE, IA d'aid
 - Tests voisins : `test_suite3_securite`, `test_users`, `test_exercices_veille_l6`, `test_points_situation`,
   `test_admin_wilaya` : **79 réussis** (`test_admin_wilaya` liste toutes les clés des paramètres : les 7 délais y sont
   ajoutés).
-- Suite complète du backend : voir plus bas.
+- Suite complète du backend (`pytest -n 3`, sur `c0315ca`) : **1502 réussis, 7 ignorés, 5 échecs**. Trois venaient
+  de la tâche et sont corrigés depuis : le message « types inconnus : {0} » sans version arabe (`04535da`), les deux
+  routes du référentiel absentes de la documentation des lots (`16e2663`), et l'ordre des textes de la suite 9 dans
+  `i18n/index.ts`, qui doivent venir avant ceux des pages légales (`6e2e32a`) ; ces trois fichiers de tests et
+  celui de la tâche repassés ensuite : **44 réussis**. Les deux autres échouent sans lien avec la tâche : `test_ai_assistant_is_untouched` compare
+  à ma référence locale de `main`, plus ancienne que `77de071` (il passe avec `main` = `77de071`) ;
+  `test_patch_equipe_reflete_le_code_de_la_branche` échoue déjà sur `77de071`, car l'équipe a changé AssistantPage
+  depuis le correctif de la tâche 59 (point à faire valider).
 - Frontend : `tsc` sans erreur, `lint` avec les 2 avertissements habituels d'AssistantPage. `build` : bloqué ici
   avant mes fichiers, car la police `@fontsource/manrope` ajoutée par l'équipe dans `77de071` n'est pas installée
   dans mes dépendances. Je ne l'ai pas installée sans ton accord ; sur une machine où `npm ci` a été lancé après
