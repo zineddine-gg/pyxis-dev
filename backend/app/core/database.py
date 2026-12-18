@@ -493,6 +493,8 @@ _ADDED_COLUMNS = {
     "conseil_calculs": {"tentatives": "INTEGER NOT NULL DEFAULT 0", "vu_le": "TIMESTAMP WITH TIME ZONE"},
     # Suite 6, tâche 47 : portée de la lecture de l'IA sur une anomalie (pas de fuite d'une portée à l'autre).
     "conseil_anomalies": {"ia_portee": "VARCHAR(20)"},
+    # Suite 9, tâche 67a : position d'un site d'hébergement sur la carte, placée par le PCF du module 7.
+    "sites_hebergement": {"latitude": "FLOAT", "longitude": "FLOAT"},
 }
 
 

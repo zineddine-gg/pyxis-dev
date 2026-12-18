@@ -115,6 +115,24 @@ ROUTES_TOUT_COMPTE = {
     # Décisions et messages du PCF, relèvement.
     ("GET", "/api/plans/{plan_id}/decisions-pcf"): "acteurs du plan",
     ("POST", "/api/plans/{plan_id}/decisions-pcf"): "directeur (PCF) du plan",
+    # Suite 9, tâche 67a : outils métier des modules 4, 7, 12, 2 et 8 ; situation du citoyen (droits dans le service).
+    ("GET", "/api/plans/{plan_id}/outils/droits"): "lecteurs du plan",
+    ("GET", "/api/plans/{plan_id}/communiques"): "autorité, Protection civile et module 4",
+    ("POST", "/api/plans/{plan_id}/communiques"): "PCF ou PCO du module 4",
+    ("POST", "/api/communiques/{communique_id}/valider"): "autorité du plan",
+    ("POST", "/api/communiques/{communique_id}/refuser"): "autorité du plan",
+    ("GET", "/api/plans/{plan_id}/axes"): "autorité, Protection civile et modules 2 et 8",
+    ("POST", "/api/plans/{plan_id}/axes"): "PCF ou PCO des modules 2 et 8",
+    ("POST", "/api/axes/{axe_id}/etat"): "module qui a saisi l'axe",
+    ("GET", "/api/plans/{plan_id}/rotations"): "autorité, Protection civile et modules 12 et 7",
+    ("POST", "/api/plans/{plan_id}/rotations"): "PCF ou PCO du module 12",
+    ("POST", "/api/rotations/{rotation_id}/partir"): "PCF ou PCO du module 12",
+    ("POST", "/api/rotations/{rotation_id}/arriver"): "PCF ou PCO du module 12",
+    ("POST", "/api/rotations/{rotation_id}/annuler"): "PCF ou PCO du module 12",
+    ("GET", "/api/plans/{plan_id}/evacuations-sites"): "autorité, Protection civile et modules 7 et 12",
+    ("POST", "/api/plans/{plan_id}/hebergement/{site_id}/evacuations"): "PCF ou PCO du module 7 du site",
+    ("POST", "/api/evacuations-sites/{lien_id}/retirer"): "PCF ou PCO du module 7 du site",
+    ("GET", "/api/situation/outils"): "citoyen : sa commune, plans réels seulement",
     ("GET", "/api/plans/{plan_id}/messages-pcf"): "acteurs du plan",
     ("POST", "/api/plans/{plan_id}/messages-pcf"): "acteurs du plan",
     ("GET", "/api/plans/{plan_id}/releve"): "acteurs du plan",
@@ -174,6 +192,8 @@ CITOYEN_ATTEINTES = {
     ("PATCH", "/api/auth/me/telephones"), ("GET", "/api/designations/moi"),
     ("GET", "/api/notifications"), ("GET", "/api/notifications/compteur"), ("POST", "/api/notifications/lues"),
     ("GET", "/api/organismes"), ("GET", "/api/referentiel"), ("GET", "/api/periodes/etat"), ("GET", "/api/situation"),
+    # Suite 9, tâche 67a : outils métier qui concernent le citoyen (sa commune, plans réels seulement).
+    ("GET", "/api/situation/outils"),
     ("GET", "/api/dictee/etat"), ("POST", "/api/dictee"), ("GET", "/api/traduction/etat"),
     ("POST", "/api/signalements/suggerer"), ("POST", "/api/signalements/suggest"),
     ("POST", "/api/signalements"), ("GET", "/api/signalements/mes"),  # ses signalements (permission du citoyen)

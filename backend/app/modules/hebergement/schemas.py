@@ -22,6 +22,11 @@ class RetraitIn(BaseModel):
     motif: Literal["ferme", "inadapte", "doublon", "autre"]
 
 
+class PositionIn(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
 class OccupationIn(BaseModel):
     occupation: int = Field(ge=0, le=CAPACITE_MAX)
 
@@ -39,6 +44,9 @@ class SiteOut(BaseModel):
     retire_le: datetime | None
     motif_retrait: str | None
     motif_retrait_libelle: str | None
+    # Suite 9, tâche 67a : position sur la carte (vide tant que le PCF du module 7 ne l'a pas placée).
+    latitude: float | None = None
+    longitude: float | None = None
 
     @classmethod
     def of(cls, s: SiteHebergement) -> "SiteOut":
@@ -47,6 +55,7 @@ class SiteOut(BaseModel):
             source_document=s.source_document, cree_par=s.cree_par.nom_complet, cree_le=s.cree_le, actif=s.actif,
             retire_le=s.retire_le, motif_retrait=s.motif_retrait,
             motif_retrait_libelle=MOTIFS_RETRAIT.get(s.motif_retrait) if s.motif_retrait else None,
+            latitude=s.latitude, longitude=s.longitude,
         )
 
 

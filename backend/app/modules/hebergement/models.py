@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -52,6 +52,9 @@ class SiteHebergement(Base):
     retire_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     retire_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
     motif_retrait: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Suite 9, tâche 67a : position sur la carte, placée par le PCF du module 7 (vide tant qu'il ne l'a pas placée).
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     territoire: Mapped[Territoire] = relationship(lazy="joined")
     cree_par: Mapped[User] = relationship(foreign_keys=[cree_par_id], lazy="joined")
