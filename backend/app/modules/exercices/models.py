@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -114,3 +114,49 @@ class ExerciceProgramme(Base):
         (plan de wilaya demandé au niveau supérieur), des demandes peuvent attendre ; le pilote le termine ensuite."""
         return self.statut == "lance" and self.termine_le is None
     plan: Mapped[Plan | None] = relationship(lazy="joined")
+
+
+# ---------------------------------------------------------------------- suite 9, tâche 65 : note de l'exercice
+
+# Parties de la note (choix de l'application) : note globale, chaîne d'alerte, autorité, un module.
+CIBLES_NOTE = ("global", "chaine", "autorite", "module")
+# Commentaire du bilan : écrit par les règles (toujours), ou relecture de l'IA (route « après l'exercice », suite 6).
+SOURCES_COMMENTAIRE = ("regles", "ia")
+
+
+class ExerciceNote(Base):
+    """Suite 9, tâche 65 : une note de l'exercice, calculée par des règles (exercices/notation.py), sur 20. Le détail
+    garde chaque critère, ses points et chaque point perdu avec sa raison (fr et ar) ; la version de la grille et les
+    poids du moment sont gardés pour relire une note ancienne. Recalculée, la ligne est remplacée."""
+
+    __tablename__ = "exercice_notes"
+    __table_args__ = (UniqueConstraint("exercice_id", "cible", "module_numero", name="uq_exercice_note"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exercice_id: Mapped[int] = mapped_column(ForeignKey("exercices_programmes.id", ondelete="CASCADE"), index=True)
+    plan_id: Mapped[int | None] = mapped_column(ForeignKey("plans.id"), nullable=True)
+    cible: Mapped[str] = mapped_column(String(10))
+    module_numero: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    note: Mapped[float] = mapped_column(Float)
+    detail: Mapped[dict] = mapped_column(JSON, default=dict)
+    version_grille: Mapped[str] = mapped_column(String(40))
+    commentaire_fr: Mapped[str] = mapped_column(Text, default="")
+    commentaire_ar: Mapped[str] = mapped_column(Text, default="")
+    commentaire_source: Mapped[str] = mapped_column(String(8), default="regles")
+    calculee_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    calculee_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+
+
+class ExerciceConstat(Base):
+    """Suite 9, tâche 65 : action du référentiel que la machine ne voit pas dans les tables (contrôle « manuel ») ;
+    le pilote constate qu'elle est faite ou non. Sans constat, elle n'est pas comptée dans la note."""
+
+    __tablename__ = "exercice_constats"
+    __table_args__ = (UniqueConstraint("exercice_id", "code", name="uq_exercice_constat"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exercice_id: Mapped[int] = mapped_column(ForeignKey("exercices_programmes.id", ondelete="CASCADE"), index=True)
+    code: Mapped[str] = mapped_column(String(20))
+    fait: Mapped[bool] = mapped_column(Boolean)
+    par_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

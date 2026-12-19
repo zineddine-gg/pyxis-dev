@@ -168,6 +168,10 @@ ROUTES_TOUT_COMPTE = {
     ("GET", "/api/conseil/avis/statistiques"): "comptes anonymes, administrateur et autorités (403 sinon)",
     # Relecture des lots 0-1 : l'autorité du territoire de l'exercice l'interrompt (le service vérifie le droit).
     ("POST", "/api/exercices/{exercice_id}/interrompre"): "autorité du territoire de l'exercice (403 sinon)",
+    # Suite 9, tâche 65 : bilan d'un exercice terminé (autorité, SG, pilote ; PCF et PCO : leur module) et notes du
+    # module du PCF ou du PCO (le service vérifie : 403/404/409).
+    ("GET", "/api/exercices/{exercice_id}/bilan"): "autorité, SG, pilote ; PCF et PCO pour leur module (403/404/409)",
+    ("GET", "/api/exercices/notes/miennes"): "PCF et PCO d'un module seulement (403 sinon)",
 }
 
 # Routes qu'un compte citoyen atteint (réponse autre que 401, 403 ou 404) avec un corps de requête valide.

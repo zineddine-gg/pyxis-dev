@@ -1367,5 +1367,17 @@ MESSAGES_AR: dict[str, str] = {
     "Interrompu par l'autorité : le réel passe d'abord": "أوقفته السلطة: الحقيقي أولا",
     # app/modules/exercices/attendus.py
     "types inconnus : {0}": "أنواع غير معروفة: {0}",
+    # Suite 9, tâche 65 : note de l'exercice
+    "L'exercice n'est pas encore terminé par son pilote.": "لم يُنهِ القائد التمرين بعد.",
+    "Note globale de l'exercice, calculée par les règles : {0}/20": "النقطة العامة للتمرين، محسوبة بالقواعد: {0}/20",
+    "Note de la chaîne d'alerte, calculée par les règles : {0}/20": "نقطة سلسلة الإنذار، محسوبة بالقواعد: {0}/20",
+    "Note de l'autorité, calculée par les règles : {0}/20": "نقطة السلطة، محسوبة بالقواعد: {0}/20",
+    "Note du module {0}, calculée par les règles : {1}/20": "نقطة الوحدة {0}، محسوبة بالقواعد: {1}/20",
+    "Le bilan de l'exercice est lu par l'autorité, le secrétaire général, le pilote, et par le PCF et le PCO de chaque module pour leur module.": "يطّلع على حصيلة التمرين السلطةُ والأمين العام والقائد، ومديرُ مركز القيادة الثابت ومسؤولُ مركز القيادة العملياتي لكل وحدة على وحدتهما.",
+    "Le bilan se calcule quand l'exercice est terminé.": "تُحسب الحصيلة عند انتهاء التمرين.",
+    "Réservé au PCF et au PCO d'un module.": "مخصص لمدير مركز القيادة الثابت ومسؤول مركز القيادة العملياتي لوحدة.",
+    "Cette action ne se constate pas pour cet exercice.": "هذا الإجراء لا يُعاين في هذا التمرين.",
+    "Les parts de la note globale (chaîne d'alerte, modules, autorité) doivent faire 100 % (ici {0}).": "يجب أن يكون مجموع أجزاء النقطة العامة (سلسلة الإنذار، الوحدات، السلطة) 100 % (هنا {0}).",
+    "Les critères de la note d'un module doivent faire 20 points (ici {0}).": "يجب أن يكون مجموع معايير نقطة الوحدة 20 نقطة (هنا {0}).",
 }
 # fmt: on

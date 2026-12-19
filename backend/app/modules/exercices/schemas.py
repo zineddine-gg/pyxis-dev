@@ -257,3 +257,69 @@ class DerouleOut(BaseModel):
     modules_urgence: list[int]
     modules_releve: list[int]
     etapes: list[AttenduOut]
+
+
+# ---------------------------------------------------------------------- suite 9, tâche 65 : bilan et note
+
+
+class EtapeBilanOut(BaseModel):
+    date: datetime
+    action: str
+    acteur: str | None = None
+
+
+class ConstatOut(BaseModel):
+    code: str
+    module: int | None
+    phase: str
+    fr: str
+    ar: str
+    fait: bool | None
+    le: datetime | None
+
+
+class ConstatIn(BaseModel):
+    code: str = Field(min_length=1, max_length=20)
+    fait: bool
+
+
+class RelectureIaOut(BaseModel):
+    calcul_id: int
+    langue: str
+    fin_le: datetime | None
+    constats: list[dict]
+
+
+class BilanOut(BaseModel):
+    """Suite 9, tâche 65 : bilan d'un exercice terminé. `portee` « tout » (autorité, SG, pilote) ou « module » (PCF ou
+    PCO : seulement la note de son module). Les détails gardent chaque critère et chaque point perdu (fr et ar)."""
+
+    exercice_id: int
+    portee: Literal["tout", "module"]
+    module: int | None
+    version: str
+    calculee_le: datetime | None
+    global_: dict | None = Field(default=None, alias="global", serialization_alias="global")
+    chaine: dict | None
+    autorite: dict | None
+    modules: list[dict]
+    chronologie: list[EtapeBilanOut]
+    commentaire_fr: str
+    commentaire_ar: str
+    relecture_ia: RelectureIaOut | None
+    constats: list[ConstatOut]
+    pilote: bool
+
+    model_config = {"populate_by_name": True}
+
+
+class NoteModuleOut(BaseModel):
+    exercice_id: int
+    type_code: str
+    type_libelle: str
+    territoire: str
+    date_prevue: date
+    termine_le: datetime | None
+    module: int
+    note: float
+    detail: dict

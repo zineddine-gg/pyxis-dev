@@ -79,6 +79,17 @@ class Parametres(Base):
     delai_engagement_minutes: Mapped[int] = mapped_column(Integer, default=30)
     delai_accuse_evacuation_minutes: Mapped[int] = mapped_column(Integer, default=15)
     delai_demande_pc_minutes: Mapped[int] = mapped_column(Integer, default=30)
+    # Suite 9, tâche 65 : poids de la note d'un exercice (exercices/notation.py), réglables par l'administrateur. Aucun
+    # texte n'en fixe : valeurs par défaut = choix de l'application. Note globale sur 100 % (chaîne d'alerte, modules,
+    # autorité) ; note d'un module sur 20 (réactivité, étapes faites, comptes rendus, coordination, conformité).
+    note_poids_chaine: Mapped[int] = mapped_column(Integer, default=40)
+    note_poids_modules: Mapped[int] = mapped_column(Integer, default=40)
+    note_poids_autorite: Mapped[int] = mapped_column(Integer, default=20)
+    note_poids_reactivite: Mapped[int] = mapped_column(Integer, default=6)
+    note_poids_etapes: Mapped[int] = mapped_column(Integer, default=6)
+    note_poids_comptes_rendus: Mapped[int] = mapped_column(Integer, default=4)
+    note_poids_coordination: Mapped[int] = mapped_column(Integer, default=2)
+    note_poids_conformite: Mapped[int] = mapped_column(Integer, default=2)
     # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact affichés dans la notice
     # « Confidentialité » (vides : « à renseigner par l'administrateur ») ; durées de conservation. Les valeurs par
     # défaut sont des choix de l'application : aucun texte ne fixe de durée.

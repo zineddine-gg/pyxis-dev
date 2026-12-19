@@ -121,7 +121,11 @@ def test_parametres_only_keep_the_reminder_delay(client, admin_token):
                "delai_hors_controle_minutes": 15, "delai_engagement_minutes": 30,
                "delai_accuse_evacuation_minutes": 15, "delai_demande_pc_minutes": 30,
                # Lot 1 : qui pilote un exercice (secrétaire général par défaut).
-               "pilote_exercice": "secretaire_general"}
+               "pilote_exercice": "secretaire_general",
+               # Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application).
+               "note_poids_chaine": 40, "note_poids_modules": 40, "note_poids_autorite": 20,
+               "note_poids_reactivite": 6, "note_poids_etapes": 6, "note_poids_comptes_rendus": 4,
+               "note_poids_coordination": 2, "note_poids_conformite": 2}
     assert params == {"delai_relance_minutes": 15, "point_situation_minutes": 30,
                       "relance_renfort_immediat_minutes": 5, "relance_renfort_minutes": 15,
                       "relance_interdiction_minutes": 10, "rappel_compte_rendu_minutes": 360,

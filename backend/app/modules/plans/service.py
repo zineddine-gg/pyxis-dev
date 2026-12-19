@@ -947,6 +947,10 @@ class ParametresService:
                 if isinstance(value, str):
                     value = value.strip() or None
                 setattr(params, key, value)
+            # Suite 9, tâche 65 (choix de l'application) : les poids de la note d'un exercice gardent leurs totaux.
+            from app.modules.exercices.notation import verifier_poids
+
+            verifier_poids(params)
             # Le texte du responsable et du contact n'est pas recopié au journal (il peut contenir une adresse
             # électronique : décision 7 de la tâche 26, loi 18-07, art. 9).
             journalises = {k: ("modifié" if isinstance(v, str) else v) for k, v in changes.items()}

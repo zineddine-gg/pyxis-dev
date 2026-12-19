@@ -431,6 +431,15 @@ _ADDED_COLUMNS = {
         "delai_engagement_minutes": "INTEGER NOT NULL DEFAULT 30",
         "delai_accuse_evacuation_minutes": "INTEGER NOT NULL DEFAULT 15",
         "delai_demande_pc_minutes": "INTEGER NOT NULL DEFAULT 30",
+        # Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application)
+        "note_poids_chaine": "INTEGER NOT NULL DEFAULT 40",
+        "note_poids_modules": "INTEGER NOT NULL DEFAULT 40",
+        "note_poids_autorite": "INTEGER NOT NULL DEFAULT 20",
+        "note_poids_reactivite": "INTEGER NOT NULL DEFAULT 6",
+        "note_poids_etapes": "INTEGER NOT NULL DEFAULT 6",
+        "note_poids_comptes_rendus": "INTEGER NOT NULL DEFAULT 4",
+        "note_poids_coordination": "INTEGER NOT NULL DEFAULT 2",
+        "note_poids_conformite": "INTEGER NOT NULL DEFAULT 2",
         # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact et durées de conservation
         "responsable_traitement": "VARCHAR(200)",
         "contact_donnees": "VARCHAR(200)",

@@ -96,7 +96,37 @@ def _dossier_plan(db: Session, user: User, plan_id: int, cas: str) -> Dossier:
             dossier.faits.append(Fait("anomalie", "Anomalie constatée par une règle : " + regles.texte(a.regle, a.valeurs,
                                       "fr"), a.constatee_le, "règles de l'application", {}, a.module,
                                       f"F{len(dossier.faits) + 1}"))
+    if cas == "apres_exercice":
+        _faits_de_la_note(db, plan, dossier)
     return dossier
+
+
+def _faits_de_la_note(db: Session, plan, dossier: Dossier) -> None:
+    """Suite 9, tâche 65 : la note calculée par des règles entre dans les faits de la relecture, pour que l'IA la
+    commente en la citant. Elle ne la calcule pas et ne la change pas."""
+    if getattr(plan, "exercice_id", None) is None:
+        return
+    from sqlalchemy import select
+
+    from app.modules.exercices.models import ExerciceNote
+
+    notes = list(db.scalars(select(ExerciceNote).where(ExerciceNote.exercice_id == plan.exercice_id)
+                            .order_by(ExerciceNote.id)))
+    for n in notes:
+        if n.cible == "global":
+            texte = f"Note globale de l'exercice, calculée par les règles : {n.note}/20"
+        elif n.cible == "chaine":
+            texte = f"Note de la chaîne d'alerte, calculée par les règles : {n.note}/20"
+        elif n.cible == "autorite":
+            texte = f"Note de l'autorité, calculée par les règles : {n.note}/20"
+        else:
+            texte = f"Note du module {n.module_numero}, calculée par les règles : {n.note}/20"
+        pertes = [p["fr"] for c in (n.detail or {}).get("criteres", []) for p in c.get("pertes", [])]
+        pertes += [p["fr"] for p in (n.detail or {}).get("pertes", [])]
+        if pertes:
+            texte += " ; points perdus : " + " ; ".join(pertes[:3])
+        dossier.faits.append(Fait("note_exercice", texte, n.calculee_le, "note de l'exercice (règles)", {},
+                                  n.module_numero, f"F{len(dossier.faits) + 1}"))
 
 
 def _plan(db: Session, plan_id: int):
@@ -175,6 +205,14 @@ def verifier_demande(db: Session, user: User, cas: str, plan_id: int | None, pla
             raise ConflictError("La relecture après exercice ne concerne que les exercices.")
         if plan.actif:
             raise ConflictError("L'exercice n'est pas encore levé.")
+        # Suite 9, tâche 65 : pour un exercice du programme, le commentaire de l'IA vient une fois l'exercice terminé
+        # par le pilote (la note est alors calculée par des règles ; l'IA ne la change jamais).
+        if getattr(plan, "exercice_id", None) is not None:
+            from app.modules.exercices.models import ExerciceProgramme
+
+            exercice = db.get(ExerciceProgramme, plan.exercice_id)
+            if exercice is not None and exercice.termine_le is None:
+                raise ConflictError("L'exercice n'est pas encore terminé par son pilote.")
         if user.role_code not in (RoleCode.PRESIDENT_APC.value, RoleCode.WALI.value, RoleCode.MINISTRE.value):
             raise PermissionDeniedError("La relecture après exercice est réservée à l'autorité du plan.")
 

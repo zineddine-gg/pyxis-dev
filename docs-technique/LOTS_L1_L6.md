@@ -357,3 +357,28 @@ quand le seul plan actif du territoire est un exercice ; un plan d'exercice ne p
 l'avis de levée va à tous les modules mobilisés pendant le plan ; les PCO des modules concernés reçoivent les
 décisions du PCF ; la période des indicateurs glisse d'elle-même pendant une crise ; libellés de la délégation
 (« responsable de module (PCO) »).
+
+## Suite 9, tâche 65 : note de l'exercice
+
+Branche `suite9-65-note` ; le détail est dans `taches/SUITE9-65_RAPPORT.md`. La note est calculée par des règles
+(`exercices/notation.py`) à partir des tables, du journal horodaté de l'exercice (lot 1) et du référentiel de la
+tâche 64. L'IA ne la change jamais.
+
+| Méthode | Route | Qui |
+|---|---|---|
+| GET | /api/exercices/{exercice_id}/bilan | exercice terminé (409 sinon) ; autorité du territoire, secrétaire général, pilote : tout ; PCF et PCO d'un module : la note de leur module (403/404) |
+| POST | /api/exercices/{exercice_id}/bilan/recalculer | pilote, exercice terminé |
+| GET | /api/exercices/{exercice_id}/constats | pilote : actions du référentiel que la machine ne voit pas (contrôle « manuel ») |
+| POST | /api/exercices/{exercice_id}/constats | pilote, exercice lancé : constat « fait » ou « pas fait » d'une de ces actions |
+| GET | /api/exercices/notes/miennes | PCF et PCO d'un module : la note de leur module dans chaque exercice terminé de leur territoire |
+
+**Tables** : `exercice_notes`, `exercice_constats`.
+**Colonnes ajoutées** : `parametres.note_poids_chaine`, `parametres.note_poids_modules`,
+`parametres.note_poids_autorite`, `parametres.note_poids_reactivite`, `parametres.note_poids_etapes`,
+`parametres.note_poids_comptes_rendus`, `parametres.note_poids_coordination`, `parametres.note_poids_conformite`.
+
+Événements du journal : `EXERCICE_NOTE`, `EXERCICE_CONSTAT`.
+
+Autres changements : le bilan est joint au rapport de levée du plan d'exercice (`contenu.bilan_exercice`, PDF
+compris) ; la relecture « après l'exercice » (suite 6) attend que l'exercice soit terminé par son pilote et reçoit les
+notes comme faits.

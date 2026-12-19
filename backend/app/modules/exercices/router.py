@@ -23,6 +23,8 @@ from app.modules.exercices.schemas import (
     LancementIn,
     SignalementExerciceOut,
 )
+from app.modules.exercices.bilan import BilanService
+from app.modules.exercices.schemas import BilanOut, ConstatIn, ConstatOut, NoteModuleOut
 from app.modules.signalements.schemas import SignalementIn
 from app.modules.exercices.service import ExerciceService
 from app.modules.plans.service import ParametresService
@@ -93,6 +95,13 @@ def expected_scenario(type_code: str, db: Session = Depends(get_db), _: User = D
         modules_releve=referentiel.modules_du_type(type_code, referentiel.RELEVEMENT),
         etapes=etapes,
     )
+
+
+@router.get("/notes/miennes", response_model=list[NoteModuleOut])
+def my_module_notes(db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> list[NoteModuleOut]:
+    """Suite 9, tâche 65 : le PCF ou le PCO d'un module lit la note de son module dans chaque exercice terminé de son
+    territoire (403 pour un autre compte)."""
+    return [NoteModuleOut(**n) for n in BilanService(db).mes_notes(user)]
 
 
 @router.get("/{exercice_id}", response_model=ExerciceOut)
@@ -168,3 +177,34 @@ def interrupt_exercice(exercice_id: int, db: Session = Depends(get_db), user: Us
     représentant en cours), invitée à l'arrêter parce que le réel passe d'abord, l'interrompt. Le service vérifie le
     droit (autorité du territoire) et l'état (plan d'exercice levé d'abord)."""
     return ExerciceOut.of(ExerciceService(db).interrompre(exercice_id, user), user)
+
+
+# ---------------------------------------------------------------------- suite 9, tâche 65 : bilan et note
+
+
+@router.get("/{exercice_id}/bilan", response_model=BilanOut)
+def exercise_assessment(exercice_id: int, db: Session = Depends(get_db),
+                        user: User = Depends(get_current_user)) -> BilanOut:
+    """Bilan d'un exercice terminé : note calculée par des règles. L'autorité, le secrétaire général et le pilote lisent
+    tout ; le PCF et le PCO d'un module ne lisent que la note de leur module (le service vérifie : 403/404/409)."""
+    return BilanOut.model_validate(BilanService(db).bilan(exercice_id, user))
+
+
+@router.post("/{exercice_id}/bilan/recalculer", response_model=BilanOut)
+def recompute_assessment(exercice_id: int, db: Session = Depends(get_db),
+                         user: User = Depends(_pilotage)) -> BilanOut:
+    """Le pilote recalcule la note (après un constat, ou après un changement des poids par l'administrateur)."""
+    return BilanOut.model_validate(BilanService(db).recalculer(exercice_id, user))
+
+
+@router.get("/{exercice_id}/constats", response_model=list[ConstatOut])
+def manual_checks(exercice_id: int, db: Session = Depends(get_db),
+                  user: User = Depends(_pilotage)) -> list[ConstatOut]:
+    """Actions que la machine ne voit pas dans les tables : le pilote constate si elles sont faites."""
+    return [ConstatOut(**c) for c in BilanService(db).lister_constats(exercice_id, user)]
+
+
+@router.post("/{exercice_id}/constats", response_model=list[ConstatOut])
+def record_manual_check(exercice_id: int, data: ConstatIn, db: Session = Depends(get_db),
+                        user: User = Depends(_pilotage)) -> list[ConstatOut]:
+    return [ConstatOut(**c) for c in BilanService(db).constater(exercice_id, user, data.code, data.fait)]

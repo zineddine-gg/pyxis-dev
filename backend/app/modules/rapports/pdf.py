@@ -108,6 +108,14 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
                f" (décret n° 19-59, art. 47)")
         _ligne(pdf, "Avis de la Protection civile",
                f"{programme.get('avis_pc') or '-'}{' - ' + programme['avis_precision'] if programme.get('avis_precision') else ''}")
+    bilan = contenu.get("bilan_exercice")
+    if bilan:
+        # Suite 9, tâche 65 : note de l'exercice, calculée par des règles (choix de l'application), jointe au rapport.
+        _ligne(pdf, "Note de l'exercice", f"{bilan.get('note')}/20 (chaîne d'alerte {bilan.get('chaine')}/20, "
+               f"modules {bilan.get('modules')}/20, autorité {bilan.get('autorite')}/20)")
+        _ligne(pdf, "Notes des modules", ", ".join(f"module {m['module']} : {m['note']}/20"
+                                                   for m in bilan.get("notes_modules", [])) or "-")
+        _ligne(pdf, "Commentaire", bilan.get("commentaire_fr"))
     _ligne(pdf, "Référence", plan.get("reference"))
     _ligne(pdf, "Type de catastrophe", f"{plan.get('type_code', '')} - {plan.get('type_nom', '')}")
     _ligne(pdf, "Origine", plan.get("origine"))

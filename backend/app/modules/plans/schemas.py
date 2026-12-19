@@ -85,6 +85,15 @@ class ParametresOut(BaseModel):
     delai_engagement_minutes: int = 30
     delai_accuse_evacuation_minutes: int = 15
     delai_demande_pc_minutes: int = 30
+    # Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application).
+    note_poids_chaine: int = 40
+    note_poids_modules: int = 40
+    note_poids_autorite: int = 20
+    note_poids_reactivite: int = 6
+    note_poids_etapes: int = 6
+    note_poids_comptes_rendus: int = 4
+    note_poids_coordination: int = 2
+    note_poids_conformite: int = 2
     # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact, durées de conservation.
     responsable_traitement: str | None = None
     contact_donnees: str | None = None
@@ -138,6 +147,16 @@ class ParametresIn(BaseModel):
     delai_engagement_minutes: int | None = Field(default=None, ge=5, le=480)
     delai_accuse_evacuation_minutes: int | None = Field(default=None, ge=1, le=240)
     delai_demande_pc_minutes: int | None = Field(default=None, ge=5, le=480)
+    # Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application). Le serveur vérifie que les trois
+    # parts de la note globale font 100 et que les cinq critères d'un module font 20.
+    note_poids_chaine: int | None = Field(default=None, ge=0, le=100)
+    note_poids_modules: int | None = Field(default=None, ge=0, le=100)
+    note_poids_autorite: int | None = Field(default=None, ge=0, le=100)
+    note_poids_reactivite: int | None = Field(default=None, ge=0, le=20)
+    note_poids_etapes: int | None = Field(default=None, ge=0, le=20)
+    note_poids_comptes_rendus: int | None = Field(default=None, ge=0, le=20)
+    note_poids_coordination: int | None = Field(default=None, ge=0, le=20)
+    note_poids_conformite: int | None = Field(default=None, ge=0, le=20)
     # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact cités dans la notice
     # « Confidentialité » (texte vide : la notice affiche « à renseigner par l'administrateur ») ; durées de
     # conservation (choix de l'application, aucun texte ne les fixe) : signalements clos ou rejetés (6 mois à 10 ans),
