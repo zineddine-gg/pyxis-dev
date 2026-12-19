@@ -454,3 +454,121 @@ def test_reglages_documentes():
         for cle in cles:
             assert cle.lower() in Settings.model_fields, cle
             assert f"`{cle}`" in doc, cle
+
+
+# ---------------------------------------------------------------------- accusés renvoyés par le téléphone (ZSMS)
+
+CLE = "cle-de-signature-de-test"
+RETOUR = "http://192.168.1.20:8000/api/sms/etat"
+
+
+@pytest.fixture
+def accuses(sms_local, monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "sms_gate_cle_signature", CLE)
+    monkeypatch.setattr(s, "sms_gate_url_retour", RETOUR)
+    monkeypatch.setattr(sms_service, "_ACCUSES_INSCRITS", False)
+    return sms_local
+
+
+def _accuse(client, evenement: str, reference: str, cle: str = CLE, decalage: int = 0, **detail):
+    """Accusé signé comme le fait l'application : HMAC-SHA256(clé, corps + horodatage), en hexadécimal."""
+    import hashlib
+    import hmac
+    import time
+
+    corps = json.dumps({
+        "id": "evt1", "webhookId": "cadm-sms-recu", "event": evenement, "deviceId": "tel",
+        "payload": {"messageId": reference, "phoneNumber": "+213550123456", "recipient": "+213550123456",
+                    "sender": None, "simNumber": 1, **detail},
+    }).encode()
+    horodatage = str(int(time.time()) + decalage)
+    signature = hmac.new(cle.encode(), corps + horodatage.encode(), hashlib.sha256).hexdigest()
+    return client.post("/api/sms/etat", content=corps,
+                       headers={"X-Signature": signature, "X-Timestamp": horodatage, "Content-Type": "application/json"})
+
+
+def _un_sms_envoye(client, db) -> SmsEnvoi:
+    notifier(db, [_compte(client, db, "a@test.dz", "0550123456")], Evenement.CONSIGNES, "Consignes.")
+    db.commit()
+    envoyer_sms()
+    [envoi] = _envois(db)
+    return envoi
+
+
+def test_accuses_desactives_par_defaut(client, db, sms_local):
+    assert Settings().sms_gate_cle_signature == "" and Settings().sms_gate_url_retour == ""
+    assert _accuse(client, "sms:delivered", "x").status_code == 401
+    envoyer_sms()
+    assert not any(r.url.path.endswith("/webhooks") for r in sms_local.requetes)
+
+
+def test_cadm_inscrit_son_adresse_de_retour_une_fois(client, db, accuses):
+    envoyer_sms()
+    envoyer_sms()
+    inscriptions = [json.loads(r.content) for r in accuses.requetes if str(r.url) == f"{URL}/webhooks"]
+    assert inscriptions == [
+        {"id": "cadm-sms-parti", "url": RETOUR, "event": "sms:sent"},
+        {"id": "cadm-sms-recu", "url": RETOUR, "event": "sms:delivered"},
+        {"id": "cadm-sms-echoue", "url": RETOUR, "event": "sms:failed"},
+    ]
+
+
+def test_inscription_refusee_reessayee_au_tour_suivant(client, db, accuses):
+    accuses.codes = [400]  # SMS Gate refuse une adresse http du réseau local
+    envoyer_sms()
+    assert sms_service._ACCUSES_INSCRITS is False
+    envoyer_sms()
+    assert sms_service._ACCUSES_INSCRITS is True
+
+
+def test_parti_puis_recu_au_journal_sans_numero(client, db, accuses):
+    envoi = _un_sms_envoye(client, db)
+    assert _accuse(client, "sms:sent", envoi.reference, partsCount=1).status_code == 204
+    assert _envois(db)[0].remise == "parti"
+    assert _accuse(client, "sms:delivered", envoi.reference).status_code == 204
+    [envoi] = _envois(db)
+    assert envoi.remise == "recu" and envoi.remise_le is not None
+    # Un accusé en retard ne fait pas reculer l'état ; un doublon n'écrit rien de plus.
+    _accuse(client, "sms:sent", envoi.reference)
+    _accuse(client, "sms:delivered", envoi.reference)
+    assert _envois(db)[0].remise == "recu"
+    [parti], [recu] = _journal(db, "SMS_PARTI"), _journal(db, "SMS_RECU")
+    assert recu.details["evenement"] == "CONSIGNES" and recu.objet_id == envoi.notification_id
+    for ligne in (parti, recu):
+        assert "550123456" not in json.dumps(ligne.details)
+
+
+def test_echec_du_telephone_avec_sa_raison(client, db, accuses):
+    envoi = _un_sms_envoye(client, db)
+    assert _accuse(client, "sms:failed", envoi.reference, reason="RESULT_ERROR_NO_SERVICE " * 20).status_code == 204
+    [envoi] = _envois(db)
+    assert envoi.remise == "echoue" and len(envoi.remise_motif) == 200
+    assert _journal(db, "SMS_ECHOUE")[0].details["motif"].startswith("RESULT_ERROR_NO_SERVICE")
+
+
+@pytest.mark.parametrize("cle, decalage", [("autre-cle", 0), (CLE, -3600), (CLE, 3600)])
+def test_accuse_mal_signe_ou_trop_ancien_refuse(client, db, accuses, cle, decalage):
+    envoi = _un_sms_envoye(client, db)
+    assert _accuse(client, "sms:delivered", envoi.reference, cle=cle, decalage=decalage).status_code == 401
+    assert _envois(db)[0].remise is None and not _journal(db, "SMS_RECU")
+
+
+def test_accuse_sans_signature_refuse(client, db, accuses):
+    assert client.post("/api/sms/etat", json={"event": "sms:delivered"}).status_code == 401
+
+
+def test_accuse_inconnu_ou_illisible(client, db, accuses):
+    envoi = _un_sms_envoye(client, db)
+    assert _accuse(client, "sms:delivered", "reference-inconnue").status_code == 204
+    assert _accuse(client, "sms:received", envoi.reference).status_code == 204  # SMS entrants : non traités
+    assert _envois(db)[0].remise is None
+    import hashlib
+    import hmac
+    import time
+
+    horodatage = str(int(time.time()))
+    corps = b"pas du json"
+    signature = hmac.new(CLE.encode(), corps + horodatage.encode(), hashlib.sha256).hexdigest()
+    reponse = client.post("/api/sms/etat", content=corps, headers={"X-Signature": signature, "X-Timestamp": horodatage})
+    assert reponse.status_code == 400

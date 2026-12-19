@@ -257,6 +257,9 @@ def test_every_route_refuses_an_account_without_role_except_its_profile(client, 
 
     from tests.test_access import PUBLIC
 
+    # Accusés des SMS (ZSMS) : contrôlés par la signature du téléphone, jamais par un compte.
+    SIGNEES_PAR_LE_TELEPHONE = {("POST", "/api/sms/etat")}
+
     _creer(client, admin_token)
     token = login(client, "sans.role@test.dz", MOT_DE_PASSE)
     ouvertes, verifiees = [], 0
@@ -267,6 +270,11 @@ def test_every_route_refuses_an_account_without_role_except_its_profile(client, 
             if (methode, route) in PUBLIC:
                 continue
             res = client.request(methode, url, headers=auth(token))
+            if (methode, route) in SIGNEES_PAR_LE_TELEPHONE:
+                # Pas de compte CADM sur cette route : un jeton, quel qu'il soit, n'ouvre rien (401).
+                assert res.status_code == 401, (methode, route, res.status_code)
+                verifiees += 1
+                continue
             if res.status_code != 403:
                 ouvertes.append((methode, route, res.status_code))
             verifiees += 1

@@ -102,3 +102,23 @@ def envoyer(numero: str, contenu: str, reference: str) -> Resultat:
     if 300 <= code < 400:
         return Resultat(False, erreur=f"redirection refusée ({code})")
     return Resultat(False, erreur=f"erreur de la passerelle ({code})")
+
+
+# Accusés : événements que le téléphone renvoie à CADM, avec l'identifiant fixe de chaque inscription (une nouvelle
+# inscription sous le même identifiant remplace l'ancienne : pas de doublon si CADM redémarre).
+EVENEMENTS_ACCUSES = {"sms:sent": "cadm-sms-parti", "sms:delivered": "cadm-sms-recu", "sms:failed": "cadm-sms-echoue"}
+
+
+def inscrire_accuses(url_retour: str) -> str | None:
+    """Demande au téléphone d'envoyer les accusés à `url_retour`. Rend None si c'est fait, sinon la raison."""
+    url = get_settings().sms_gate_url.strip().rstrip("/") + "/webhooks"
+    try:
+        with _client() as client:
+            for evenement, ident in EVENEMENTS_ACCUSES.items():
+                reponse = client.post(url, json={"id": ident, "url": url_retour, "event": evenement})
+                if not 200 <= reponse.status_code < 300:
+                    # SMS Gate refuse une adresse http du réseau local (https ou 127.0.0.1 seulement) : ZSMS l'accepte.
+                    return f"inscription des accusés refusée par le téléphone ({reponse.status_code})"
+    except httpx.HTTPError as exc:
+        return f"passerelle injoignable ({type(exc).__name__})"
+    return None
