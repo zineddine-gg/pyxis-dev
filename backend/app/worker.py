@@ -17,6 +17,7 @@ from app.tasks import (
     appliquer_periode,
     envoyer_points_superieurs,
     envoyer_sms,
+    injecter_evenements_exercice,
     traiter_conseils,
     purger_donnees,
     rappeler_demandes_droits,
@@ -64,6 +65,10 @@ celery_app.conf.update(
         "rappeler-controles-moyens": {"task": "cadm.rappeler_controles_moyens", "schedule": 3600},
         # L6 (art. 47) : rappel des exercices programmés (une fois par exercice ; une vérification par heure suffit).
         "rappeler-exercices": {"task": "cadm.rappeler_exercices", "schedule": 3600},
+        # Suite 9, tâche 68 : événements prévus par le scénario des exercices démarrés, à l'heure.
+        "injecter-evenements-exercice": {
+            "task": "cadm.injecter_evenements_exercice", "schedule": max(10, settings.intervalle_taches_secondes),
+        },
         # Suite 4, tâche 27 : traces du suivi en direct effacées 30 jours après la levée (manquait au planificateur
         # Celery), rappel des demandes sur les données (art. 35) et purge des durées de conservation (art. 9 e).
         "supprimer-traces-suivi": {"task": "cadm.supprimer_traces_suivi", "schedule": 3600},
@@ -127,6 +132,11 @@ def controles_moyens() -> int:
 @celery_app.task(name="cadm.rappeler_exercices")
 def exercices() -> int:
     return rappeler_exercices()
+
+
+@celery_app.task(name="cadm.injecter_evenements_exercice")
+def evenements_exercice() -> int:
+    return injecter_evenements_exercice()
 
 
 @celery_app.task(name="cadm.supprimer_traces_suivi")

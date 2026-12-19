@@ -41,6 +41,9 @@ class ScenarioExercice(Base):
     valide_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
     valide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     commentaire_validation: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Suite 9, tâche 68 : scénario généré pour un exercice du programme (type C1-C10 de cet exercice).
+    exercice_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    type_code: Mapped[str | None] = mapped_column(String(4), nullable=True)
 
     cree_par: Mapped[User] = relationship(foreign_keys=[cree_par_id], lazy="joined")
     valide_par: Mapped[User | None] = relationship(foreign_keys=[valide_par_id], lazy="joined")

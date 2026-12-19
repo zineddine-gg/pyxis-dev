@@ -226,6 +226,9 @@ class Evenement(StrEnum):
     # exercice terminé par le pilote. L'autorité, le SG et le PCF de la Protection civile du territoire sont prévenus.
     EXERCICE_LANCE = "EXERCICE_LANCE"
     EXERCICE_TERMINE = "EXERCICE_TERMINE"
+    # Suite 9, tâche 68 : événement prévu par le scénario d'un exercice (aggravation, axe coupé, réseau coupé), envoyé
+    # à l'heure aux PCF et PCO des modules concernés du type, marqué « [EXERCICE] ». Jamais au citoyen.
+    EXERCICE_INJECTION = "EXERCICE_INJECTION"
 
 
 EVENEMENTS_DE_PLAN = {

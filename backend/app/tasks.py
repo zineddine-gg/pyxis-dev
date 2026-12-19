@@ -129,6 +129,18 @@ def rappeler_exercices() -> int:
     return len(envoyes)
 
 
+def injecter_evenements_exercice() -> int:
+    """Suite 9, tâche 68 : événements prévus par le scénario des exercices démarrés, injectés à l'heure (règles, jamais
+    de conseil)."""
+    from app.modules.exercices.scenario import injecter_dues
+
+    with database.new_session() as db:
+        faites = injecter_dues(db)
+    if faites:
+        log.info("%d événement(s) d'exercice injecté(s).", len(faites))
+    return len(faites)
+
+
 def supprimer_traces_suivi() -> int:
     """Suite, tâche 13 : positions du suivi en direct supprimées 30 jours après la levée du plan (choix de
     l'application, loi 18-07)."""
@@ -296,6 +308,10 @@ async def _un_tour_de_taches() -> None:
         await asyncio.to_thread(rappeler_exercices)
     except Exception:
         log.exception("Échec du rappel des exercices programmés.")
+    try:
+        await asyncio.to_thread(injecter_evenements_exercice)
+    except Exception:
+        log.exception("Échec de l'injection des événements d'exercice.")
     try:
         await asyncio.to_thread(supprimer_traces_suivi)
     except Exception:

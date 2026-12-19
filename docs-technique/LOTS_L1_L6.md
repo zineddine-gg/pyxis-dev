@@ -357,3 +357,30 @@ quand le seul plan actif du territoire est un exercice ; un plan d'exercice ne p
 l'avis de levée va à tous les modules mobilisés pendant le plan ; les PCO des modules concernés reçoivent les
 décisions du PCF ; la période des indicateurs glisse d'elle-même pendant une crise ; libellés de la délégation
 (« responsable de module (PCO) »).
+
+## Suite 9, tâche 68 : scénario de l'IA relié au vrai exercice
+
+Branche `suite9-68-scenario` ; le détail est dans `taches/SUITE9-68_RAPPORT.md`. Le scénario est généré pour un
+exercice programmé (type, territoire et modules du programme) ; le pilote le valide ; « Démarrer » envoie le
+signalement de départ d'exercice (route du lot 1) ; le moteur d'injection crée les événements prévus à l'heure.
+
+| Méthode | Route | Qui |
+|---|---|---|
+| POST | /api/exercices/{exercice_id}/scenario | pilote, exercice arrêté ou lancé, pas encore démarré ; scénario par règles si le service d'IA ne répond pas |
+| GET | /api/exercices/{exercice_id}/scenario | pilote : le scénario et l'état de ses événements (les joueurs ne le voient jamais) |
+| POST | /api/exercices/{exercice_id}/scenario/valider | pilote, scénario en brouillon ; commune du signalement de départ pour un exercice de wilaya |
+| POST | /api/exercices/{exercice_id}/demarrer | pilote, exercice lancé et en cours, scénario validé (409 sinon) |
+
+**Tables** : `exercice_injections`.
+**Colonnes ajoutées** : `exercices_programmes.scenario_id`, `exercices_programmes.demarre_le`,
+`scenarios_exercice.exercice_id`, `scenarios_exercice.type_code`.
+
+**Événements de notification** : `EXERCICE_INJECTION` (à la fin de l'énumération).
+
+Événements du journal : `EXERCICE_SCENARIO_GENERE`, `EXERCICE_SCENARIO_VALIDE`, `EXERCICE_SCENARIO_REJETE`,
+`EXERCICE_DEMARRE`, `EXERCICE_INJECTION`.
+
+**Tâche périodique** : `injecter_evenements_exercice` (à chaque tour des tâches de fond).
+
+Le code du service d'IA de l'équipe n'est pas modifié : ce qui le touche est décrit dans
+`taches/PATCH_EQUIPE_SCENARIO.md`.

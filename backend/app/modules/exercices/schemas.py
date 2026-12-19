@@ -257,3 +257,50 @@ class DerouleOut(BaseModel):
     modules_urgence: list[int]
     modules_releve: list[int]
     etapes: list[AttenduOut]
+
+
+# ---------------------------------------------------------------------- suite 9, tâche 68 : scénario de l'exercice
+
+
+class ScenarioGenererIn(BaseModel):
+    langue: Literal["fr", "ar"] = "fr"
+
+
+class ScenarioValiderIn(BaseModel):
+    approuver: bool
+    # Commune du signalement de départ (exercice de wilaya ; pour une commune, c'est la commune de l'exercice).
+    commune_id: int | None = None
+
+
+class InjectionOut(BaseModel):
+    id: int | None = None
+    ordre: int
+    phase: str
+    nature: str
+    nature_fr: str
+    nature_ar: str
+    minutes: int
+    parametres: dict
+    statut: str
+    raison: str = ""
+    heure_prevue: datetime | None = None
+    injectee_le: datetime | None = None
+
+
+class ScenarioOut(BaseModel):
+    """Suite 9, tâche 68 : scénario de l'exercice, lu par le pilote seulement (les joueurs ne le voient jamais)."""
+
+    exercice_id: int
+    scenario_id: int
+    statut: Literal["brouillon", "valide", "rejete"]
+    source: Literal["ia", "regles"]
+    type_code: str
+    modules_cibles: dict
+    modules_retires: list[int]
+    etapes_ecartees: int
+    signalement_depart: dict
+    resume_ia: dict = Field(default_factory=dict)
+    evenements: list[InjectionOut]
+    demarre_le: datetime | None
+    cree_le: datetime
+    valide_le: datetime | None

@@ -350,6 +350,8 @@ _ADDED_COLUMNS = {
     "imports_csv": {"a_creer": "JSON"},
     # L6 (correction du 11/12) : zones mises sous surveillance par un bulletin de veille.
     "bulletins_veille": {"zones_surveillance": "JSON"},
+    # Suite 9, tâche 68 : scénario généré pour un exercice du programme
+    "scenarios_exercice": {"exercice_id": "INTEGER", "type_code": "VARCHAR(4)"},
     # L6 (correction du 11/12, art. 47) : avis de la Protection civile et arrêt de l'exercice par l'autorité.
     "exercices_programmes": {
         "avis_pc": "VARCHAR(12)",
@@ -364,6 +366,9 @@ _ADDED_COLUMNS = {
         "termine_le": "TIMESTAMP WITH TIME ZONE",
         "termine_par_id": "INTEGER",
         "fin": "VARCHAR(12)",
+        # Suite 9, tâche 68 : scénario de l'exercice et heure de son démarrage
+        "scenario_id": "INTEGER",
+        "demarre_le": "TIMESTAMP WITH TIME ZONE",
         "ouvert_rappel_le": "TIMESTAMP WITH TIME ZONE",
     },
     # Sprint 4 : rappel de révision (art. 46) et rapports rattachés au plan en vigueur (art. 48)

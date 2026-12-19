@@ -24,6 +24,8 @@ from app.modules.exercices.schemas import (
     SignalementExerciceOut,
 )
 from app.modules.signalements.schemas import SignalementIn
+from app.modules.exercices.scenario import NATURES, ScenarioService, heure_prevue, plan_de_l_exercice
+from app.modules.exercices.schemas import InjectionOut, ScenarioGenererIn, ScenarioOut, ScenarioValiderIn
 from app.modules.exercices.service import ExerciceService
 from app.modules.plans.service import ParametresService
 
@@ -168,3 +170,64 @@ def interrupt_exercice(exercice_id: int, db: Session = Depends(get_db), user: Us
     représentant en cours), invitée à l'arrêter parce que le réel passe d'abord, l'interrompt. Le service vérifie le
     droit (autorité du territoire) et l'état (plan d'exercice levé d'abord)."""
     return ExerciceOut.of(ExerciceService(db).interrompre(exercice_id, user), user)
+
+
+# ---------------------------------------------------------------------- suite 9, tâche 68 : scénario de l'exercice
+
+
+def _scenario_out(db: Session, exercice, scenario) -> ScenarioOut:
+    from app.modules.exercices.scenario import _passage_releve
+
+    contenu = scenario.contenu or {}
+    service = ScenarioService(db)
+    injections = service.injections(exercice) if scenario.statut == "valide" else []
+    passage = _passage_releve(db, plan_de_l_exercice(db, exercice)) if injections else None
+    if injections:
+        evenements = [InjectionOut(id=i.id, ordre=i.ordre, phase=i.phase, nature=i.nature, nature_fr=NATURES[i.nature][0],
+                                   nature_ar=NATURES[i.nature][1], minutes=i.minutes, parametres=i.parametres or {},
+                                   statut=i.statut, raison=i.raison or "",
+                                   heure_prevue=heure_prevue(i, exercice, passage), injectee_le=i.injectee_le)
+                      for i in injections]
+    else:
+        evenements = [InjectionOut(ordre=n, phase=e["phase"], nature=e["nature"], nature_fr=NATURES[e["nature"]][0],
+                                   nature_ar=NATURES[e["nature"]][1], minutes=e["minutes"],
+                                   parametres={k: v for k, v in e.items() if k in ("reseau", "motif")},
+                                   statut="prevue" if scenario.statut != "rejete" else "annulee")
+                      for n, e in enumerate(contenu.get("evenements") or [], start=1)]
+    return ScenarioOut(
+        exercice_id=exercice.id, scenario_id=scenario.id, statut=scenario.statut, source=contenu.get("source", "regles"),
+        type_code=exercice.type_code, modules_cibles=contenu.get("modules_cibles") or {},
+        modules_retires=contenu.get("modules_retires") or [], etapes_ecartees=contenu.get("etapes_ecartees") or 0,
+        signalement_depart=contenu.get("signalement_depart") or {}, resume_ia=contenu.get("resume_ia") or {},
+        evenements=evenements, demarre_le=exercice.demarre_le, cree_le=scenario.cree_le, valide_le=scenario.valide_le,
+    )
+
+
+@router.post("/{exercice_id}/scenario", response_model=ScenarioOut, status_code=status.HTTP_201_CREATED)
+def generate_scenario(exercice_id: int, data: ScenarioGenererIn, db: Session = Depends(get_db),
+                      user: User = Depends(_pilotage)) -> ScenarioOut:
+    """Le pilote fait générer le scénario de cet exercice (type, territoire et modules du programme). Sans réponse du
+    service d'IA, le serveur écrit un scénario par règles."""
+    exercice, scenario = ScenarioService(db).generer(exercice_id, user, data.langue)
+    return _scenario_out(db, exercice, scenario)
+
+
+@router.get("/{exercice_id}/scenario", response_model=ScenarioOut)
+def read_scenario(exercice_id: int, db: Session = Depends(get_db), user: User = Depends(_pilotage)) -> ScenarioOut:
+    """Le pilote relit le scénario et suit ses événements (les joueurs ne le voient jamais)."""
+    exercice, scenario = ScenarioService(db).lire(exercice_id, user)
+    return _scenario_out(db, exercice, scenario)
+
+
+@router.post("/{exercice_id}/scenario/valider", response_model=ScenarioOut)
+def validate_scenario(exercice_id: int, data: ScenarioValiderIn, db: Session = Depends(get_db),
+                      user: User = Depends(_pilotage)) -> ScenarioOut:
+    exercice, scenario = ScenarioService(db).valider(exercice_id, user, data.approuver, data.commune_id)
+    return _scenario_out(db, exercice, scenario)
+
+
+@router.post("/{exercice_id}/demarrer", response_model=ScenarioOut)
+def start_scenario(exercice_id: int, db: Session = Depends(get_db), user: User = Depends(_pilotage)) -> ScenarioOut:
+    """« Démarrer » : signalement de départ d'exercice (route du lot 1), puis événements prévus à l'heure."""
+    exercice, scenario = ScenarioService(db).demarrer(exercice_id, user)
+    return _scenario_out(db, exercice, scenario)
