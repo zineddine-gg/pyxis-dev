@@ -65,7 +65,7 @@ class AuthService:
         role = RoleCode.CITOYEN if data.role == AncienRole.AGRICULTEUR else data.role
         if role not in SELF_REGISTRATION_ROLES:
             raise err.RoleNotAllowed()
-        # Suite 4, tâche 27 (loi 18-07, art. 7 et 8) : notice lue, 18 ans ou accord du représentant légal.
+        # Suite 4, tâche 27 (loi 25-11) : notice lue, 18 ans ou accord du représentant légal.
         if not data.notice_lue:
             raise BusinessRuleError("Cochez « J'ai lu la notice » pour créer votre compte.")
         if not data.majeur_ou_accord:
@@ -89,7 +89,7 @@ class AuthService:
             raise err.InvalidCredentials()
         if not user.actif:
             raise err.AccountDisabled()
-        # Suite 4, tâche 27 : dernière connexion (durée de conservation des comptes inactifs, loi 18-07, art. 9 e).
+        # Suite 4, tâche 27 : dernière connexion (durée de conservation des comptes inactifs, loi 25-11).
         user.derniere_connexion_le = datetime.now(UTC)
         self.users.save(user)
         return user, create_access_token(user.id, user.role_code, user.version_jeton or 0)

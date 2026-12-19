@@ -1,5 +1,5 @@
 // Suite 4, tâche 27 : l'administrateur de la wilaya suit les demandes de rectification ou d'effacement des citoyens
-// (réponse dans les 10 jours, loi 18-07 art. 35 ; rappel deux jours avant, puis signalement du retard) et tient le
+// (réponse dans les 10 jours, loi 25-11 ; rappel deux jours avant, puis signalement du retard) et tient le
 // registre des violations de données (art. 38 et 43). Motifs prédéfinis + précision dictée, jamais de texte libre
 // seul. Le serveur contrôle les droits (donnees:gerer, wilaya de l'administrateur) et journalise chaque action.
 

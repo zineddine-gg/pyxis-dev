@@ -13,7 +13,7 @@ export default function PrivacyModal({ onClose }) {
     <LandingModal titleId="privacy-title" onClose={onClose} wide initialFocusRef={closeRef}>
       <p className="eyebrow">{modal.eyebrow}</p>
       <h2 id="privacy-title">{modal.title}</h2>
-      {/* Suite 4, tâche 27 : la notice complète (loi 18-07), réglée par l'administrateur. */}
+      {/* Suite 4, tâche 27 : la notice complète (loi 25-11), réglée par l'administrateur. */}
       <div className="lmodal-body">
         <NoticeConfidentialite />
       </div>

@@ -66,7 +66,7 @@ class User(Base):
     version_jeton: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     modifie_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
-    # Suite 4, tâche 27 (loi 18-07, art. 7 et 8) : date à laquelle la personne a coché, à l'inscription, « J'ai lu la
+    # Suite 4, tâche 27 (loi 25-11) : date à laquelle la personne a coché, à l'inscription, « J'ai lu la
     # notice » et « J'ai 18 ans ou plus, ou l'accord de mon représentant légal » ; vide pour un compte créé par
     # l'administrateur. Dernière connexion : sert à la durée de conservation des comptes inactifs (art. 9 e).
     consentement_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

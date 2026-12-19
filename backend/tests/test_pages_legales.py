@@ -2,7 +2,7 @@
 
 Réglages de l'administrateur repris par les pages (jamais écrits dans le code), lien en bas de chaque écran, textes en
 français et en arabe, et garde-fous pour que les pages restent vraies : chaque article cité existe dans la loi
-n° 18-07, aucun cookie n'est posé, chaque clé gardée dans le navigateur est décrite, la phrase sur les polices de
+n° 25-11 (texte consolidé), aucun cookie n'est posé, chaque clé gardée dans le navigateur est décrite, la phrase sur les polices de
 Google suit le code."""
 
 import json
@@ -135,7 +135,7 @@ def test_les_valeurs_de_l_installation_viennent_des_reglages_jamais_du_code():
     # Ni adresse électronique, ni site, ni numéro de téléphone inventés (seul le 14 déjà affiché par l'accueil).
     assert not re.search(r"[\w.-]+@[\w.-]+", tout)
     assert set(re.findall(r"[\w.-]+\.(?:dz|com|org|net)\b", tout)) <= {"fonts.googleapis.com"}
-    assert set(re.findall(r"\d{3,}", tout)) <= {"2018", "2019", "2024"}
+    assert set(re.findall(r"\d{3,}", tout)) <= {"2019", "2024", "2025"}
     assert "appelez la Protection civile au" in _src("presentation/landing/landingCopy.js")
 
 
@@ -152,11 +152,14 @@ def test_chaque_texte_existe_en_francais_et_en_arabe_et_chaque_cle_utilisee_exis
     assert "...LEG_FR }" in index and "...LEG_AR }" in index
 
 
-def test_chaque_article_cite_existe_dans_la_loi_18_07_et_les_dates_dans_les_textes():
-    loi = (RACINE / "references" / "textes" / "loi_18-07.txt").read_text(encoding="utf-8")
+def test_chaque_article_cite_existe_dans_la_loi_25_11_et_les_dates_dans_les_textes():
+    # Suite 10 : texte consolidé (loi modifiée et complétée par la loi 25-11), celui de l'assistant.
+    loi = (RACINE / "backend" / "app" / "modules" / "assistant_ia" / "textes_officiels" / "Loi_25-11.txt").read_text(
+        encoding="utf-8")
     fr, ar = _textes()
     cites = set(re.findall(r"art\. (\d+)", " ".join(fr.values())))
-    assert cites >= {"8", "11", "25", "35", "38", "44"}
+    assert cites >= {"8", "25", "35", "38", "44"}
+    assert not cites & {"10", "11"}  # abrogés par la loi 25-11 (art. 7)
     for n in cites:
         assert re.search(rf"Art\. {n}\. —", loi), n
     # Les mêmes articles sont cités en arabe.
@@ -192,6 +195,7 @@ STOCKAGE_DECRIT = {
     "cadm-alerte-son": "leg.k.reglages",
     "cadm-dictee-langue": "leg.k.reglages",
     "cadm-ma-commune": "leg.k.commune",
+    "cadm-brouillon-signalement": "leg.k.brouillon",  # suite 10, tâche 74
     "cadm-accord-position-zones": "leg.k.position",
     "cadm-alerte-vue-": "leg.k.notif",
     "cadm-suivi-file-": "leg.k.agent",

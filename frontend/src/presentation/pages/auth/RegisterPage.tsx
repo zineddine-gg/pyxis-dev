@@ -279,7 +279,7 @@ function RegisterPage() {
           </div>
         </div>
 
-        {/* Suite 4, tâche 27 : notice « Confidentialité » et deux cases obligatoires (loi 18-07, art. 7 et 8). Le
+        {/* Suite 4, tâche 27 : notice « Confidentialité » et deux cases obligatoires (loi 25-11). Le
             serveur refuse l'inscription sans elles et garde la date de l'accord. */}
         <details className="auth-notice">
           <summary>{t("s4.reg.lire")}</summary>

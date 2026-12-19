@@ -188,7 +188,7 @@ ROUTES_TOUT_COMPTE = {
     ("GET", "/api/suivi/agents-proches"): "autorité et chefs de poste du plan",
     ("GET", "/api/plans/{plan_id}/suivi"): "autorité, représentant, chefs de poste",
     ("GET", "/api/plans/{plan_id}/suivi/traces.{format_}"): "autorité du plan et représentant",
-    # Suite 4, tâche 27 : ses propres données et ses demandes de droits (loi 18-07, art. 34 à 36).
+    # Suite 4, tâche 27 : ses propres données et ses demandes de droits (loi 25-11).
     ("GET", "/api/moi/donnees"): "ses données (son propre compte)",
     ("GET", "/api/moi/donnees/export"): "ses données (son propre compte)",
     ("GET", "/api/moi/demandes"): "ses demandes de droits",

@@ -1,6 +1,6 @@
 """Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché.
 
-Tout ce qui suit est un choix de l'application (aucun texte ne règle ce suivi ; loi 18-07 sur la protection des
+Tout ce qui suit est un choix de l'application (aucun texte ne règle ce suivi ; loi 25-11 sur la protection des
 données personnelles) :
 
 - en service : plan déclenché ET compte engagé sur ce plan :

@@ -90,7 +90,7 @@ class Parametres(Base):
     note_poids_comptes_rendus: Mapped[int] = mapped_column(Integer, default=4)
     note_poids_coordination: Mapped[int] = mapped_column(Integer, default=2)
     note_poids_conformite: Mapped[int] = mapped_column(Integer, default=2)
-    # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact affichés dans la notice
+    # Suite 4, tâche 27 (loi 25-11) : responsable du traitement et contact affichés dans la notice
     # « Confidentialité » (vides : « à renseigner par l'administrateur ») ; durées de conservation. Les valeurs par
     # défaut sont des choix de l'application : aucun texte ne fixe de durée.
     responsable_traitement: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -99,7 +99,7 @@ class Parametres(Base):
     duree_comptes_inactifs_mois: Mapped[int] = mapped_column(Integer, default=36)
     duree_journal_mois: Mapped[int] = mapped_column(Integer, default=60)
     duree_ip_journal_acces_jours: Mapped[int] = mapped_column(Integer, default=30)
-    # Pages légales (tâche 61) : mentions légales et déclaration à l'autorité nationale (loi 18-07, art. 12 à 14 et
+    # Pages légales (tâche 61) : mentions légales et déclaration à l'autorité nationale (loi 25-11 et
     # 32). Vides : les pages affichent « à renseigner par l'administrateur ». Aucune valeur n'est inventée.
     editeur_application: Mapped[str | None] = mapped_column(String(200), nullable=True)
     responsable_publication: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -477,7 +477,7 @@ class PointSituation(Base):
 
     Décret 19-59, art. 32 (wilaya) et 39 (commune) : le directeur du PCO rend compte régulièrement au directeur du PCF
     de l'évolution de la situation. Les champs, l'intervalle et le rappel sont des choix de l'application (OC-13).
-    Des chiffres seulement, aucun nom de personne (choix de l'application ; loi 18-07, art. 9).
+    Des chiffres seulement, aucun nom de personne (choix de l'application ; loi 25-11).
     """
 
     __tablename__ = "points_situation"

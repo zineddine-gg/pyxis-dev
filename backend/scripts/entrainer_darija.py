@@ -19,7 +19,7 @@ Environnement à part (torch et transformers ne sont pas dans l'API) :
     /opt/cadm/venv-darija/bin/python scripts/entrainer_darija.py entrainer --donnees /srv/cadm-darija
     .venv/bin/python scripts/entrainer_darija.py evaluer --donnees /srv/cadm-darija --modele modeles/whisper-darija
 
-Format des données (dossier donné par --donnees, HORS du dépôt : des voix sont des données personnelles, loi 18-07) :
+Format des données (dossier donné par --donnees, HORS du dépôt : des voix sont des données personnelles, loi 25-11) :
 
     /srv/cadm-darija/
       transcriptions.csv      UTF-8, séparateur « , », première ligne : fichier,texte[,locuteur][,partie]

@@ -279,7 +279,7 @@ _ADDED_COLUMNS = {
         # Sprint 6 (D9) : numéro fixe et profil des comptes créés sans rôle
         "telephone_fixe": "VARCHAR(20)",
         "profil": "VARCHAR(16)",
-        # Suite 4, tâche 27 (loi 18-07) : accord à l'inscription, dernière connexion, compte anonymisé
+        # Suite 4, tâche 27 (loi 25-11) : accord à l'inscription, dernière connexion, compte anonymisé
         "consentement_le": "TIMESTAMP WITH TIME ZONE",
         "derniere_connexion_le": "TIMESTAMP WITH TIME ZONE",
         "anonymise_le": "TIMESTAMP WITH TIME ZONE",
@@ -298,7 +298,7 @@ _ADDED_COLUMNS = {
         "type_code": "VARCHAR(4)",
         "gravite": "INTEGER",
         "module_id": "INTEGER",
-        # Suite 4, tâche 27 (loi 18-07, art. 9 e) : signalement anonymisé
+        # Suite 4, tâche 27 (loi 25-11) : signalement anonymisé
         "anonymise_le": "TIMESTAMP WITH TIME ZONE",
         # Lot 1 (18/12) : signalement d'exercice, exercice du programme, origine (liste fermée)
         "exercice": "BOOLEAN NOT NULL DEFAULT FALSE",
@@ -451,7 +451,7 @@ _ADDED_COLUMNS = {
         "note_poids_comptes_rendus": "INTEGER NOT NULL DEFAULT 4",
         "note_poids_coordination": "INTEGER NOT NULL DEFAULT 2",
         "note_poids_conformite": "INTEGER NOT NULL DEFAULT 2",
-        # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact et durées de conservation
+        # Suite 4, tâche 27 (loi 25-11) : responsable du traitement, contact et durées de conservation
         "responsable_traitement": "VARCHAR(200)",
         "contact_donnees": "VARCHAR(200)",
         "duree_signalements_mois": "INTEGER NOT NULL DEFAULT 24",
@@ -583,7 +583,7 @@ def _upgrade_schema(engine: Engine) -> None:
 
 
 # Le journal est en ajout seul (RG-O20) : la base refuse elle aussi toute modification ou suppression. Suite 4, tâche 27
-# (loi 18-07, art. 9 e) : seule exception, la suppression d'une ligne pendant une purge enregistrée dans
+# (loi 25-11) : seule exception, la suppression d'une ligne pendant une purge enregistrée dans
 # `journal_purges` (`en_cours`, posée et retirée dans la même transaction par `donnees_personnelles/purge.py`).
 _JOURNAL_TRIGGERS = {
     "sqlite": [

@@ -1,5 +1,5 @@
 // Position du navigateur et avertissements du navigateur (OC-12 C4, D30). La position reste dans la mémoire de la page :
-// elle n'est jamais envoyée au serveur ni enregistrée (loi 18-07). Seul l'accord de la personne est gardé :
+// elle n'est jamais envoyée au serveur ni enregistrée (loi 25-11). Seul l'accord de la personne est gardé :
 // - compte connecté : pour CE compte seulement (localStorage, clé propre au compte), effacé à sa déconnexion ;
 // - visiteur sans compte : pour l'onglet seulement (sessionStorage).
 // Ainsi, sur un appareil partagé, la personne suivante n'hérite jamais de l'accord d'une autre (choix de l'application).

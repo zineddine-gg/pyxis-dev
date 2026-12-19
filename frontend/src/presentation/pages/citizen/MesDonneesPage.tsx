@@ -1,4 +1,4 @@
-// Suite 4, tâche 27 : « Mes données » (loi 18-07, art. 34 et 35). Le citoyen voit tout ce que CADM garde sur lui,
+// Suite 4, tâche 27 : « Mes données » (loi 25-11). Le citoyen voit tout ce que CADM garde sur lui,
 // le télécharge en JSON, et demande une rectification ou un effacement (motifs prédéfinis + précision dictée).
 // L'administrateur de la wilaya répond dans les 10 jours ; chaque consultation, export et demande est journalisé
 // par le serveur.

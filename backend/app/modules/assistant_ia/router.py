@@ -25,7 +25,7 @@ assistant_router = APIRouter(prefix="/api/assistant", tags=["Assistant ORSEC"])
 @assistant_router.get(
     "/textes-officiels",
     status_code=status.HTTP_200_OK,
-    summary="Articles de la loi 24-04, du décret 19-59 et de la loi 18-07 qui répondent à la question",
+    summary="Articles de la loi 24-04, du décret 19-59 et de la loi 25-11 qui répondent à la question",
 )
 def textes_officiels(
     q: str = Query(..., min_length=2, max_length=500),

@@ -86,7 +86,7 @@ def _now() -> datetime:
 
 class AccordGeolocalisation(Base):
     """Accord d'un compte pour que la position GPS de son appareil soit enregistrée comme position d'un poste de
-    commandement. Une ligne par accord donné ; le retrait la termine (jamais supprimée : traçabilité, loi 18-07)."""
+    commandement. Une ligne par accord donné ; le retrait la termine (jamais supprimée : traçabilité, loi 25-11)."""
 
     __tablename__ = "accords_geolocalisation"
 

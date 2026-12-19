@@ -30,7 +30,7 @@ class Journal(Base):
 
 
 class JournalPurge(Base):
-    """Suite 4, tâche 27 (loi 18-07, art. 9 e) : effacement des lignes du journal plus anciennes que la durée de
+    """Suite 4, tâche 27 (loi 25-11) : effacement des lignes du journal plus anciennes que la durée de
     conservation. La base n'accepte la suppression d'une ligne du journal que pendant une purge enregistrée ici
     (`en_cours`, dans la même transaction) ; toute autre modification ou suppression reste refusée."""
 

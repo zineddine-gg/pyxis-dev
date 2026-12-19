@@ -259,7 +259,7 @@ def create_app() -> FastAPI:
         # Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché.
         suivi_router,
         plan_suivi_router,
-        # Suite 4, tâche 27 (loi 18-07) : notice, « Mes données », demandes et registre des violations.
+        # Suite 4, tâche 27 (loi 25-11) : notice, « Mes données », demandes et registre des violations.
         confidentialite_router,
         donnees_moi_router,
         donnees_admin_router,

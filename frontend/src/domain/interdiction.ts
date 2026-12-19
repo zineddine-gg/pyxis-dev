@@ -2,7 +2,7 @@
 // Choix de l'application (aucun texte ne prévoit d'interdiction d'accès pendant une catastrophe) :
 // - la carte publique montre les zones « interdite » sans donnée personnelle ;
 // - le citoyen n'est averti que s'il accepte de partager sa position ; le calcul « dans ou près d'une zone » est fait
-//   ici, dans son navigateur (fonctions pures ci-dessous) : la position n'est ni envoyée ni gardée (loi 18-07) ;
+//   ici, dans son navigateur (fonctions pures ci-dessous) : la position n'est ni envoyée ni gardée (loi 25-11) ;
 // - le module 2 « Sécurité et ordre public » de chaque territoire concerné est chargé de faire respecter l'interdiction.
 
 import { distanceKm, type Coords } from "./geo";

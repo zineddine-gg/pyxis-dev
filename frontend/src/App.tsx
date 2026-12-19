@@ -217,7 +217,7 @@ function App() {
         {/* L'assistant s'ouvre en fenêtre depuis la barre du haut, comme dans le front de l'équipe. */}
         <Route path={ASSISTANT_PATH} element={<Navigate to={DASHBOARD_PATH} replace />} />
         <Route path="/events" element={<EventsPage />} />
-        {/* Suite 4, tâche 27 : chacun voit et télécharge ses données (loi 18-07, art. 34 et 35). */}
+        {/* Suite 4, tâche 27 : chacun voit et télécharge ses données (loi 25-11). */}
         <Route path={MES_DONNEES_PATH} element={<RequireAuth><MesDonneesPage /></RequireAuth>} />
         <Route
           path={SUBMIT_REPORT_PATH}

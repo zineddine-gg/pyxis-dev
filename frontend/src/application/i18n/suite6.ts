@@ -1,6 +1,6 @@
 // Suite 6 : textes de l'assistant qui lit les données de l'application, en français et en arabe.
 // Tâche 39 : écran de l'assistant (source, choix, fiches, tableaux, questions proposées, dictée).
-// Tâche 38 : paragraphe de la notice « Confidentialité » (loi 18-07) sur l'historique de l'assistant.
+// Tâche 38 : paragraphe de la notice « Confidentialité » (loi 25-11) sur l'historique de l'assistant.
 
 export const S6_FR: Record<string, string> = {
   "s6.source.base": "Données de l'application",

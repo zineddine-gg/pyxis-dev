@@ -62,7 +62,7 @@ export type ModuleParType = { type_code: string; etape: Phase; module_numero: nu
 
 export type Parametres = {
   delai_relance_minutes: number;
-  // Suite 4, tâche 27 (loi 18-07) : notice « Confidentialité » et durées de conservation (choix de l'application).
+  // Suite 4, tâche 27 (loi 25-11) : notice « Confidentialité » et durées de conservation (choix de l'application).
   responsable_traitement?: string | null;
   contact_donnees?: string | null;
   duree_signalements_mois?: number;

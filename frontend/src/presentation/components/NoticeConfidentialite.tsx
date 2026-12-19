@@ -1,4 +1,4 @@
-// Suite 4, tâche 27 : notice « Confidentialité » (loi 18-07, art. 32), en français et en arabe, sur la page
+// Suite 4, tâche 27 : notice « Confidentialité » (loi 25-11), en français et en arabe, sur la page
 // d'accueil et à l'inscription. Le responsable du traitement, le contact et les durées de conservation viennent des
 // réglages de l'administrateur ; vides, la notice affiche « à renseigner par l'administrateur ».
 

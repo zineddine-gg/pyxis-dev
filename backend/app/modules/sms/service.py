@@ -196,7 +196,7 @@ def _finir(db: Session, envoi: SmsEnvoi, notification: Notification, etat: str, 
 
     envoi.etat, envoi.erreur, envoi.traite_le = etat, erreur, datetime.now(UTC)
     action = {ENVOYE: "SMS_ENVOYE", ECHEC: "SMS_ECHEC", ABANDONNE: "SMS_ABANDONNE"}[etat]
-    # Journal (CONSIGNES.md) : le compte destinataire et l'événement, jamais le numéro ni le texte (loi 18-07, art. 9).
+    # Journal (CONSIGNES.md) : le compte destinataire et l'événement, jamais le numéro ni le texte (loi 25-11).
     journaliser(
         db, None, action, "notification", notification.id,
         destinataire=notification.destinataire_id, evenement=notification.evenement, tentatives=envoi.tentatives,
@@ -301,7 +301,7 @@ def recevoir_accuse(db: Session, corps: bytes) -> str:
     remise, action = ACCUSES[evenement]
     if _ORDRE_REMISE[remise] < _ORDRE_REMISE[envoi.remise] or envoi.remise == remise:
         return "ignore"
-    # Seule la raison d'un échec est gardée, coupée ; jamais le numéro ni le texte (loi 18-07, art. 9).
+    # Seule la raison d'un échec est gardée, coupée ; jamais le numéro ni le texte (loi 25-11).
     motif = (str(detail.get("reason") or "")[:200] or None) if remise == "echoue" else None
     envoi.remise, envoi.remise_le, envoi.remise_motif = remise, datetime.now(UTC), motif
     notification = db.get(Notification, envoi.notification_id)

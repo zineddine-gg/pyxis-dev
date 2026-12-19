@@ -58,7 +58,7 @@ class Reponse:
         return "\n".join(b["texte"] for b in self.blocs if b.get("texte"))
 
     def texte_historique(self, langue: str) -> str:
-        """Ce qui est gardé dans l'historique : la réponse sans aucun numéro de téléphone (loi 18-07)."""
+        """Ce qui est gardé dans l'historique : la réponse sans aucun numéro de téléphone (loi 25-11)."""
         return masquer_telephones(self.texte, t("numero_masque", langue))
 
     def ajouter(self, *blocs: dict) -> Reponse:

@@ -1,4 +1,4 @@
-// Suite, tâche 13 : envoi de la position pendant le service (choix de l'application, loi 18-07).
+// Suite, tâche 13 : envoi de la position pendant le service (choix de l'application, loi 25-11).
 //
 // - seulement si le serveur dit que le compte est en service (plan déclenché ET compte engagé) ; jamais un citoyen ;
 // - GPS seulement avec l'accord du compte (le même que pour les postes de commandement, révocable) ; sans accord, la

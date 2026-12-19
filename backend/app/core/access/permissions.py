@@ -116,7 +116,7 @@ class Perm(StrEnum):
     VEILLE_LIRE = "veille:lire"
     HEBERGEMENT_GERER = "hebergement:gerer"
     HEBERGEMENT_LIRE = "hebergement:lire"
-    # Suite 4, tâche 27 (loi 18-07, art. 34, 35, 38 et 43) : l'administrateur de la wilaya suit les demandes de
+    # Suite 4, tâche 27 (loi 25-11) : l'administrateur de la wilaya suit les demandes de
     # rectification ou d'effacement des citoyens de sa wilaya et tient le registre des violations de données.
     DONNEES_GERER = "donnees:gerer"
 

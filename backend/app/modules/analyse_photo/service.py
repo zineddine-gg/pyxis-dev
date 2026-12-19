@@ -82,7 +82,7 @@ def programmer_sans_risque(db: Session, signalement: Signalement) -> None:
 
 
 def effacer_pour(db: Session, signalement_id: int) -> int:
-    """Loi 18-07 : l'analyse et l'avis sont effacés en même temps que la photo. Rend le nombre de lignes effacées."""
+    """Loi 25-11 : l'analyse et l'avis sont effacés en même temps que la photo. Rend le nombre de lignes effacées."""
     lignes = list(db.scalars(select(AnalysePhoto).where(AnalysePhoto.signalement_id == signalement_id)))
     for ligne in lignes:
         db.delete(ligne)

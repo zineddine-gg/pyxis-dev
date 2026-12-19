@@ -176,7 +176,7 @@ CHAMPS_LEGAUX = {
 
 def controler_pages_legales(db, bilan: Bilan) -> None:
     """Un champ vide n'est pas une erreur (les pages affichent « à renseigner par l'administrateur »), mais il doit
-    être rempli avant que de vraies personnes utilisent l'application (loi 18-07, art. 12 à 14 et 32)."""
+    être rempli avant que de vraies personnes utilisent l'application (loi 25-11)."""
     from app.modules.plans.models import Parametres
 
     params = db.get(Parametres, 1)  # lecture seule : pas de ligne créée ici

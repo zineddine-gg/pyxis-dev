@@ -1,4 +1,4 @@
-"""Recherche dans les textes officiels (17/12) : loi 24-04, décret 19-59, loi 18-07.
+"""Recherche dans les textes officiels (17/12) : loi 24-04, décret 19-59, loi 25-11 (données personnelles, texte consolidé).
 
 Les fichiers de `textes_officiels/` portent sur chaque ligne la référence de l'article, par exemple
 « [Loi 24-04, art. 69] Art. 69. — Les plans ORSEC… » (texte du Journal officiel, en-têtes de page retirés).
@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 DOSSIER = Path(__file__).parent / "textes_officiels"
-LIGNE = re.compile(r"^\[((?:Loi|Décret) [\d-]+), (art\. (?:1er|\d+)|visas)\]\s?(.*)$")
+LIGNE = re.compile(r"^\[((?:Loi|Décret) [\d-]+), (art\. (?:1er|\d+(?: bis(?: \d+)?)?)|visas)\]\s?(.*)$")
 MAX_ARTICLES = 3
 MAX_CARACTERES = 1200
 
@@ -120,10 +120,10 @@ def _index() -> tuple[dict[str, float], float]:
 def _reference_demandee(question: str) -> tuple[str | None, str | None]:
     simple = _simple(question)
     ref = None
-    for nom, motif in (("Loi 24-04", r"24 04"), ("Décret 19-59", r"19 59"), ("Loi 18-07", r"18 07")):
+    for nom, motif in (("Loi 24-04", r"24 04"), ("Décret 19-59", r"19 59"), ("Loi 25-11", r"25 11")):
         if re.search(rf"\b{motif}\b", simple):
             ref = nom
-    m = re.search(r"\b(?:article|art)\s+(\d+|1er)\b", simple)
+    m = re.search(r"\b(?:article|art)\s+(\d+(?: bis(?: \d+)?)?|1er)\b", simple)
     return ref, (f"art. {m.group(1)}" if m else None)
 
 
@@ -137,9 +137,9 @@ def chercher(question: str, limite: int = MAX_ARTICLES) -> list[dict]:
         exact = [a for a in tous if a.reference == ref_demandee and a.article == art_demande]
         if exact:
             return [_sortie(exact[0])]
-    # Loi 18-07 (données personnelles) : seulement quand la question en parle, sinon elle brouille les réponses.
-    if ref_demandee != "Loi 18-07" and not re.search(r"\b(donnee|personnel|prive|confidentialite|consentement)", _simple(question)):
-        tous = tuple(a for a in tous if a.reference != "Loi 18-07")
+    # Loi 25-11 (données personnelles) : seulement quand la question en parle, sinon elle brouille les réponses.
+    if ref_demandee != "Loi 25-11" and not re.search(r"\b(donnee|personnel|prive|confidentialite|consentement)", _simple(question)):
+        tous = tuple(a for a in tous if a.reference != "Loi 25-11")
     idf, moyenne = _index()
     poids: dict[str, float] = {}
     for mot in _mots(question):

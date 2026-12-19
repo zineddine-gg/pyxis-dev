@@ -1,5 +1,5 @@
 // Zones interdites d'accès dans la page des alertes du citoyen (OC-12 C4, D30) :
-// 1. l'accord pour partager sa position : bouton explicite, révocable, rappel de la loi 18-07 ; sans accord, aucune
+// 1. l'accord pour partager sa position : bouton explicite, révocable, rappel de la loi 25-11 ; sans accord, aucune
 //    position n'est lue ; avec accord, elle reste dans le navigateur (jamais envoyée ni enregistrée) ;
 // 2. la carte des zones interdites (cercles violets, légende), avec sa position s'il l'a partagée ;
 // 3. la liste des zones : territoire, emprise, motif prédéfini, heure, consigne ; celles où il est (ou près

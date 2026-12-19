@@ -94,7 +94,7 @@ class ParametresOut(BaseModel):
     note_poids_comptes_rendus: int = 4
     note_poids_coordination: int = 2
     note_poids_conformite: int = 2
-    # Suite 4, tâche 27 (loi 18-07) : responsable du traitement, contact, durées de conservation.
+    # Suite 4, tâche 27 (loi 25-11) : responsable du traitement, contact, durées de conservation.
     responsable_traitement: str | None = None
     contact_donnees: str | None = None
     duree_signalements_mois: int = 24
@@ -157,7 +157,7 @@ class ParametresIn(BaseModel):
     note_poids_comptes_rendus: int | None = Field(default=None, ge=0, le=20)
     note_poids_coordination: int | None = Field(default=None, ge=0, le=20)
     note_poids_conformite: int | None = Field(default=None, ge=0, le=20)
-    # Suite 4, tâche 27 (loi 18-07, art. 9 e et 32) : responsable du traitement et contact cités dans la notice
+    # Suite 4, tâche 27 (loi 25-11) : responsable du traitement et contact cités dans la notice
     # « Confidentialité » (texte vide : la notice affiche « à renseigner par l'administrateur ») ; durées de
     # conservation (choix de l'application, aucun texte ne les fixe) : signalements clos ou rejetés (6 mois à 10 ans),
     # comptes de citoyens sans connexion (6 mois à 10 ans), journal (1 an à 10 ans), adresses IP du journal d'accès
@@ -754,7 +754,7 @@ class BesoinModuleIn(BaseModel):
 
 
 class PointSituationIn(BaseModel):
-    """Chiffres seulement, aucun nom de personne (choix de l'application ; loi 18-07, art. 9). Moyens et besoins
+    """Chiffres seulement, aucun nom de personne (choix de l'application ; loi 25-11). Moyens et besoins
     choisis dans des listes : les anciens champs de texte libre (moyens_engages, besoins) ne sont plus acceptés
     (422)."""
 

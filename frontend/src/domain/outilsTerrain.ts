@@ -1,6 +1,6 @@
 // Suite 9, tâche 67b : outils métier des modules 6, 9 et 11 (réseaux par secteur, qualité de l'eau reliée à la
 // consigne au citoyen), 5 et 9 (points de distribution), 3 (places à l'hôpital et évacuations sanitaires, en chiffres
-// seulement : aucun nom, loi 18-07) et 13 (recensement des dégâts, coûts, rapport du module). Chaque outil est un choix
+// seulement : aucun nom, loi 25-11) et 13 (recensement des dégâts, coûts, rapport du module). Chaque outil est un choix
 // de l'application, à écrire dans un futur OC ; les champs sont vides et remplis par le module.
 
 export type Reseau = "electricite" | "gaz" | "eau" | "telecom";

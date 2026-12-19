@@ -249,7 +249,7 @@ export type RegisterInput = {
   mot_de_passe: string;
   role: RoleCode;
   commune_id?: number | null;
-  // Suite 4, tâche 27 (loi 18-07, art. 7 et 8) : les deux cases obligatoires de l'inscription.
+  // Suite 4, tâche 27 (loi 25-11) : les deux cases obligatoires de l'inscription.
   notice_lue: boolean;
   majeur_ou_accord: boolean;
 };

@@ -1,4 +1,4 @@
-// Suite 4, tâche 27 : données personnelles (loi 18-07). Notice publique, « Mes données » du compte connecté,
+// Suite 4, tâche 27 : données personnelles (loi 25-11). Notice publique, « Mes données » du compte connecté,
 // demandes de rectification ou d'effacement (art. 35) et registre des violations (art. 38 et 43).
 
 import { download, request } from "./http";

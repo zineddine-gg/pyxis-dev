@@ -1,7 +1,7 @@
 // Cas d'usage des zones interdites (OC-12 C4, D30).
 // - Citoyen : carte publique des zones interdites, rechargée toutes les minutes ; avertissement « vous êtes dans / près
 //   d'une zone interdite » SEULEMENT s'il a donné son accord (bouton explicite, révocable). La position est suivie
-//   dans la page et comparée aux zones dans le navigateur ; elle n'est jamais envoyée au serveur (loi 18-07).
+//   dans la page et comparée aux zones dans le navigateur ; elle n'est jamais envoyée au serveur (loi 25-11).
 // - Module 2 : zones interdites qui lui sont confiées, prise en charge avec ses mesures.
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";

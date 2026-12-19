@@ -952,7 +952,7 @@ class ParametresService:
 
             verifier_poids(params)
             # Le texte du responsable et du contact n'est pas recopié au journal (il peut contenir une adresse
-            # électronique : décision 7 de la tâche 26, loi 18-07, art. 9).
+            # électronique : décision 7 de la tâche 26, loi 25-11).
             journalises = {k: ("modifié" if isinstance(v, str) else v) for k, v in changes.items()}
             journaliser(self.db, acteur, "PARAMETRES_MODIFIES", "parametres", params.id, changements=journalises)
         return params

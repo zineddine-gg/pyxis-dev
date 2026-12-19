@@ -48,7 +48,7 @@ C. PENDANT UN PLAN, ET EN EXERCICE
 16. Sur un plan d'exercice (thème 4), une réponse qui porte sur ce plan est marquée « EXERCICE ».
 
 
-D. L'HISTORIQUE (loi 18-07)
+D. L'HISTORIQUE (loi 25-11)
 ---------------------------
 17. pcf.elkseur → poser « numéro du PCF de la protection civile, je suis joignable au 0555 11 22 33 ».
 18. Ouvrir Historique → la conversation : aucun numéro de téléphone n'est enregistré, seulement « numéro masqué »

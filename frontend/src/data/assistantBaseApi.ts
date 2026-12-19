@@ -37,7 +37,7 @@ export type ReponseComplete = {
   passages: PassageRetrouve[];
 };
 
-/** Article d'un texte officiel (loi 24-04, décret 19-59, loi 18-07), mot pour mot. */
+/** Article d'un texte officiel (loi 24-04, décret 19-59, loi 25-11), mot pour mot. */
 export type ArticleOfficiel = { reference: string; article: string; texte: string; complet: boolean };
 
 /** Recherche sans IA dans les textes officiels : la réponse arrive avant celle du modèle. */
@@ -53,7 +53,7 @@ export const SOURCE_BASE = "Données de l'application";
 // Même motif que le serveur (assistant_ia/base/normalisation.py) : un numéro de 9 à 15 chiffres, espaces permis.
 const TELEPHONE = /(?<!\d)(?:\+?\d[\s.-]?){8,14}\d(?!\d)/g;
 
-/** Loi 18-07 : l'export d'une conversation ne garde aucun numéro de téléphone. */
+/** Loi 25-11 : l'export d'une conversation ne garde aucun numéro de téléphone. */
 export function masquerTelephones(texte: string, remplacement: string): string {
   return texte.replace(TELEPHONE, remplacement);
 }

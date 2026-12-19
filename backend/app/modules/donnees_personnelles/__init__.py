@@ -1,1 +1,1 @@
-"""Suite 4, tâche 27 : données personnelles (loi n° 18-07 du 10 juin 2018)."""
+"""Suite 4, tâche 27 : données personnelles (loi n° 25-11 du 24 juillet 2025)."""

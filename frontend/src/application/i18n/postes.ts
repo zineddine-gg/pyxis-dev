@@ -71,7 +71,7 @@ export const POSTES_FR: Record<string, string> = {
   "pc.gps.err.non_supportee": "Cet appareil ne donne pas sa position : choisissez le point sur la carte.",
   "pc.accord.title": "Accord de géolocalisation",
   "pc.accord.text":
-    "Avec votre accord, la position GPS de votre appareil est enregistrée comme position du poste, avec votre fonction et l'heure (traçabilité : choix de l'application ; loi 18-07). Vous pouvez retirer cet accord à tout moment ; sans accord, choisissez le point sur la carte.",
+    "Avec votre accord, la position GPS de votre appareil est enregistrée comme position du poste, avec votre fonction et l'heure (traçabilité : choix de l'application ; loi 25-11). Vous pouvez retirer cet accord à tout moment ; sans accord, choisissez le point sur la carte.",
   "pc.accord.give": "Je donne mon accord",
   "pc.accord.withdraw": "Retirer mon accord",
   "pc.accord.on": "Accord donné : votre position GPS peut être enregistrée.",
@@ -189,7 +189,7 @@ export const POSTES_AR: Record<string, string> = {
   "pc.gps.err.non_supportee": "هذا الجهاز لا يعطي موقعه: اختر النقطة على الخريطة.",
   "pc.accord.title": "الموافقة على تحديد الموقع الجغرافي",
   "pc.accord.text":
-    "بموافقتك، يُسجَّل موقع GPS لجهازك كموقع للمركز، مع صفتك والساعة (التتبع: اختيار من التطبيق؛ القانون 18-07). يمكنك سحب هذه الموافقة في أي وقت؛ ودون موافقة، اختر النقطة على الخريطة.",
+    "بموافقتك، يُسجَّل موقع GPS لجهازك كموقع للمركز، مع صفتك والساعة (التتبع: اختيار من التطبيق؛ القانون 25-11). يمكنك سحب هذه الموافقة في أي وقت؛ ودون موافقة، اختر النقطة على الخريطة.",
   "pc.accord.give": "أوافق",
   "pc.accord.withdraw": "سحب موافقتي",
   "pc.accord.on": "تمت الموافقة: يمكن تسجيل موقع GPS الخاص بك.",

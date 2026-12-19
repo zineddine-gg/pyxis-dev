@@ -18,7 +18,7 @@ _LETTRES_AR = str.maketrans({
 })
 _PONCTUATION = re.compile(r"[^\w\s]", re.UNICODE)
 _ESPACES = re.compile(r"\s+")
-# Numéro de téléphone (8 chiffres ou plus, espaces, points ou tirets permis) : masqué dans l'historique (loi 18-07).
+# Numéro de téléphone (8 chiffres ou plus, espaces, points ou tirets permis) : masqué dans l'historique (loi 25-11).
 _TELEPHONE = re.compile(r"(?<!\d)(?:\+?\d[\s.\-]?){8,14}\d(?!\d)")
 
 
@@ -101,5 +101,5 @@ def proche(mot: str, reference: str) -> int | None:
 
 
 def masquer_telephones(texte: str, remplacement: str = "[numéro masqué]") -> str:
-    """Historique sans numéro (loi 18-07) : « 0555 74 17 05 » → « [numéro masqué] »."""
+    """Historique sans numéro (loi 25-11) : « 0555 74 17 05 » → « [numéro masqué] »."""
     return _TELEPHONE.sub(remplacement, texte or "")

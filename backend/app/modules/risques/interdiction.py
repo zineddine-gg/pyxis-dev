@@ -9,7 +9,7 @@ constructibles, art. 23 et 24) : tout ce circuit est un choix de l'OC-12, soumis
   type, le territoire, le motif prédéfini et l'heure. Une zone sans emprise (toute une commune ou toute une wilaya)
   donne les communes qu'elle couvre, avec leur centre : le navigateur du citoyen y repère sa commune.
 - Avertissement du citoyen : fait DANS SON NAVIGATEUR, seulement s'il accepte de partager sa position ; la position
-  n'est jamais envoyée au serveur (loi 18-07). Rien ici ne la reçoit.
+  n'est jamais envoyée au serveur (loi 25-11). Rien ici ne la reçoit.
 - Qui fait quoi (retour du test du 06/12) : la Protection civile ne ferme pas l'accès, elle le DEMANDE (`demander`,
   zone surveillée, motif prédéfini) ; la zone reste « surveillée ». Une charge « Fermer l'accès » est créée pour le
   module 2 de chaque territoire concerné (celui de la zone et les communes concernées, `communes_de_la_zone`) ; ses

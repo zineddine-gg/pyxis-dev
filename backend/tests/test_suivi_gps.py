@@ -1,5 +1,5 @@
 """Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché (choix de
-l'application, loi 18-07).
+l'application, loi 25-11).
 
 Plan de feux de forêt (C4) à El Kseur : la Protection civile (module 1) est engagée dès le déclenchement, les autres
 modules mobilisés sont en attente (L1).

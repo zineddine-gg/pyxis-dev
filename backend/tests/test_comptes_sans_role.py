@@ -281,7 +281,7 @@ def test_every_route_refuses_an_account_without_role_except_its_profile(client, 
     propres = {("GET", "/api/auth/me"), ("GET", "/api/designations/moi"), ("GET", "/api/notifications"),
                ("GET", "/api/notifications/compteur"), ("POST", "/api/notifications/lues"),
                ("POST", "/api/notifications/{notification_id}/lu"), ("GET", "/api/notifications/flux"),
-               # Suite 4, tâche 27 (loi 18-07, art. 34 et 35) : ses données et ses demandes, comme tout compte.
+               # Suite 4, tâche 27 (loi 25-11) : ses données et ses demandes, comme tout compte.
                ("GET", "/api/moi/donnees"), ("GET", "/api/moi/donnees/export"), ("GET", "/api/moi/demandes"),
                ("POST", "/api/moi/demandes")}
     assert {(m, r) for m, r, _ in ouvertes} == propres, ouvertes

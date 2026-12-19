@@ -28,7 +28,7 @@ def _plan_exercice(db: Session, objet_type: str, objet_id: int | None, plan_id: 
     return bool(plan is not None and plan.exercice)
 
 
-# Suite 4, tâche 26 (loi 18-07, art. 9 : données adéquates, pertinentes et limitées) : aucune adresse électronique dans
+# Suite 4, tâche 26 (loi 25-11 : données adéquates, pertinentes et limitées) : aucune adresse électronique dans
 # le journal, quelle que soit l'action ; le compte est désigné par son identifiant (objet_id). Les clés qui nomment une
 # adresse sont retirées et toute adresse restée dans une valeur (changements, motifs…) est remplacée.
 ADRESSE = re.compile(r"[^\s@<>()\[\],;:\"']+@[^\s@<>()\[\],;:\"']+\.[A-Za-z]{2,}")

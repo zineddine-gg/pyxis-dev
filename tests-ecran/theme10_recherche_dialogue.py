@@ -67,7 +67,7 @@ def preparer(api: Api) -> dict:
     if arabe.get("langue") != "ar" or not re.search(r"[؀-ۿ]", arabe["reponse"]):
         raise ErreurPreparation("La question en arabe devait recevoir une réponse en arabe.")
 
-    api.etape("historique (loi 18-07) : aucun numéro enregistré")
+    api.etape("historique (loi 25-11) : aucun numéro enregistré")
     detail = api.get(f"/api/assistant/conversations/{conv}", APC)
     if TELEPHONE.search(json.dumps(detail, ensure_ascii=False)):
         raise ErreurPreparation("Un numéro de téléphone est enregistré dans l'historique.")
