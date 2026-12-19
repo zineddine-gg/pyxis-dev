@@ -26,7 +26,8 @@ Branche `suite11-82-zone-rayons`, partie de `suite11-81-securite-zone`. `main` n
 ## Tests (ciblés)
 - `test_suite10_zone_evacuation_ia.py` (attendus adaptés : C4 élevé = 3 000 m ; 3 tests ajoutés : rayons réglables et
   bornes, arabe écrit par les règles, arabe du modèle gardé) et `test_admin_wilaya.py` : **28 réussis**.
-- `test_traductions_suite5`, `test_lint_suite11`, `test_suite2_arabe`, `test_suite8_kit_serveur` : **47 réussis**.
+- `test_traductions_suite5`, `test_lint_suite11`, `test_suite2_arabe`, `test_suite8_kit_serveur` : **47 réussis** ;
+  `test_pages_legales` : **10 réussis** (les textes de la suite 11 sont fusionnés avant ceux des pages légales).
 - Écran : `tsc -b --noEmit` sans erreur ; `oxlint` : seulement les 2 avertissements déjà présents d'`AssistantPage`.
 
 ## Fichiers d'IA modifiés (pour Sami)
