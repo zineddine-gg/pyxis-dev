@@ -166,6 +166,8 @@ ROUTES_TOUT_COMPTE = {
     ("POST", "/api/conseil/calculs/{calcul_id}/arreter"): "son propre calcul (404 sinon)",
     ("POST", "/api/conseil/calculs/{calcul_id}/avis"): "son propre calcul (404 sinon), avis anonyme",
     ("GET", "/api/conseil/avis/statistiques"): "comptes anonymes, administrateur et autorités (403 sinon)",
+    # Relecture des lots 0-1 : l'autorité du territoire de l'exercice l'interrompt (le service vérifie le droit).
+    ("POST", "/api/exercices/{exercice_id}/interrompre"): "autorité du territoire de l'exercice (403 sinon)",
 }
 
 # Routes qu'un compte citoyen atteint (réponse autre que 401, 403 ou 404) avec un corps de requête valide.

@@ -92,6 +92,14 @@ export type Parametres = {
   controle_moyens_mois?: number;
   // Lot 1 (18/12, choix de l'application) : qui pilote un exercice (secrétaire général par défaut).
   pilote_exercice?: PiloteExercice;
+  // Suite 9, tâche 64 : délais indicatifs du référentiel des actions attendues (choix de l'application).
+  delai_confirmation_minutes?: number;
+  delai_intervention_minutes?: number;
+  delai_sur_place_minutes?: number;
+  delai_hors_controle_minutes?: number;
+  delai_engagement_minutes?: number;
+  delai_accuse_evacuation_minutes?: number;
+  delai_demande_pc_minutes?: number;
 };
 
 export const PILOTES_EXERCICE = ["secretaire_general", "autorite"] as const;

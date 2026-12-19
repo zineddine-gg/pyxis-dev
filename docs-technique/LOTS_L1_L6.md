@@ -255,6 +255,8 @@ Modules ajoutés : `exercices`, `veille`, `hebergement` (partie soumise à un or
 | GET | /api/exercices/{exercice_id}/chronologie | pilote : journal horodaté de l'exercice, sans note (lot 1) |
 | POST | /api/exercices/{exercice_id}/terminer | pilote, plus aucun plan de l'exercice actif ; clôt signalements, interventions et demandes en attente (lot 1) |
 | POST | /api/exercices/{exercice_id}/interrompre | autorité du territoire de l'exercice (le réel passe d'abord), plus aucun plan de l'exercice actif (relecture des lots 0-1) |
+| GET | /api/exercices/attendus | suite 9, tâche 64 : `exercice:lire`, `exercice:avis` ou `referentiel:gerer` ; référentiel des actions attendues (filtres type, module, phase) |
+| GET | /api/exercices/attendus/deroule/{type_code} | mêmes droits ; déroulé attendu d'un type de plan (modules du type, actions par phase) |
 | GET | /api/veille/bulletins | `veille:lire` : cellule, autorités, SG, PCO et PCF des territoires concernés |
 | GET | /api/veille/choix | cellule de veille |
 | POST | /api/veille/bulletins | cellule de veille de la wilaya |

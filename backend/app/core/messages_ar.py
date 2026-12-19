@@ -1365,5 +1365,7 @@ MESSAGES_AR: dict[str, str] = {
     "Exercice terminé : la demande de l'exercice est close.": "انتهى التمرين: أُغلق طلب التمرين.",
     "Terminé par le pilote": "أنهاه القائد",
     "Interrompu par l'autorité : le réel passe d'abord": "أوقفته السلطة: الحقيقي أولا",
+    # app/modules/exercices/attendus.py
+    "types inconnus : {0}": "أنواع غير معروفة: {0}",
 }
 # fmt: on
