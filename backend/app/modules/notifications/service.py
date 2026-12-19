@@ -232,6 +232,14 @@ class Evenement(StrEnum):
     DEMANDE_ACTION_PC = "DEMANDE_ACTION_PC"
     DEMANDE_ACTION_PC_REPONSE = "DEMANDE_ACTION_PC_REPONSE"
     MODULE_PAS_PRET = "MODULE_PAS_PRET"
+    # Suite 9, tâche 67a : communiqué du module 4 à valider par l'autorité ; communiqué officiel envoyé aux citoyens
+    # des communes du plan (dans l'application ; avec SMS demandé, l'événement CONSIGNES est utilisé) ; décision de
+    # l'autorité (validé ou refusé) pour le module 4.
+    COMMUNIQUE_A_VALIDER = "COMMUNIQUE_A_VALIDER"
+    COMMUNIQUE_OFFICIEL = "COMMUNIQUE_OFFICIEL"
+    COMMUNIQUE_DECIDE = "COMMUNIQUE_DECIDE"
+    # Suite 9, tâche 67b : rapport du module 13 sur les dégâts remis à l'autorité du plan.
+    DEGATS_RAPPORT_REMIS = "DEGATS_RAPPORT_REMIS"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -304,6 +312,9 @@ EVENEMENTS_AUTORITES |= {Evenement.DECISION_AUTORITE_ENGLOBANTE}
 # Suite 2, tâche 14 : l'autorité est invitée à arrêter un exercice quand le plan réel du même type est déclenché ; le
 # président de l'APC apprend que le wali a téléchargé les traces du suivi de son plan rattaché.
 EVENEMENTS_AUTORITES |= {Evenement.EXERCICE_A_ARRETER, Evenement.TRACES_SUIVI_TELECHARGEES}
+
+# Suite 9, tâche 67a : l'autorité valide les communiqués du module 4 avant l'envoi aux citoyens.
+EVENEMENTS_AUTORITES |= {Evenement.COMMUNIQUE_A_VALIDER, Evenement.DEGATS_RAPPORT_REMIS}
 
 # IA3 : l'autorité du plan dirige le PCF, elle reçoit le signalement de l'IA.
 EVENEMENTS_AUTORITES |= {Evenement.ANOMALIE_EVACUATION_IA}

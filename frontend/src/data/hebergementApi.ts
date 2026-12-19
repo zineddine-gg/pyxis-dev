@@ -10,6 +10,9 @@ export const hebergementApi = {
   ajouter: (data: SiteIn) => request<SiteHebergement>("/api/hebergement/sites", { method: "POST", json: data }),
   retirer: (id: number, motif: MotifRetrait) =>
     request<SiteHebergement>(`/api/hebergement/sites/${id}/retirer`, { method: "POST", json: { motif } }),
+  // Suite 9, tâche 67a : le PCF du module 7 place un site sur la carte.
+  positionner: (id: number, latitude: number, longitude: number) =>
+    request<SiteHebergement>(`/api/hebergement/sites/${id}/position`, { method: "PUT", json: { latitude, longitude } }),
   duPlan: (planId: number) => request<HebergementPlan>(plan(planId)),
   ouvrir: (planId: number, siteId: number) => request<SiteDuPlan>(`${plan(planId)}/${siteId}/ouvrir`, { method: "POST", json: {} }),
   occupation: (planId: number, siteId: number, occupation: number) =>

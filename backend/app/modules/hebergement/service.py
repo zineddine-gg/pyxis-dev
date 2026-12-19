@@ -135,6 +135,24 @@ class HebergementService:
         self.db.refresh(site)
         return site
 
+    def positionner(self, site_id: int, user: User, latitude: float, longitude: float) -> SiteHebergement:
+        """Suite 9, tâche 67a : le PCF du module 7 place un site de son territoire sur la carte (choix de
+        l'application)."""
+        self._exiger_pcf(user)
+        site = self.db.get(SiteHebergement, site_id)
+        if site is None or not site.actif or site.territoire_id != user.territoire_id:
+            raise NotFoundError("Site introuvable.")
+        if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            raise BusinessRuleError("Position invalide.")
+        with atomic(self.db):
+            site.latitude = latitude
+            site.longitude = longitude
+            self.db.flush()
+            journaliser(self.db, user, "HEBERGEMENT_SITE_POSITIONNE", "site_hebergement", site.id,
+                        territoire=site.territoire.nom, nom=site.nom, latitude=latitude, longitude=longitude)
+        self.db.refresh(site)
+        return site
+
     # ------------------------------------------------------------------ pendant un plan
 
     def _module7_mobilise(self, plan: Plan) -> bool:

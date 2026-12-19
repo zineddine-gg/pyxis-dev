@@ -20,6 +20,9 @@ export type SiteHebergement = {
   retire_le: string | null;
   motif_retrait: MotifRetrait | null;
   motif_retrait_libelle: string | null;
+  /** Suite 9, tâche 67a : position sur la carte, placée par le PCF du module 7 (vide tant qu'il ne l'a pas placée). */
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type SiteDuPlan = {

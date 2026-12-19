@@ -74,6 +74,7 @@ const VUES_DU_SUIVI: Partial<Record<VueEspace, OngletSuivi>> = {
   retards: "retards",
   superieur: "superieur",
   "agents-sans-reponse": "agents",
+  outils: "outils",
 };
 
 /** Libellé d'une vue : celui de l'onglet du suivi quand la vue en reprend un. */

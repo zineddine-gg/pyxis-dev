@@ -840,5 +840,9 @@ export const EVENEMENTS_BIP = [
   "DEMANDE_ACTION_PC", // PCF d'un module : la Protection civile lui demande une action de la liste (suite 9, tâche 66)
   "DEMANDE_ACTION_PC_REPONSE", // Protection civile (ou module) : suite d'une demande de la PC (suite 9, tâche 66)
   "MODULE_PAS_PRET", // PCF de la Protection civile : un module mobilisé se déclare pas prêt (suite 9, tâche 66)
+  "COMMUNIQUE_A_VALIDER", // autorité : communiqué du module 4 à valider (suite 9, tâche 67a)
+  "COMMUNIQUE_OFFICIEL", // citoyen : communiqué validé par l'autorité (suite 9, tâche 67a)
+  "COMMUNIQUE_DECIDE", // module 4 : communiqué validé ou refusé (suite 9, tâche 67a)
+  "DEGATS_RAPPORT_REMIS", // autorité : rapport des dégâts remis par le module 13 (suite 9, tâche 67b)
 ];
 

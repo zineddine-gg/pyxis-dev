@@ -14,4 +14,5 @@ export const hebergementActions = {
   ouvrir: (planId: number, siteId: number) => hebergementApi.ouvrir(planId, siteId).then(announce),
   occupation: (planId: number, siteId: number, n: number) => hebergementApi.occupation(planId, siteId, n).then(announce),
   fermer: (planId: number, siteId: number) => hebergementApi.fermer(planId, siteId).then(announce),
+  positionner: (id: number, lat: number, lng: number) => hebergementApi.positionner(id, lat, lng).then(announce),
 };

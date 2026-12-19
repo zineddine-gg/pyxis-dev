@@ -9,7 +9,7 @@ from app.core.access.permissions import Perm
 from app.core.database import get_db
 from app.modules.auth.models import User
 from app.modules.hebergement.schemas import (
-    HebergementPlanOut, OccupationIn, RetraitIn, SiteIn, SiteOut, SitePlanOut,
+    HebergementPlanOut, OccupationIn, PositionIn, RetraitIn, SiteIn, SiteOut, SitePlanOut,
 )
 from app.modules.hebergement.service import HebergementService
 
@@ -34,6 +34,11 @@ def create_site(data: SiteIn, db: Session = Depends(get_db), user: User = Depend
 @router.post("/api/hebergement/sites/{site_id}/retirer", response_model=SiteOut)
 def remove_site(site_id: int, data: RetraitIn, db: Session = Depends(get_db), user: User = Depends(_gerer)) -> SiteOut:
     return SiteOut.of(HebergementService(db).retirer(site_id, user, data.motif))
+
+
+@router.put("/api/hebergement/sites/{site_id}/position", response_model=SiteOut)
+def place_site(site_id: int, data: PositionIn, db: Session = Depends(get_db), user: User = Depends(_gerer)) -> SiteOut:
+    return SiteOut.of(HebergementService(db).positionner(site_id, user, data.latitude, data.longitude))
 
 
 @router.get("/api/plans/{plan_id}/hebergement", response_model=HebergementPlanOut)
