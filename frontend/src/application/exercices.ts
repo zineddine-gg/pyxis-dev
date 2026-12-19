@@ -16,7 +16,16 @@ export const exerciceActions = {
   signaler: (id: number, data: SignalementExerciceIn) => exercicesApi.signaler(id, data).then(announce),
   terminer: (id: number) => exercicesApi.terminer(id).then(announce),
   interrompre: (id: number) => exercicesApi.interrompre(id).then(announce),
+  // Suite 9, tâche 68 : scénario de l'exercice (pilote).
+  genererScenario: (id: number, langue: string) => exercicesApi.genererScenario(id, langue).then(announce),
+  validerScenario: (id: number, approuver: boolean, communeId: number | null) =>
+    exercicesApi.validerScenario(id, approuver, communeId).then(announce),
+  demarrer: (id: number) => exercicesApi.demarrer(id).then(announce),
 };
+
+/** Suite 9, tâche 68 : scénario de l'exercice, lu par le pilote seulement. */
+export const useScenarioExercice = (id: number, actif: boolean) =>
+  useLiveAsync(() => (actif ? exercicesApi.scenario(id) : Promise.resolve(null)), [id, actif]);
 
 /** Lot 1 : signalements envoyés par le pilote (lecture seulement s'il pilote l'exercice). */
 export const useSignalementsExercice = (id: number | null) =>

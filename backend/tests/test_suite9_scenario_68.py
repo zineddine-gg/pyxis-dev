@@ -117,6 +117,12 @@ def test_scenario_valide_par_le_pilote_demarrage_et_injections_a_l_heure(client,
     assert sc["statut"] == "brouillon" and sc["source"] == "regles" and sc["type_code"] == "C4"
     assert sc["modules_cibles"]["urgence"] == [1, 2, 3, 4, 7, 8, 10, 12, 13]
     assert client.get(f"{EX}/{ex_id}/scenario", headers=auth(demo(PCO_PC))).status_code == 403
+    # Ni dans la page des scénarios d'exercice IA (IA1), où les joueurs pourraient le lire.
+    for joueur in (PCO_PC, PCF_PC, SG):
+        res = client.get("/api/scenarios-exercice", headers=auth(demo(joueur)))
+        assert res.status_code in (200, 403)
+        assert res.status_code == 403 or sc["scenario_id"] not in [x["id"] for x in res.json()]
+    assert client.get(f"/api/scenarios-exercice/{sc['scenario_id']}", headers=sg).status_code == 404
     # Démarrage refusé sans scénario validé, puis sans exercice lancé.
     assert client.post(f"{EX}/{ex_id}/demarrer", headers=sg).status_code == 409
     res = client.post(f"{EX}/{ex_id}/scenario/valider", headers=sg, json={"approuver": True})
