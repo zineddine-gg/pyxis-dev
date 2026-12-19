@@ -114,7 +114,8 @@ sudo ln -s /etc/nginx/sites-available/cadm /etc/nginx/sites-enabled/cadm
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-nginx sert `frontend/dist` et transmet `/api` au serveur Python (`127.0.0.1:8000`). HTTPS : poser le certificat de la
+nginx sert `frontend/dist` sur le port **8090** et transmet `/api` au serveur Python (`127.0.0.1:8091`). Ports choisis
+pour ne gêner aucune autre équipe du serveur partagé (équipe 01 : 5173, 8080 et 8000) ; liste complète dans le fichier DEPLOIEMENT.md à la racine du dépôt. HTTPS : poser le certificat de la
 faculté dans ce fichier, puis décommenter la ligne `Strict-Transport-Security` et passer `HSTS=true` dans `.env`.
 
 ## 6. L'API
@@ -127,7 +128,7 @@ systemctl status cadm-api
 journalctl -u cadm-api -f
 ```
 
-uvicorn écoute sur `127.0.0.1:8000` seulement, derrière nginx, avec 2 processus (`--workers`). Après une mise à jour :
+uvicorn écoute sur `127.0.0.1:8091` seulement, derrière nginx, avec 2 processus (`--workers`). Après une mise à jour :
 `git pull`, `pip install -r requirements.txt`, `npm ci && npm run build`, `sudo systemctl restart cadm-api`.
 
 ## 7. Services d'IA
@@ -290,7 +291,7 @@ sudo systemctl start cadm-api
   fictif.
 - Activer les SMS (`SMS_GATE_ACTIF=true`) sans téléphone passerelle sur le même réseau que le serveur. Ils restent
   éteints par défaut.
-- Ouvrir le port 8000 (API) ou 11434 (Ollama) vers l'extérieur : seul nginx (80/443) est ouvert, l'API et Ollama
+- Ouvrir le port 8091 (API) ou 11434 (Ollama) vers l'extérieur : seul nginx (8090) est ouvert, l'API et Ollama
   écoutent sur `127.0.0.1`.
 - Copier `.env` dans le dépôt, un message ou une capture : il contient les mots de passe et la clé.
 - Lancer `donnees_serveur.py` sur une base en service : il refuse, et ce refus est voulu.

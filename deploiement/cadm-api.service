@@ -4,7 +4,8 @@
 #   sudo systemctl daemon-reload && sudo systemctl enable --now cadm-api
 #   journalctl -u cadm-api -f
 # L'API lit ses réglages dans /opt/cadm/backend/.env (aucun secret ici). Elle n'écoute que sur 127.0.0.1 : seul nginx
-# est ouvert sur le réseau.
+# est ouvert sur le réseau. Suite 10 : port 8091 (le 8000 est pris par le service d'IA de l'équipe 01 sur le serveur
+# partagé de la faculté ; leurs ports : 5173, 8080, 8000).
 [Unit]
 Description=CADM - API (uvicorn)
 After=network-online.target postgresql.service
@@ -16,7 +17,7 @@ User=cadm
 Group=cadm
 WorkingDirectory=/opt/cadm/backend
 # 2 processus (avec PostgreSQL) ; garder 2 x (DB_POOL_SIZE + DB_MAX_OVERFLOW) sous max_connections.
-ExecStart=/opt/cadm/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips 127.0.0.1
+ExecStart=/opt/cadm/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8091 --workers 2 --proxy-headers --forwarded-allow-ips 127.0.0.1
 Restart=on-failure
 RestartSec=5
 # Durcissement : le service n'écrit que dans ses dossiers de données et de journaux.
