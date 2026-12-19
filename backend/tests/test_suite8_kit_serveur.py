@@ -310,12 +310,12 @@ def test_doc_suit_l_ordre_demande():
 
 def test_api_n_ecoute_que_sur_la_machine():
     service = (DEPOT / "deploiement" / "cadm-api.service").read_text(encoding="utf-8")
-    assert "--host 127.0.0.1" in service and "--port 8000" in service
+    assert "--host 127.0.0.1" in service and "--port 8091" in service
     assert "0.0.0.0" not in service
     assert "User=cadm" in service
     assert not re.search(r"(SECRET|PASSWORD|MOT_DE_PASSE)=", service)
     nginx = (DEPOT / "deploiement" / "nginx-cadm.conf").read_text(encoding="utf-8")
-    assert "proxy_pass http://127.0.0.1:8000" in nginx
+    assert "proxy_pass http://127.0.0.1:8091" in nginx
     assert "root /opt/cadm/frontend/dist" in nginx
 
 
