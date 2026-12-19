@@ -1,7 +1,7 @@
 import pytest
 
 from app.core.exceptions import BusinessRuleError
-from tests.conftest import auth, login, register, territoire_id
+from tests.conftest import ancien_citoyen_sans_commune, auth, login, register, territoire_id
 
 
 def _user_id(client, token, email):
@@ -20,7 +20,7 @@ def _kseur(client, token=None):
 
 def test_only_admin_can_manage_accounts(client, admin_token):
     citoyen = register(client, "c@test.dz", commune_id=_kseur(client))
-    register(client, "sans.commune@test.dz")
+    ancien_citoyen_sans_commune(client, "sans.commune@test.dz")
     assert client.get("/api/utilisateurs", headers=auth(citoyen)).status_code == 403
     res = client.get("/api/utilisateurs", headers=auth(admin_token))
     assert res.status_code == 200

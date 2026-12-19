@@ -151,7 +151,9 @@ def preparer(client: httpx.Client, mot_de_passe: str, citoyens: int, graine: int
         email = email_citoyen(numero)
         res = client.post("/api/auth/register", json={
             "nom_complet": f"Citoyen essai {numero}", "email": email, "mot_de_passe": mot_de_passe,
-            "commune_id": essai["communes"][slug]["id"], "notice_lue": True, "majeur_ou_accord": True})
+            "commune_id": essai["communes"][slug]["id"], "notice_lue": True, "majeur_ou_accord": True,
+            # Suite 11, tâche 83 : téléphone obligatoire à l'inscription (numéro d'essai au bon format).
+            "telephone": "0555000000"})
         if res.status_code == 409:  # déjà créé par un essai précédent sur la même base
             connexion(client, email, mot_de_passe)
         else:

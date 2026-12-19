@@ -1,4 +1,4 @@
-from tests.conftest import ACCORD, auth, login, register
+from tests.conftest import ACCORD, auth, commune_inscription, login, register
 
 
 def test_register_citoyen_returns_token_and_permissions(client):
@@ -10,6 +10,7 @@ def test_register_citoyen_returns_token_and_permissions(client):
             "telephone": "0555 12 34 56",
             "mot_de_passe": "MotDePasse1", **ACCORD,
             "role": "citoyen",
+            "commune_id": commune_inscription(client),
         },
     )
     assert res.status_code == 201
@@ -43,9 +44,42 @@ def test_register_duplicate_email_is_rejected(client):
     register(client, "doublon@test.dz")
     res = client.post(
         "/api/auth/register",
-        json={"nom_complet": "Autre", "email": "DOUBLON@test.dz", "mot_de_passe": "MotDePasse1", **ACCORD},
+        json={"nom_complet": "Autre", "email": "DOUBLON@test.dz", "mot_de_passe": "MotDePasse1", **ACCORD,
+              "telephone": "0555 12 34 56", "commune_id": commune_inscription(client)},
     )
     assert res.status_code == 409
+
+
+def test_inscription_sans_commune_ou_sans_telephone_refusee(client):
+    """Suite 11, tâche 83 : commune et téléphone obligatoires côté serveur ; message en français et en arabe."""
+    base = {"nom_complet": "Sans", "mot_de_passe": "MotDePasse1", **ACCORD}
+    commune = commune_inscription(client)
+    res = client.post("/api/auth/register", json={**base, "email": "s1@test.dz", "commune_id": commune})
+    assert res.status_code == 422 and "téléphone" in res.json()["detail"] and res.json()["detail_ar"]
+    res = client.post("/api/auth/register", json={**base, "email": "s2@test.dz", "telephone": "0555 12 34 56"})
+    assert res.status_code == 422 and "commune" in res.json()["detail"] and "بلديت" in res.json()["detail_ar"]
+    res = client.post("/api/auth/register", json={**base, "email": "s3@test.dz", "telephone": "0555 12 34 56",
+                                                  "commune_id": 999_999})
+    assert res.status_code == 422 and res.json()["detail_ar"]
+    # Nom, e-mail et mot de passe restent obligatoires.
+    for manque in ("nom_complet", "mot_de_passe"):
+        corps = {**base, "email": "s4@test.dz", "telephone": "0555 12 34 56", "commune_id": commune}
+        corps.pop(manque)
+        assert client.post("/api/auth/register", json=corps).status_code == 422
+    assert client.post("/api/auth/register", json={**base, "telephone": "0555 12 34 56",
+                                                    "commune_id": commune}).status_code == 422
+    res = client.post("/api/auth/register", json={**base, "email": "s5@test.dz", "telephone": "0555 12 34 56",
+                                                  "commune_id": commune})
+    assert res.status_code == 201 and res.json()["utilisateur"]["territoire_id"] == commune
+
+
+def test_ancien_compte_sans_commune_pas_touche(client):
+    """Les comptes déjà créés sans commune ni téléphone restent valides (connexion, profil)."""
+    from tests.conftest import ancien_citoyen_sans_commune
+
+    jeton = ancien_citoyen_sans_commune(client, "ancien@test.dz")
+    me = client.get("/api/auth/me", headers=auth(jeton)).json()
+    assert me["territoire_id"] is None and me["telephone"] is None
 
 
 def test_register_invalid_phone(client):

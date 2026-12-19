@@ -21,7 +21,7 @@ from app.modules.donnees_personnelles.service import DonneesService
 from app.modules.journal.models import Journal, JournalPurge
 from app.modules.notifications.models import Notification
 from app.modules.signalements.models import Signalement
-from tests.conftest import ACCORD, PNG, auth, create_signalement, login, plan_sans_evacuation, register
+from tests.conftest import ACCORD, PNG, ancien_citoyen_sans_commune, auth, commune_inscription, create_signalement, login, plan_sans_evacuation, register
 
 ADMIN = ("admin@test.dz", "Test-Admin-2026!")
 
@@ -38,8 +38,10 @@ def _commune(client, token, nom="El Kseur"):
 
 def _citoyen(client, email="nadia@test.dz", commune=True):
     admin = login(client, *ADMIN)
-    extra = {"commune_id": _commune(client, admin)} if commune else {}
-    return register(client, email, **extra)
+    if not commune:
+        # Suite 11, tâche 83 : un citoyen sans commune est un compte créé avant que la commune soit obligatoire.
+        return ancien_citoyen_sans_commune(client, email)
+    return register(client, email, commune_id=_commune(client, admin))
 
 
 def _user(db, email):
@@ -60,7 +62,9 @@ def test_inscription_refusee_sans_les_deux_cases_et_date_de_l_accord_gardee(clie
     assert _user(db, "a@test.dz") is None and _user(db, "b@test.dz") is None
 
     avant = datetime.now(UTC)
-    assert _inscrire(client, "d@test.dz", **ACCORD).status_code == 201
+    # Suite 11, tâche 83 : commune et téléphone obligatoires aussi.
+    complet = {**ACCORD, "telephone": "0555 12 34 56", "commune_id": commune_inscription(client)}
+    assert _inscrire(client, "d@test.dz", **complet).status_code == 201
     consentement = _user(db, "d@test.dz").consentement_le
     assert consentement is not None and consentement.replace(tzinfo=UTC) >= avant - timedelta(seconds=2)
 

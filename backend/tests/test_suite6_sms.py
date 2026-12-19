@@ -62,9 +62,13 @@ def sms_local(monkeypatch, faux_gate):
 
 def _compte(client, db, email: str, telephone: str | None = "0550000001", role: str | None = None) -> User:
     """Compte citoyen (inscription) ; `role` change ensuite son rôle (PCF : directeur_module…)."""
-    extra = {"telephone": telephone} if telephone else {}
-    register(client, email, **extra)
+    # Suite 11, tâche 83 : le téléphone est obligatoire à l'inscription ; un compte « sans numéro » est un ancien
+    # compte, créé avant la règle (son numéro est retiré après l'inscription).
+    register(client, email, telephone=telephone or "0550000009")
     user = db.scalar(select(User).where(User.email == email))
+    if not telephone:
+        user.telephone = None
+        db.commit()
     if role:
         user.role_code = role
         db.commit()

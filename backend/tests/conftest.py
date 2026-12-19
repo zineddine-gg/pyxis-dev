@@ -90,7 +90,22 @@ def plan_sans_evacuation(email: str, type_code: str, motif: str, exercice: bool 
 ACCORD = {"notice_lue": True, "majeur_ou_accord": True}
 
 
+# Suite 11, tâche 83 : commune et téléphone obligatoires à l'inscription. Valeurs d'essai mises par défaut quand un
+# test ne les donne pas : Toudja, commune que les tests n'utilisent pas ailleurs, et un mobile au bon format.
+COMMUNE_INSCRIPTION_DEFAUT = "Toudja"
+TELEPHONE_INSCRIPTION_DEFAUT = "0555 00 00 00"
+
+
+def commune_inscription(client, nom: str = COMMUNE_INSCRIPTION_DEFAUT) -> int:
+    rows = client.get("/api/territoires", params={"type": "commune"}).json()
+    return next(t["id"] for t in rows if t["nom"] == nom)
+
+
 def register(client, email: str, role: str = "citoyen", password: str = "MotDePasse1", **extra) -> str:
+    # Suite 11, tâche 83 : commune et téléphone par défaut (obligatoires à l'inscription).
+    if "commune_id" not in extra:
+        extra["commune_id"] = commune_inscription(client)
+    extra.setdefault("telephone", TELEPHONE_INSCRIPTION_DEFAUT)
     res = client.post(
         "/api/auth/register",
         # Suite 4, tâche 27 : les deux cases de l'inscription (loi 25-11), cochées sauf avis contraire.
@@ -99,6 +114,17 @@ def register(client, email: str, role: str = "citoyen", password: str = "MotDePa
     )
     assert res.status_code == 201, res.text
     return res.json()["access_token"]
+
+
+def ancien_citoyen_sans_commune(client, email: str, password: str = "MotDePasse1") -> str:
+    """Suite 11, tâche 83 : compte de citoyen créé AVANT que la commune soit obligatoire (sans commune ni téléphone).
+    Ces comptes existent encore et ne sont pas touchés ; on ne peut plus en créer par l'inscription."""
+    from app.modules.auth.service import AuthService
+
+    with database.new_session() as session:
+        AuthService(session).create_account(f"Test {email}", email, None, password, "citoyen")
+        session.commit()
+    return login(client, email, password)
 
 
 def login(client, email: str, password: str = DEMO) -> str:

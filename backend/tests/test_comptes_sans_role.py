@@ -11,7 +11,7 @@ from sqlalchemy import inspect, select, text
 from app.core.access.permissions import RoleCode
 from app.modules.auth.models import Role, User
 from app.modules.journal.models import Journal
-from tests.conftest import ACCORD, EVAC_DECL, auth, login, register, territoire_id
+from tests.conftest import ACCORD, EVAC_DECL, auth, commune_inscription, login, register, territoire_id
 
 URL = "/api/utilisateurs"
 MOT_DE_PASSE = "Motdepasse1"
@@ -184,7 +184,8 @@ def test_an_account_without_role_only_reads_its_own_profile(client, admin_token,
 
 def test_citizen_registration_is_unchanged(client):
     res = client.post("/api/auth/register", json={"nom_complet": "Lila Citoyenne", "email": "lila@test.dz",
-                                                  "mot_de_passe": "MotDePasse1", **ACCORD, "telephone": "0555 12 34 56"})
+                                                  "mot_de_passe": "MotDePasse1", **ACCORD, "telephone": "0555 12 34 56",
+                                                  "commune_id": commune_inscription(client)})
     assert res.status_code == 201, res.text
     citoyen = res.json()["utilisateur"]
     assert citoyen["role_code"] == "citoyen" and citoyen["telephone"] == "0555123456"

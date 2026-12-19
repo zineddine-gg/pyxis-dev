@@ -44,7 +44,8 @@ class RegisterIn(BaseModel):
     mot_de_passe: str = Field(min_length=8, max_length=72)
     # Seul le rôle citoyen est accepté à l'inscription ; « agriculteur » (sprint 1) devient citoyen.
     role: str = RoleCode.CITOYEN
-    # Commune de résidence, facultative : pour recevoir les consignes quand elle est en plan ou en alerte.
+    # Commune de résidence : pour recevoir les consignes quand elle est en plan ou en alerte. Suite 11, tâche 83 :
+    # obligatoire à l'inscription, comme le téléphone (refus 422 en français et en arabe dans le service).
     commune_id: int | None = None
     # Suite 4, tâche 27 (loi 25-11) : les deux cases de la page d'inscription, à cocher toutes les deux ;
     # le service refuse l'inscription sans elles et garde la date de l'accord.

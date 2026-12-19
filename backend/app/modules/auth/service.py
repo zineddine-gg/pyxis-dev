@@ -72,6 +72,25 @@ class AuthService:
             raise BusinessRuleError(
                 "Cochez « J'ai 18 ans ou plus, ou l'accord de mon représentant légal » pour créer votre compte."
             )
+        # Suite 11, tâche 83 (décision du chef de projet, point 4 de la suite 10) : commune et téléphone obligatoires
+        # à l'inscription, côté serveur aussi (l'écran les exige depuis la suite 10). Les comptes déjà créés ne sont
+        # pas touchés.
+        if not data.telephone:
+            raise BusinessRuleError(
+                "Indiquez votre numéro de téléphone pour créer votre compte.",
+                message_ar="أدخلوا رقم هاتفكم لإنشاء حسابكم.",
+            )
+        if data.commune_id is None:
+            raise BusinessRuleError(
+                "Choisissez votre commune pour créer votre compte.",
+                message_ar="اختاروا بلديتكم لإنشاء حسابكم.",
+            )
+        commune = self.territoires.get(data.commune_id)
+        if commune is None or commune.type != "commune":
+            raise BusinessRuleError(
+                "Commune introuvable : choisissez-la dans la liste.",
+                message_ar="البلدية غير موجودة: اختاروها من القائمة.",
+            )
         user = self.create_account(
             data.nom_complet, data.email, data.telephone, data.mot_de_passe, role, territoire_id=data.commune_id,
             consentement_le=datetime.now(UTC),
