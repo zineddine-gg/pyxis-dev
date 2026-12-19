@@ -96,7 +96,9 @@ inconnu. L'IA ne reçoit ni nom de personne, ni téléphone, ni la description d
 du territoire, type sans aléa, droits et exercice, réponse de l'IA relue, réponses non conformes, IA injoignable,
 décision gardée et tracée, zone à la main, exercice, déclenchement direct), avec les voisins
 `test_evacuations.py`, `test_alerte_evacuation_l3.py`, `test_l3_relecture.py`, `test_suite2_arabe.py`.
-Résultat : voir la fin de ce rapport.
+Résultat : `test_suite10_zone_evacuation_ia.py` **19 réussis** ; voisins (`test_evacuations`, `test_alerte_evacuation_l3`,
+`test_l3_relecture`, `test_suite2_arabe`, `test_documentation_lots`, `test_anomalies_evacuation_ia`) **75 réussis**.
+Écran : `tsc` sans erreur, `oxlint` sans nouvel avertissement.
 
 ## Points à valider
 
