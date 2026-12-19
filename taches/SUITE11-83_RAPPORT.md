@@ -27,6 +27,7 @@ Branche `suite11-83-inscription`, partie de `suite11-82-zone-rayons`. `main` n'e
     `test_suite4_securite`, `test_orsec_api`) : **142 réussis, 2 échecs**, corrigés ensuite :
     `test_suite6_sms` (compte sans numéro : numéro retiré après l'inscription) ; `test_pages_legales` (ordre des
     dictionnaires, corrigé sur la branche 82). Relancés : **62 + 10 réussis**.
+  - `test_suite2_arabe` : les 3 messages ajoutés sont dans `messages_ar.py` : **12 réussis**.
 
 ## Fichiers d'IA modifiés
 - Aucun.

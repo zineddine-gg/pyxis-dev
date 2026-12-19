@@ -1510,5 +1510,9 @@ MESSAGES_AR: dict[str, str] = {
     "La raison de la proposition ne doit pas dépasser {0} caractères.": "يجب ألا يتجاوز سبب الاقتراح {0} حرفا.",
     "Réponse ThinkHazard inattendue : une liste est attendue.": "رد ThinkHazard غير متوقع: المنتظر قائمة.",
     "Réponse ThinkHazard sans aucun aléa connu.": "رد ThinkHazard دون أي خطر معروف.",
+    # Suite 11, tâche 83 : commune et téléphone obligatoires à l'inscription.
+    "Indiquez votre numéro de téléphone pour créer votre compte.": "أدخلوا رقم هاتفكم لإنشاء حسابكم.",
+    "Choisissez votre commune pour créer votre compte.": "اختاروا بلديتكم لإنشاء حسابكم.",
+    "Commune introuvable : choisissez-la dans la liste.": "البلدية غير موجودة: اختاروها من القائمة.",
 }
 # fmt: on
