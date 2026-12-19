@@ -79,7 +79,7 @@ Résultats locaux (la CI est bloquée) :
   simulation IA, référentiel 64, paramètres) : 118 passent.
 - `npx tsc -b --noEmit` : aucune erreur. `npm run lint` : 2 avertissements, ceux d'`AssistantPage` déjà présents.
 - `npm run build` : échoue sur `@fontsource/manrope` absent du `node_modules` local (il faut `npm ci`, non lancé).
-- Suite complète du serveur : voir plus bas.
+- Suite complète du serveur : non lancée, à la demande de Zineddine (19/12, réduire la consommation) ; seuls les tests touchés par la tâche ont été lancés.
 
 ## Points à faire valider
 
