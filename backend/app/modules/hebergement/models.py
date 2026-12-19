@@ -4,7 +4,7 @@ art. 68). Partie soumise à un ordre de changement (OC) avant fusion.
 Structure seulement : aucun site n'est créé par l'application. Les sites sont saisis par le PCF du module 7 à partir
 des documents de la Protection civile (référence obligatoire) ; tant qu'ils ne sont pas fournis, la liste reste vide.
 La capacité, l'ouverture et l'occupation sont tenues par le PCO (ou le PCF) du module 7 pendant un plan. Des chiffres
-seulement, aucun nom de personne hébergée (choix de l'application ; loi 18-07, art. 9).
+seulement, aucun nom de personne hébergée (choix de l'application ; loi 25-11).
 """
 
 from __future__ import annotations

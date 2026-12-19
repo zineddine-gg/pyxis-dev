@@ -2,7 +2,7 @@
 
 Le service IA est remplacé par un faux modèle (aucune carte graphique ni aucun modèle dans la CI). Les tests couvrent
 les règles de la suite 5 : aucun effet automatique, le signalement part tout de suite, IA éteinte, réponse hors liste,
-photo illisible, redémarrage pendant une analyse, deux processus, droits, avis, croisement, exercice, loi 18-07.
+photo illisible, redémarrage pendant une analyse, deux processus, droits, avis, croisement, exercice, loi 25-11.
 """
 
 import inspect
@@ -557,7 +557,7 @@ def test_croisement_affiche_l_ecart_et_la_cause_a_verifier(client, demo, actif, 
     assert vue["croisement"]["cause"] is None
 
 
-# ------------------------------------------------------------------------------------------------- loi 18-07
+# ------------------------------------------------------------------------------------------------- loi 25-11
 
 
 def test_effacement_de_la_photo_efface_l_analyse_et_l_avis(client, demo, actif, faux_modele):

@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     # Tâche 21 : /metrics est réservé à l'administrateur connecté, ou à un collecteur (Prometheus) qui présente ce
     # jeton (« Authorization: Bearer <METRICS_TOKEN> »). Vide : seul l'administrateur y accède.
     metrics_token: str = ""
-    # Suite 4, tâche 27 (loi 18-07, art. 9 e) : dossier où écrire le journal d'accès (une ligne par requête, avec
+    # Suite 4, tâche 27 (loi 25-11) : dossier où écrire le journal d'accès (une ligne par requête, avec
     # l'adresse IP), un fichier par jour ; les fichiers plus anciens que la durée réglée par l'administrateur sont
     # supprimés. Vide : le journal d'accès va seulement sur la sortie standard (voir INSTALLATION.md).
     journal_acces_dossier: Path | None = None

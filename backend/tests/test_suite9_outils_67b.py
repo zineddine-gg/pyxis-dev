@@ -1,6 +1,6 @@
 """Suite 9, tâche 67b : outils métier des modules 6, 9 et 11 (état des réseaux par secteur, qualité de l'eau reliée à la
 consigne au citoyen), 5 et 9 (points de distribution), 3 (places à l'hôpital et évacuations sanitaires, en chiffres
-seulement, loi 18-07) et 13 (recensement des dégâts, coûts et rapport du module).
+seulement, loi 25-11) et 13 (recensement des dégâts, coûts et rapport du module).
 
 Rien n'est pré-rempli : chaque test saisit lui-même ses données d'essai."""
 
@@ -145,7 +145,7 @@ def test_places_a_l_hopital_et_evacuations_sanitaires_en_chiffres_sans_nom(clien
                        json={"lits_total": 50, "lits_libres": 9}).json()["lits_libres"] == 9
     # Un autre module ne lit pas.
     assert client.get(f"/api/plans/{pid}/sante", headers=auth(demo("pcf.m5.elkseur"))).status_code == 403
-    # Loi 18-07 : aucune colonne pour le nom, le prénom ou l'état de santé d'une personne.
+    # Loi 25-11 : aucune colonne pour le nom, le prénom ou l'état de santé d'une personne.
     colonnes = {c.name for c in PlacesHopital.__table__.columns} | {c.name for c in EvacuationSanitaire.__table__.columns}
     assert not colonnes & {"nom", "prenom", "nom_patient", "patient", "diagnostic", "age", "telephone"}
     assert set(e) == {"id", "reference", "hopital_id", "etablissement", "depart", "blesses", "etat", "cree_le", "arrive_le"}

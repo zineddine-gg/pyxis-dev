@@ -1,4 +1,4 @@
-"""Suite 4, tâche 27 : « Mes données » (loi 18-07, art. 34), demandes de rectification ou d'effacement suivies par
+"""Suite 4, tâche 27 : « Mes données » (loi 25-11), demandes de rectification ou d'effacement suivies par
 l'administrateur de la wilaya dans les dix jours (art. 35), registre des violations (art. 38 et 43)."""
 
 from __future__ import annotations
@@ -223,10 +223,10 @@ class DonneesService:
             journaliser(self.db, user, "DEMANDE_DROITS_CREEE", "demande_droits", demande.id, type=type_, motif=motif)
             message = (
                 "Demande de rectification des données d'un citoyen : réponse attendue dans les dix jours "
-                "(loi 18-07, art. 35)."
+                "(loi 25-11)."
                 if type_ == "rectification" else
                 "Demande d'effacement des données d'un citoyen : réponse attendue dans les dix jours "
-                "(loi 18-07, art. 35)."
+                "(loi 25-11)."
             )
             notifier(
                 self.db, admins_de(self.db, demande.wilaya_id), Evenement.DEMANDE_DROITS, message,
@@ -317,10 +317,10 @@ class DonneesService:
                     notifier(
                         self.db, admins_de(self.db, d.wilaya_id), Evenement.DEMANDE_DROITS_EN_RETARD,
                         f"Demande de rectification des données d'un citoyen sans réponse : le délai de dix jours "
-                        f"(loi 18-07, art. 35) a pris fin le {quand}."
+                        f"(loi 25-11) a pris fin le {quand}."
                         if rectification else
                         f"Demande d'effacement des données d'un citoyen sans réponse : le délai de dix jours "
-                        f"(loi 18-07, art. 35) a pris fin le {quand}.",
+                        f"(loi 25-11) a pris fin le {quand}.",
                         "demande_droits", d.id,
                     )
                     journaliser(self.db, None, "DEMANDE_DROITS_EN_RETARD", "demande_droits", d.id)
@@ -333,10 +333,10 @@ class DonneesService:
                     notifier(
                         self.db, admins_de(self.db, d.wilaya_id), Evenement.RAPPEL_DEMANDE_DROITS,
                         f"Rappel : demande de rectification des données d'un citoyen à traiter avant le {quand} "
-                        f"(loi 18-07, art. 35)."
+                        f"(loi 25-11)."
                         if rectification else
                         f"Rappel : demande d'effacement des données d'un citoyen à traiter avant le {quand} "
-                        f"(loi 18-07, art. 35).",
+                        f"(loi 25-11).",
                         "demande_droits", d.id,
                     )
                     journaliser(self.db, None, "DEMANDE_DROITS_RAPPEL", "demande_droits", d.id)

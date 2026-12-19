@@ -446,7 +446,7 @@ l'énumération) ; un communiqué avec SMS demandé utilise l'événement exista
 
 Branche `suite9-67b-outils` (partie de `suite9-67a-outils`) ; le détail est dans `taches/SUITE9-67B_RAPPORT.md`.
 Même module `outils_metier` (fichiers `*_terrain.py`). Chaque outil est un choix de l'application, à écrire dans un
-futur OC ; champs vides, aucune donnée pré-remplie ; le module 3 ne saisit que des nombres (loi 18-07).
+futur OC ; champs vides, aucune donnée pré-remplie ; le module 3 ne saisit que des nombres (loi 25-11).
 
 | Méthode | Route | Qui |
 |---|---|---|

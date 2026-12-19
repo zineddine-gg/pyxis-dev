@@ -2,7 +2,7 @@
 // de l'application, à écrire dans un futur OC ; les champs sont vides et remplis par le module, rien n'est inventé.
 // - Modules 6, 9 et 11 : état d'un réseau par secteur ; la qualité de l'eau (module 9) donne la consigne au citoyen.
 // - Modules 5 et 9 : points de distribution placés sur la carte, ouverts ou fermés.
-// - Module 3 : places à l'hôpital et évacuations sanitaires, en chiffres seulement, sans aucun nom (loi 18-07).
+// - Module 3 : places à l'hôpital et évacuations sanitaires, en chiffres seulement, sans aucun nom (loi 25-11).
 // - Module 13 : recensement des dégâts, coûts estimés, rapport du module remis à l'autorité.
 // Seul le module concerné écrit ; l'autorité et la Protection civile lisent. Le serveur reste juge des droits.
 

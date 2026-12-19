@@ -143,7 +143,7 @@ def injecter_evenements_exercice() -> int:
 
 def supprimer_traces_suivi() -> int:
     """Suite, tâche 13 : positions du suivi en direct supprimées 30 jours après la levée du plan (choix de
-    l'application, loi 18-07)."""
+    l'application, loi 25-11)."""
     from app.modules.suivi_gps.service import SuiviService
 
     with database.new_session() as db:
@@ -154,7 +154,7 @@ def supprimer_traces_suivi() -> int:
 
 
 def rappeler_demandes_droits() -> int:
-    """Suite 4, tâche 27 (loi 18-07, art. 35) : demande d'un citoyen sur ses données rappelée à l'administrateur deux
+    """Suite 4, tâche 27 (loi 25-11) : demande d'un citoyen sur ses données rappelée à l'administrateur deux
     jours avant la fin du délai de dix jours, puis signalée à l'échéance."""
     from app.modules.donnees_personnelles.service import DonneesService
 
@@ -166,7 +166,7 @@ def rappeler_demandes_droits() -> int:
 
 
 def purger_donnees() -> dict:
-    """Suite 4, tâche 27 (loi 18-07, art. 9 e) : effacement et anonymisation à la fin des durées de conservation."""
+    """Suite 4, tâche 27 (loi 25-11) : effacement et anonymisation à la fin des durées de conservation."""
     from app.modules.donnees_personnelles.purge import purger
 
     with database.new_session() as db:

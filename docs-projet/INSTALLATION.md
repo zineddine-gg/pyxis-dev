@@ -186,7 +186,7 @@ est élargie au démarrage (`_WIDENED_COLUMNS`).
 | `Sauvegarde abîmée ou modifiée` | un fichier de la sauvegarde ne correspond plus au manifeste | prendre une autre sauvegarde ; rien n'a été restauré |
 | `pg_dump: server version mismatch` | outils PostgreSQL d'une autre version | utiliser le conteneur `sauvegarde` |
 
-## 10. Données personnelles (loi 18-07, suite 4, tâche 27)
+## 10. Données personnelles (loi 25-11, suite 4, tâche 27)
 
 - **Notice « Confidentialité ».** Le responsable du traitement et le contact se règlent dans l'espace administrateur,
   page **Paramètres** (section « Données personnelles »). Tant qu'ils sont vides, la notice affiche « à renseigner par
@@ -207,7 +207,7 @@ est élargie au démarrage (`_WIDENED_COLUMNS`).
     driver: json-file
     options: { max-size: "10m", max-file: "3" }
   ```
-- **Démarches hors application** (loi 18-07, art. 12 à 14 et 39) : déclaration préalable à l'autorité nationale et
+- **Démarches hors application** (loi 25-11 (texte consolidé), art. 12 à 14 et 39) : déclaration préalable à l'autorité nationale et
   contrat avec l'hébergeur, à faire par le responsable du traitement.
 ## 11. Production : écrans construits, HTTPS et secrets (suite 4, tâche 29)
 

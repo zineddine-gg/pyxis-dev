@@ -93,7 +93,7 @@ ACCORD = {"notice_lue": True, "majeur_ou_accord": True}
 def register(client, email: str, role: str = "citoyen", password: str = "MotDePasse1", **extra) -> str:
     res = client.post(
         "/api/auth/register",
-        # Suite 4, tâche 27 : les deux cases de l'inscription (loi 18-07, art. 7 et 8), cochées sauf avis contraire.
+        # Suite 4, tâche 27 : les deux cases de l'inscription (loi 25-11), cochées sauf avis contraire.
         json={"nom_complet": f"Test {email}", "email": email, "mot_de_passe": password, "role": role,
               "notice_lue": True, "majeur_ou_accord": True, **extra},
     )

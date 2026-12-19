@@ -1,4 +1,4 @@
-"""Suite 4, tâche 27 (loi 18-07, art. 9 e : données conservées « pendant une durée n'excédant pas celle nécessaire ») :
+"""Suite 4, tâche 27 (loi 25-11 : données conservées « pendant une durée n'excédant pas celle nécessaire ») :
 effacement et anonymisation à la fin des durées de conservation réglées par l'administrateur (`Parametres`).
 
 - Signalements clos ou rejetés plus anciens que la durée : texte, adresse et photo effacés, position arrondie au

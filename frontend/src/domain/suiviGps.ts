@@ -1,5 +1,5 @@
 // Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché (choix de l'application,
-// loi 18-07 : seulement pendant le service, GPS avec l'accord du compte, traces supprimées 30 jours après la levée).
+// loi 25-11 : seulement pendant le service, GPS avec l'accord du compte, traces supprimées 30 jours après la levée).
 
 export type FonctionSuivie = "pco" | "pcf" | "agent";
 

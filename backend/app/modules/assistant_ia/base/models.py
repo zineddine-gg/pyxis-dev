@@ -3,7 +3,7 @@
 - `AssistantDialogue` : le sujet en cours et la question de précision en attente (jamais confié au navigateur) ;
 - `AssistantRequeteBase` : pour chaque réponse tirée de la base, le nom du lecteur et le sujet (codes et
   identifiants seulement, aucun numéro de téléphone), pour « Afficher à nouveau », qui relit la base avec les droits
-  du moment. L'historique ne garde aucun numéro (loi 18-07).
+  du moment. L'historique ne garde aucun numéro (loi 25-11).
 """
 
 from __future__ import annotations

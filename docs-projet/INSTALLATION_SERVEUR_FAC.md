@@ -85,7 +85,7 @@ cd /opt/cadm/backend
   ou trop courte. Un service d'IA absent est affiché « ÉTEINT », sans erreur.
 - Pages légales (tâche 61) : avant d'ouvrir l'application au public, l'administrateur se connecte et remplit dans
   « Paramètres » le responsable du traitement, le contact pour les données, l'éditeur de l'application, le directeur
-  de la publication, l'hébergeur et le numéro de déclaration à l'autorité nationale (loi 18-07, art. 12 à 14). Tant
+  de la publication, l'hébergeur et le numéro de déclaration à l'autorité nationale (loi 25-11 (texte consolidé), art. 12 à 14). Tant
   qu'un de ces champs est vide, les pages « Mentions légales », « Confidentialité », « Conditions d'utilisation » et
   « Cookies » l'affichent « à renseigner par l'administrateur » et `verifier_serveur.py` affiche « ATTENTION Pages
   légales » avec la liste des champs manquants.
@@ -200,7 +200,7 @@ La dictée propose « DZ » (darija algérienne) seulement quand `DICTEE_MODELE_
 (`model.bin`). Sans lui, rien ne change pour les utilisateurs ; un envoi en darija venu d'un ancien écran est
 transcrit comme de l'arabe. « Auto » ne reconnaît jamais la darija seule : l'agent la choisit.
 
-1. **Les données, hors du dépôt.** Des voix sont des données personnelles (loi 18-07) : un consentement écrit de
+1. **Les données, hors du dépôt.** Des voix sont des données personnelles (loi 25-11) : un consentement écrit de
    chaque personne enregistrée, pour cet usage, avant tout enregistrement ; un code par personne, jamais son nom ; le
    dossier reste sur le serveur, lisible par `cadm` seulement. Le script refuse un dossier placé dans le dépôt.
 

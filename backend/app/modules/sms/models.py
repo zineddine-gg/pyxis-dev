@@ -1,7 +1,7 @@
 """SMS à envoyer par la passerelle SMS Gate en mode serveur local (suite 6).
 
 Une ligne par notification à doubler d'un SMS, écrite dans la même transaction que la notification : une action annulée
-n'envoie rien. Le numéro n'est PAS gardé ici : il est lu sur le compte au moment de l'envoi (loi 18-07, art. 9 :
+n'envoie rien. Le numéro n'est PAS gardé ici : il est lu sur le compte au moment de l'envoi (loi 25-11 :
 données limitées à ce qui sert), et la ligne disparaît avec sa notification.
 """
 

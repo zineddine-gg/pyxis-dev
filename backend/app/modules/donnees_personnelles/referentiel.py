@@ -2,7 +2,7 @@
 violations. Chaque motif a son libellé en français et en arabe ; une précision dictée peut s'y ajouter (jamais un texte
 libre seul)."""
 
-# Délai de réponse : loi 18-07, art. 35 (« dans un délai de dix (10) jours »).
+# Délai de réponse : loi 25-11 (« dans un délai de dix (10) jours »).
 DELAI_REPONSE_JOURS = 10
 # Rappel à l'administrateur deux jours avant l'échéance, puis à l'échéance : choix de l'application.
 RAPPEL_AVANT_JOURS = 2

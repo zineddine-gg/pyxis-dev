@@ -58,7 +58,7 @@ class Signalement(Base):
     decide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
-    # Suite 4, tâche 27 (loi 18-07, art. 9 e) : texte, adresse et photo effacés, position arrondie, à la fin de la
+    # Suite 4, tâche 27 (loi 25-11) : texte, adresse et photo effacés, position arrondie, à la fin de la
     # durée de conservation ou à la demande d'effacement de son auteur.
     anonymise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Lot 1 (18/12, choix de l'application) : un signalement d'exercice est marqué explicitement, jamais déduit. Il

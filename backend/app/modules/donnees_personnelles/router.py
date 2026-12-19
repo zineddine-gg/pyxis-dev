@@ -1,4 +1,4 @@
-"""Suite 4, tâche 27 : routes des données personnelles (loi 18-07).
+"""Suite 4, tâche 27 : routes des données personnelles (loi 25-11).
 
 - `GET /api/confidentialite` (publique) : ce que la notice « Confidentialité » et les pages légales doivent afficher
   et qui vient des réglages (responsable du traitement, contact, durées de conservation ; éditeur, directeur de la

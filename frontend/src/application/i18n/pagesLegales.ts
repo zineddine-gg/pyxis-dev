@@ -1,6 +1,6 @@
 // Tâche 61 : pages légales (mentions légales, politique de confidentialité, conditions d'utilisation, cookies), en
 // français et en arabe. Les faits viennent du code (données traitées, durées, stockage du navigateur) et des textes de
-// references/ (loi n° 18-07, décret n° 19-59, loi n° 24-04). Ce qui ne vient d'aucun texte est un choix de
+// references/ (loi n° 25-11, décret n° 19-59, loi n° 24-04). Ce qui ne vient d'aucun texte est un choix de
 // l'application ; ce qui dépend de l'installation (éditeur, hébergeur, déclaration) vient des réglages de
 // l'administrateur, sinon « à renseigner par l'administrateur ».
 
@@ -38,7 +38,7 @@ export const LEG_FR: Record<string, string> = {
 
   // Politique de confidentialité (complète la notice de la suite 4, tâche 27).
   "leg.c.title": "Politique de confidentialité",
-  "leg.c.lead": "Ce que CADM fait de vos données personnelles, en application de la loi n° 18-07 du 10 juin 2018.",
+  "leg.c.lead": "Ce que CADM fait de vos données personnelles, en application de la loi n° 25-11 du 24 juillet 2025 (les numéros d'articles renvoient au texte modifié et complété par cette loi).",
   "leg.c.pro.t": "Comptes de la chaîne ORSEC",
   "leg.c.pro":
     "Pour les comptes créés par l'administrateur : nom, adresse électronique, téléphones, rôle, territoire et module. Pendant un plan déclenché, la position d'un agent ou d'un poste de commandement n'est suivie qu'avec l'accord de la personne, qu'elle peut retirer à tout moment ; les traces sont supprimées 30 jours après la levée du plan. Les fiches du plan ORSEC contiennent le nom, la fonction et les numéros des personnes à joindre.",
@@ -47,7 +47,7 @@ export const LEG_FR: Record<string, string> = {
     "Chaque action faite dans l'application est inscrite au journal (qui, quoi, quand), sans adresse électronique. Le journal sert à contrôler l'usage de l'application ; il est gardé pendant la durée indiquée plus haut.",
   "leg.c.ia.t": "Décisions automatiques",
   "leg.c.ia":
-    "Aucune décision ne vous concerne sur la seule base d'un traitement automatique (art. 11). L'intelligence artificielle de CADM tourne sur le serveur et ne fait que suggérer : une personne valide toujours.",
+    "Aucune décision ne vous concerne sur la seule base d'un traitement automatique (choix de l'application). L'intelligence artificielle de CADM tourne sur le serveur et ne fait que suggérer : une personne valide toujours.",
   "leg.c.securite.t": "Sécurité",
   "leg.c.securite":
     "Les mots de passe sont gardés sous une forme qui ne permet pas de les relire ; chaque compte ne voit que ce que son rôle et son territoire permettent ; chaque action est journalisée ; l'administrateur tient un registre des violations de données (art. 38).",
@@ -94,7 +94,7 @@ export const LEG_FR: Record<string, string> = {
     "Le service peut être interrompu (panne du réseau, maintenance). Gardez toujours le 14 en tête pour les urgences.",
   "leg.u.textes.t": "Textes applicables",
   "leg.u.textes":
-    "Plans ORSEC : décret exécutif n° 19-59 du 2 février 2019 et loi n° 24-04 du 26 février 2024. Données personnelles : loi n° 18-07 du 10 juin 2018.",
+    "Plans ORSEC : décret exécutif n° 19-59 du 2 février 2019 et loi n° 24-04 du 26 février 2024. Données personnelles : loi n° 25-11 du 24 juillet 2025.",
 
   // Cookies et stockage du navigateur.
   "leg.k.title": "Cookies et stockage dans le navigateur",
@@ -106,6 +106,8 @@ export const LEG_FR: Record<string, string> = {
     "Jeton de connexion : pour la durée de l'onglet, ou jusqu'à la déconnexion si vous cochez « Se souvenir de moi » ou « Rester connecté ».",
   "leg.k.reglages": "Vos réglages : langue, thème clair ou sombre, menu replié, son des alertes, langue de la dictée.",
   "leg.k.commune": "La commune choisie pour les consignes.",
+  "leg.k.brouillon":
+    "Le signalement que vous êtes en train d'écrire (sans la photo), pour ne pas le perdre si le réseau coupe. Il est effacé dès l'envoi.",
   "leg.k.position":
     "Votre accord pour utiliser la position de l'appareil (zones interdites) : pour l'onglet sans compte, pour votre compte une fois connecté. Cette position n'est pas envoyée au serveur.",
   "leg.k.notif": "Le numéro de la dernière alerte déjà sonnée, pour ne pas la faire sonner deux fois.",
@@ -147,7 +149,7 @@ export const LEG_AR: Record<string, string> = {
     "القوانين والمراسيم المذكورة في التطبيق مأخوذة من الجريدة الرسمية للجمهورية الجزائرية. وفي حال وجود اختلاف، يُعتمد نص الجريدة الرسمية.",
 
   "leg.c.title": "سياسة الخصوصية",
-  "leg.c.lead": "ما يفعله CADM بمعطياتك الشخصية، تطبيقًا للقانون رقم 18-07 المؤرخ في 10 يونيو 2018.",
+  "leg.c.lead": "ما يفعله CADM بمعطياتك الشخصية، تطبيقًا للقانون رقم 25-11 المؤرخ في 24 يوليو 2025 (تشير أرقام المواد إلى النص المعدَّل والمتمَّم بهذا القانون).",
   "leg.c.pro.t": "حسابات سلسلة ORSEC",
   "leg.c.pro":
     "بالنسبة للحسابات التي ينشئها المسؤول الإداري: الاسم، والبريد الإلكتروني، وأرقام الهاتف، والدور، والإقليم، والوحدة. أثناء مخطط مُفعَّل، لا يُتابَع موقع العون أو مركز القيادة إلا بموافقة الشخص، ويمكنه سحبها في أي وقت؛ وتُحذف الآثار بعد 30 يومًا من رفع المخطط. وتتضمن بطاقات مخطط ORSEC اسم الأشخاص الواجب الاتصال بهم ووظيفتهم وأرقامهم.",
@@ -156,7 +158,7 @@ export const LEG_AR: Record<string, string> = {
     "تُدوَّن كل عملية تتم في التطبيق في السجل (من، ماذا، متى)، دون البريد الإلكتروني. يُستعمل السجل لمراقبة استعمال التطبيق، ويُحتفظ به طوال المدة المذكورة أعلاه.",
   "leg.c.ia.t": "القرارات الآلية",
   "leg.c.ia":
-    "لا يُتخذ أي قرار يخصك على أساس معالجة آلية وحدها (المادة 11). يعمل الذكاء الاصطناعي لـ CADM على الخادم ولا يقدّم إلا اقتراحات: يصادق عليها شخص دائمًا.",
+    "لا يُتخذ أي قرار يخصك على أساس معالجة آلية وحدها (اختيار من التطبيق). يعمل الذكاء الاصطناعي لـ CADM على الخادم ولا يقدّم إلا اقتراحات: يصادق عليها شخص دائمًا.",
   "leg.c.securite.t": "الأمن",
   "leg.c.securite":
     "تُحفظ كلمات المرور بشكل لا يسمح بقراءتها؛ ولا يرى كل حساب إلا ما يسمح به دوره وإقليمه؛ وتُسجَّل كل عملية؛ ويمسك المسؤول الإداري سجلًا لانتهاكات المعطيات (المادة 38).",
@@ -199,7 +201,7 @@ export const LEG_AR: Record<string, string> = {
   "leg.u.dispo": "قد تنقطع الخدمة (انقطاع الشبكة، الصيانة). احفظ دائمًا الرقم 14 للطوارئ.",
   "leg.u.textes.t": "النصوص المطبقة",
   "leg.u.textes":
-    "مخططات ORSEC: المرسوم التنفيذي رقم 19-59 المؤرخ في 2 فبراير 2019 والقانون رقم 24-04 المؤرخ في 26 فبراير 2024. المعطيات الشخصية: القانون رقم 18-07 المؤرخ في 10 يونيو 2018.",
+    "مخططات ORSEC: المرسوم التنفيذي رقم 19-59 المؤرخ في 2 فبراير 2019 والقانون رقم 24-04 المؤرخ في 26 فبراير 2024. المعطيات الشخصية: القانون رقم 25-11 المؤرخ في 24 يوليو 2025.",
 
   "leg.k.title": "ملفات تعريف الارتباط والتخزين في المتصفح",
   "leg.k.lead": "لا يضع CADM أي ملف تعريف ارتباط: لا إشهار ولا قياس للجمهور.",
@@ -209,6 +211,7 @@ export const LEG_AR: Record<string, string> = {
   "leg.k.jeton": "رمز الدخول: طوال مدة علامة التبويب، أو حتى الخروج إذا اخترت « تذكرني » أو « البقاء متصلًا ».",
   "leg.k.reglages": "إعداداتك: اللغة، المظهر الفاتح أو الداكن، القائمة المطوية، صوت الإنذارات، لغة الإملاء.",
   "leg.k.commune": "البلدية المختارة للتعليمات.",
+  "leg.k.brouillon": "البلاغ الذي تكتبونه (دون الصورة)، حتى لا يضيع إذا انقطعت الشبكة. يُمسح فور الإرسال.",
   "leg.k.position":
     "موافقتك على استعمال موقع الجهاز (المناطق المحظورة): لعلامة التبويب دون حساب، ولحسابك بعد الدخول. ولا يُرسل هذا الموقع إلى الخادم.",
   "leg.k.notif": "رقم آخر إنذار رنّ من قبل، حتى لا يرنّ مرتين.",

@@ -468,7 +468,7 @@ export const PRO_MENU: ProMenuItem[] = [
     ],
   },
   { path: "profil", label: "Mes numéros", description: "Vos deux numéros joignables en cas d'urgence", icon: "phone", perms: [] },
-  // Suite 4, tâche 27 : chacun voit et télécharge ses données (loi 18-07, art. 34 et 35).
+  // Suite 4, tâche 27 : chacun voit et télécharge ses données (loi 25-11).
   { path: "mes-donnees", label: "Mes données", description: "Tout ce que CADM garde sur vous ; rectification ou effacement", icon: "users", perms: [] },
   {
     path: "donnees-personnelles",
@@ -693,7 +693,7 @@ export function navigationFor(user: User, options: OptionsNavigation = {}): ProE
     const item = parChemin.get(chemin);
     return !!item && parPreparation(item, user);
   })));
-  // Suite 4, tâche 27 : chacun voit ses données (loi 18-07).
+  // Suite 4, tâche 27 : chacun voit ses données (loi 25-11).
   ajouter("mes-donnees");
   return entrees;
 }

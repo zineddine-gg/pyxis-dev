@@ -17,8 +17,12 @@ TITRES = {
     "decret_19-59": ("Décret exécutif n° 19-59 (plans ORSEC)", "المرسوم التنفيذي رقم 19-59 (مخططات تنظيم النجدة)"),
     "loi_24-04": ("Loi n° 24-04 (risques majeurs et catastrophes)", "القانون رقم 24-04 (الأخطار الكبرى والكوارث)"),
     "decret_25-63": ("Décret exécutif n° 25-63", "المرسوم التنفيذي رقم 25-63"),
-    "loi_18-07": ("Loi n° 18-07 (données personnelles)", "القانون رقم 18-07 (المعطيات الشخصية)"),
+    # Identifiant interne gardé (contrat avec le service d'IA de l'équipe) ; affiché : la loi 25-11, texte consolidé.
+    "loi_18-07": ("Loi n° 25-11 (données personnelles, texte consolidé)",
+                  "القانون رقم 25-11 (المعطيات الشخصية، النص المعدَّل والمتمَّم)"),
 }
+# Suite 10 : articles abrogés par la loi 25-11 (art. 7) : jamais cités.
+ABROGES = {"loi_18-07": {"10", "11"}}
 _ARTICLE = re.compile(r"^\s*Art(?:icle|\.)\s*(\d+)\s*(?:er|bis|ter)?\s*\.?\s*[—\-–]\s*(.*)$")
 EXTRAIT_MAX = 280
 FIN = "sera publié au Journal officiel"
@@ -77,13 +81,13 @@ def tous() -> dict[str, dict[str, str]]:
 
 
 def references() -> list[str]:
-    return [f"{texte}:{n}" for texte, arts in tous().items() for n in arts]
+    return [f"{texte}:{n}" for texte, arts in tous().items() for n in arts if n not in ABROGES.get(texte, set())]
 
 
 def decrire(reference: str, langue: str = "fr") -> dict | None:
     texte, _, numero = (reference or "").partition(":")
     extrait = tous().get(texte, {}).get(numero)
-    if extrait is None:
+    if extrait is None or numero in ABROGES.get(texte, set()):
         return None
     titre = TITRES.get(texte, (texte, texte))[1 if langue == "ar" else 0]
     return {"reference": reference, "titre": titre, "article": numero, "extrait": extrait}

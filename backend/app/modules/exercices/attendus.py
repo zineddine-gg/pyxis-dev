@@ -367,7 +367,7 @@ _MISSIONS: tuple[Attendu, ...] = (
     _demande("U-M02-05", 2, "Aider à identifier les victimes (en chiffres, sans nom dans l'application)",
              "المساعدة في التعرف على هوية الضحايا (بالأرقام، دون أسماء في التطبيق)",
              (_canevas("07د-1", "للضحايا المصابين و المتوفين"),),
-             choix="chiffres seulement (loi 18-07) : choix de l'application"),
+             choix="chiffres seulement (loi 25-11) : choix de l'application"),
     _demande("U-M02-11", 2, "Interdire l'entrée dans les bâtiments fissurés", "منع الدخول إلى المباني المتصدعة",
              (_canevas("07د-1", "لحماية الأشخاص و الممتلكات"),), {"C1"}, _ADAPTATION),
     _demande("U-M02-21", 2, "Fermer les ponts, les gués et les routes inondés",

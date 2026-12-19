@@ -14,7 +14,7 @@ export const FORGOT_PASSWORD_PATH = "/forgot-password";
 // Espace citoyen : signaler et suivre ses signalements (branchés sur l'API).
 export const SUBMIT_REPORT_PATH = "/signaler";
 export const MY_REPORTS_PATH = "/mes-signalements";
-// Suite 4, tâche 27 : « Mes données » (loi 18-07, art. 34 et 35).
+// Suite 4, tâche 27 : « Mes données » (loi 25-11).
 export const MES_DONNEES_PATH = "/mes-donnees";
 // Tâche 61 : pages légales, publiques, liées en bas de chaque écran.
 export const MENTIONS_LEGALES_PATH = "/mentions-legales";

@@ -1,6 +1,6 @@
 /**
  * Textes des zones interdites (OC-12 C4, D30), en français et en arabe :
- * - citoyen : carte des zones interdites, accord pour partager sa position (loi 18-07), avertissement dans ou près
+ * - citoyen : carte des zones interdites, accord pour partager sa position (loi 25-11), avertissement dans ou près
  *   d'une zone ;
  * - module 2 : zones interdites qu'il est chargé de faire respecter, prise en charge et mesures ;
  * - titres des notifications de ces événements.
@@ -28,7 +28,7 @@ export const ZI_FR: Record<string, string> = {
 
   "zi.share.title": "Être averti près d'une zone interdite",
   "zi.share.text":
-    "Si vous l'acceptez, votre position est comparée aux zones interdites dans votre navigateur. Elle n'est jamais envoyée au serveur ni enregistrée (loi n° 18-07 relative à la protection des personnes physiques dans le traitement des données à caractère personnel). Vous pouvez retirer votre accord à tout moment.",
+    "Si vous l'acceptez, votre position est comparée aux zones interdites dans votre navigateur. Elle n'est jamais envoyée au serveur ni enregistrée (loi n° 25-11 relative à la protection des personnes physiques dans le traitement des données à caractère personnel). Vous pouvez retirer votre accord à tout moment.",
   "zi.share.threshold": "Vous êtes averti dans une zone interdite et à moins de {n} m de son bord.",
   "zi.share.on": "J'accepte de partager ma position",
   "zi.share.off": "Retirer mon accord",
@@ -126,7 +126,7 @@ export const ZI_AR: Record<string, string> = {
 
   "zi.share.title": "التنبيه بالقرب من منطقة ممنوع دخولها",
   "zi.share.text":
-    "إذا وافقت، يقارن متصفحك موقعك بالمناطق الممنوع دخولها. لا يُرسل موقعك إلى الخادم ولا يُحفظ أبدا (القانون رقم 18-07 المتعلق بحماية الأشخاص الطبيعيين في مجال معالجة المعطيات ذات الطابع الشخصي). يمكنك سحب موافقتك في أي وقت.",
+    "إذا وافقت، يقارن متصفحك موقعك بالمناطق الممنوع دخولها. لا يُرسل موقعك إلى الخادم ولا يُحفظ أبدا (القانون رقم 25-11 المتعلق بحماية الأشخاص الطبيعيين في مجال معالجة المعطيات ذات الطابع الشخصي). يمكنك سحب موافقتك في أي وقت.",
   "zi.share.threshold": "تُنبَّه داخل المنطقة الممنوع دخولها وعلى بعد أقل من {n} م من حدودها.",
   "zi.share.on": "أوافق على مشاركة موقعي",
   "zi.share.off": "سحب موافقتي",

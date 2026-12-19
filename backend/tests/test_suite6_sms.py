@@ -119,7 +119,7 @@ def test_envoi_au_serveur_local_et_journal_sans_numero(client, db, sms_local):
     [ligne] = _journal(db, "SMS_ENVOYE")
     assert ligne.objet_type == "notification" and ligne.objet_id == notifs[0].id and ligne.acteur_id is None
     assert ligne.details["destinataire"] == user.id and ligne.details["evenement"] == "CONSIGNES"
-    # Loi 18-07, art. 9 : ni le numéro ni le texte dans le journal.
+    # Loi 25-11 : ni le numéro ni le texte dans le journal.
     assert "550123456" not in json.dumps(ligne.details) and "RN27" not in json.dumps(ligne.details)
     # Un second tour n'envoie rien de plus.
     envoyer_sms()

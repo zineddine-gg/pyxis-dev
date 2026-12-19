@@ -80,7 +80,7 @@ Délais, distance et tables de correspondance sont des **choix de l'application*
 8. La description écrite par le modèle est en français ; elle n'est pas traduite automatiquement en arabe. Tous les
    autres textes de l'écran sont en français et en arabe.
 
-## 3. Droits et loi 18-07
+## 3. Droits et loi 25-11
 
 - **Lecture** : les comptes qui peuvent déjà lire la photo (PCO alertés : module 1, puis les autres modules après
   confirmation), **sauf le citoyen**. 404 pour les autres, et pour tous quand le réglage est désactivé.

@@ -89,7 +89,7 @@ Mêmes droits qu'à l'écran, recalculés sur le serveur à chaque question (`ba
 
 - Interdit : « Ce n'est pas accessible avec ce compte. », sans dire si la donnée existe.
 - Donnée absente mais visible : « Pas enregistré dans l'application », et qui peut la saisir.
-- **Loi 18-07** : l'historique garde les réponses avec les numéros masqués. « Afficher à nouveau » relit les données avec
+- **Loi 25-11** : l'historique garde les réponses avec les numéros masqués. « Afficher à nouveau » relit les données avec
   les droits **du moment** et n'enregistre rien ; le message d'un autre compte donne 404. L'export de la conversation
   masque aussi les numéros.
 - **Rien vers le modèle** : quand une conversation passe ensuite aux documents, les tours tirés des données sont

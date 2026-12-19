@@ -79,7 +79,7 @@ export const S2_MENU_AR: Record<string, string> = {
   "Carte de la situation, tableau, interventions, effectifs et moyens": "خريطة الوضعية، الجدول، التدخلات، التعداد والوسائل",
   "Zones à risque et plan inondation de la Protection civile": "المناطق المعرضة للأخطار ومخطط الفيضانات للحماية المدنية",
   "Plan ORSEC rédigé, fiche du module, comptes rendus, rapports": "مخطط ORSEC المُعدّ، بطاقة الوحدة، تقارير الوحدات، تقارير الرفع",
-  // Suite 4, tâche 27 : données personnelles (loi 18-07).
+  // Suite 4, tâche 27 : données personnelles (loi 25-11).
   "Mes données": "معطياتي",
   "Tout ce que CADM garde sur vous ; rectification ou effacement": "كل ما يحتفظ به CADM عنك؛ التصحيح أو المسح",
   "Données personnelles": "المعطيات الشخصية",

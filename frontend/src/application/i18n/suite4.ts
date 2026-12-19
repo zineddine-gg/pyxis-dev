@@ -1,10 +1,10 @@
 // Suite 4 : textes des écrans ajoutés par les tâches 25 à 30, en français et en arabe.
-// Tâche 27 : données personnelles (loi n° 18-07 du 10 juin 2018).
+// Tâche 27 : données personnelles (loi n° 25-11 du 24 juillet 2025).
 
 export const SUITE4_FR: Record<string, string> = {
   // Notice « Confidentialité » (accueil et inscription).
   "s4.notice.title": "Confidentialité",
-  "s4.notice.lead": "Comment CADM utilise vos données personnelles (loi n° 18-07 du 10 juin 2018).",
+  "s4.notice.lead": "Comment CADM utilise vos données personnelles (loi n° 25-11 du 24 juillet 2025).",
   "s4.notice.responsable": "Responsable du traitement",
   "s4.notice.contact": "Contact pour vos données",
   "s4.notice.aRenseigner": "à renseigner par l'administrateur",
@@ -16,7 +16,7 @@ export const SUITE4_FR: Record<string, string> = {
     "Votre nom, votre adresse électronique, votre téléphone et la commune que vous choisissez ; pour chaque signalement, sa description, sa localisation, sa photo éventuelle et le nombre de personnes touchées. Aucun champ ne porte sur la santé.",
   "s4.notice.base.t": "Base légale",
   "s4.notice.base":
-    "Mission d'intérêt public des autorités chargées de la prévention et de la gestion des catastrophes (art. 7 de la loi 18-07). Pour les personnes blessées signalées, la sauvegarde de leurs intérêts vitaux (art. 18, alinéa a).",
+    "Mission d'intérêt public des autorités chargées de la prévention et de la gestion des catastrophes (loi 25-11). Pour les personnes blessées signalées, la sauvegarde de leurs intérêts vitaux (art. 18, alinéa a).",
   "s4.notice.destinataires.t": "Qui les reçoit",
   "s4.notice.destinataires":
     "Les services habilités de la chaîne ORSEC de votre commune et de votre wilaya, selon leurs droits. Vos données ne sont ni vendues ni utilisées à des fins commerciales.",
@@ -111,7 +111,7 @@ export const SUITE4_FR: Record<string, string> = {
   "s4.viol.vide": "Aucune violation inscrite.",
 
   // Paramètres.
-  "s4.param.title": "Données personnelles (loi 18-07)",
+  "s4.param.title": "Données personnelles (loi 25-11)",
   "s4.param.lead":
     "Affichés dans la notice « Confidentialité ». Les durées sont un choix de l'application ; ce qui sert à un plan ORSEC non levé n'est jamais effacé.",
   "s4.param.responsable": "Responsable du traitement",
@@ -126,7 +126,7 @@ export const SUITE4_FR: Record<string, string> = {
 
 export const SUITE4_AR: Record<string, string> = {
   "s4.notice.title": "الخصوصية",
-  "s4.notice.lead": "كيف يستعمل CADM معطياتك الشخصية (القانون رقم 18-07 المؤرخ في 10 يونيو 2018).",
+  "s4.notice.lead": "كيف يستعمل CADM معطياتك الشخصية (القانون رقم 25-11 المؤرخ في 24 يوليو 2025).",
   "s4.notice.responsable": "المسؤول عن المعالجة",
   "s4.notice.contact": "جهة الاتصال بخصوص معطياتك",
   "s4.notice.aRenseigner": "يحدّده المسؤول الإداري",
@@ -138,7 +138,7 @@ export const SUITE4_AR: Record<string, string> = {
     "اسمك وبريدك الإلكتروني وهاتفك والبلدية التي تختارها؛ ولكل بلاغ: وصفه وموقعه وصورته إن وُجدت وعدد الأشخاص المتضررين. لا يوجد أي حقل يخص الصحة.",
   "s4.notice.base.t": "الأساس القانوني",
   "s4.notice.base":
-    "مهمة المصلحة العامة المسندة إلى السلطات المكلّفة بالوقاية من الكوارث وتسييرها (المادة 7 من القانون 18-07). وبالنسبة للأشخاص المصابين المبلَّغ عنهم: حماية مصالحهم الحيوية (المادة 18، الفقرة أ).",
+    "مهمة المصلحة العامة المسندة إلى السلطات المكلّفة بالوقاية من الكوارث وتسييرها (القانون 25-11). وبالنسبة للأشخاص المصابين المبلَّغ عنهم: حماية مصالحهم الحيوية (المادة 18، الفقرة أ).",
   "s4.notice.destinataires.t": "من يتلقاها",
   "s4.notice.destinataires":
     "المصالح المؤهلة في سلسلة ORSEC لبلديتك وولايتك، كلٌّ حسب صلاحياته. لا تُباع معطياتك ولا تُستعمل لأغراض تجارية.",
@@ -229,7 +229,7 @@ export const SUITE4_AR: Record<string, string> = {
   "s4.viol.enregistree": "تم تحديث السجل.",
   "s4.viol.vide": "لا يوجد أي انتهاك مسجَّل.",
 
-  "s4.param.title": "المعطيات الشخصية (القانون 18-07)",
+  "s4.param.title": "المعطيات الشخصية (القانون 25-11)",
   "s4.param.lead":
     "تظهر في إشعار «الخصوصية». المدد اختيار من التطبيق؛ وما يخدم مخطط ORSEC لم يُرفع بعد لا يُمسح أبدًا.",
   "s4.param.responsable": "المسؤول عن المعالجة",

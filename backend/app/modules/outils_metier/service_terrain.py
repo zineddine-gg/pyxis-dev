@@ -231,7 +231,7 @@ class DistributionService:
 
 class SanteService:
     """Places à l'hôpital et évacuations sanitaires : des nombres et des lieux, jamais le nom d'une personne (loi
-    18-07). Le module 3 écrit ; l'autorité, la Protection civile et le module 3 lisent."""
+    25-11). Le module 3 écrit ; l'autorité, la Protection civile et le module 3 lisent."""
 
     def __init__(self, db: Session):
         self.db = db

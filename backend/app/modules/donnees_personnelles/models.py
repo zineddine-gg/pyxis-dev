@@ -1,4 +1,4 @@
-"""Suite 4, tâche 27 : demandes des citoyens sur leurs données (loi 18-07, art. 34 et 35) et registre des violations
+"""Suite 4, tâche 27 : demandes des citoyens sur leurs données (loi 25-11) et registre des violations
 de données tenu par l'administrateur de la wilaya (art. 38 et 43)."""
 
 from datetime import UTC, date, datetime

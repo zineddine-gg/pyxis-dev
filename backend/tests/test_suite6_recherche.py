@@ -2,7 +2,7 @@
 
 Couvre : les 8 phrases imposées et plus de 150 phrases (compte, commune, réponse attendue), le dialogue (choix par
 toucher, par rang, corrections, annulation, au plus 2 précisions, homonymes, commune mal écrite), les droits par rôle,
-le cache par rôle (aucune réponse de la base n'y entre ni n'en sort), la loi 18-07 (historique sans numéro et
+le cache par rôle (aucune réponse de la base n'y entre ni n'en sort), la loi 25-11 (historique sans numéro et
 « Afficher à nouveau »), le flux SSE, le fonctionnement IA éteinte, l'aiguillage vers les textes, le français et
 l'arabe, la couverture des pages de l'application et le temps de réponse.
 """
@@ -286,7 +286,7 @@ def test_aucune_reponse_de_la_base_ne_passe_par_le_cache(demo, db, monkeypatch):
     assert "Béjaïa" in flux and "El Kseur" not in flux
 
 
-# ---------------------------------------------------------------------------------------------- loi 18-07
+# ---------------------------------------------------------------------------------------------- loi 25-11
 def test_historique_sans_numero_et_afficher_a_nouveau(client, demo, db):
     token = demo("pcf.elkseur")
     res = client.post("/api/assistant/ask", headers=auth(token),
@@ -506,7 +506,7 @@ def _session():
 
 
 def test_notice_confidentialite_decrit_l_historique_de_l_assistant():
-    """Loi 18-07 : la notice dit que l'historique ne garde aucun numéro et qu'« Afficher à nouveau » relit avec les
+    """Loi 25-11 : la notice dit que l'historique ne garde aucun numéro et qu'« Afficher à nouveau » relit avec les
     droits actuels, en français et en arabe."""
     notice = (RACINE / "frontend/src/presentation/components/NoticeConfidentialite.tsx").read_text(encoding="utf-8")
     assert 't("s6.notice.t")' in notice and 't("s6.notice")' in notice

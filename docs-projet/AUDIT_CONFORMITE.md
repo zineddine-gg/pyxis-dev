@@ -2,8 +2,12 @@
 
 Suite 3, tâche 19. Comparaison du code (branche `suite3-19-conformite`, partie de la base de la suite 3)
 avec trois textes : le décret exécutif n° 19-59 du 2 février 2019 (plans ORSEC), la loi n° 24-04 du 26 février 2024
-(prévention, intervention et réduction des risques de catastrophes) et la loi n° 18-07 du 10 juin 2018 (protection des
+(prévention, intervention et réduction des risques de catastrophes) et la loi n° 25-11 du 24 juillet 2025 (protection des
 données à caractère personnel). Les textes sont dans `references/textes/` (le PDF fait foi).
+
+Suite 10 (19/12/2026) : la partie données personnelles porte sur la loi n° 25-11 du 24 juillet 2025, qui modifie et
+complète la loi de 2018 sur la protection des données personnelles. Les numéros d'articles sont ceux du texte modifié
+et complété (texte consolidé). Ce que la loi 25-11 ajoute est comparé au code dans « 3 bis ».
 
 ## Comment lire ce document
 
@@ -41,8 +45,8 @@ corrigés ; aucun comportement n'a changé.
 | `backend/app/modules/plans/rappels.py` | art. 37 : le PCF rend compte « à l'autorité » ; art. 48 : rapport « qui reprend les comptes rendus des modules » | art. 37 : le directeur du PCF de la commune rend compte au wali ; demander un compte rendu à chaque module et le reprendre au rapport est un choix de l'application |
 | `backend/app/modules/moyens/controle.py`, `plans/models.py`, `ConsultationPlanPage.tsx` | art. 46 al. 3 = « contrôle des moyens » | art. 46 al. 3 : « Les ressources recensées doivent être disponibles et opérationnelles à tout moment » ; le contrôle périodique et son délai sont des choix de l'application |
 | `backend/app/modules/plans/alerte_autorite.py` | loi 24-04, art. 2 et 21 : « information de la population sur les risques et les consignes » | art. 2 (définition de l'alerte) et 21 (dispositif d'alerte qui informe les citoyens) ; joindre les consignes est un choix de l'application |
-| `plans/models.py`, `points_superieurs.py`, `schemas.py`, `points_situation.py`, `hebergement/models.py`, `domain/suiviPlan.ts`, PDF du point supérieur et texte `psup.noNames` (fr et ar) | « aucun nom de personne (loi 18-07) » | « choix de l'application ; loi 18-07, art. 9 » : la loi demande des données « adéquates, pertinentes et non excessives », elle n'interdit pas un nom en particulier |
-| `frontend/src/application/i18n/postes.ts` (`pc.accord.text`, fr et ar) | « (traçabilité, loi 18-07) » | « (traçabilité : choix de l'application ; loi 18-07) » |
+| `plans/models.py`, `points_superieurs.py`, `schemas.py`, `points_situation.py`, `hebergement/models.py`, `domain/suiviPlan.ts`, PDF du point supérieur et texte `psup.noNames` (fr et ar) | « aucun nom de personne (loi 25-11) » | « choix de l'application ; loi 25-11 (texte consolidé), art. 9 » : la loi demande des données « adéquates, pertinentes et non excessives », elle n'interdit pas un nom en particulier |
+| `frontend/src/application/i18n/postes.ts` (`pc.accord.text`, fr et ar) | « (traçabilité, loi 25-11) » | « (traçabilité : choix de l'application ; loi 25-11) » |
 
 Les autres citations du code (plus de 300) ont été relues article par article : elles disent ce que dit le texte, ou
 marquent déjà le reste comme « choix de l'application ».
@@ -110,7 +114,7 @@ marquent déjà le reste comme « choix de l'application ».
 | Art. 89 : les plans doivent « préciser pour chaque intervenant, les missions et les responsabilités qui lui sont conférées » | Missions par intervenant | Missions saisies dans chaque fiche de module, contrôle de cohérence (`redaction/controles.py`) ; test `test_l5_relecture.py` | conforme |
 | Art. 91 : abroge « notamment la loi n° 04-20 » | Abrogation | Le décret 19-59 cite la loi 04-20 dans ses visas | hors périmètre (abrogation) ; conséquence : voir point 1 |
 
-## 3. Loi n° 18-07 du 10 juin 2018 (données personnelles)
+## 3. Loi n° 25-11 du 24 juillet 2025 (données personnelles)
 
 Données personnelles traitées par l'application (relevé du code) : comptes (nom, adresse électronique, téléphones,
 commune, rôle), signalements des citoyens (description, position GPS, adresse, photo, nombre de personnes), positions
@@ -127,7 +131,7 @@ personnes inscrites dans les fiches du plan (nom, prénom, fonction, deux numér
 | Art. 9 c : données « adéquates, pertinentes et non excessives » | Minimisation | Points de situation et points supérieurs en chiffres, sans nom ; position citoyen pour les zones interdites jamais envoyée au serveur (`domain/interdiction.ts`) ; hébergement sans nom de personne hébergée | conforme |
 | Art. 9 d : données « exactes, complètes et, si nécessaire, mises à jour » | Exactitude | Le citoyen met à jour sa commune et ses téléphones (`PATCH /api/auth/me/commune`, `/me/telephones`) ; nom et adresse électronique modifiables par l'administrateur seulement (`PATCH /api/utilisateurs/{id}`) | conforme en partie (voir art. 35) |
 | Art. 9 e : données conservées « pendant une durée n'excédant pas celle nécessaire » | Durée de conservation | Traces GPS du suivi supprimées 30 jours après la levée (`suivi_gps/service.py`, `tasks.py`) ; test `test_suivi_gps.py`. Suite 4, tâche 27 : durées réglables par l'administrateur (`parametres`) et purge périodique (`donnees_personnelles/purge.py`, boucle `tasks.py` et Celery `worker.py`) : signalements clos ou rejetés et leurs photos anonymisés, comptes citoyens sans connexion anonymisés, journal des actions effacé (sauf ce qui sert à un plan non levé), fichiers du journal d'accès (IP) supprimés ; durées par défaut : choix de l'application ; test `backend/tests/test_suite4_donnees_personnelles.py` | conforme |
-| Art. 11 : aucune décision produisant des effets juridiques « sur le seul fondement d'un traitement automatisé » | Pas de décision automatique | Propositions de l'IA consultatives, jamais appliquées (`signalements/router.py`, `actions-ia`) ; une personne confirme chaque signalement. Suite 5 : l'analyse des photos par le modèle de vision local (`analyse_photo/`, désactivée par défaut) ne confirme, ne rejette, ne classe, ne route et ne retarde aucun signalement ; elle s'affiche « aide à la vérification : à confirmer par la Protection civile » ; test `backend/tests/test_suite5_analyse_photo.py` | conforme |
+| Art. 11 (abrogé par la loi 25-11, art. 7 ; règle reprise à l'art. 45 bis 1 pour les traitements pénaux) : aucune décision produisant des effets juridiques « sur le seul fondement d'un traitement automatisé » | Pas de décision automatique (gardé comme choix de l'application) | Propositions de l'IA consultatives, jamais appliquées (`signalements/router.py`, `actions-ia`) ; une personne confirme chaque signalement. Suite 5 : l'analyse des photos par le modèle de vision local (`analyse_photo/`, désactivée par défaut) ne confirme, ne rejette, ne classe, ne route et ne retarde aucun signalement ; elle s'affiche « aide à la vérification : à confirmer par la Protection civile » ; test `backend/tests/test_suite5_analyse_photo.py` | conforme |
 | Art. 12 à 14 : tout traitement « est soumise à une déclaration préalable à l'autorité nationale ou à son autorisation » ; la déclaration indique notamment la finalité, les destinataires et « la durée de conservation des données » | Déclaration à l'autorité nationale | Démarche du responsable du traitement, hors code. Les éléments à déclarer sont maintenant écrits dans la notice : responsable et contact (réglages), finalités, destinataires, durées de conservation (tâche 27). Tâche 61 : le numéro de déclaration se saisit dans « Paramètres » et s'affiche sur les mentions légales et la politique de confidentialité ; `verifier_serveur.py` signale s'il est vide | hors code (point 8) ; éléments à déclarer : conforme |
 | Art. 18 : « Est interdit le traitement des données sensibles », sauf notamment « pour des motifs d'intérêt public » ou s'il est « nécessaire à la défense d'intérêts vitaux de la personne » | Données de santé | Les blessés d'un signalement relèvent de la défense d'intérêts vitaux, base écrite dans la notice (art. 18 a, décision de la suite 4) ; aucun champ de santé n'est demandé | conforme |
 | Art. 32 : la personne doit être « préalablement, informée de manière expresse et non équivoque » de l'identité du responsable, des finalités, des destinataires, de ses droits | Information préalable | Notice « Confidentialité » réécrite (fr et ar) sur l'accueil et à l'inscription : responsable du traitement et contact (réglages de l'administrateur, sinon « à renseigner par l'administrateur »), finalités, données collectées, base légale, destinataires, durées, droits ; la phrase de démonstration est retirée (`NoticeConfidentialite.tsx`, `landingCopy.js`, `GET /api/confidentialite`) ; test `backend/tests/test_suite4_donnees_personnelles.py`. Tâche 61 : quatre pages publiques en fr et ar (mentions légales, politique de confidentialité, conditions d'utilisation, cookies), liées en bas de chaque écran (`presentation/legal/`), test `backend/tests/test_pages_legales.py` | conforme |
@@ -142,6 +146,17 @@ personnes inscrites dans les fiches du plan (nom, prénom, fonction, deux numér
 | Art. 43 : en cas de violation, le fournisseur « avertit, sans délai, l'autorité nationale et la personne concernée » | Notification des violations | Registre des violations (tâche 27) : l'administrateur inscrit si l'autorité nationale a été prévenue et quand ; prévenir l'autorité et les personnes reste une démarche du responsable du traitement | conforme (registre) ; démarche hors code |
 | Art. 44, 45 : transfert vers l'étranger seulement « sur autorisation de l'autorité nationale » | Pas de transfert hors du pays | Fond de carte local (`frontend/public/cartes/bejaia.pmtiles`), traduction et dictée sur le serveur (`traduction/service.py`, `dictee/service.py`), IA sur un service interne (`ai-service`, `AI_SERVICE_URL`) ; suite 5 : photos analysées par un modèle local (Ollama, `ai-service/app/vision/`), aucune photo envoyée à un service extérieur : aucune donnée envoyée à un service étranger par le code | conforme (dépend aussi de l'hébergement) |
 
+## 3 bis. Ce que la loi n° 25-11 du 24 juillet 2025 ajoute
+
+| Article | Ce qu'il demande | Ce que fait le code | État |
+|---|---|---|---|
+| Art. 3 (complété) : « Violation des données à caractère personnel » : « toute violation de la sécurité entraînant, de manière accidentelle ou illicite, la destruction, la perte, la modification, la divulgation ou l'accès non autorisés » | Définition de la violation | Le registre des violations (tâche 27) suit cette définition : nature, personnes touchées, mesures (`/api/admin/violations`) | conforme |
+| Art. 6 (modifié) : sont exclues les données « relatives à la défense et à la sécurité nationales » | Champ de la loi | L'application ne traite pas de telles données | hors périmètre |
+| Art. 41 bis : le responsable du traitement désigne « un délégué à la protection des données à caractère personnel » ; il communique « à l'autorité nationale les informations qui permettent de contacter le délégué » | Délégué à la protection des données | « Contact pour les données » saisi dans « Paramètres » et affiché dans la notice et la politique de confidentialité (tâche 61) ; la désignation d'une personne est une décision du responsable du traitement | hors code (point 13) |
+| Art. 41 bis 2 : le responsable du traitement « tient un registre des activités de traitement effectuées sous sa responsabilité » (finalités, catégories de personnes et de données, destinataires, délais d'effacement, mesures de sécurité) | Registre des activités | Les éléments existent (notice, durées de conservation réglables, audit de sécurité) mais pas réunis en un registre | manque (point 13) |
+| Art. 41 bis 3 : « un carnet automatisé des opérations de traitement » qui permet « d'identifier les motifs, la date et l'heure des opérations » | Carnet des opérations | Journal des actions (qui, quoi, quand, sur quel objet) et journal d'accès ; le motif n'est gardé que pour les décisions qui en demandent un | conforme en partie (point 13) |
+| Art. 45 bis 8 : en cas de violation, le responsable du traitement informe l'autorité nationale « au plus tard, cinq (5) jours après en avoir pris connaissance » (titre V bis, traitements à des fins pénales) | Délai de notification | Le registre garde si l'autorité a été prévenue et quand ; aucun rappel du délai de 5 jours | choix de l'application (le titre V bis vise les traitements pénaux ; à faire valider, point 13) |
+
 ## Points à faire valider
 
 1. **[Fait, suite 4, tâche 28]** **Phases du plan.** Le décret 19-59 (art. 15) prévoit trois phases (urgence ; évaluation et contrôle ; réhabilitation
@@ -155,32 +170,32 @@ personnes inscrites dans les fiches du plan (nom, prénom, fonction, deux numér
    canevas ORSEC 2022 en tient lieu.
 3. **[Fait, suite 4, tâche 28]** **Ordre de priorité de l'art. 68 (loi 24-04).** Rien n'applique d'ordre de priorité entre modules. Proposition :
    afficher l'ordre de l'art. 68 dans l'aide du PCF, sans bloquer.
-4. **[Fait, suite 4, tâche 27]** **Base du traitement à l'inscription (loi 18-07, art. 7).** Aucun consentement n'est recueilli à la création d'un
+4. **[Fait, suite 4, tâche 27]** **Base du traitement à l'inscription (loi 25-11 (texte consolidé), art. 7).** Aucun consentement n'est recueilli à la création d'un
    compte citoyen ni au signalement. Proposition : retenir la mission d'intérêt public (art. 7) comme base, l'écrire
    dans la notice, et ajouter à l'inscription une case « J'ai lu la notice » (fr et ar).
-5. **[Fait, suite 4, tâche 27]** **Mineurs (loi 18-07, art. 8).** Proposition : demander à l'inscription la confirmation d'avoir 18 ans, ou décider
+5. **[Fait, suite 4, tâche 27]** **Mineurs (loi 25-11 (texte consolidé), art. 8).** Proposition : demander à l'inscription la confirmation d'avoir 18 ans, ou décider
    qu'un mineur passe par un représentant légal.
-6. **[Fait, suite 4, tâche 27]** **Notice d'information (loi 18-07, art. 9 et 32).** La notice « Confidentialité » de l'accueil ne nomme pas le
+6. **[Fait, suite 4, tâche 27]** **Notice d'information (loi 25-11 (texte consolidé), art. 9 et 32).** La notice « Confidentialité » de l'accueil ne nomme pas le
    responsable du traitement, ne donne pas les durées de conservation et finit par une phrase de démonstration qui
    n'est plus vraie (« ne sont transmises à aucun serveur »). Proposition : réécrire la notice (fr et ar) avec le
    responsable, les finalités, les destinataires, les durées et la façon d'exercer ses droits, la montrer aussi à
    l'inscription. Je n'ai pas modifié ce texte : son contenu (responsable, durées) doit venir de vous.
-7. **[Fait, suite 4, tâche 27]** **Durées de conservation (loi 18-07, art. 9 e).** Seules les traces GPS ont une durée (30 jours après la levée).
+7. **[Fait, suite 4, tâche 27]** **Durées de conservation (loi 25-11 (texte consolidé), art. 9 e).** Seules les traces GPS ont une durée (30 jours après la levée).
    Proposition : fixer une durée pour les signalements et leurs photos, les comptes inactifs et le journal, puis les
    supprimer ou les anonymiser par une tâche périodique comme pour le GPS.
-8. **Déclaration à l'autorité nationale et hébergeur (loi 18-07, art. 12 à 14 et 39).** Démarches hors code, à faire
+8. **Déclaration à l'autorité nationale et hébergeur (loi 25-11 (texte consolidé), art. 12 à 14 et 39).** Démarches hors code, à faire
    par le responsable du traitement avant la mise en service ; le contrat avec l'hébergeur doit couvrir l'art. 38.
    Tâche 61 : l'hébergeur et le numéro de déclaration se saisissent dans « Paramètres » et s'affichent sur les pages
-   légales. À vérifier : la loi 25-11 du 24 juillet 2025, qui modifierait la loi 18-07 (délégué à la protection des
-   données, notification d'une violation à l'autorité, analyse d'impact), n'est pas dans `references/textes/`.
-9. **[Fait, suite 4, tâche 27]** **Données de santé dans les signalements (loi 18-07, art. 18).** Le texte libre d'un signalement peut mentionner
+   légales. La loi 25-11 (désormais dans `references/textes/`) ajoute le délégué à la protection des données, les
+   registres et le carnet des opérations, et la notification d'une violation à l'autorité : voir « 3 bis ».
+9. **[Fait, suite 4, tâche 27]** **Données de santé dans les signalements (loi 25-11 (texte consolidé), art. 18).** Le texte libre d'un signalement peut mentionner
    des blessés. Proposition : considérer ce traitement comme nécessaire à la défense d'intérêts vitaux (art. 18 a) et
    l'écrire dans la notice ; ne pas ajouter de champ de santé.
-10. **[Fait, suite 4, tâche 27]** **Droits d'accès, de rectification et d'effacement (loi 18-07, art. 34 et 35).** Pas de page « Mes données » ni de
+10. **[Fait, suite 4, tâche 27]** **Droits d'accès, de rectification et d'effacement (loi 25-11 (texte consolidé), art. 34 et 35).** Pas de page « Mes données » ni de
     demande suivie (délai de 10 jours). Proposition : une page citoyen qui montre toutes ses données (compte,
     signalements, accords), un export, une demande de rectification ou d'effacement suivie par l'administrateur avec
     le délai, chaque action journalisée.
-11. **[Fait, suite 4, tâche 27]** **Violations de données (loi 18-07, art. 38 et 43).** Proposition : un registre des violations tenu par
+11. **[Fait, suite 4, tâche 27]** **Violations de données (loi 25-11 (texte consolidé), art. 38 et 43).** Proposition : un registre des violations tenu par
     l'administrateur de wilaya et une procédure écrite pour prévenir l'autorité nationale et les personnes.
 12. **Adresse électronique dans le journal.** Plusieurs lignes du journal (par exemple `COMPTE_BANNI`,
     `COMPTE_REACTIVE`) gardent l'adresse électronique du compte en plus de son identifiant, sans durée de conservation.
@@ -189,3 +204,7 @@ personnes inscrites dans les fiches du plan (nom, prénom, fonction, deux numér
     l'identifiant du compte, pour toutes les actions (`journaliser` retire toute adresse ; test
     `test_suite4_decisions.py`). Les lignes écrites avant restent telles quelles (journal en ajout seul) : voir le
     rapport de la tâche 26.
+13. **Loi 25-11 (suite 10).** Désigner le délégué à la protection des données (art. 41 bis) et le faire connaître à
+    l'autorité nationale ; décider si l'application doit produire le registre des activités de traitement
+    (art. 41 bis 2) à partir de ce qu'elle sait déjà ; ajouter le motif au journal pour chaque consultation de données
+    personnelles (art. 41 bis 3) ; rappeler le délai de 5 jours dans le registre des violations (art. 45 bis 8).

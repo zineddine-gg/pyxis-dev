@@ -1,4 +1,4 @@
-"""Suite 4, tâche 27 : données personnelles (loi n° 18-07 du 10 juin 2018).
+"""Suite 4, tâche 27 : données personnelles (loi n° 25-11 du 24 juillet 2025).
 
 Inscription avec les deux cases (art. 7 et 8), notice « Confidentialité » réglée par l'administrateur (art. 32),
 « Mes données » et export (art. 34), demandes de rectification ou d'effacement suivies dans les dix jours (art. 35),
@@ -423,7 +423,7 @@ def test_la_notice_ne_dit_plus_que_rien_n_est_transmis_et_vient_des_reglages():
         assert f"s4.notice.{cle}" in notice
     assert "<NoticeConfidentialite />" in _src("presentation/landing/sections/PrivacyModal.jsx")
     textes = _src("application/i18n/suite4.ts")
-    assert "art. 7 de la loi 18-07" in textes and "art. 18, alinéa a" in textes and "Aucun champ ne porte sur la santé" in textes
+    assert "loi 25-11" in textes and "art. 18, alinéa a" in textes and "Aucun champ ne porte sur la santé" in textes
     assert "/api/confidentialite\"" in _src("data/donneesApi.ts")
 
 

@@ -79,7 +79,7 @@ def test_audit_couvre_les_articles_utiles(audit):
         ],
         "## 2. Loi n° 24-04": ["Art. 2", "Art. 10", "Art. 21", "Art. 67", "Art. 69", "Art. 73 à 76", "Art. 80",
                                 "Art. 83", "Art. 89"],
-        "## 3. Loi n° 18-07": ["Art. 7", "Art. 9 e", "Art. 11", "Art. 12 à 14", "Art. 18", "Art. 32", "Art. 34",
+        "## 3. Loi n° 25-11": ["Art. 7", "Art. 9 e", "Art. 11", "Art. 12 à 14", "Art. 18", "Art. 32", "Art. 34",
                                "Art. 35", "Art. 38", "Art. 43", "Art. 44, 45"],
     }
     for titre, articles in attendus.items():
@@ -95,7 +95,7 @@ def test_audit_couvre_les_articles_utiles(audit):
 
 
 def test_citations_de_l_audit_sont_dans_les_textes(audit):
-    noms = ("decret_19-59", "loi_24-04", "loi_18-07")
+    noms = ("decret_19-59", "loi_24-04", "loi_18-07", "loi_25-11")
     textes = _norm(" ".join(_colonnes((TEXTES / f"{n}.txt").read_text(encoding="utf-8")) for n in noms))
     absentes = []
     for ligne in audit.split("\n"):
@@ -127,7 +127,7 @@ def test_decret_25_63_ne_traite_pas_des_plans_orsec(audit):
     ("backend/app/modules/plans/rappels.py", "qui reprend les comptes rendus des modules"),
     ("backend/app/modules/plans/alerte_autorite.py", "information de la population sur les risques et les consignes"),
     ("backend/app/modules/plans/service.py", "passe en alerte quand la même catastrophe touche plusieurs"),
-    ("frontend/src/application/i18n/postes.ts", "(traçabilité, loi 18-07)"),
+    ("frontend/src/application/i18n/postes.ts", "(traçabilité, loi 25-11)"),
 ])
 def test_choix_de_l_application_plus_presente_comme_la_loi(chemin, interdit):
     assert interdit not in (RACINE / chemin).read_text(encoding="utf-8")
@@ -149,5 +149,5 @@ def test_aucun_nom_de_personne_cite_comme_choix_de_l_application():
     ]
     for chemin in fichiers:
         texte = re.sub(r"\s+", " ", (RACINE / chemin).read_text(encoding="utf-8"))
-        assert not re.search(r"nom de personne \(loi 18-07\)", texte), chemin
-        assert not re.search(r"noms? de personnes?[^.()]{0,40}\(loi 18-07\)", texte), chemin
+        assert not re.search(r"nom de personne \(loi 25-11\)", texte), chemin
+        assert not re.search(r"noms? de personnes?[^.()]{0,40}\(loi 25-11\)", texte), chemin

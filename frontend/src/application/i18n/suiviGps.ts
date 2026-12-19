@@ -1,6 +1,6 @@
 /**
  * Suite, tâche 13 : textes, en français et en arabe, du suivi en direct des PCO, des PCF et des agents (bandeau de la
- * personne suivie, carte du plan, agents les plus proches pour un renfort). Choix de l'application (loi 18-07 : la
+ * personne suivie, carte du plan, agents les plus proches pour un renfort). Choix de l'application (loi 25-11 : la
  * position n'est relevée qu'en service et avec l'accord de la personne), à faire relire.
  */
 
@@ -18,7 +18,7 @@ export const GPS_FR: Record<string, string> = {
   "gps.donner": "Donner mon accord GPS",
   "gps.choisir": "Choisir ma position sur la carte",
   "gps.choixApp":
-    "Suivi pendant le service seulement, jamais pour un citoyen ; traces gardées 30 jours après la levée puis supprimées (choix de l'application, loi 18-07 sur les données personnelles).",
+    "Suivi pendant le service seulement, jamais pour un citoyen ; traces gardées 30 jours après la levée puis supprimées (choix de l'application, loi 25-11 sur les données personnelles).",
   "gps.envoyerPoint": "Envoyer cette position",
   "gps.choisirAide": "Touchez la carte à l'endroit où vous êtes.",
   "gps.moi": "Moi",
@@ -70,7 +70,7 @@ export const GPS_AR: Record<string, string> = {
   "gps.donner": "إعطاء موافقتي على تحديد الموقع",
   "gps.choisir": "اختيار موقعي على الخريطة",
   "gps.choixApp":
-    "التتبّع أثناء الخدمة فقط، ولا يشمل المواطن أبدًا؛ تُحفظ المسارات 30 يومًا بعد الرفع ثم تُحذف (اختيار من التطبيق، القانون 18-07 المتعلق بالمعطيات الشخصية).",
+    "التتبّع أثناء الخدمة فقط، ولا يشمل المواطن أبدًا؛ تُحفظ المسارات 30 يومًا بعد الرفع ثم تُحذف (اختيار من التطبيق، القانون 25-11 المتعلق بالمعطيات الشخصية).",
   "gps.envoyerPoint": "إرسال هذا الموقع",
   "gps.choisirAide": "المسوا الخريطة في المكان الذي توجدون فيه.",
   "gps.moi": "أنا",

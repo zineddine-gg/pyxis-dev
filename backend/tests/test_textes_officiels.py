@@ -14,7 +14,8 @@ ATTENDUS = [
     ("qui déclenche le plan ORSEC de la commune ?", ("Décret 19-59", "art. 35")),
     ("tous les combien on révise le plan ORSEC communal ?", ("Décret 19-59", "art. 46")),
     ("qui approuve le plan ORSEC communal", ("Décret 19-59", "art. 10")),
-    ("combien de temps garder les données personnelles", ("Loi 18-07", "art. 9")),
+    ("combien de temps garder les données personnelles", ("Loi 25-11", "art. 9")),
+    ("violation des données personnelles notification autorité nationale délai", ("Loi 25-11", "art. 45 bis 8")),
 ]
 
 
@@ -24,7 +25,11 @@ def test_les_trois_textes_sont_complets():
         refs.setdefault(a.reference, set()).add(a.article)
     assert len(refs["Loi 24-04"]) == 92 and "art. 1er" in refs["Loi 24-04"]
     assert len(refs["Décret 19-59"]) == 51
-    assert len(refs["Loi 18-07"]) == 76
+    # Suite 10 : texte consolidé par la loi 25-11 : 76 articles, moins les art. 10 et 11 abrogés, plus 27 bis,
+    # 41 bis à 41 bis 3 et 45 bis à 45 bis 14.
+    assert len(refs["Loi 25-11"]) == 94
+    assert not {"art. 10", "art. 11"} & refs["Loi 25-11"]
+    assert {"art. 27 bis", "art. 41 bis", "art. 41 bis 3", "art. 45 bis 8"} <= refs["Loi 25-11"]
 
 
 @pytest.mark.parametrize("question,attendu", ATTENDUS)

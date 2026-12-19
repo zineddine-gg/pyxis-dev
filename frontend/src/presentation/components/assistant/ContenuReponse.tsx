@@ -1,6 +1,6 @@
 // Suite 6, tâche 39 : contenu d'un message de l'assistant. Réponse des données : blocs (ReponseBase) ; réponse des
 // documents : le texte habituel (passé par la page). Toujours la source. Dans l'historique, une réponse des données
-// est gardée sans numéro de téléphone (loi 18-07) : « Afficher à nouveau » relit les données avec les droits du
+// est gardée sans numéro de téléphone (loi 25-11) : « Afficher à nouveau » relit les données avec les droits du
 // moment, sans rien enregistrer.
 import { useState, type ReactNode } from "react";
 import { useI18n } from "../../../application/i18n";

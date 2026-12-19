@@ -512,7 +512,7 @@ const POIDS_NOTE: { cle: CleNombre; label: string; hint: string; min: number; ma
   { cle: "note_poids_conformite", label: "ne.set.conformite", hint: "ne.set.moduleHint", min: 0, max: 20 },
 ];
 
-// Suite 4, tâche 27 (loi 18-07, art. 9 e) : durées de conservation, choix de l'application. Mêmes bornes que le
+// Suite 4, tâche 27 (loi 25-11) : durées de conservation, choix de l'application. Mêmes bornes que le
 // serveur (ParametresIn).
 type CleDuree = "duree_signalements_mois" | "duree_comptes_inactifs_mois" | "duree_journal_mois" | "duree_ip_journal_acces_jours";
 const DUREES_DONNEES: { cle: CleDuree; label: string; min: number; max: number }[] = [
@@ -525,7 +525,7 @@ const TEXTES_DONNEES: { cle: "responsable_traitement" | "contact_donnees"; label
   { cle: "responsable_traitement", label: "s4.param.responsable" },
   { cle: "contact_donnees", label: "s4.param.contact" },
 ];
-// Tâche 61 : champs des pages légales (mentions légales et déclaration à l'autorité nationale, loi 18-07, art. 12 à
+// Tâche 61 : champs des pages légales (mentions légales et déclaration à l'autorité nationale, loi 25-11 à
 // 14). Mêmes longueurs que le serveur (ParametresIn).
 type CleLegale = "editeur_application" | "responsable_publication" | "hebergeur" | "numero_declaration_anpdp";
 const TEXTES_LEGAUX: { cle: CleLegale; label: string; max: number }[] = [

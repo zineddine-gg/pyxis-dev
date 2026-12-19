@@ -1,6 +1,6 @@
 """Suite, tâche 13 : suivi en direct des PCO, des PCF et des agents pendant un plan déclenché.
 
-Choix de l'application (aucun texte ne règle ce suivi ; loi 18-07 sur la protection des données personnelles) :
+Choix de l'application (aucun texte ne règle ce suivi ; loi 25-11 sur la protection des données personnelles) :
 - une position n'est enregistrée que pendant le service : plan déclenché ET compte engagé sur ce plan (voir
   service.py) ; jamais pour un citoyen ;
 - la position vient du GPS de l'appareil seulement avec l'accord du compte (le même accord que les postes de

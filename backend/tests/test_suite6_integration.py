@@ -28,7 +28,7 @@ def test_assistant_documente_les_valeurs_du_code():
     assert f"| {MAX_PRECISIONS} |" in texte
     assert f"| {MAX_SUGGESTIONS} |" in texte
     assert f"| {LIMITE_LISTE}, puis « Voir tout » |" in texte
-    for mot in ("Droits", "Limites", "Réglages", "IA éteinte", "EXERCICE", "18-07"):
+    for mot in ("Droits", "Limites", "Réglages", "IA éteinte", "EXERCICE", "25-11"):
         assert mot in texte
 
 

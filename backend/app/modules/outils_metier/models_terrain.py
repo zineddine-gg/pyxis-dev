@@ -8,7 +8,7 @@ pré-remplie : secteurs, points, établissements et lieux sont saisis par le mod
 - Modules 5 et 9 : points de distribution placés sur la carte (eau : modules 5 et 9 ; vivres et produits non
   alimentaires : module 5), ouverts ou fermés, avec le nombre de personnes servies.
 - Module 3 : places à l'hôpital et évacuations sanitaires, en chiffres seulement : aucun nom, aucune donnée de santé
-  d'une personne (loi 18-07 sur la protection des données personnelles).
+  d'une personne (loi 25-11 sur la protection des données personnelles).
 - Module 13 : recensement des dégâts (catégorie, gravité, nombre, coût estimé) et rapport du module remis à l'autorité.
 """
 
