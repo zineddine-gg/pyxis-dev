@@ -19,6 +19,11 @@ export const exerciceActions = {
   // Suite 9, tâche 65 : le pilote recalcule la note et constate les actions que la machine ne voit pas.
   recalculer: (id: number) => exercicesApi.recalculer(id).then(announce),
   constater: (id: number, code: string, fait: boolean) => exercicesApi.constater(id, code, fait).then(announce),
+  // Suite 9, tâche 68 : scénario de l'exercice (pilote).
+  genererScenario: (id: number, langue: string) => exercicesApi.genererScenario(id, langue).then(announce),
+  validerScenario: (id: number, approuver: boolean, communeId: number | null) =>
+    exercicesApi.validerScenario(id, approuver, communeId).then(announce),
+  demarrer: (id: number) => exercicesApi.demarrer(id).then(announce),
 };
 
 /** Suite 9, tâche 65 : bilan d'un exercice terminé, chargé à l'ouverture. */
@@ -27,6 +32,10 @@ export const useBilanExercice = (id: number, actif: boolean) =>
 export const useConstatsExercice = (id: number, actif: boolean) =>
   useLiveAsync(() => (actif ? exercicesApi.constats(id) : Promise.resolve([])), [id, actif]);
 export const useMesNotesExercice = () => useLiveAsync(() => exercicesApi.mesNotes(), []);
+
+/** Suite 9, tâche 68 : scénario de l'exercice, lu par le pilote seulement. */
+export const useScenarioExercice = (id: number, actif: boolean) =>
+  useLiveAsync(() => (actif ? exercicesApi.scenario(id) : Promise.resolve(null)), [id, actif]);
 
 /** Lot 1 : signalements envoyés par le pilote (lecture seulement s'il pilote l'exercice). */
 export const useSignalementsExercice = (id: number | null) =>

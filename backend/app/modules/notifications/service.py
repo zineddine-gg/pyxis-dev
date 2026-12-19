@@ -240,6 +240,9 @@ class Evenement(StrEnum):
     COMMUNIQUE_DECIDE = "COMMUNIQUE_DECIDE"
     # Suite 9, tâche 67b : rapport du module 13 sur les dégâts remis à l'autorité du plan.
     DEGATS_RAPPORT_REMIS = "DEGATS_RAPPORT_REMIS"
+    # Suite 9, tâche 68 : événement prévu par le scénario d'un exercice (aggravation, axe coupé, réseau coupé), envoyé
+    # à l'heure aux PCF et PCO des modules concernés du type, marqué « [EXERCICE] ». Jamais au citoyen.
+    EXERCICE_INJECTION = "EXERCICE_INJECTION"
 
 
 EVENEMENTS_DE_PLAN = {

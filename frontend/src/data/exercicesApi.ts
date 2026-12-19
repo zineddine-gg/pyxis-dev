@@ -5,7 +5,8 @@ import type {
   SignalementExerciceIn,
 } from "../domain/exercices";
 import type { Bilan, Constat, NoteDeMonModule } from "../domain/noteExercice";
-import { request } from "./http";
+import type { ScenarioExercice } from "../domain/scenarioExercice";
+import { ApiError, request } from "./http";
 
 export const exercicesApi = {
   /** Autorité et secrétaire général : les exercices de leur territoire (et des communes de la wilaya). */
@@ -37,6 +38,16 @@ export const exercicesApi = {
   constater: (id: number, code: string, fait: boolean) =>
     request<Constat[]>(`/api/exercices/${id}/constats`, { method: "POST", json: { code, fait } }),
   mesNotes: () => request<NoteDeMonModule[]>("/api/exercices/notes/miennes"),
+  /** Suite 9, tâche 68 : scénario de l'exercice (pilote seulement) ; null s'il n'y en a pas encore. */
+  scenario: (id: number) => request<ScenarioExercice>(`/api/exercices/${id}/scenario`).catch((e: unknown) => {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }),
+  genererScenario: (id: number, langue: string) =>
+    request<ScenarioExercice>(`/api/exercices/${id}/scenario`, { method: "POST", json: { langue } }),
+  validerScenario: (id: number, approuver: boolean, commune_id: number | null) =>
+    request<ScenarioExercice>(`/api/exercices/${id}/scenario/valider`, { method: "POST", json: { approuver, commune_id } }),
+  demarrer: (id: number) => request<ScenarioExercice>(`/api/exercices/${id}/demarrer`, { method: "POST", json: {} }),
 };
 
 export const veilleApi = {

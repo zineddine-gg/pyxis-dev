@@ -97,6 +97,10 @@ class ExerciceProgramme(Base):
     # « interrompue » par l'autorité parce que le réel passe d'abord) ; rappel « exercice resté ouvert » (une fois).
     fin: Mapped[str | None] = mapped_column(String(12), nullable=True)
     ouvert_rappel_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Suite 9, tâche 68 (choix de l'application) : scénario de l'exercice (généré pour lui, validé par le pilote) et
+    # heure où le pilote l'a démarré (signalement de départ ; les événements prévus partent à partir de là).
+    scenario_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    demarre_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     territoire: Mapped[Territoire] = relationship(lazy="joined")
     type_ref: Mapped[TypeCatastrophe] = relationship(lazy="joined")
@@ -160,3 +164,26 @@ class ExerciceConstat(Base):
     fait: Mapped[bool] = mapped_column(Boolean)
     par_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
     le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
+class ExerciceInjection(Base):
+    """Suite 9, tâche 68 : un événement prévu par le scénario validé de l'exercice (liste fermée), injecté à l'heure par
+    la tâche de fond comme un vrai objet marqué exercice. Urgence : minutes après le démarrage ; relèvement : minutes
+    après le passage du plan d'exercice en relèvement. Jamais un conseil."""
+
+    __tablename__ = "exercice_injections"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    exercice_id: Mapped[int] = mapped_column(ForeignKey("exercices_programmes.id", ondelete="CASCADE"), index=True)
+    scenario_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ordre: Mapped[int] = mapped_column(Integer)
+    phase: Mapped[str] = mapped_column(String(16))
+    nature: Mapped[str] = mapped_column(String(24))
+    minutes: Mapped[int] = mapped_column(Integer)
+    commune_id: Mapped[int | None] = mapped_column(ForeignKey("territoires.id"), nullable=True)
+    parametres: Mapped[dict] = mapped_column(JSON, default=dict)
+    statut: Mapped[str] = mapped_column(String(10), default="prevue", index=True)
+    raison: Mapped[str] = mapped_column(String(300), default="")
+    injectee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    objet_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    objet_id: Mapped[int | None] = mapped_column(Integer, nullable=True)

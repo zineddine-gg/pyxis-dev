@@ -124,6 +124,9 @@ class ScenarioExerciceService:
                     )
                 )
             )
+            # Suite 9, tâche 68 : le scénario d'un exercice programmé n'est lu que par son pilote (routes des
+            # exercices) ; il n'apparaît jamais ici, où les joueurs (PCO, PCF) pourraient le lire.
+            .where(ScenarioExercice.exercice_id.is_(None))
             .order_by(ScenarioExercice.id.desc())
             .limit(limit)
         )
@@ -136,7 +139,8 @@ class ScenarioExerciceService:
     def detail(self, user: User, scenario_id: int) -> ScenarioExercice:
         verifier_role_exercice(user)
         row = self.db.get(ScenarioExercice, scenario_id)
-        if row is None or not peut_gerer_scenario(user, row, territoires_couverts(self.db, user)):
+        if row is None or row.exercice_id is not None or not peut_gerer_scenario(
+                user, row, territoires_couverts(self.db, user)):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scénario d'exercice introuvable.")
         return row
 
