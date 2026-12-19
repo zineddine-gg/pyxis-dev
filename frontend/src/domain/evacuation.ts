@@ -59,7 +59,7 @@ export const RAYON_MIN = 50;
 export const RAYON_MAX = 20000;
 /** Rayons proposés d'un clic (mètres) ; le rayon reste modifiable. */
 export const RAYONS_PROPOSES = [200, 500, 1000, 2000] as const;
-/** Le module 1 « Secours, sauvetage et évacuation » est toujours prévenu. */
+/** Module 1 « Secours, sauvetage et évacuation ». */
 export const MODULE_SECOURS = 1;
 
 export type ActeurEvacuation = { nom_complet: string; fonction: string };
@@ -205,7 +205,7 @@ export type EvacuationIn = {
   precision: string;
   consignes: ConsigneEvacuation[];
   consigne_precision: string;
-  modules: number[];
+  /** Suite 11, tâche 84 : plus de liste de modules envoyée (tous les modules mobilisés sont prévenus d'office). */
   /** Suite 10, tâche 70 : d'où vient la zone, et raison écrite de la proposition (recopiée pour la traçabilité). */
   zone_origine?: OrigineZone | null;
   zone_raison?: string;
@@ -247,7 +247,6 @@ export type PropositionZone = {
 };
 
 export type DecisionIn = {
-  modules: number[];
   consignes: ConsigneEvacuation[];
   consigne_precision: string;
 };
@@ -272,15 +271,8 @@ export function precisionValide(code: string, precision: string): boolean {
   return code !== "autre" || texte.length >= PRECISION_AUTRE_MIN;
 }
 
-/** Modules cochés par défaut : ceux du serveur (1, 2, 7, 12, et 3 s'il est mobilisé). */
-export const modulesParDefaut = (options: ListesEvacuation) =>
-  options.modules.filter((m) => m.par_defaut || m.obligatoire).map((m) => m.numero);
-
-/** Coche ou décoche un module ; le module 1 reste toujours coché. */
-export function basculerModule(liste: number[], numero: number): number[] {
-  if (numero === MODULE_SECOURS) return liste;
-  return liste.includes(numero) ? liste.filter((n) => n !== numero) : [...liste, numero].sort((a, b) => a - b);
-}
+/** Suite 11, tâche 84 (règle du 19/12) : les modules ne se choisissent jamais. Une évacuation prévient d'office tous
+ *  les modules mobilisés sur le plan ; l'écran les montre en lecture seule (« Seront prévenus »). */
 
 type SaisieUser = {
   role_code: string;

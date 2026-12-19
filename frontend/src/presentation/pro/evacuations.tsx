@@ -1,9 +1,9 @@
 // Évacuations (OC-12 C2, D28, BF42, RG-O44) : composants partagés par l'écran des évacuations et l'onglet
 // « Évacuations » du suivi d'un plan. L3 (EQ02-452), choix de l'application :
 // - l'autorité du plan décide seule : zone choisie SUR LA CARTE (zone à risque du référentiel, ou cercle dont elle
-//   clique le centre et choisit le rayon), motif prédéfini et précision dictée, consignes à cocher, modules à prévenir
-//   (cochés par défaut : 1, 2, 7, 12 et la santé si elle est mobilisée ; le module 1 toujours). Le même formulaire sert
-//   au déclenchement du plan (`FormulaireEvacuation`) ; elle lève l'évacuation ;
+//   clique le centre et choisit le rayon), motif prédéfini et précision dictée, consignes à cocher. Suite 11, tâche 84 :
+//   tous les modules mobilisés sont prévenus d'office (ils ne se choisissent plus) ; la saisie se fait dans la fenêtre
+//   en étapes de fenetreDecision.tsx, aussi pour accepter une demande ; elle lève l'évacuation ;
 // - la Protection civile ne propose plus : elle signale une évacuation « non faite » ou « pas commencée » (motif
 //   prédéfini, précision dictée, position facultative), que l'autorité marque traitée ; les propositions enregistrées
 //   avant L3 restent lisibles et l'autorité les décide ou les refuse ;
@@ -11,56 +11,41 @@
 // Le serveur vérifie les droits et les valeurs ; l'écran n'affiche que les actions qu'il permet (`peut_*`).
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { evacuationActions, useEvacuation, useEvacuationsDuPlan, useOptionsEvacuation, usePropositionZone } from "../../application/evacuations";
+import { evacuationActions, useEvacuation, useEvacuationsDuPlan, useOptionsEvacuation } from "../../application/evacuations";
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
 import { errorMessage } from "../../application/useAsync";
 import {
-  CONSIGNES_EVACUATION,
-  MODULE_SECOURS,
   MOTIFS_ANOMALIE,
-  MOTIFS_EVACUATION,
   MOTIFS_LEVEE,
   MOTIFS_REFUS,
   MOTIFS_TRAITEMENT_ANOMALIE,
   NATURES_ANOMALIE,
   PRECISION_MAX,
-  RAYONS_PROPOSES,
-  RAYON_MAX,
-  RAYON_MIN,
-  basculerModule,
-  communesChoisissables,
   enCours,
-  modulesParDefaut,
   peutSaisir,
   precisionValide,
-  rayonValide,
   type AnomalieEvacuation,
   type ConsigneEvacuation,
   type Evacuation,
-  type EvacuationIn,
-  type ListesEvacuation,
   type MotifAnomalie,
-  type MotifEvacuation,
   type MotifLevee,
   type MotifRefus,
   type MotifTraitementAnomalie,
   type NatureAnomalie,
   type OptionsEvacuation,
-  type OrigineZone,
-  type PropositionZone,
 } from "../../domain/evacuation";
 import type { Coords } from "../../domain/geo";
 import type { Plan } from "../../domain/orsec";
-import PhrasesRapides from "../components/PhrasesRapides";
 import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { ErreurChargement } from "./suiviPlan";
 import { useToast } from "./useToast";
 import { COULEUR_EVACUATION, TONE_EVACUATION, couchesEvacuations, zoneTexte, zoomPour } from "./evacuationsCarte";
-import { Badge, Chips, Dl, Drawer, Empty, Field, Legend, ProMap, type MapPoint, type MapZone } from "./ui";
+import { Badge, Chips, Dl, Drawer, Empty, Field, Legend, ProMap } from "./ui";
 import { MAP_COLORS } from "../couleurs";
+import { ConsignesACocher, FenetreDecision, ModulesPrevenus } from "./fenetreDecision";
 import "./suivi.css";
 
 type Traduire = (key: string, vars?: Record<string, string | number>) => string;
@@ -519,57 +504,17 @@ function TraitementForm({ anomalie: a }: { anomalie: AnomalieEvacuation }) {
 
 /* ---------------------------------------------------------------- choix communs */
 
-function ModulesACocher({ modules, value, onChange }: { modules: { numero: number; nom: string; nom_arabe: string; mobilise?: boolean }[]; value: number[]; onChange: (v: number[]) => void }) {
-  const { t, lang } = useI18n();
-  return (
-    <fieldset className="pro-fieldset is-wide">
-      <legend className="pro-field__label">{t("ev.form.modules")}</legend>
-      <p className="pro-sub">{t("ev.form.modulesHint")}</p>
-      <div className="pro-choice-grid">
-        {/* Lot 0 (18/12) : seuls les modules mobilisés du plan peuvent être prévenus (le serveur refuse les autres). */}
-        {modules.filter((m) => m.mobilise !== false || m.numero === MODULE_SECOURS).map((m) => {
-          const coche = m.numero === MODULE_SECOURS || value.includes(m.numero);
-          return (
-            <label key={m.numero} className={`pro-choice${coche ? " is-active" : ""}`}>
-              <input type="checkbox" checked={coche} disabled={m.numero === MODULE_SECOURS} onChange={() => onChange(basculerModule(value, m.numero))} />
-              <span>
-                {m.numero} · {lang === "ar" && m.nom_arabe ? m.nom_arabe : m.nom}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
-
-function ConsignesACocher({ value, onChange }: { value: ConsigneEvacuation[]; onChange: (v: ConsigneEvacuation[]) => void }) {
-  const { t } = useI18n();
-  const basculer = (c: ConsigneEvacuation) => onChange(value.includes(c) ? value.filter((x) => x !== c) : [...value, c]);
-  return (
-    <fieldset className="pro-fieldset is-wide">
-      <legend className="pro-field__label">{t("ev.form.consignes")}</legend>
-      <div className="pro-choice-grid">
-        {CONSIGNES_EVACUATION.map((c) => (
-          <label key={c} className={`pro-choice${value.includes(c) ? " is-active" : ""}`}>
-            <input type="checkbox" checked={value.includes(c)} onChange={() => basculer(c)} />
-            <span>{t(`ev.consigne.${c}`)}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
+// Suite 11, tâche 84 : les modules ne se cochent plus (tous les mobilisés sont prévenus) ; les consignes sont dans
+// fenetreDecision.tsx (ConsignesACocher).
 
 /* ---------------------------------------------------------------- décision, refus, levée */
 
-/** L'autorité décide une proposition : modules prévenus (ceux proposés, modifiables) et consignes. */
+/** L'autorité décide une proposition : consignes ; tous les modules mobilisés sont prévenus (suite 11, tâche 84). */
 function DecisionForm({ evacuation: e }: { evacuation: Evacuation }) {
   const { t } = useI18n();
   const space = useSpace();
   const { notify } = useToast();
   const options = useOptionsEvacuation(e.plan.id, true);
-  const [modules, setModules] = useState<number[]>(e.modules.map((m) => m.numero));
   const [consignes, setConsignes] = useState<ConsigneEvacuation[]>(e.consignes);
   const [precision, setPrecision] = useState(e.consigne_precision);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -584,7 +529,7 @@ function DecisionForm({ evacuation: e }: { evacuation: Evacuation }) {
     setPending(true);
     setErreur(null);
     try {
-      await evacuationActions.decider(e.id, { modules, consignes, consigne_precision: precision.trim() });
+      await evacuationActions.decider(e.id, { consignes, consigne_precision: precision.trim() });
       notify(t("ev.dec.okDecide"));
     } catch (err) {
       setErreur(errorMessage(err));
@@ -597,7 +542,8 @@ function DecisionForm({ evacuation: e }: { evacuation: Evacuation }) {
   return (
     <form className="pro-form pro-callout" onSubmit={submit} noValidate>
       <strong className="is-wide">{t("ev.dec.title")}</strong>
-      <ModulesACocher modules={listeModules} value={modules} onChange={setModules} />
+      {/* Suite 11, tâche 84 : tous les modules mobilisés sont prévenus d'office (lecture seule). */}
+      <ModulesPrevenus modules={listeModules} />
       <ConsignesACocher value={consignes} onChange={setConsignes} />
       <Field label={t("ev.form.consignePrecision")} hint={t("ev.form.precisionHint", { max: PRECISION_MAX })} wide>
         <TexteDictable rows={2} maxLength={PRECISION_MAX} value={precision} onChange={setPrecision} />
@@ -664,335 +610,26 @@ function MotifForm({ evacuation: e, type }: { evacuation: Evacuation; type: "ref
 
 /* ---------------------------------------------------------------- décision de l'autorité */
 
-type Mode = "referentiel" | "cercle";
-
-/** L'autorité décide une évacuation pendant le plan (L3 : la Protection civile ne propose plus). */
-export function EvacuationForm({ planId, options, onDone }: { planId: number; options: OptionsEvacuation; onDone?: () => void }) {
+/** L'autorité décide une évacuation pendant le plan (L3 : la Protection civile ne propose plus). Suite 11, tâche 84 :
+ *  fenêtre en étapes (② Zone, ③ Prévenus), un seul bouton à la fin ; tous les modules mobilisés sont prévenus. */
+export function EvacuationForm({ planId, options, onDone, avant }: { planId: number; options: OptionsEvacuation; onDone: () => void; avant?: ReactNode }) {
   const { t } = useI18n();
   return (
-    <FormulaireEvacuation
+    <FenetreDecision
+      titre={t("s11.fd.titreEvacuer")}
+      onClose={onDone}
+      avant={avant}
       listes={options}
       niveau={options.plan.niveau}
-      // Suite 10, tâche 70 : zone proposée (IA ou règles) ; coupée pendant un exercice (IA d'aide muette, lot 1).
-      proposition={options.plan.exercice ? null : { plan: planId }}
       exercice={options.plan.exercice}
-      titre={t("ev.newDecide")}
-      libelleEnvoi={t("ev.form.submitDecide")}
-      onEnvoyer={async (data) => {
-        await evacuationActions.creer(planId, data);
-        return t("ev.form.okDecide");
+      // Suite 10, tâche 70 : zone proposée (IA ou règles) ; coupée pendant un exercice (IA d'aide muette, lot 1).
+      source={options.plan.exercice ? null : { plan: planId }}
+      avecEvacuation
+      onEnvoyer={async ({ evacuation }) => {
+        if (evacuation) await evacuationActions.creer(planId, evacuation);
+        return t("s11.fd.okEvacuation");
       }}
-      onDone={onDone}
     />
-  );
-}
-
-type FormulaireProps = {
-  listes: ListesEvacuation;
-  /** Niveau du plan (« wilaya » : choix de la commune évacuée). */
-  niveau: string;
-  titre: string;
-  libelleEnvoi: string;
-  /** Envoie la décision ; renvoie le message à afficher. Une erreur reste affichée dans le formulaire. */
-  onEnvoyer: (data: EvacuationIn) => Promise<string>;
-  onDone?: () => void;
-  /** Texte au-dessus du formulaire (déclenchement). */
-  intro?: ReactNode;
-  enAttente?: string;
-  /** Suite 10, tâche 70 : d'où demander la zone proposée (demande acceptée ou plan) ; null : pas de proposition. */
-  proposition?: { demande: number } | { plan: number } | null;
-  /** Exercice : la proposition est coupée (lot 1) ; l'écran le dit. */
-  exercice?: boolean;
-};
-
-/** Zone sur la carte, motif, consignes, modules : décision pendant le plan ou au déclenchement (L3). */
-export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEnvoi, onEnvoyer, onDone, intro, enAttente, proposition = null, exercice = false }: FormulaireProps) {
-  const { t } = useI18n();
-  const propose = usePropositionZone(proposition);
-  // Suite 10, tâche 70 : « appliquee » (zone pré-remplie depuis la proposition) ou « refusee » ; rien tant qu'elle
-  // n'est pas arrivée.
-  const [etatProposition, setEtatProposition] = useState<"attente" | "appliquee" | "refusee">("attente");
-  const space = useSpace();
-  const { notify } = useToast();
-  const [mode, setMode] = useState<Mode>(options.zones.length > 0 ? "referentiel" : "cercle");
-  const [zoneId, setZoneId] = useState<number | null>(null);
-  const [centre, setCentre] = useState<Coords | null>(null);
-  const [rayon, setRayon] = useState("500");
-  const [communeId, setCommuneId] = useState<number | null>(null);
-  const [motif, setMotif] = useState<MotifEvacuation | "">("");
-  const [precision, setPrecision] = useState("");
-  const [consignes, setConsignes] = useState<ConsigneEvacuation[]>([]);
-  const [consignePrecision, setConsignePrecision] = useState("");
-  const [modules, setModules] = useState<number[]>(modulesParDefaut(options));
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const planWilaya = niveau === "wilaya";
-  const p = propose.data ?? null;
-
-  function appliquer(z: PropositionZone) {
-    if (z.mode === "zone" && z.zone_id !== null && options.zones.some((o) => o.id === z.zone_id)) {
-      setMode("referentiel");
-      setZoneId(z.zone_id);
-    } else if (z.latitude !== null && z.longitude !== null) {
-      setMode("cercle");
-      setCentre([z.latitude, z.longitude]);
-      if (z.rayon_m !== null) setRayon(String(z.rayon_m));
-    }
-    setEtatProposition("appliquee");
-    setErreur(null);
-  }
-  // La proposition pré-remplit la zone une seule fois, à son arrivée (jamais le motif : décision 7 du 19/12).
-  if (p && etatProposition === "attente") appliquer(p);
-
-  function refuser() {
-    setEtatProposition("refusee");
-    setZoneId(null);
-    setCentre(null);
-    setRayon("500");
-    setMode(options.zones.length > 0 ? "referentiel" : "cercle");
-  }
-
-  /** Origine de la zone envoyée : gardée telle quelle, modifiée, refusée, ou tracée sans proposition. */
-  function origine(): OrigineZone {
-    if (!p) return "manuelle";
-    if (etatProposition === "refusee") return p.origine === "ia" ? "ia_refusee" : "regles_refusee";
-    const memeZone =
-      p.mode === "zone"
-        ? mode === "referentiel" && zoneId === p.zone_id
-        : mode === "cercle" && centre !== null && centre[0] === p.latitude && centre[1] === p.longitude && Number(rayon) === p.rayon_m;
-    return `${p.origine}_${memeZone ? "gardee" : "modifiee"}` as OrigineZone;
-  }
-  // Plan de wilaya : une zone de commune fixe la commune évacuée ; une zone de wilaya limite le choix à ses communes.
-  const zoneChoisie = mode === "referentiel" ? (options.zones.find((z) => z.id === zoneId) ?? null) : null;
-  const communeDeLaZone = zoneChoisie?.territoire_type === "commune" ? zoneChoisie.territoire : null;
-  const choixCommunes = communesChoisissables(options, zoneChoisie);
-  const communeEnvoyee = planWilaya && communeId !== null && choixCommunes.some((c) => c.id === communeId) ? communeId : null;
-
-  // Carte : zones du référentiel (cliquables en mode « zone »), zone choisie ou cercle tracé.
-  const zone = options.zones.find((z) => z.id === zoneId) ?? null;
-  const cercles: MapZone[] = [];
-  const points: MapPoint[] = [];
-  if (mode === "referentiel") {
-    for (const z of options.zones) {
-      const choisie = z.id === zoneId;
-      const couleur = choisie ? MAP_COLORS.danger : MAP_COLORS.neutral;
-      const onClick = () => setZoneId(z.id);
-      if (z.latitude !== null && z.longitude !== null && z.rayon_m) {
-        cercles.push({ id: `z-${z.id}`, pos: [z.latitude, z.longitude], radius: z.rayon_m, color: couleur, label: z.libelle, sub: z.territoire, solid: choisie, onClick, direct: true });
-      } else if (z.territoire_latitude !== null && z.territoire_longitude !== null) {
-        points.push({ id: `z-${z.id}`, pos: [z.territoire_latitude, z.territoire_longitude], color: couleur, label: z.libelle, sub: z.territoire, size: 8, onClick, direct: true });
-      }
-    }
-  } else if (centre) {
-    const r = Number(rayon);
-    if (rayonValide(rayon)) cercles.push({ id: "cercle", pos: centre, radius: r, color: MAP_COLORS.danger, label: t("ev.zone.circle", { r }), solid: true });
-    points.push({ id: "centre", pos: centre, color: MAP_COLORS.info, label: t("ev.legend.newCenter") });
-  }
-  const centreCarte: Coords | undefined =
-    centre ??
-    (zone && zone.latitude !== null && zone.longitude !== null
-      ? [zone.latitude, zone.longitude]
-      : options.centre_latitude !== null && options.centre_longitude !== null
-        ? [options.centre_latitude, options.centre_longitude]
-        : undefined);
-
-  async function submit(ev: FormEvent) {
-    ev.preventDefault();
-    if (mode === "referentiel" && zoneId === null) return setErreur(t("ev.form.errZone"));
-    if (mode === "cercle" && !centre) return setErreur(t("ev.form.errCenter"));
-    if (mode === "cercle" && !rayonValide(rayon)) return setErreur(t("ev.form.errRadius", { min: RAYON_MIN, max: RAYON_MAX }));
-    if (!motif || !precisionValide(motif, precision) || consignePrecision.trim().length > PRECISION_MAX)
-      return setErreur(t("ev.form.errPrecision", { max: PRECISION_MAX }));
-    setPending(true);
-    setErreur(null);
-    try {
-      const message = await onEnvoyer({
-        ...(mode === "referentiel"
-          ? { zone_id: zoneId }
-          : { latitude: centre?.[0] ?? null, longitude: centre?.[1] ?? null, rayon_m: Number(rayon) }),
-        commune_id: communeEnvoyee,
-        motif_code: motif,
-        precision: precision.trim(),
-        consignes,
-        consigne_precision: consignePrecision.trim(),
-        modules,
-        zone_origine: origine(),
-        zone_raison: p ? p.raison : "",
-      });
-      notify(message);
-      onDone?.();
-    } catch (err) {
-      setErreur(errorMessage(err));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <form className="pro-form pro-callout" onSubmit={submit} noValidate>
-      <strong className="is-wide">{titre}</strong>
-      {intro}
-      {exercice && <p className="pro-callout tone-neutral is-wide">{t("zp.exercice")}</p>}
-      {proposition && propose.loading && !p && <p className="pro-sub is-wide" role="status">{t("zp.chargement")}</p>}
-      {proposition && propose.error && <p className="pro-sub is-wide">{t("zp.indisponible")}</p>}
-      {p && (
-        <PropositionZoneBloc
-          proposition={p}
-          etat={etatProposition}
-          modifiee={etatProposition === "appliquee" && origine().endsWith("_modifiee")}
-          onRefuser={refuser}
-          onReprendre={() => appliquer(p)}
-        />
-      )}
-      <p className="pro-sub is-wide">{t("ev.choice")}</p>
-      <Field label={t("ev.form.mode")} wide>
-        <Chips<Mode>
-          label={t("ev.form.mode")}
-          value={mode}
-          onChange={(m) => {
-            setMode(m);
-            setErreur(null);
-          }}
-          options={(["referentiel", "cercle"] as Mode[]).map((m) => ({ value: m, label: t(`ev.form.mode.${m}`) }))}
-        />
-      </Field>
-      {mode === "referentiel" &&
-        (options.zones.length === 0 ? (
-          <p className="pro-sub is-wide">{t("ev.form.zonesNone")}</p>
-        ) : (
-          <Field label={t("ev.form.zone")} wide>
-            <select className="pro-input" value={zoneId ?? ""} onChange={(ev) => setZoneId(ev.target.value ? Number(ev.target.value) : null)}>
-              <option value="">{t("ev.form.zoneChoose")}</option>
-              {options.zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.libelle} · {z.territoire} · {t(`zr.type.${z.type_code}`)}
-                </option>
-              ))}
-            </select>
-          </Field>
-        ))}
-      <div className="is-wide">
-        <p className="pro-sub">{t("ev.form.clickMap")}</p>
-        <Legend
-          items={[
-            ...(mode === "referentiel" ? [{ color: MAP_COLORS.danger, label: t("ev.legend.zone") }] : []),
-            ...(mode === "cercle" && centre ? [{ color: MAP_COLORS.info, label: t("ev.legend.newCenter") }] : []),
-          ]}
-        />
-        <ProMap
-          key={`${mode}-${zoneId ?? ""}`}
-          points={points}
-          zones={cercles}
-          height={300}
-          center={centreCarte}
-          zoom={centre || zone ? 14 : planWilaya ? 9 : 12}
-          onPick={mode === "cercle" ? setCentre : undefined}
-        />
-      </div>
-      {mode === "cercle" && (
-        <Field label={t("ev.form.radius")} hint={t("ev.form.radiusHint", { min: RAYON_MIN, max: RAYON_MAX })}>
-          <input className="pro-input" type="number" min={RAYON_MIN} max={RAYON_MAX} step={50} value={rayon} onChange={(ev) => setRayon(ev.target.value)} />
-          <span className="renfort-suggestions">
-            {RAYONS_PROPOSES.map((r) => (
-              <button key={r} type="button" className={rayon === String(r) ? "is-active" : ""} aria-pressed={rayon === String(r)} onClick={() => setRayon(String(r))}>
-                {r} m
-              </button>
-            ))}
-          </span>
-        </Field>
-      )}
-      {planWilaya && communeDeLaZone && <p className="pro-sub is-wide">{t("ev.form.communeOfZone", { c: communeDeLaZone })}</p>}
-      {planWilaya && !communeDeLaZone && (
-        <Field label={t("ev.form.commune")}>
-          <select className="pro-input" value={communeEnvoyee ?? ""} onChange={(ev) => setCommuneId(ev.target.value ? Number(ev.target.value) : null)}>
-            <option value="">{t("ev.form.communeAuto")}</option>
-            {choixCommunes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nom}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-      <Field label={t("ev.form.motif")} wide>
-        <Chips<MotifEvacuation | "">
-          label={t("ev.form.motif")}
-          value={motif}
-          onChange={setMotif}
-          options={MOTIFS_EVACUATION.map((m) => ({ value: m, label: t(`ev.motif.${m}`) }))}
-        />
-      </Field>
-      <Field label={t("ev.form.precision")} hint={t("ev.form.precisionHint", { max: PRECISION_MAX })} wide>
-        <PhrasesRapides groupe="precisionEvacuation" value={precision} onChange={setPrecision} maxLength={PRECISION_MAX} />
-        <TexteDictable rows={2} maxLength={PRECISION_MAX} value={precision} onChange={setPrecision} />
-      </Field>
-      <ConsignesACocher value={consignes} onChange={setConsignes} />
-      <Field label={t("ev.form.consignePrecision")} hint={t("ev.form.precisionHint", { max: PRECISION_MAX })} wide>
-        <TexteDictable rows={2} maxLength={PRECISION_MAX} value={consignePrecision} onChange={setConsignePrecision} />
-      </Field>
-      <ModulesACocher modules={options.modules} value={modules} onChange={setModules} />
-      {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
-      <div className="pro-form__actions">
-        <button type="submit" className={btn(space, "danger")} disabled={pending || !motif}>
-          {pending ? (enAttente ?? t("ev.form.sending")) : libelleEnvoi}
-        </button>
-      </div>
-    </form>
-  );
-}
-
-/** Suite 10, tâche 70 : la zone proposée, sa raison écrite, le niveau ThinkHazard (cité, licence CC-BY) et les données
- * manquantes ; l'autorité la garde (rien à faire), la modifie sur la carte, ou la refuse. */
-function PropositionZoneBloc({ proposition: p, etat, modifiee, onRefuser, onReprendre }: { proposition: PropositionZone; etat: "attente" | "appliquee" | "refusee"; modifiee: boolean; onRefuser: () => void; onReprendre: () => void }) {
-  const { t, lang } = useI18n();
-  const space = useSpace();
-  const raison = lang === "ar" && p.raison_ar ? p.raison_ar : p.raison;
-  const raisonEnFrancais = lang === "ar" && !p.raison_ar;
-  const aleas = p.thinkhazard ? Object.keys(p.thinkhazard.aleas).map((a) => t(`zp.alea.${a}`)).join(", ") : "";
-  const manquantes = [...p.donnees_manquantes.map((m) => t(`zp.manque.${m}`)), ...p.donnees_manquantes_ia];
-  return (
-    <section className="pro-callout tone-info is-wide zone-proposee" aria-label={t(`zp.titre.${p.origine}`)}>
-      <strong>{t(`zp.titre.${p.origine}`)}</strong>
-      {p.origine === "regles" && <p className="pro-sub">{t("zp.regles.pourquoi")}</p>}
-      {raisonEnFrancais && <p className="pro-sub">{t("zp.raisonFrSeulement")}</p>}
-      <p dir={raisonEnFrancais ? "ltr" : undefined}>{raison}</p>
-      {/* Suite 11, tâche 82 : le rayon reste une proposition de l'application, à confirmer par l'autorité. */}
-      {p.mode === "cercle" && p.rayon_m != null && (
-        <p className="pro-sub"><strong>{t("s11.zone.rayonAConfirmer", { rayon: p.rayon_m })}</strong></p>
-      )}
-      {p.thinkhazard?.niveau && (
-        <>
-          <p className="pro-sub">
-            {t("zp.niveau", { niveau: t(`zp.niveau.${p.thinkhazard.niveau}`) })} ({aleas}) · {p.thinkhazard.citation}
-          </p>
-          {/* ThinkHazard ne donne qu'un niveau par wilaya (division 37883 pour Béjaïa). */}
-          <p className="pro-sub"><small>{t("s11.zone.niveauWilaya", { division: p.thinkhazard.division })}</small></p>
-        </>
-      )}
-      {manquantes.length > 0 && (
-        <details className="pro-plus">
-          <summary>{t("zp.manquantes")} ({manquantes.length})</summary>
-          <ul className="pro-list">
-            {manquantes.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {etat === "appliquee" && <p className="pro-sub">{modifiee ? t("zp.modifiee") : t("zp.preRemplie")}</p>}
-      {etat === "refusee" && <p className="pro-sub">{t("zp.refusee")}</p>}
-      <div className="s3-actions">
-        {etat === "refusee" ? (
-          <button type="button" className={btn(space, "soft")} onClick={onReprendre}>
-            {t("zp.reprendre")}
-          </button>
-        ) : (
-          <button type="button" className={btn(space, "soft")} onClick={onRefuser}>
-            {t("zp.refuser")}
-          </button>
-        )}
-      </div>
-    </section>
   );
 }
 

@@ -6,12 +6,9 @@ import { useI18n } from "../../../application/i18n";
 import { libellePlan, nomType, ouDefaut } from "../../../application/libelles";
 import { planActions, useDemandes } from "../../../application/orsec";
 import { useOptionsDeclenchement } from "../../../application/evacuations";
-import { evacuationAuDeclenchement, type EvacuationIn } from "../../../domain/evacuation";
-import { FormulaireEvacuation } from "../evacuations";
-import PhrasesRapides from "../../components/PhrasesRapides";
-import TexteDictable from "../../components/TexteDictable";
-import { type Demande, type GravitePlan } from "../../../domain/orsec";
-import { ChoixGravite } from "../gravite";
+import { evacuationAuDeclenchement } from "../../../domain/evacuation";
+import { FenetreDecision } from "../fenetreDecision";
+import { type Demande } from "../../../domain/orsec";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDateTime } from "../../format";
 import { ReasonDialog } from "../dialogs";
@@ -67,11 +64,8 @@ export default function DemandesPage() {
 
 function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boolean }) {
   const { t, lang } = useI18n();
-  const navigate = useNavigate();
   const { notify } = useToast();
   const [dialog, setDialog] = useState<"accepter" | "refuser" | null>(null);
-  // L1 : gravité du plan déclenché ; vide : « critique » si le signalement d'origine l'est, sinon « normale ».
-  const [gravite, setGravite] = useState<GravitePlan | "">("");
   const scrollIfFocused = (el: HTMLLIElement | null) => {
     if (focused && el) el.scrollIntoView({ block: "center" });
   };
@@ -139,7 +133,6 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
           {d.motif_refus && <p className="pro-sub">{t("dem.motifRefus", { m: d.motif_refus })}</p>}
         </details>
       )}
-      {d.peut_traiter && <ChoixGravite value={gravite} onChange={setGravite} auto />}
       {d.peut_traiter && (
         <div className="orsec-card__actions">
           <button type="button" className="rc-btn rc-btn--primary" onClick={() => setDialog("accepter")}>
@@ -150,26 +143,9 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
           </button>
         </div>
       )}
-      {dialog === "accepter" && avecEvacuation && (
-        <AccepterAvecEvacuation demande={d} gravite={gravite || undefined} onClose={() => setDialog(null)} />
-      )}
-      {dialog === "accepter" && !avecEvacuation && (
-        <ReasonDialog
-          title={t("dem.declencherTitre", { niveau, territoire: d.territoire.nom })}
-          label={t("dem.motifDeclenchement")}
-          phrases="declenchement"
-          hint={t("dem.declencherHint")}
-          confirmLabel={t("dem.declencher")}
-          optional
-          danger
-          onConfirm={async (motif) => {
-            const { plan } = await planActions.traiterDemande(d.id, true, motif, gravite || undefined);
-            notify(t("pc.declenche", { plan: plan ? libellePlan(t, lang, plan) : t("pc.plan") }));
-            if (plan) navigate(`/pro/plans?id=${plan.id}`);
-          }}
-          onClose={() => setDialog(null)}
-        />
-      )}
+      {/* Suite 11, tâche 84 : un seul « Accepter » ; il ouvre la fenêtre en étapes (gravité et motif, zone si le type
+          l'exige, modules prévenus et récapitulatif), avec un seul bouton « Déclencher le plan » à la fin. */}
+      {dialog === "accepter" && <AccepterDemande demande={d} avecEvacuation={avecEvacuation} onClose={() => setDialog(null)} />}
       {dialog === "refuser" && (
         <ReasonDialog
           title={t("dem.refuserTitre", { ref: d.reference })}
@@ -188,51 +164,38 @@ function DemandeCard({ demande: d, focused }: { demande: Demande; focused: boole
   );
 }
 
-/** L3 : accepter une demande pour un type « à évacuer » : motif facultatif, puis zone d'évacuation ; le bouton du
- * formulaire accepte la demande, déclenche le plan et décide l'évacuation (choix de l'application). */
-function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Demande; gravite?: GravitePlan; onClose: () => void }) {
+/** Suite 11, tâche 84 : accepter une demande dans la fenêtre en étapes. ① gravité (aucune choisie d'avance) et motif
+ * (celui de la demande s'il reste vide) ; ② zone d'évacuation pour C1, C2, C4, C5, C6, C9 (proposée par l'IA ou les
+ * règles, coupée en exercice) ; ③ modules mobilisés (lecture seule) et récapitulatif. Le bouton déclenche le plan et,
+ * s'il y a lieu, décide l'évacuation. */
+function AccepterDemande({ demande: d, avecEvacuation, onClose }: { demande: Demande; avecEvacuation: boolean; onClose: () => void }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const [motif, setMotif] = useState("");
   const options = useOptionsDeclenchement(d.type?.code ?? "", true);
-
-  async function accepter(evacuation: EvacuationIn): Promise<string> {
-    if (!window.confirm(`${t("l3.dem.confirm", { r: d.reference })} ${t("l3.trig.confirmEvacuation")}`)) {
-      throw new Error(t("l3.trig.annule"));
-    }
-    const { plan } = await planActions.traiterDemande(d.id, true, motif.trim(), gravite, evacuation);
-    if (plan) navigate(`/pro/plans?id=${plan.id}`);
-    return `${t("l3.trig.ok", { p: plan ? libellePlan(t, lang, plan) : "" })} ${t("l3.trig.okEvacuation")}`;
-  }
+  const niveau = t(`dom.niveau.${d.niveau}`);
 
   return (
-    <div className="pro-form">
-      <p className="pro-callout tone-warning is-wide">{t("l3.dem.lead")}</p>
-      <label className="is-wide">
-        <span>{t("l3.dem.motif")}</span>
-        <PhrasesRapides groupe="declenchement" value={motif} onChange={setMotif} maxLength={1000} />
-        <TexteDictable rows={2} maxLength={1000} value={motif} onChange={setMotif} />
-      </label>
-      {options.error && <p className="pro-banner tone-danger is-compact is-wide">{options.error}</p>}
-      {options.data && (
-        <FormulaireEvacuation
-          listes={options.data}
-          niveau={d.niveau}
-          // Suite 10, tâche 70 : l'IA (ou les règles) pré-remplit la zone ; coupée pendant un exercice (lot 1).
-          proposition={d.exercice ? null : { demande: d.id }}
-          exercice={!!d.exercice}
-          titre={t("l3.trig.evacuationTitle")}
-          libelleEnvoi={t("l3.dem.submit")}
-          enAttente={t("l3.trig.pending")}
-          onEnvoyer={accepter}
-          onDone={onClose}
-        />
-      )}
-      <div className="rc-actions is-wide">
-        <button type="button" className="rc-btn rc-btn--ghost" onClick={onClose}>
-          {t("l3.dem.annuler")}
-        </button>
-      </div>
-    </div>
+    <FenetreDecision
+      titre={t("s11.fd.titreDemande", { ref: d.reference })}
+      onClose={onClose}
+      listes={options.data ?? null}
+      listesErreur={options.error}
+      niveau={d.niveau}
+      exercice={!!d.exercice}
+      // Suite 10, tâche 70 : l'IA (ou les règles) propose la zone ; coupée pendant un exercice (lot 1).
+      source={d.exercice ? null : { demande: d.id }}
+      declenchement={{
+        typeLibelle: d.type ? nomType(t, lang, d.type.code, d.type.libelle) : "—",
+        territoire: `${niveau} · ${d.territoire.nom}`,
+        motifDemande: d.motif,
+      }}
+      avecEvacuation={avecEvacuation}
+      onEnvoyer={async ({ gravite, motif, evacuation }) => {
+        const { plan } = await planActions.traiterDemande(d.id, true, motif, gravite, evacuation);
+        if (plan) navigate(`/pro/plans?id=${plan.id}`);
+        const message = t("s11.fd.okDeclenche", { p: plan ? libellePlan(t, lang, plan) : t("pc.plan") });
+        return evacuation ? `${message} ${t("s11.fd.okEvacuation")}` : message;
+      }}
+    />
   );
 }

@@ -367,9 +367,8 @@ def test_une_evacuation_en_releve_ne_previent_pas_le_module_1_non_mobilise(clien
         plan = db.get(Plan, pid)
         actifs = service.modules_mobilises(plan)
         assert 1 not in actifs
-        assert 1 not in service.modules_par_defaut(plan)
-        choisi = sorted(actifs)[0]
-        assert service._modules([choisi], plan) == [choisi]
+        # Suite 11, tâche 84 : tous les modules mobilisés sont prévenus d'office (le 1 n'en est pas en relèvement).
+        assert service.modules_prevenus(plan) == sorted(actifs) and 1 not in service._modules([], plan)
         assert 1 not in [m["numero"] for m in service.listes(plan)["modules"]]
 
 

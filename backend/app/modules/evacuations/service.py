@@ -19,8 +19,8 @@ Droits, contrôlés ici (rôle et territoire) :
 Zone : une zone du référentiel (zones_risque, D15/D29) qui concerne le territoire du plan, ou un cercle tracé sur la
 carte (centre et rayon). Aucune donnée inventée : il n'existe pas de table des quartiers.
 
-Transmission : PCO et PCF des modules cochés, choisis seulement parmi les modules MOBILISÉS du plan (lot 0, 18/12 ; par
-défaut 1, 2, 7, 12 et 3 s'ils sont mobilisés ; le module 1 toujours),
+Transmission : PCO et PCF de TOUS les modules mobilisés sur le plan (suite 11, tâche 84, règle du chef de projet du
+19/12 : les modules ne se choisissent jamais ; ils sont fixés par le type de catastrophe au déclenchement, lot 0),
 sur les territoires prévenus : celui du plan, celui de la zone évacuée et, pour une zone du référentiel, les communes
 qu'elle concerne dans le territoire du plan. Seulement le territoire du plan : pas les communes voisines. Le citoyen
 n'est pas visé ici (SMS : D32). Chaque étape est notifiée, journalisée (objet « plan », donc reprise par la main
@@ -57,9 +57,7 @@ from app.modules.evacuations.models import (
     DECIDEE,
     LEVEE,
     LEVEE_AVEC_PLAN,
-    MODULE_SANTE,
     MODULE_SECOURS,
-    MODULES_PAR_DEFAUT,
     MOTIFS_EVACUATION,
     MOTIFS_LEVEE,
     MOTIFS_LEVEE_TOUS,
@@ -288,15 +286,11 @@ class EvacuationService:
             return {mm.module.numero for mm in plan.modules if mm.libere_le is None}
         return {mm.module.numero for mm in self.plans.active_modules(plan.id)}
 
-    def modules_par_defaut(self, plan: Plan) -> list[int]:
-        """1, 2, 7, 12 et la santé (3), seulement parmi les modules mobilisés sur le plan. Choix de l'application.
-
-        Lot 0 (18/12, décision du chef de projet) : les modules d'un plan sont ceux prévus pour le type de catastrophe ;
-        une évacuation ne prévient donc jamais un module non mobilisé (ex. C9 : module 7 absent de la table, il n'est
-        pas prévenu). Le module 1 l'est toujours quand il est mobilisé (relecture des lots 0-1 : en relèvement, la table
-        ne le met pas toujours ; il n'est alors pas prévenu)."""
-        actifs = self.modules_mobilises(plan)
-        return sorted((set(MODULES_PAR_DEFAUT) | {MODULE_SANTE, MODULE_SECOURS}) & actifs)
+    def modules_prevenus(self, plan: Plan) -> list[int]:
+        """Suite 11, tâche 84 (règle du chef de projet du 19/12) : les modules ne se choisissent jamais. Une évacuation
+        prévient d'office TOUS les modules mobilisés (non libérés) sur le plan, fixés par le type de catastrophe au
+        déclenchement (lot 0). Plus de liste « par défaut » (1, 2, 3, 7, 12)."""
+        return sorted(self.modules_mobilises(plan))
 
     def _zone_concerne(self, zone: ZoneRisque, plan: Plan) -> bool:
         """Zone en service, du territoire du plan (ou d'une de ses communes), ou qui concerne la commune du plan
@@ -335,12 +329,11 @@ class EvacuationService:
     def listes(self, plan: Plan) -> dict:
         """Modules, zones et communes proposés pour une évacuation de ce plan (aussi au déclenchement, L3)."""
         actifs = self.modules_mobilises(plan)
-        defaut = set(self.modules_par_defaut(plan))
         return {
-            # Lot 0 (18/12) : seuls les modules mobilisés sont proposés (le module 1 toujours, s'il est mobilisé).
+            # Suite 11, tâche 84 : liste en lecture seule (« Seront prévenus ») ; tous les modules mobilisés le sont.
             "modules": [
                 {"numero": m.numero, "nom": m.nom, "nom_arabe": m.nom_arabe or "", "mobilise": True,
-                 "par_defaut": m.numero in defaut, "obligatoire": m.numero == MODULE_SECOURS}
+                 "par_defaut": True, "obligatoire": True}
                 for m in sorted(self.modules.list(), key=lambda m: m.numero)
                 if m.numero in actifs
             ],
@@ -370,23 +363,20 @@ class EvacuationService:
     # ------------------------------------------------------------------ validation
 
     def _modules(self, numeros: list[int] | None, plan: Plan) -> list[int]:
-        """Modules prévenus : existants, chacun une fois, le module 1 toujours ; vide = liste par défaut.
-        Lot 0 (18/12) : un module non mobilisé sur le plan est refusé (les modules du plan ne changent pas)."""
-        if not numeros:
-            defaut = self.modules_par_defaut(plan)
-            if not defaut:
-                raise BusinessRuleError("Choisissez au moins un module mobilisé à prévenir de l'évacuation.")
-            return defaut
-        connus = {m.numero for m in self.modules.list()}
-        inconnus = [n for n in numeros if n not in connus]
-        if inconnus:
-            raise BusinessRuleError(f"Module inconnu : {inconnus[0]}.")
-        actifs = self.modules_mobilises(plan)
-        hors_plan = sorted(n for n in set(numeros) if n not in actifs)
-        if hors_plan:
-            raise BusinessRuleError(f"Le module {hors_plan[0]} n'est pas mobilisé sur ce plan.")
-        # Relecture des lots 0-1 : le module 1 est ajouté seulement s'il est mobilisé (phase de relèvement).
-        return sorted(set(numeros) | ({MODULE_SECOURS} & actifs))
+        """Suite 11, tâche 84 : modules prévenus = tous les modules mobilisés du plan. Une liste envoyée est refusée
+        (422) : l'autorité ne choisit pas les modules."""
+        if numeros:
+            raise BusinessRuleError(
+                "Les modules ne se choisissent pas : tous les modules mobilisés sur le plan sont prévenus.",
+                message_ar="الوحدات لا تُختار: كل الوحدات المجندة في المخطط تُبلَّغ.",
+            )
+        prevenus = self.modules_prevenus(plan)
+        if not prevenus:
+            raise BusinessRuleError(
+                "Aucun module n'est mobilisé sur ce plan : l'évacuation ne peut être transmise à personne.",
+                message_ar="لا توجد وحدة مجندة في هذا المخطط: لا يمكن إبلاغ الإخلاء لأحد.",
+            )
+        return prevenus
 
     def _consignes(self, codes: list[str] | None) -> list[str]:
         codes = list(dict.fromkeys(codes or []))
@@ -588,9 +578,8 @@ class EvacuationService:
         if evacuation.etat != PROPOSEE:
             raise ConflictError("Seule une évacuation proposée peut être décidée.")
         plan = evacuation.plan
-        # Lot 0 : une ancienne proposition peut citer un module non mobilisé ; il est retiré sans bloquer la décision.
-        proposes = [n for n in (evacuation.modules or []) if n in self.modules_mobilises(plan)]
-        modules = self._modules(donnees.get("modules") or proposes, plan)
+        # Suite 11, tâche 84 : une ancienne proposition décidée prévient aussi tous les modules mobilisés.
+        modules = self._modules(donnees.get("modules"), plan)
         consignes = self._consignes(donnees.get("consignes")) if donnees.get("consignes") is not None else evacuation.consignes
         precision = donnees.get("consigne_precision")
         consigne_precision = self._texte(precision) if precision is not None else evacuation.consigne_precision

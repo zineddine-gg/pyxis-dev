@@ -1,0 +1,198 @@
+/* Suite 11, tâche 84 : fenêtre large en 3 étapes (accepter une demande, évacuer pendant le plan). Style CADM :
+   composants rc-*, cibles de 44 px, rien ne déborde (ordinateur et téléphone, français et arabe). */
+
+.rc-drawer.rc-drawer--large,
+:root[dir="rtl"] .rc-drawer.rc-drawer--large {
+  width: min(1120px, 100%);
+}
+
+.fd-fenetre {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.fd-fenetre * {
+  min-width: 0;
+}
+
+/* Pastilles : elles passent à la ligne au lieu d'être coupées. */
+.fd-fenetre .rc-tabs,
+.fd-fenetre .pro-tabs,
+.fd-fenetre .pro-choice-grid {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.fd-fenetre .rc-tab,
+.fd-fenetre .pro-tab {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.fd-fenetre .rc-btn,
+.fd-pied .rc-btn {
+  min-height: 44px;
+}
+
+.fd-fenetre .pro-callout,
+.fd-fenetre .pro-sub,
+.fd-fenetre p {
+  overflow-wrap: anywhere;
+}
+
+/* Barre d'étapes : ① Plan → ② Zone → ③ Prévenus. */
+.fd-etapes.pro-stepper {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  margin: 0;
+}
+
+.fd-etapes__bouton {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fd-etapes li.is-manque .pro-stepper__dot {
+  outline: 3px solid var(--color-danger, #c0392b);
+  outline-offset: 2px;
+}
+
+.fd-etapes li.is-manque .pro-stepper__label {
+  color: var(--color-danger, #c0392b);
+  font-weight: 700;
+}
+
+.fd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.fd-etape {
+  display: grid;
+  gap: 14px;
+}
+
+/* Étape ② : grande carte à gauche (à droite en arabe), résumé et réglages à côté ; l'un sous l'autre sur téléphone. */
+.fd-zone {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.fd-zone__carte,
+.fd-zone__cote {
+  display: grid;
+  gap: 10px;
+}
+
+.fd-resume {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.fd-puces {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+.fd-petit {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+}
+
+.fd-confirmer {
+  margin: 0;
+  font-weight: 600;
+}
+
+.fd-boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Étape ③ : modules prévenus (lecture seule) et récapitulatif. */
+.fd-prevenus,
+.fd-recap {
+  display: grid;
+  gap: 8px;
+}
+
+.fd-modules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fd-modules li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--color-surface);
+}
+
+.fd-modules__num {
+  font-weight: 700;
+}
+
+.fd-vide {
+  color: var(--color-danger, #c0392b);
+  font-weight: 700;
+}
+
+.fd-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.fd-envoi {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+@media (max-width: 860px) {
+  .fd-zone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fd-envoi {
+    justify-items: stretch;
+    width: 100%;
+  }
+}

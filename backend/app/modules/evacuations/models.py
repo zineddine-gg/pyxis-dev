@@ -68,12 +68,9 @@ MOTIFS_LEVEE: dict[str, str] = {
 LEVEE_AVEC_PLAN = "plan_leve"
 MOTIFS_LEVEE_TOUS = {**MOTIFS_LEVEE, LEVEE_AVEC_PLAN: "Plan levé"}
 
-# Modules prévenus par défaut : secours (1), sécurité (2), hébergement provisoire (7), transport (12) ; la santé (3) si
-# elle est mobilisée sur le plan. Numéros de la fiche 06 (app/seed.py). Le module 1 l'est toujours : l'évacuation est
-# sa mission (nom du module, décret 19-59, art. 43). Choix de l'application.
+# Module des secours (fiche 06, app/seed.py). Suite 11, tâche 84 : les modules prévenus d'une évacuation ne se
+# choisissent plus ; ce sont tous les modules mobilisés sur le plan (plus de liste « par défaut »).
 MODULE_SECOURS = 1
-MODULES_PAR_DEFAUT = (1, 2, 7, 12)
-MODULE_SANTE = 3
 
 PRECISION_MAX = 1000
 # Suite 10, tâche 70 : origine de la zone d'évacuation (zone_origine) et longueur maximale de la raison recopiée.

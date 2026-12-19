@@ -9,7 +9,7 @@ export const EV_FR: Record<string, string> = {
   "ev.lead": "Évacuations décidées par l'autorité et transmises aux modules.",
   "ev.leadPlus":
     "L'autorité du plan (président de l'APC ou wali, ou son représentant) décide l'évacuation, au déclenchement du plan pour les types qui l'exigent ou pendant le plan, puis la lève. Les modules cochés sont prévenus et accusent réception. La Protection civile signale une évacuation non faite ou pas commencée ; l'autorité la marque traitée.",
-  "ev.choice": "Choix de l'application : l'autorité du plan décide seule l'évacuation ; la Protection civile signale une évacuation non faite.",
+  "ev.choice": "L'autorité du plan décide de l'évacuation. La Protection civile signale une évacuation non faite.",
   "ev.filter": "Afficher",
   "ev.filtre.en_cours": "En cours",
   "ev.filtre.toutes": "Toutes",
@@ -145,7 +145,7 @@ export const EV_AR: Record<string, string> = {
   "ev.lead": "عمليات إخلاء تقررها السلطة وتُبلَّغ للنماذج.",
   "ev.leadPlus":
     "تقرر سلطة المخطط (رئيس المجلس الشعبي البلدي أو الوالي، أو ممثله) الإخلاء، عند تفعيل المخطط للأنواع التي تستلزمه أو أثناء المخطط، ثم ترفعه. تُبلَّغ النماذج المختارة وتؤكد الاستلام. تبلّغ الحماية المدنية عن إخلاء لم يُنفَّذ أو لم يبدأ، وتؤشر السلطة عليه كمعالَج.",
-  "ev.choice": "اختيار من التطبيق: سلطة المخطط وحدها تقرر الإخلاء، والحماية المدنية تبلّغ عن إخلاء لم يُنفَّذ.",
+  "ev.choice": "سلطة المخطط تقرر الإخلاء. والحماية المدنية تبلّغ عن إخلاء لم يُنفَّذ.",
   "ev.filter": "عرض",
   "ev.filtre.en_cours": "جارية",
   "ev.filtre.toutes": "الكل",

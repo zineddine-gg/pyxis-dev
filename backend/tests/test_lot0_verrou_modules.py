@@ -64,26 +64,28 @@ def test_2_evacuation_ne_previent_que_les_modules_mobilises(client, demo):
     assert 9 not in mobilises
     options = client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo(APC))).json()
     assert sorted(m["numero"] for m in options["modules"]) == mobilises
-    assert [m["numero"] for m in options["modules"] if m["par_defaut"]] == [1, 2, 3, 7, 12]
-    # Un module non mobilisé (9, eau) est refusé.
-    res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json={**EVACUATION, "modules": [2, 9]})
-    assert res.status_code == 422, res.text
-    assert res.json()["detail"] == "Le module 9 n'est pas mobilisé sur ce plan." and res.json()["detail_ar"]
+    # Suite 11, tâche 84 (règle du 19/12) : les modules ne se choisissent jamais ; tous les mobilisés sont prévenus.
+    assert all(m["par_defaut"] for m in options["modules"])
+    # Une liste de modules envoyée est refusée (même de modules mobilisés).
+    for liste in ([2, 9], [2, 8]):
+        res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json={**EVACUATION, "modules": liste})
+        assert res.status_code == 422, res.text
+        assert "ne se choisissent pas" in res.json()["detail"] and res.json()["detail_ar"]
     assert client.get("/api/evacuations", headers=auth(demo("resp.m9.elkseur"))).json() == []
-    # Les modules mobilisés passent.
-    res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json={**EVACUATION, "modules": [2, 8]})
+    res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json=EVACUATION)
     assert res.status_code == 201, res.text
-    assert [m["numero"] for m in res.json()["modules"]] == [1, 2, 8]
+    assert [m["numero"] for m in res.json()["modules"]] == mobilises
 
 
 def test_2_bis_c9_le_module_7_non_mobilise_n_est_pas_prevenu_par_defaut(client, demo):
-    """C9 (pollutions) : évacuation au déclenchement, mais le module 7 n'est pas dans sa table : il n'est plus prévenu."""
+    """C9 (pollutions) : évacuation au déclenchement, mais le module 7 n'est pas dans sa table : il n'est plus prévenu.
+    Suite 11, tâche 84 : tous les modules mobilisés sont prévenus (et seulement eux)."""
     demo(APC)
     pid = plan_sans_evacuation(f"{APC}@cadm.dz", "C9", "Pollution de l'oued.")
     mobilises = _actifs(pid)
     options = client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo(APC))).json()
     defaut = [m["numero"] for m in options["modules"] if m["par_defaut"]]
-    assert set(defaut) <= set(mobilises) and 1 in defaut
+    assert sorted(defaut) == sorted(mobilises) and 1 in defaut
     if 7 not in mobilises:
         assert 7 not in defaut and 7 not in [m["numero"] for m in options["modules"]]
 

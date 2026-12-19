@@ -90,15 +90,13 @@ function NouvelleEvacuation() {
         />
       )}
       {options.error && <p className="pro-banner tone-danger is-compact" role="alert">{options.error}</p>}
-      {/* Suite 6, tâche 44 : conseils de l'IA sur l'évacuation (la décision reste à l'autorité). */}
-      {choisi && (
-        <ConseilsIA key={`cia-${choisi}`} planId={choisi} exercice={actifs.find((p) => p.id === choisi)?.exercice ?? false} cas={["evacuation"]} />
-      )}
       {choisi && options.data && (
         <EvacuationForm
           key={choisi}
           planId={choisi}
           options={options.data}
+          // Suite 6, tâche 44 : conseils de l'IA sur l'évacuation (la décision reste à l'autorité).
+          avant={<ConseilsIA key={`cia-${choisi}`} planId={choisi} exercice={actifs.find((p) => p.id === choisi)?.exercice ?? false} cas={["evacuation"]} />}
           onDone={() => {
             setOuvert(false);
             setPlanId(null);

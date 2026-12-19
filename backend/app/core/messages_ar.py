@@ -1514,5 +1514,8 @@ MESSAGES_AR: dict[str, str] = {
     "Indiquez votre numéro de téléphone pour créer votre compte.": "أدخلوا رقم هاتفكم لإنشاء حسابكم.",
     "Choisissez votre commune pour créer votre compte.": "اختاروا بلديتكم لإنشاء حسابكم.",
     "Commune introuvable : choisissez-la dans la liste.": "البلدية غير موجودة: اختاروها من القائمة.",
+    # Suite 11, tâche 84 : les modules prévenus d'une évacuation ne se choisissent plus.
+    "Les modules ne se choisissent pas : tous les modules mobilisés sur le plan sont prévenus.": "الوحدات لا تُختار: كل الوحدات المجندة في المخطط تُبلَّغ.",
+    "Aucun module n'est mobilisé sur ce plan : l'évacuation ne peut être transmise à personne.": "لا توجد وحدة مجندة في هذا المخطط: لا يمكن إبلاغ الإخلاء لأحد.",
 }
 # fmt: on

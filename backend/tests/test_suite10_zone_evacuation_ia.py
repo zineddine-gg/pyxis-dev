@@ -342,3 +342,14 @@ def test_raison_arabe_du_modele_gardee_quand_il_la_donne(client, demo, faux):
     }
     p = _proposer(client, demo(WALI), _demande(client, demo))
     assert p["raison_ar"] == "حريق غابة، خطر مرتفع في بجاية." and p["raison_ar_regles"] is False
+
+
+def test_pluriels_des_equipements_en_francais_et_en_arabe():
+    """Suite 11, tâche 84 : plus de « 4 établissement de santés » ni de « 11 équipement sportif ou culturels »."""
+    from app.modules.zone_evacuation_ia.service import equipements_ar, equipements_fr
+
+    assert equipements_fr(1, "sante") == "1 établissement de santé"
+    assert equipements_fr(4, "sante") == "4 établissements de santé"
+    assert equipements_fr(11, "sport_culture") == "11 équipements sportifs ou culturels"
+    assert equipements_fr(2, "securite") == "2 postes de sécurité"
+    assert equipements_ar(4, "sante") == "مؤسسات صحية: 4"

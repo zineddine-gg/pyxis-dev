@@ -45,7 +45,7 @@ import { EvacuationDrawer, EvacuationForm } from "../evacuations";
 import { menuFor } from "../menu";
 import { zoneTexte } from "../evacuationsCarte";
 import { SuiviPlan } from "../suiviPlan";
-import { Badge, Drawer, Empty } from "../ui";
+import { Badge, Empty } from "../ui";
 import { AgentsModulePage } from "./AgentPages";
 import AlertesModulePage from "./AlertesModulePage";
 import ComptesRendusPage from "./ComptesRendusPage";
@@ -213,12 +213,19 @@ function BoutonEvacuer({ plan }: { plan: Plan }) {
         {t("ep.evacuer")}
       </button>
       {ouvert && (
-        <Drawer title={t("ep.evacuer")} onClose={() => setOuvert(false)}>
-          <p className="pro-sub">{t("ep.evacuer.aide")}</p>
-          {/* Suite 6 : conseils de l'IA sur l'évacuation (aide à la décision, l'autorité décide). */}
-          <ConseilsIA planId={plan.id} exercice={plan.exercice} cas={["evacuation"]} />
-          <EvacuationForm planId={plan.id} options={options.data} onDone={() => setOuvert(false)} />
-        </Drawer>
+        // Suite 11, tâche 84 : fenêtre en étapes (② Zone, ③ Prévenus), un seul bouton à la fin.
+        <EvacuationForm
+          planId={plan.id}
+          options={options.data}
+          onDone={() => setOuvert(false)}
+          avant={
+            <>
+              <p className="pro-sub">{t("ep.evacuer.aide")}</p>
+              {/* Suite 6 : conseils de l'IA sur l'évacuation (aide à la décision, l'autorité décide). */}
+              <ConseilsIA planId={plan.id} exercice={plan.exercice} cas={["evacuation"]} />
+            </>
+          }
+        />
       )}
     </>
   );

@@ -65,14 +65,26 @@ NOMS_TYPES = {
     "C10": ("grand rassemblement", "تجمع كبير"),
 }
 NIVEAUX_AR = {"VLO": "ضعيف جدا", "LOW": "ضعيف", "MED": "متوسط", "HIG": "مرتفع"}
+# Suite 11, tâche 84 : singulier et pluriel français, et pluriel arabe (écrit « الفئة: العدد » pour éviter l'accord du
+# nombre, qui change selon le compte en arabe).
 EQUIPEMENTS_LIBELLES = {
-    "education": ("établissement scolaire", "مؤسسة تعليمية"),
-    "sante": ("établissement de santé", "مؤسسة صحية"),
-    "secours": ("poste de secours", "مركز إسعاف"),
-    "securite": ("poste de sécurité", "مركز أمن"),
-    "sport_culture": ("équipement sportif ou culturel", "منشأة رياضية أو ثقافية"),
-    "administration": ("bâtiment administratif", "مبنى إداري"),
+    "education": ("établissement scolaire", "établissements scolaires", "مؤسسات تعليمية"),
+    "sante": ("établissement de santé", "établissements de santé", "مؤسسات صحية"),
+    "secours": ("poste de secours", "postes de secours", "مراكز إسعاف"),
+    "securite": ("poste de sécurité", "postes de sécurité", "مراكز أمن"),
+    "sport_culture": ("équipement sportif ou culturel", "équipements sportifs ou culturels", "منشآت رياضية أو ثقافية"),
+    "administration": ("bâtiment administratif", "bâtiments administratifs", "مبان إدارية"),
 }
+
+
+def equipements_fr(compte: int, categorie: str) -> str:
+    """« 1 établissement de santé », « 4 établissements de santé » (le pluriel de chaque libellé est écrit en entier)."""
+    singulier, pluriel, _ = EQUIPEMENTS_LIBELLES[categorie]
+    return f"{compte} {singulier if compte <= 1 else pluriel}"
+
+
+def equipements_ar(compte: int, categorie: str) -> str:
+    return f"{EQUIPEMENTS_LIBELLES[categorie][2]}: {compte}"
 
 
 def _code_wilaya(territoire: Territoire) -> str | None:
@@ -306,9 +318,8 @@ class ZoneEvacuationService:
                 fr.append(f"Environ {nombre} constructions numérotées dans ce cercle (cartes ONS, RGPH 2020).")
                 ar.append(f"حوالي {nombre} بناية مرقمة داخل هذه الدائرة (خرائط الديوان الوطني للإحصائيات، 2020).")
             for categorie, compte in (faits_ons.get("equipements") or {}).items():
-                libelle_fr, libelle_ar = EQUIPEMENTS_LIBELLES[categorie]
-                fr.append(f"{compte} {libelle_fr}{'s' if compte > 1 else ''} dans le cercle.")
-                ar.append(f"{compte} {libelle_ar} داخل الدائرة.")
+                fr.append(f"{equipements_fr(compte, categorie)} dans le cercle.")
+                ar.append(f"داخل الدائرة، {equipements_ar(compte, categorie)}.")
         if zone is not None:
             emprise = {"mode": "zone", "zone_id": zone.id, "zone_libelle": zone.libelle,
                        "latitude": zone.latitude, "longitude": zone.longitude, "rayon_m": zone.rayon_m}

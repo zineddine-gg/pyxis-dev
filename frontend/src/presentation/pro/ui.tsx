@@ -501,7 +501,7 @@ export function Dl({ items }: { items: [string, ReactNode][] }) {
 }
 
 /** Panneau latéral de détail (tiroir rc-drawer du front de l'équipe ; plein écran sur téléphone). */
-export function Drawer({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Drawer({ title, onClose, children, footer, large = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; large?: boolean }) {
   const { t } = useI18n();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -514,7 +514,8 @@ export function Drawer({ title, onClose, children, footer }: { title: string; on
   return (
     <div className="rc-drawer-layer">
       <div className="rc-drawer__backdrop" onClick={onClose} aria-hidden="true" />
-      <aside className="rc-drawer" role="dialog" aria-modal="true" aria-label={title}>
+      {/* Suite 11, tâche 84 : `large` pour la fenêtre en étapes (carte et résumé côte à côte). */}
+      <aside className={`rc-drawer${large ? " rc-drawer--large" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
         <header className="rc-drawer__head">
           <div className="rc-drawer__heading">
             <h2>{title}</h2>

@@ -47,7 +47,8 @@ def _ancienne_proposition(pid, compte=PC, **valeurs) -> int:
         e = Evacuation(
             plan_id=pid, exercice=plan.exercice, motif_code=motif,
             precision=_precision(motif, donnees.get("precision"), MOTIFS_EVACUATION, "Motif"),
-            consignes=service._consignes(donnees.get("consignes")), modules=service._modules(donnees.get("modules"), plan),
+            # Suite 11, tâche 84 : une ancienne proposition gardait la liste cochée (1, 2, 3, 7, 12 par défaut).
+            consignes=service._consignes(donnees.get("consignes")), modules=donnees.get("modules") or [1, 2, 3, 7, 12],
             cree_le=maintenant, etat=PROPOSEE, proposee_par_id=auteur.id, proposee_le=maintenant,
             **service._emprise(plan, donnees),
         )
@@ -56,6 +57,23 @@ def _ancienne_proposition(pid, compte=PC, **valeurs) -> int:
         journaliser(s, auteur, "EVACUATION_PROPOSEE", "plan", pid, evacuation=e.id, motif=motif, modules=e.modules)
         s.commit()
         return e.id
+
+
+def _mobilises(pid: int) -> list[int]:
+    with database.new_session() as s:
+        return sorted(EvacuationService(s).modules_mobilises(s.get(Plan, pid)))
+
+
+def _ancienne_decision(evacuation_id: int, compte: str, modules: list[int]) -> None:
+    """Décision enregistrée avant la suite 11, quand l'autorité cochait les modules prévenus : écrite en base avec sa
+    ligne de journal, comme le faisait l'ancienne route."""
+    with database.new_session() as s:
+        e = s.get(Evacuation, evacuation_id)
+        auteur = UserRepository(s).get_by_email(f"{compte}@cadm.dz")
+        e.etat, e.decidee_par_id, e.decidee_le, e.modules = "decidee", auteur.id, _now(), modules
+        journaliser(s, auteur, "EVACUATION_DECIDEE", "plan", e.plan_id, evacuation=e.id, motif=e.motif_code,
+                    modules=modules, directe=False, destinataires=0, exercice=e.exercice)
+        s.commit()
 
 
 def _notifs(client, token, evenement):
@@ -75,10 +93,10 @@ def test_la_protection_civile_ne_propose_plus(client, demo):
     res = _proposer(client, demo, pid)
     assert res.status_code == 403 and "Protection civile ne la propose plus" in res.text
     assert _notifs(client, demo(APC), "EVACUATION_PROPOSEE") == []
-    # Formulaire de l'autorité : modules cochés par défaut 1, 2, 3 (santé mobilisée), 7 et 12.
+    # Formulaire de l'autorité. Suite 11, tâche 84 : tous les modules mobilisés seront prévenus (lecture seule).
     options = client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo(APC))).json()
     assert options["role"] == "decider"
-    assert [m["numero"] for m in options["modules"] if m["par_defaut"]] == [1, 2, 3, 7, 12]
+    assert [m["numero"] for m in options["modules"] if m["par_defaut"]] == _mobilises(pid)
     assert any(z["libelle"] == "Cité des Martyrs (Berchiche)" for z in options["zones"])
 
 
@@ -94,36 +112,39 @@ def test_ancienne_proposition_decidee_par_l_autorite(client, demo, db):
     assert client.get(f"/api/evacuations/{e['id']}", headers=auth(demo("resp.m7.elkseur"))).status_code == 403
     assert client.get(f"/api/evacuations/{e['id']}", headers=auth(demo(APC))).json()["peut_decider"] is True
 
-    # Lot 0 (18/12) : un module non mobilisé (9, eau, absent de C4) est refusé.
-    res = client.post(f"/api/evacuations/{e['id']}/decider", headers=auth(demo(APC)), json={"modules": [2, 7, 9, 12]})
-    assert res.status_code == 422 and "n'est pas mobilisé" in res.text
-    # L'autorité arrête la liste : le module 3 décoché, le module 8 ajouté (le module 1 reste toujours).
+    # Suite 11, tâche 84 : les modules ne se choisissent pas ; une liste envoyée est refusée.
     res = client.post(f"/api/evacuations/{e['id']}/decider", headers=auth(demo(APC)), json={"modules": [2, 7, 8, 12]})
+    assert res.status_code == 422 and "ne se choisissent pas" in res.text
+    # L'autorité décide : tous les modules mobilisés du plan sont prévenus d'office.
+    res = client.post(f"/api/evacuations/{e['id']}/decider", headers=auth(demo(APC)), json={})
     assert res.status_code == 200, res.text
     e = res.json()
     assert e["etat"] == "decidee" and e["decidee_par"]["fonction"].startswith("Président de l'APC") and e["decidee_le"]
-    assert [m["numero"] for m in e["modules"]] == [1, 2, 7, 8, 12]
-    # Transmission : PCO et PCF des modules cochés de la commune du plan, et le PCO qui l'a proposée.
+    assert [m["numero"] for m in e["modules"]] == _mobilises(pid)
+    # Transmission : PCO et PCF des modules mobilisés de la commune du plan, et le PCO qui l'a proposée.
     for compte in ("resp.m2.elkseur", "pcf.m2.elkseur", "resp.m7.elkseur", "pcf.m7.elkseur", "resp.m8.elkseur",
                    "resp.m12.elkseur", PCF_PC, PC):
         notes = _notifs(client, demo(compte), "EVACUATION_DECIDEE")
         assert len(notes) == 1, compte
     assert "Rejoindre le point de regroupement" in notes[0]["message"]
-    # Modules décochés, autre commune, wilaya (plan communal) : rien.
-    for compte in ("resp.m3.elkseur", "resp.m4.elkseur", "resp.m2.bejaia", "directeur.m7"):
+    # Suite 11, tâche 84 : la santé (3) et le module 4, mobilisés, sont prévenus aussi.
+    for compte in ("resp.m3.elkseur", "resp.m4.elkseur"):
+        assert len(_notifs(client, demo(compte), "EVACUATION_DECIDEE")) == 1, compte
+    # Module non mobilisé (9), autre commune, wilaya (plan communal) : rien.
+    for compte in ("resp.m9.elkseur", "resp.m2.bejaia", "directeur.m7"):
         assert _notifs(client, demo(compte), "EVACUATION_DECIDEE") == [], compte
 
     # Chaque module prévenu voit l'évacuation en cours, avec sa zone, et accuse réception (une fois).
     liste = client.get("/api/evacuations", headers=auth(demo("resp.m7.elkseur"))).json()
     assert [x["id"] for x in liste] == [e["id"]] and liste[0]["peut_accuser"] is True
-    assert client.get("/api/evacuations", headers=auth(demo("resp.m3.elkseur"))).json() == []
+    assert client.get("/api/evacuations", headers=auth(demo("resp.m9.elkseur"))).json() == []
     for _ in range(2):
         res = client.post(f"/api/evacuations/{e['id']}/accuser-reception", headers=auth(demo("resp.m7.elkseur")))
         assert res.status_code == 200, res.text
     assert [(a["module_numero"], a["territoire"]) for a in res.json()["accuses"]] == [(7, "El Kseur")]
     assert res.json()["accuse"] is True and res.json()["peut_accuser"] is False
     assert client.post(f"/api/evacuations/{e['id']}/accuser-reception",
-                       headers=auth(demo("resp.m3.elkseur"))).status_code == 403
+                       headers=auth(demo("resp.m9.elkseur"))).status_code == 403
 
     # Journal et main courante : proposée, décidée, reçue ; aucun texte libre dans la main courante.
     assert _journal(db, pid) == ["EVACUATION_PROPOSEE", "EVACUATION_DECIDEE", "EVACUATION_RECUE"]  # refus du 9 : rien
@@ -131,7 +152,8 @@ def test_ancienne_proposition_decidee_par_l_autorite(client, demo, db):
     _, _, lignes = MainCouranteService(db).lire(pid, apc, categorie="evacuation")
     textes = [ligne.libelle for ligne in lignes]
     assert any("Évacuation décidée par l'autorité : cercle de 400 m (El Kseur)" in t for t in textes), textes
-    assert any("modules prévenus : 1, 2, 7, 8, 12" in t for t in textes)
+    prevenus = ", ".join(str(n) for n in _mobilises(pid))
+    assert any(f"modules prévenus : {prevenus}" in t for t in textes), textes
     assert not any("habitations" in t for t in textes)
 
 
@@ -184,14 +206,14 @@ def test_decision_directe_puis_levee(client, demo, db):
     pid = _plan(client, demo)
     zone = next(z for z in client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo(APC))).json()["zones"]
                 if z["libelle"] == "Cité des Martyrs (Berchiche)")
-    # L'autorité décide sans proposition, sur une zone du référentiel ; modules par défaut (1, 2, 3, 7, 12).
+    # L'autorité décide sans proposition, sur une zone du référentiel ; tous les modules mobilisés sont prévenus.
     res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json={
         "zone_id": zone["id"], "motif_code": "front_feu", "consignes": ["itineraire"],
     })
     assert res.status_code == 201, res.text
     e = res.json()
     assert e["etat"] == "decidee" and e["proposee_par"] is None and e["zone_libelle"] == zone["libelle"]
-    assert [m["numero"] for m in e["modules"]] == [1, 2, 3, 7, 12]
+    assert [m["numero"] for m in e["modules"]] == _mobilises(pid)
     assert len(_notifs(client, demo("resp.m3.elkseur"), "EVACUATION_DECIDEE")) == 1
     assert len(_notifs(client, demo(PC), "EVACUATION_DECIDEE")) == 1
     # Seule l'autorité lève ; motif prédéfini ; les modules prévenus le sont de la levée.
@@ -303,8 +325,9 @@ def test_main_courante_applique_les_droits_des_evacuations(client, demo):
     assert client.post(f"/api/evacuations/{refusee['id']}/refuser", headers=auth(demo(APC)),
                        json={"motif_code": "danger_maitrise"}).status_code == 200
     decidee = {"id": _ancienne_proposition(pid, motif_code="effondrement")}
-    assert client.post(f"/api/evacuations/{decidee['id']}/decider", headers=auth(demo(APC)),
-                       json={"modules": [2, 7]}).status_code == 200
+    # Suite 11, tâche 84 : tous les modules mobilisés sont désormais prévenus. Évacuation décidée AVANT cette règle,
+    # quand l'autorité cochait les modules (1, 2 et 7 seulement) : écrite en base comme alors.
+    _ancienne_decision(decidee["id"], APC, [1, 2, 7])
     m7, m4 = demo("resp.m7.elkseur"), demo("resp.m4.elkseur")
     assert client.post(f"/api/evacuations/{decidee['id']}/accuser-reception", headers=auth(m7)).status_code == 200
     # La route refuse au module 4 (mobilisé, non prévenu) les deux évacuations ; au module 7, la proposition refusée.
