@@ -8,6 +8,7 @@ import PhrasesRapides from "../components/PhrasesRapides";
 import TexteDictable from "../components/TexteDictable";
 import { btn, useSpace } from "./space";
 import { Drawer, Field } from "./ui";
+import { AnnulationVolontaire } from "./annulation";
 
 export function ReasonDialog({
   title,
@@ -51,7 +52,7 @@ export function ReasonDialog({
       await onConfirm(reason.trim());
       onClose();
     } catch (err) {
-      setError(errorMessage(err));
+      if (!(err instanceof AnnulationVolontaire)) setError(errorMessage(err));
     } finally {
       setPending(false);
     }

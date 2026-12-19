@@ -156,3 +156,17 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* Suite 10 (lot A, P2) : « Où aller » et « Appeler le 14 » sous les consignes. */
+.situation-banner__liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 6px;
+}
+.situation-banner__liens a {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

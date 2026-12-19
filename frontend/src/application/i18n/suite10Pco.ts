@@ -17,6 +17,9 @@ export const S10P_FR: Record<string, string> = {
   // Évacuation décidée : accuser réception depuis le bandeau
   "s10p.accuser": "Accuser réception",
   "s10p.reessayer": "Réessayer",
+  // P2 du lot B
+  "p2.retirerMoyen": "Retirer {moyen}",
+  "p2.desCompteur": "{n}/{total} désignés",
 };
 
 export const S10P_AR: Record<string, string> = {
@@ -31,4 +34,6 @@ export const S10P_AR: Record<string, string> = {
   "s10p.ia.graviteDabord": "اختاروا الخطورة أولا.",
   "s10p.accuser": "تأكيد الاستلام",
   "s10p.reessayer": "إعادة المحاولة",
+  "p2.retirerMoyen": "إزالة {moyen}",
+  "p2.desCompteur": "{n}/{total} معيَّنين",
 };

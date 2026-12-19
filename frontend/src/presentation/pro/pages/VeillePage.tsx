@@ -40,7 +40,9 @@ import { Badge, Chips, Empty, Field, PageHead, Panel, type Tone } from "../ui";
 import "../renforts.css";
 
 const TON_NIVEAU: Record<NiveauVeille, Tone> = { vigilance: "info", vigilance_renforcee: "warning", danger: "danger" };
-const TON_ETAT: Record<EtatBulletin, Tone> = { a_venir: "info", en_cours: "success", expiree: "neutral", levee: "neutral" };
+// Suite 10 (lot C, P2) : l'état reste sobre ; la couleur forte est réservée au niveau du bulletin (un « Danger » en cours
+// ne doit pas paraître vert).
+const TON_ETAT: Record<EtatBulletin, Tone> = { a_venir: "neutral", en_cours: "info", expiree: "neutral", levee: "neutral" };
 
 export default function VeillePage() {
   const { t } = useI18n();

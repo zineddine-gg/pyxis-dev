@@ -219,6 +219,15 @@
     font-size: 16px; /* évite le zoom automatique de Safari sur iPhone */
   }
 
+  /* Suite 10 (lot A, P2) : même règle pour les formulaires du citoyen (signaler, inscription, connexion). */
+  .app-layout input:not([type="checkbox"]):not([type="radio"]),
+  .app-layout select,
+  .app-layout textarea,
+  .auth-form input:not([type="checkbox"]):not([type="radio"]),
+  .auth-form select {
+    font-size: 16px;
+  }
+
   .dictable__btn {
     min-height: 36px;
     padding: 6px 12px;

@@ -57,7 +57,7 @@ function PreparationStrip({ prep, designe }: { prep: NonNullable<EtatCycle["prep
   const date = jjmmaaaa(prep.echeance);
   const etatPlan = prep.plan_etat && ["en_redaction", "soumis", "approuve"].includes(prep.plan_etat) ? prep.plan_etat : "aucun";
   return (
-    <Link to={designe ? "/pro/designations?periode=prochaine" : "/pro/redaction"} className="pro-home-plans" role="status">
+    <Link to={designe ? "/pro/designations?periode=prochaine" : "/pro/redaction"} className="pro-home-plans">
       <span className="pro-home-plans__dot" aria-hidden="true" />
       <span className="pro-home-plans__text">
         <strong>{t("des.home.prep.title", { periode: libellePeriode(i18n, prep.periode), date })}</strong>
@@ -76,7 +76,7 @@ function DirecteurPrevuStrip({ user }: { user: User }) {
   const d = user.designation_prochaine;
   if (!d || d.role_code !== "directeur_module" || !prepare(user)) return null;
   return (
-    <Link to="/pro/equipe" className="pro-home-plans" role="status">
+    <Link to="/pro/equipe" className="pro-home-plans">
       <span className="pro-home-plans__dot" aria-hidden="true" />
       <span className="pro-home-plans__text">
         <strong>{t("des.home.dir.title", { periode: libellePeriode(i18n, d.periode) })}</strong>
@@ -225,7 +225,7 @@ export default function HomePage() {
             )}
           </div>
           <div className="ad-hero__aside">
-            <Link className="ad-btn ad-btn--green" to="/pro/comptes">
+            <Link className="ad-btn ad-btn--green" to="/pro/comptes/nouveau">
               {i18n.t("home.nouveauCompte")}
             </Link>
             <Link className="ad-btn ad-btn--ghost" to="/pro/parametres">

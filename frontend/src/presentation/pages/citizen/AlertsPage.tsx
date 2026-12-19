@@ -131,6 +131,7 @@ function AlertsPage() {
                 <button
                   type="button"
                   className={`alerts-filter-btn${severity === "all" ? " is-active" : ""}`}
+                  aria-pressed={severity === "all"}
                   onClick={() => setSeverity("all")}
                 >
                   {t("alerts.allSeverities")}
@@ -142,6 +143,7 @@ function AlertsPage() {
                   <button
                     type="button"
                     className={`alerts-filter-btn${severity === value ? " is-active" : ""}`}
+                    aria-pressed={severity === value}
                     onClick={() => setSeverity(value)}
                   >
                     {t(`severity.${value.toLowerCase()}`)}
@@ -208,7 +210,9 @@ function AlertsPage() {
               <p>
                 {query && severity === "all"
                   ? t("alerts.emptySearch", { query })
-                  : t("alerts.empty")}
+                  : !query && severity === "all"
+                    ? t("p2.alertes.aucune")
+                    : t("alerts.empty")}
               </p>
               {query && (
                 <button type="button" className="alerts-search-clear" onClick={clearSearch}>

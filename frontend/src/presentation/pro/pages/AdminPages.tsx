@@ -846,7 +846,7 @@ export function HistoriquePage() {
           footer={
             <div className="ad-actions">
               <button type="button" className="ad-btn ad-btn--soft" onClick={() => setCible(null)}>{t("s2a.ad.annuler")}</button>
-              <button type="button" className="ad-btn ad-btn--primary" disabled={pending || !motifValide} onClick={() => void bannir()}>
+              <button type="button" className="ad-btn ad-btn--danger" disabled={pending || !motifValide} onClick={() => void bannir()}>
                 {t("s2a.ad.hist.bannirCompte")}
               </button>
             </div>

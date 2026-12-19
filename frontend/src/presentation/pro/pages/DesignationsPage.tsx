@@ -111,7 +111,11 @@ export default function DesignationsPage() {
 
       {periodeValide && periodeInfo && (
         <Panel
-          title={t("des.step.modules", { periode: libellePeriode(i18n, periodeInfo) })}
+          // Suite 10 (lot C, P2) : où en est la désignation, d'un coup d'œil (« 9/13 désignés »).
+          title={`${t("des.step.modules", { periode: libellePeriode(i18n, periodeInfo) })} · ${t("p2.desCompteur", {
+            n: rows.filter((u) => !!u.directeur).length,
+            total: rows.length,
+          })}`}
           action={
             periodeValide === "prochaine" ? (
               <button

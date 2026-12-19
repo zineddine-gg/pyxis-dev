@@ -32,7 +32,8 @@ function WarningCard({ warning, onClick, active = false }: WarningCardProps) {
         className={`warning-card ${warning.verification}${onClick ? " is-clickable" : ""}${active ? " is-active" : ""}`}
         role={onClick ? "button" : undefined}
         tabIndex={onClick ? 0 : undefined}
-        aria-pressed={onClick ? active : undefined}
+        aria-haspopup={onClick ? "dialog" : undefined}
+        aria-current={onClick && active ? "true" : undefined}
         onClick={onClick}
         onKeyDown={onClick ? handleKeyDown : undefined}
       >

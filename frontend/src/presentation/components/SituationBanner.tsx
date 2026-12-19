@@ -2,6 +2,7 @@
 // avec les consignes à suivre (OC-04, écran citoyen). L3 : aussi quand l'autorité de sa commune ou de sa wilaya l'a
 // mise en alerte sans déclencher le plan (consignes du type).
 
+import { Link } from "react-router";
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
 import { libellePlan, nomType } from "../../application/libelles";
@@ -84,6 +85,11 @@ function BandeauPlan({ data }: { data: Situation }) {
         {!plan && data.alerte_source && <span>{t("situation.alerteSource", { plan: libellePlan(t, lang, data.alerte_source) })}</span>}
         {/* Consignes écrites par l'autorité : traduisibles sur place (modèle local), en arabe ou en kabyle par exemple. */}
         {data.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={data.consignes} />}
+        {/* Suite 10 (lot A, P2) : après les consignes, les deux gestes utiles. */}
+        <span className="situation-banner__liens">
+          <Link to="/resources">{t("p2.ouAller")}</Link>
+          <a href="tel:14">{t("cit.appeler14")}</a>
+        </span>
       </div>
     </section>
   );

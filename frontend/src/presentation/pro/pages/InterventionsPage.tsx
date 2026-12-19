@@ -42,7 +42,7 @@ function urgence(i: Intervention): number {
 
 /** `duPlan` (espace du plan, 17/12) : seulement les interventions qui relèvent du plan. */
 export default function InterventionsPage({ duPlan }: { duPlan?: (s: SignalementDuPlan) => boolean } = {}) {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [filtre, setFiltre] = useState<Filtre>("actives");
@@ -73,7 +73,7 @@ export default function InterventionsPage({ duPlan }: { duPlan?: (s: Signalement
             {i.signalement.gravite ? ` · ${t(`dom.gravite.${i.signalement.gravite}`)}` : ""} <BadgeExercice actif={i.signalement.exercice} />
           </span>
           <strong>
-            {i.signalement.categorie_libelle} — {i.signalement.commune}
+            {tc(i.signalement.categorie_libelle)} — {i.signalement.commune}
           </strong>
           {/* Le responsable et le détail des appuis sont dans le tiroir ; l'autorité n'a besoin que du titre. */}
           {!autorite && (

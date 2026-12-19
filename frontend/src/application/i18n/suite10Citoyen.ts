@@ -33,6 +33,9 @@ export const S10C_FR: Record<string, string> = {
   "land10.etAutres": "et {n} autre(s)",
   "land10.voir": "Voir les alertes",
   "cons10.voirCarte": "Voir la carte des zones",
+  // P2 du lot A
+  "p2.alertes.aucune": "Aucune alerte en cours pour le moment.",
+  "p2.ouAller": "Où aller (abris)",
   "login10.signaler": "Connectez-vous ou créez un compte pour envoyer votre signalement. Danger immédiat :",
   "reg10.commune": "Ma commune",
   "reg10.communeChoisir": "Choisissez votre commune",
@@ -69,6 +72,8 @@ export const S10C_AR: Record<string, string> = {
   "land10.etAutres": "و{n} أخرى",
   "land10.voir": "عرض الإنذارات",
   "cons10.voirCarte": "عرض خريطة المناطق",
+  "p2.alertes.aucune": "لا يوجد أي إنذار جارٍ حاليا.",
+  "p2.ouAller": "أين أذهب (الملاجئ)",
   "login10.signaler": "سجّلوا الدخول أو أنشئوا حسابا لإرسال بلاغكم. في حالة خطر فوري:",
   "reg10.commune": "بلديتي",
   "reg10.communeChoisir": "اختاروا بلديتكم",
