@@ -84,6 +84,14 @@ export const EP_FR: Record<string, string> = {
   "pr.aucun.reels": "Aucun plan réel en cours.",
   "pr.aucun.exercice": "Aucun exercice en cours.",
   "pr.termines": "Terminés ({n})",
+  // Suite 10, tâche 72 : fiche des cartes.
+  "carte.ouvrir": "Ouvrir",
+  "carte.fermer": "Fermer la fiche",
+  "sit.fiche.voirIntervention": "Voir l'intervention",
+  "sit.fiche.voirPlan": "Voir le plan",
+  "sit.fiche.enAlerte": "Territoire en alerte",
+  "sit.fiche.aCauseDe": "À cause de : {plans}",
+  "pc.surLaCarte": "Les postes ouverts sont sur la carte ci-dessus.",
 
   // Console de l'autorité hors plan (ancienne adresse /pro/plans).
   "ep.console.aucun": "Aucun plan ORSEC en cours sur votre territoire.",
@@ -172,6 +180,13 @@ export const EP_AR: Record<string, string> = {
   "pr.aucun.reels": "لا يوجد مخطط حقيقي جارٍ.",
   "pr.aucun.exercice": "لا يوجد تمرين جارٍ.",
   "pr.termines": "منتهية ({n})",
+  "carte.ouvrir": "فتح",
+  "carte.fermer": "إغلاق البطاقة",
+  "sit.fiche.voirIntervention": "عرض التدخل",
+  "sit.fiche.voirPlan": "عرض المخطط",
+  "sit.fiche.enAlerte": "إقليم في حالة إنذار",
+  "sit.fiche.aCauseDe": "بسبب: {plans}",
+  "pc.surLaCarte": "المراكز المفتوحة على الخريطة أعلاه.",
 
   "ep.console.aucun": "لا يوجد مخطط ORSEC جارٍ في إقليمكم.",
   "ep.console.comment": "يُفعَّل المخطط انطلاقًا من طلب وارد (شاشة الطلبات)؛ ويُطلق التمرين من شاشة التمارين.",

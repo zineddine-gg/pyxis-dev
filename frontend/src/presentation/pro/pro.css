@@ -1669,6 +1669,78 @@ input[type="range"] {
   border-radius: var(--radius-card);
 }
 
+/* Suite 10, tâche 72 (revue IHM) : fiche d'un point ou d'une zone, ouverte DANS la carte au premier appui. En bas de la
+   carte, sur toute la largeur sur téléphone ; à gauche et plus étroite sur un grand écran. Texte lisible (16 px pour le
+   titre), un seul bouton. */
+.pro-map-fiche {
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 10px;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-height: calc(100% - 20px);
+  overflow: auto;
+  padding: 12px 40px 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+}
+
+@media (min-width: 720px) {
+  .pro-map-fiche {
+    inset-inline: 10px auto;
+    max-width: 340px;
+  }
+}
+
+.pro-map-fiche__titre {
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.pro-map-fiche__fait {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.pro-map-fiche__fermer {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pro-map-fiche__fermer:hover,
+.pro-map-fiche__fermer:focus-visible {
+  background: var(--color-surface-muted);
+}
+
+/* Infobulle de survol des cartes pro : le nom seul, un peu plus grand que celle de Leaflet. */
+.pro-map .leaflet-tooltip {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .pro-map .leaflet-tooltip {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
 /* Couches des plans de l'ONS d'El Kseur : bouton repliable en haut à droite de la carte. */
 .ons-couches {
   position: absolute;

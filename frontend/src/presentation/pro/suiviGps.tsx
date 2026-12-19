@@ -110,8 +110,11 @@ export function BandeauSuivi({ user }: { user: User }) {
 
 /* ---------------------------------------------------------------- carte du suivi d'un plan */
 
-export function SuiviEnDirect({ plan }: { plan: Plan }) {
+/** `replie` (suite 10, tâche 72 : une seule carte ouverte par vue) : fermé au départ, carte dessinée seulement une fois
+ *  ouvert (rien n'est chargé tant qu'on ne l'ouvre pas). */
+export function SuiviEnDirect({ plan, replie = false }: { plan: Plan; replie?: boolean }) {
   const { t, tc, lang } = useI18n();
+  const [ouvert, setOuvert] = useState(false);
   const space = useSpace();
   const { fail } = useToast();
   const etat = useLiveAsync(() => suiviGpsApi.lire(plan.id), [plan.id]);
@@ -131,7 +134,11 @@ export function SuiviEnDirect({ plan }: { plan: Plan }) {
   }
 
   return (
-    <details className="pro-plus" open={plan.etat === "declenche" && positions.length > 0}>
+    <details
+      className="pro-plus"
+      open={replie ? ouvert : plan.etat === "declenche" && positions.length > 0}
+      onToggle={replie ? (e) => setOuvert(e.currentTarget.open) : undefined}
+    >
       <summary>{t("gps.summary", { n: positions.length })}</summary>
       {d && (
         <div className="pc-postes">
@@ -144,7 +151,7 @@ export function SuiviEnDirect({ plan }: { plan: Plan }) {
               <div className="map-legend-row">
                 <Legend items={legendeModules(positions, t, tc)} />
               </div>
-              <ProMap points={pointsSuivi(positions, maintenant, t, tc)} height={300} zoom={13} fit />
+              {(!replie || ouvert) && <ProMap points={pointsSuivi(positions, maintenant, t, tc)} height={300} zoom={13} fit />}
               <p className="pro-sub">{t("gps.lu", { quand: ilYa(d.lu_le, maintenant, t) })}</p>
             </>
           )}

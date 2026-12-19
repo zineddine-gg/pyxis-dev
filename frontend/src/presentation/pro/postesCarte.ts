@@ -42,6 +42,11 @@ export function point(
     ]
       .filter(Boolean)
       .join(" · "),
+    // Suite 10, tâche 72 (revue IHM) : fiche en phrases courtes, sans la liste des numéros de modules.
+    fiche: {
+      faits: [t(`pc.e.${p.emplacement_code}`), ...(tente ? [t("pc.presents", { n: ici.length })] : [])],
+      action: onClick ? t("sit.fiche.voirPlan") : undefined,
+    },
     onClick,
   };
 }

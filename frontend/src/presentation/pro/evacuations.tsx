@@ -716,9 +716,9 @@ export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEn
       const couleur = choisie ? MAP_COLORS.danger : MAP_COLORS.neutral;
       const onClick = () => setZoneId(z.id);
       if (z.latitude !== null && z.longitude !== null && z.rayon_m) {
-        cercles.push({ id: `z-${z.id}`, pos: [z.latitude, z.longitude], radius: z.rayon_m, color: couleur, label: z.libelle, sub: z.territoire, solid: choisie, onClick });
+        cercles.push({ id: `z-${z.id}`, pos: [z.latitude, z.longitude], radius: z.rayon_m, color: couleur, label: z.libelle, sub: z.territoire, solid: choisie, onClick, direct: true });
       } else if (z.territoire_latitude !== null && z.territoire_longitude !== null) {
-        points.push({ id: `z-${z.id}`, pos: [z.territoire_latitude, z.territoire_longitude], color: couleur, label: z.libelle, sub: z.territoire, size: 8, onClick });
+        points.push({ id: `z-${z.id}`, pos: [z.territoire_latitude, z.territoire_longitude], color: couleur, label: z.libelle, sub: z.territoire, size: 8, onClick, direct: true });
       }
     }
   } else if (centre) {

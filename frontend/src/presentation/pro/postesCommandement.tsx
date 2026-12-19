@@ -53,7 +53,9 @@ type Dialogue =
   | { quoi: "fixe" };
 
 /** Postes de commandement d'un plan : carte, tentes et poste fixe, boutons selon les droits donnés par le serveur. */
-export function PostesCommandement({ plan }: { plan: Plan }) {
+/** `sansCarte` (suite 10, tâche 72 : une seule carte par vue) : les postes sont déjà sur la carte de la vue ; ici, seuls
+ *  la liste et les boutons. */
+export function PostesCommandement({ plan, sansCarte = false }: { plan: Plan; sansCarte?: boolean }) {
   const { t, tc } = useI18n();
   const etat = usePostesPlan(plan.id);
   useRafraichissement(plan.etat === "declenche", etat.reload);
@@ -66,12 +68,12 @@ export function PostesCommandement({ plan }: { plan: Plan }) {
       <summary>
         {t("pc.summary", { t: ouvertes.length, f: t(d?.poste_fixe?.ouvert ? "pc.fixeOui" : "pc.fixeNon") })}
       </summary>
-      {d && <PostesContenu plan={plan} d={d} t={t} tc={tc} />}
+      {d && <PostesContenu plan={plan} d={d} t={t} tc={tc} sansCarte={sansCarte} />}
     </details>
   );
 }
 
-function PostesContenu({ plan, d, t, tc }: { plan: Plan; d: PostesPlan; t: Traduire; tc: (s: string) => string }) {
+function PostesContenu({ plan, d, t, tc, sansCarte }: { plan: Plan; d: PostesPlan; t: Traduire; tc: (s: string) => string; sansCarte: boolean }) {
   const { lang } = useI18n();
   const { notify, fail } = useToast();
   const space = useSpace();
@@ -131,7 +133,8 @@ function PostesContenu({ plan, d, t, tc }: { plan: Plan; d: PostesPlan; t: Tradu
         )}
       </div>
 
-      {visibles.length > 0 && (
+      {sansCarte && visibles.length > 0 && <p className="pro-sub">{t("pc.surLaCarte")}</p>}
+      {!sansCarte && visibles.length > 0 && (
         <>
           <div className="map-legend-row">
             <Legend items={[...legendePostes(t), ...(trace ? [{ color: COULEUR_TRACE, label: t("pc.legend.trace") }] : [])]} />

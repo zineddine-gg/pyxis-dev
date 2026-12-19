@@ -1,13 +1,14 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Circle, CircleMarker, MapContainer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import CouchesOns from "../components/CouchesOns";
 import FondDeCarte from "../components/FondDeCarte";
+import { DomEvent } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { type Coords } from "../../domain/geo";
 import { type Gravite } from "../../domain/signalement";
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
-import { useSpace } from "./space";
+import { btn, useSpace } from "./space";
 
 /* ------------------------------------------------------------------ */
 /* Icônes                                                              */
@@ -544,6 +545,17 @@ export function Sparkline({ values, vigilance, alerte }: { values: number[]; vig
 /* Carte                                                               */
 /* ------------------------------------------------------------------ */
 
+/** Suite 10, tâche 71 (revue IHM : fenêtres de la carte « petites, pas claires, trop chargées ») : ce que montre la
+ *  fiche ouverte par un appui sur un point ou une zone. Sans fiche, elle reprend `label` et `sub`. */
+export type FicheCarte = {
+  /** État en clair (« Hors de contrôle », « Phase d'urgence »), avec son ton : texte ET couleur. */
+  etat?: { texte: string; tone: Tone };
+  /** Deux faits au plus, en phrases courtes. */
+  faits?: string[];
+  /** Libellé du bouton qui ouvre l'objet (`onClick`) ; défaut : « Ouvrir ». */
+  action?: string;
+};
+
 export type MapPoint = {
   id: string;
   pos: Coords;
@@ -552,6 +564,9 @@ export type MapPoint = {
   sub?: string;
   size?: number;
   onClick?: () => void;
+  fiche?: FicheCarte;
+  /** Clic qui choisit l'objet (formulaire) : `onClick` tout de suite, sans fiche. */
+  direct?: boolean;
 };
 
 export type MapZone = {
@@ -564,7 +579,42 @@ export type MapZone = {
   /** Trait plein (zones à risque) au lieu du pointillé (territoires en alerte). */
   solid?: boolean;
   onClick?: () => void;
+  fiche?: FicheCarte;
+  direct?: boolean;
 };
+
+/** Fiche de la carte : un titre en clair, l'état, deux faits, un seul bouton. Elle s'ouvre DANS la carte au premier
+ *  appui (au doigt comme à la souris) ; on ne quitte la carte qu'avec son bouton. */
+function FicheCarteVue({ objet, onClose }: { objet: MapPoint | MapZone; onClose: () => void }) {
+  const { t } = useI18n();
+  const space = useSpace();
+  const faits = objet.fiche?.faits ?? (objet.sub ? [objet.sub] : []);
+  return (
+    <div className="pro-map-fiche" role="dialog" aria-label={objet.label}>
+      <button type="button" className="pro-map-fiche__fermer" onClick={onClose} aria-label={t("carte.fermer")}>
+        ×
+      </button>
+      <strong className="pro-map-fiche__titre">{objet.label}</strong>
+      {objet.fiche?.etat && <Badge tone={objet.fiche.etat.tone}>{objet.fiche.etat.texte}</Badge>}
+      {faits.slice(0, 2).map((f) => (
+        <p key={f} className="pro-map-fiche__fait">
+          {f}
+        </p>
+      ))}
+      {objet.onClick && (
+        <button type="button" className={btn(space, "primary", true)} onClick={objet.onClick}>
+          {objet.fiche?.action ?? t("carte.ouvrir")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Clic sur le fond de la carte : ferme la fiche ouverte. */
+function FermerFiche({ onFermer }: { onFermer: () => void }) {
+  useMapEvents({ click: onFermer });
+  return null;
+}
 
 /** Clic sur la carte : renvoie la position (placement du centre d'une zone). */
 function PickHandler({ onPick }: { onPick: (pos: Coords) => void }) {
@@ -606,9 +656,15 @@ export function ProMap({
   fit?: boolean;
   onPick?: (pos: Coords) => void;
 }) {
+  // Objet dont la fiche est ouverte (un seul à la fois). Un clic sur la carte elle-même la ferme.
+  const [choisi, setChoisi] = useState<string | null>(null);
+  const objet = [...points, ...zones].find((o) => o.id === choisi) ?? null;
+  const appui = (o: MapPoint | MapZone) => (o.direct && o.onClick ? o.onClick() : setChoisi(o.id));
   return (
     <div className="pro-map" style={{ height }}>
+      {objet && <FicheCarteVue objet={objet} onClose={() => setChoisi(null)} />}
       <MapContainer center={center} zoom={zoom} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
+        <FermerFiche onFermer={() => setChoisi(null)} />
         {fit && <FitBounds bounds={[...zones.map((z) => z.pos), ...points.map((p) => p.pos)]} />}
         {onPick && <PickHandler onPick={onPick} />}
         <FondDeCarte />
@@ -625,17 +681,12 @@ export function ProMap({
               weight: zone.solid ? 2 : 1.5,
               dashArray: zone.solid ? undefined : "4 4",
             }}
-            eventHandlers={zone.onClick ? { click: zone.onClick } : undefined}
+            // Suite 10 (revue IHM) : un appui ouvre la fiche dans la carte, au lieu de quitter la carte. Avec `onPick`
+            // (placer un centre), le clic sert à la carte : pas de fiche.
+            eventHandlers={onPick ? undefined : { click: (e) => { DomEvent.stopPropagation(e); appui(zone); } }}
           >
-            <Tooltip>
-              <strong>{zone.label}</strong>
-              {zone.sub && (
-                <>
-                  <br />
-                  {zone.sub}
-                </>
-              )}
-            </Tooltip>
+            {/* Survol (souris) : le nom seul. Le détail est dans la fiche. */}
+            <Tooltip>{zone.label}</Tooltip>
           </Circle>
         ))}
         {points.map((point) => (
@@ -644,16 +695,10 @@ export function ProMap({
             center={point.pos}
             radius={point.size ?? 8}
             pathOptions={{ color: "#fff", weight: 2, fillColor: point.color, fillOpacity: 0.95 }}
-            eventHandlers={point.onClick ? { click: point.onClick } : undefined}
+            eventHandlers={onPick ? undefined : { click: (e) => { DomEvent.stopPropagation(e); appui(point); } }}
           >
             <Tooltip direction="top" offset={[0, -6]}>
-              <strong>{point.label}</strong>
-              {point.sub && (
-                <>
-                  <br />
-                  {point.sub}
-                </>
-              )}
+              {point.label}
             </Tooltip>
           </CircleMarker>
         ))}

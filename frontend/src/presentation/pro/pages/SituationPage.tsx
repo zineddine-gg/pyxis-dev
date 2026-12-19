@@ -34,6 +34,7 @@ import { legendePostes, pointsPostes } from "../postesCarte";
 import { usePostesCarte } from "../../../application/postes";
 import { cheminEspace, plansDeLEspace, relevDuPlan } from "../espacePlan";
 import { useLienPro } from "../espacePlanEtat";
+import { useNomModule } from "../../../application/nomModule";
 import { Badge, Dl, Drawer, Empty, Legend, PageHead, ProMap, type MapPoint, type MapZone } from "../ui";
 import { MAP_COLORS } from "../../couleurs";
 
@@ -49,8 +50,9 @@ function zonesDe(
   color: string,
   label: string,
   id: string,
+  extra: Pick<MapZone, "fiche" | "onClick"> = {},
 ): MapZone[] {
-  if (territoire.niveau === "commune") return centre ? [{ id, pos: centre, radius: RAYON_COMMUNE, color, label }] : [];
+  if (territoire.niveau === "commune") return centre ? [{ id, pos: centre, radius: RAYON_COMMUNE, color, label, ...extra }] : [];
   if (territoire.niveau === "wilaya") {
     const siennes = communes.filter((c) => c.parent_id === territoire.id && c.latitude !== null && c.longitude !== null);
     if (siennes.length) {
@@ -60,9 +62,10 @@ function zonesDe(
         radius: RAYON_COMMUNE,
         color,
         label: `${label} — ${c.nom}`,
+        ...extra,
       }));
     }
-    return centre ? [{ id, pos: centre, radius: RAYON_WILAYA, color, label }] : [];
+    return centre ? [{ id, pos: centre, radius: RAYON_WILAYA, color, label, ...extra }] : [];
   }
   return []; // Plan national : tout le pays, pas de zone à dessiner.
 }
@@ -100,6 +103,7 @@ export default function SituationPage({ plan: planFixe }: { plan?: Plan } = {}) 
   // les autres gardent leur infobulle publique, sans lien vers une page refusée.
   const lisibles = useZonesSurveillance("interdite", litSurveillance);
   const { t, tc, lang } = useI18n();
+  const nomModule = useNomModule();
   // L4 : tentes du PCO et postes fixes des plans que le compte lit (le serveur choisit ; rien pour les autres).
   const lecteurPostes = !!user && (isAutorite(user) || conduitCrise(user) || ["responsable_module", "directeur_module"].includes(user.role_code));
   const tousLesPostes = usePostesCarte(lecteurPostes);
@@ -158,8 +162,14 @@ export default function SituationPage({ plan: planFixe }: { plan?: Plan } = {}) 
         centre(a.latitude, a.longitude),
         communes,
         MAP_COLORS.warning,
-        t("sit.enAlerte", { territoire: a.territoire.nom, plans: a.raisons.map((r) => libellePlan(t, lang, r.plan_source)).join(", ") }),
+        tc(a.territoire.nom),
         `alerte-${a.territoire.id}`,
+        {
+          fiche: {
+            etat: { texte: t("sit.fiche.enAlerte"), tone: "warning" },
+            faits: [t("sit.fiche.aCauseDe", { plans: a.raisons.map((r) => libellePlan(t, lang, r.plan_source)).join(", ") })],
+          },
+        },
       ),
     ),
     ...(plans.data ?? []).flatMap((p) =>
@@ -168,8 +178,21 @@ export default function SituationPage({ plan: planFixe }: { plan?: Plan } = {}) 
         centre(p.latitude, p.longitude),
         communes,
         MAP_COLORS.danger,
-        t("sit.planPhase", { plan: libellePlan(t, lang, p), type: nomType(t, lang, p.type.code, p.type.libelle), phase: t(`dom.phase.${p.phase}`) }),
+        libellePlan(t, lang, p),
         `plan-${p.id}`,
+        {
+          fiche: {
+            etat: { texte: t(`dom.phase.${p.phase}`), tone: "danger" },
+            faits: [
+              nomType(t, lang, p.type.code, p.type.libelle),
+              ...(p.gravite === "critique" ? [t("grav.critique")] : []),
+              ...(p.exercice ? [t("pc.exercice")] : []),
+            ],
+            action: t("sit.fiche.voirPlan"),
+          },
+          // Dans l'espace du plan, on y est déjà.
+          onClick: planFixe ? undefined : () => openPlan(p),
+        },
       ),
     ),
     // Par-dessus les territoires en alerte et les plans : une zone interdite reste visible.
@@ -183,8 +206,15 @@ export default function SituationPage({ plan: planFixe }: { plan?: Plan } = {}) 
           id: `int-${i.id}`,
           pos: [i.signalement.latitude as number, i.signalement.longitude as number],
           color: i.etat === "hors_controle" ? MAP_COLORS.danger : MAP_COLORS.info,
-          label: t("sit.interventionModule", { ref: i.reference, n: i.module.numero }),
-          sub: `${tc(i.signalement.categorie_libelle)} — ${i.signalement.commune}`,
+          // Suite 10, tâche 72 (revue IHM) : titre en clair (ce qui arrive, où), état en texte et en couleur, le module
+          // par son nom ; la référence reste dans la page de l'intervention.
+          label: `${tc(i.signalement.categorie_libelle)} — ${tc(i.signalement.commune)}`,
+          sub: t("sit.interventionModule", { ref: i.reference, n: i.module.numero }),
+          fiche: {
+            etat: { texte: t(`dom.etatIntervention.${i.etat}`), tone: i.etat === "hors_controle" ? "danger" : "info" },
+            faits: [nomModule(i.module.numero, i.module.nom)],
+            action: t("sit.fiche.voirIntervention"),
+          },
           onClick: lien("interventions", `?id=${i.id}`) ? () => navigate(lien("interventions", `?id=${i.id}`)!) : undefined,
         }),
       ),
@@ -251,8 +281,10 @@ export default function SituationPage({ plan: planFixe }: { plan?: Plan } = {}) 
       <ProMap points={points} zones={zones} height={420} center={first} zoom={first ? 10 : 9} fit />
 
       {/* Espace du plan : tente du PCO (installer, rejoindre, déplacer), poste fixe du PCF et suivi en direct (L4). */}
-      {planFixe && <PostesCommandement plan={planFixe} />}
-      {planFixe && <SuiviEnDirect plan={planFixe} />}
+      {/* Suite 10, tâche 72 : une seule carte ouverte dans la vue (les postes sont sur celle du dessus ; le suivi en
+          direct s'ouvre à la demande). */}
+      {planFixe && <PostesCommandement plan={planFixe} sansCarte />}
+      {planFixe && <SuiviEnDirect plan={planFixe} replie />}
 
       {!planFixe && rien && (
         <section className="op-section">
