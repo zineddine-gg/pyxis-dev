@@ -254,3 +254,48 @@
     gap: 4px;
   }
 }
+
+/* Suite 10, tâche 74 (revue IHM, P1) : espace citoyen sur téléphone, « Signaler » et « Appeler le 14 » toujours en bas
+   de l'écran. Rien sur un grand écran (les deux restent dans l'accueil). */
+.barre-urgence {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .barre-urgence {
+    position: fixed;
+    inset-inline: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .barre-urgence a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 52px;
+    border-radius: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 20%);
+  }
+
+  .barre-urgence__signaler {
+    background: var(--color-surface, #fff);
+    color: var(--color-text);
+    border: 2px solid var(--color-brand);
+  }
+
+  .barre-urgence__appeler {
+    background: var(--color-danger);
+    color: #fff;
+  }
+
+  /* La barre ne cache pas le bas des pages. */
+  .app-layout:has(.barre-urgence) .app-main {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}

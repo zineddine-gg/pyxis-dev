@@ -17,6 +17,14 @@ function LoginPage() {
         <p>{t("login.lead")}</p>
       </header>
 
+      {/* Suite 10, tâche 74 : arrivée depuis « Signaler » sans compte. On dit pourquoi, et le 14 reste à un appui. */}
+      {(location.state as { from?: string } | null)?.from === "/signaler" && (
+        <p className="auth-signaler" role="note">
+          {t("login10.signaler")}{" "}
+          <a href="tel:14">{t("cit.appeler14")}</a>
+        </p>
+      )}
+
       <form className="auth-form" onSubmit={form.handleSubmit}>
         {form.error && (
           <p className="auth-alert" role="alert">

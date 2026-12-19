@@ -1502,5 +1502,7 @@ MESSAGES_AR: dict[str, str] = {
     "Validez d'abord le scénario de l'exercice.": "صادقوا أولا على سيناريو التمرين.",
     "Exercice terminé.": "انتهى التمرين.",
     "Un plan réel de ce type est en cours : le réel passe d'abord.": "مخطط حقيقي من هذا النوع جارٍ: الحقيقي أولا.",
+    # Suite 10, tâche 74 : description facultative avec une photo (décision 6).
+    "Décrivez ce qui se passe (10 caractères au moins), ou joignez une photo.": "صِفوا ما يحدث (10 أحرف على الأقل)، أو أرفقوا صورة.",
 }
 # fmt: on

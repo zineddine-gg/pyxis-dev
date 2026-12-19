@@ -133,6 +133,10 @@ function HomePage() {
             <Button onMedia onClick={() => navigate(SUBMIT_REPORT_PATH)}>
               {t("dashboard.createAlert")}
             </Button>
+            {/* Suite 10, tâche 74 : l'appel au 14 à côté de « Signaler », sans défiler. */}
+            <a className="dashboard-hero__appel" href="tel:14">
+              {t("cit.appeler14")}
+            </a>
           </div>
         </div>
       </section>

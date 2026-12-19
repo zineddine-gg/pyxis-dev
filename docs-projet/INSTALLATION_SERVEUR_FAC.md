@@ -104,6 +104,10 @@ npm run build                     # produit frontend/dist
 `VITE_API_URL` reste vide : l'écran appelle `/api` sur la même adresse. Ne jamais définir `VITE_DEMO_PASSWORD` ni
 `VITE_ADMIN_PASSWORD` pour ce serveur (ils seraient écrits dans le code envoyé aux navigateurs).
 
+Ne pas définir non plus `VITE_MODE_DEMO` (ou le laisser à `false`) : l'écran de connexion ne montre alors pas la liste
+« Comptes de démonstration ». Elle n'apparaît que sur un poste de démonstration où `VITE_MODE_DEMO=true` (suite 10,
+tâche 74).
+
 ```bash
 sudo cp /opt/cadm/deploiement/nginx-cadm.conf /etc/nginx/sites-available/cadm
 sudo ln -s /etc/nginx/sites-available/cadm /etc/nginx/sites-enabled/cadm

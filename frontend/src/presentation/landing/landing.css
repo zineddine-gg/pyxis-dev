@@ -392,3 +392,10 @@ main:focus{outline:0}
 
 /* Téléphone : le bouton fixe « Appeler le 14 » ne cache jamais la fin de la page ni la carte du hero. */
 @media(max-width:900px){body{padding-bottom:calc(80px + env(safe-area-inset-bottom,0))}.hero{padding-bottom:24px}header .logo img{max-height:40px}}
+
+/* Suite 10, tâche 74 : bandeau des alertes en cours, en tête de la page d'accueil. */
+.bandeau-alertes{display:inline-flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;align-self:flex-start;max-width:640px;margin-bottom:22px;padding:10px 14px;border-radius:10px;font-size:15px;line-height:1.45;background:rgba(255,255,255,.92);color:var(--ink);border-inline-start:4px solid var(--grey)}
+.bandeau-alertes.is-actif{border-inline-start-color:var(--red)}
+.bandeau-alertes.is-actif strong{color:var(--red)}
+.bandeau-alertes.is-calme{border-inline-start-color:var(--green)}
+.bandeau-alertes a{font-weight:600;text-decoration:underline;text-underline-offset:3px}

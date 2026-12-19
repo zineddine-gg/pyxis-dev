@@ -68,6 +68,11 @@ PAGES_PRO: tuple[Page, ...] = (
          ("secretaire_general", "president_apc", "wali", "admin"), familles=("decisions",)),
     Page("veille", "Bulletins de veille", "نشرات اليقظة", ("veille:lire", "veille:emettre"), familles=("veille",)),
     Page("exercices", "Exercices", "التمارين", ("exercice:lire", "exercice:avis"), familles=("exercices",)),
+    Page("notes-exercice", "Notes d'exercice", "علامات التمارين", (), ("directeur_module", "responsable_module"),
+         familles=("exercices",)),
+    # Suite 10, tâche 71 : partie « Plan ORSEC », onglets « Plans réels » et « Plans d'exercice ».
+    Page("plans-reels", "Plans réels", "المخططات الحقيقية", ("plan:lire",), familles=("plan", "bilan")),
+    Page("plans-exercice", "Plans d'exercice", "مخططات التمارين", ("plan:lire",), familles=("exercices",)),
     Page("hebergement", "Hébergement provisoire", "الإيواء المؤقت", ("hebergement:lire",), familles=("hebergement",)),
     Page("kpi", "Tableau de bord KPI", "لوحة المؤشرات", ("kpi:lire",), familles=("chiffres",)),
     Page("comptes", "Comptes", "الحسابات", ("compte:gerer",), familles=("personnes",)),

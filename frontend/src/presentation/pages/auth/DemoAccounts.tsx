@@ -5,6 +5,10 @@
 import { useI18n } from "../../../application/i18n";
 import "./AuthExtras.css";
 
+// Suite 10, tâche 74 (décision 3) : la liste n'apparaît qu'en mode démo, réglé à l'installation par VITE_MODE_DEMO=true.
+// Absent ou autre valeur : la liste est cachée (serveur de la faculté). Les comptes et leurs mots de passe ne changent pas.
+export const MODE_DEMO = import.meta.env.VITE_MODE_DEMO === "true";
+
 const DEMO: string = import.meta.env.VITE_DEMO_PASSWORD ?? "";
 const ADMIN: string = import.meta.env.VITE_ADMIN_PASSWORD ?? "";
 
@@ -85,6 +89,7 @@ const DEMO_ACCOUNTS: Groupe[] = [
 
 export default function DemoAccounts({ space, onPick }: { space?: DemoSpace; onPick: (email: string, password: string) => void }) {
   const { t } = useI18n();
+  if (!MODE_DEMO) return null;
   const groupes = space ? DEMO_ACCOUNTS.filter((g) => g.space === space) : DEMO_ACCOUNTS;
   return (
     <details className="auth-demo">

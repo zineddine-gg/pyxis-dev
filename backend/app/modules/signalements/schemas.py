@@ -15,6 +15,10 @@ from app.modules.signalements.referentiels import (
 )
 
 
+# Suite 10, tâche 74 : longueur minimale de la description quand il n'y a pas de photo.
+DESCRIPTION_MIN = 10
+
+
 class SignalementIn(BaseModel):
     """Formulaire du citoyen : type, description, position (GPS ou commune), photo, personnes concernées.
 
@@ -22,7 +26,10 @@ class SignalementIn(BaseModel):
     """
 
     categorie: str
-    description: str = Field(min_length=10, max_length=2000)
+    # Suite 10, tâche 74 (décision 6 du 19/12) : la description devient facultative quand une photo est jointe ; sans
+    # photo, 10 caractères au moins (une position seule ne suffit pas). La catégorie et la commune restent exigées.
+    description: str = Field(default="", max_length=2000)
+    avec_photo: bool = Field(default=False, exclude=True)
     commune_id: int | None = None
     adresse: str | None = Field(default=None, max_length=200)
     latitude: float | None = Field(default=None, ge=-90, le=90)
@@ -45,6 +52,13 @@ class SignalementIn(BaseModel):
         if unknown:
             raise ValueError(f"Type de dégâts inconnu : {', '.join(unknown)}.")
         return sorted(set(values))
+
+    @model_validator(mode="after")
+    def _description(self) -> "SignalementIn":
+        self.description = self.description.strip()
+        if not self.avec_photo and len(self.description) < DESCRIPTION_MIN:
+            raise ValueError("Décrivez ce qui se passe (10 caractères au moins), ou joignez une photo.")
+        return self
 
     @model_validator(mode="after")
     def _position(self) -> "SignalementIn":

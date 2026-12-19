@@ -183,15 +183,16 @@ function AlertsPage() {
             </div>
           )}
 
-          <p className="alerts-summary">
-            {t(
-              filteredWarnings.length === 1 ? "alerts.count" : "alerts.countPlural",
-              { count: filteredWarnings.length },
-            )}
+          {/* Suite 10, tâche 74 (revue IHM, P1) : jamais « 0 alerte » avant la réponse du serveur (réseau faible) ; en
+              cas d'erreur, l'erreur seule, sans « Aucune alerte ». */}
+          <p className="alerts-summary" role="status">
+            {loading && !data
+              ? t("cit.chargement")
+              : !error && t(filteredWarnings.length === 1 ? "alerts.count" : "alerts.countPlural", { count: filteredWarnings.length })}
           </p>
 
-          {error && <p className="alerts-empty">{error}</p>}
-          {loading && !data ? null : filteredWarnings.length > 0 ? (
+          {error && <p className="alerts-empty" role="alert">{error}</p>}
+          {(loading && !data) || (error && !data) ? null : filteredWarnings.length > 0 ? (
             <div className="alerts-grid">
               {filteredWarnings.map((warning) => (
                 <WarningCard

@@ -72,6 +72,23 @@
   margin-top: 26px;
 }
 
+.dashboard-hero__appel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.dashboard-hero__appel:hover,
+.dashboard-hero__appel:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 /* ================= Quick access ================= */
 
 .dashboard-page .dashboard-quick__title {
@@ -260,7 +277,8 @@
     grid-template-columns: 1fr;
   }
 
-  .dashboard-hero__actions .ui-btn {
+  .dashboard-hero__actions .ui-btn,
+  .dashboard-hero__appel {
     flex: 1;
   }
 }

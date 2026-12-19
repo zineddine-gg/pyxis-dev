@@ -119,7 +119,9 @@ export default function SheltersPage() {
         <header className="res-section-head">
           <h2 id="res-shelters">{t("resources.sheltersTitle")}</h2>
           <p>
-            {!sites ? t("resources.sheltersNone")
+            {/* Suite 10, tâche 74 : pas « aucun site » avant la réponse du serveur. */}
+            {!bejaia.data && !bejaia.error ? t("cit.chargement")
+              : !sites ? t("resources.sheltersNone")
               : sitesAilleurs ? t("resources.sheltersNear", { commune: sites.commune, distance: formatKm(sites.km, lang) })
                 : t("resources.sheltersLead", { secteur: sites.secteur })}
           </p>
@@ -173,7 +175,7 @@ export default function SheltersPage() {
       <section className="res-section cardSec" aria-labelledby="res-routes">
         <header className="res-section-head">
           <h2 id="res-routes">{t("resources.roadsTitle")}</h2>
-          <p>{voies.length > 0 ? t("resources.roadsLead") : t("resources.roadsNone")}</p>
+          <p>{!bejaia.data && !bejaia.error ? t("cit.chargement") : voies.length > 0 ? t("resources.roadsLead") : t("resources.roadsNone")}</p>
         </header>
         {voies.length > 0 && (
           <ul className="res-list">

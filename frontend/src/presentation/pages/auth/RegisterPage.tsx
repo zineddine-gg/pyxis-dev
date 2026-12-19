@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type ClipboardEvent, type FormEvent } from 
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
+import { communeLaPlusProche, useDonneesBejaia } from "../../../application/citizen/content";
 import { useTerritoires } from "../../../application/orsec";
 import { errorMessage } from "../../../application/useAsync";
 import { homePathFor } from "../../../domain/auth";
@@ -53,9 +54,12 @@ function RegisterPage() {
     confirm: "",
   });
   const [phoneError, setPhoneError] = useState<string | null>(null);
-  // Commune de résidence (facultative) : la sirène et les consignes arrivent si un plan ORSEC y est déclenché.
+  // Suite 10, tâche 74 (décision 2) : la commune est obligatoire, choisie dans la liste ou trouvée par la position.
+  // Les consignes et l'alerte arrivent quand un plan ORSEC y est déclenché.
   const [communeId, setCommuneId] = useState("");
   const communes = useTerritoires("commune");
+  const bejaia = useDonneesBejaia();
+  const [gps, setGps] = useState<"attente" | "echec" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [noticeLue, setNoticeLue] = useState(false);
@@ -89,6 +93,28 @@ function RegisterPage() {
     update("phone", formatPhone(toLocalDigits(pasted)));
   }
 
+  // La position ne sert qu'à choisir la commune la plus proche ; elle n'est ni envoyée ni gardée.
+  function communeParPosition() {
+    if (!navigator.geolocation || !bejaia.data) {
+      setGps("echec");
+      return;
+    }
+    setGps("attente");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const proche = bejaia.data ? communeLaPlusProche(bejaia.data, [pos.coords.latitude, pos.coords.longitude]) : null;
+        if (proche && communes.data?.some((c) => c.id === proche.id)) {
+          setCommuneId(String(proche.id));
+          setGps(null);
+        } else {
+          setGps("echec");
+        }
+      },
+      () => setGps("echec"),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -96,6 +122,10 @@ function RegisterPage() {
     const digits = form.phone.replace(/\D/g, "");
     if (!ALGERIAN_PHONE.test(digits)) {
       setPhoneError(t("register.phoneInvalid"));
+      return;
+    }
+    if (!communeId) {
+      setError(t("reg10.communeManque"));
       return;
     }
     if (form.password !== form.confirm) {
@@ -135,6 +165,7 @@ function RegisterPage() {
       <header className="auth-card-head">
         <h1>{t("register.title")}</h1>
         <p>{t("register.lead")}</p>
+        <p className="auth-field-hint">{t("reg10.suite")}</p>
       </header>
 
       <form className="auth-form" onSubmit={handleSubmit}>
@@ -192,20 +223,30 @@ function RegisterPage() {
             placeholder={t("register.emailPlaceholder")}
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
+            aria-describedby="register-email-aide"
           />
+          <p className="auth-field-hint" id="register-email-aide">{t("reg10.emailAide")}</p>
         </div>
 
         <div className="auth-field">
-          <label htmlFor="register-commune">{t("register.communeLabel")}</label>
-          <select id="register-commune" value={communeId} onChange={(e) => setCommuneId(e.target.value)}>
-            <option value="">{t("register.communeNone")}</option>
-            {communes.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nom}
-                {c.parent_nom ? ` — ${c.parent_nom}` : ""}
-              </option>
-            ))}
-          </select>
+          <label htmlFor="register-commune">{t("reg10.commune")}</label>
+          <div className="auth-commune">
+            <select id="register-commune" required value={communeId} onChange={(e) => setCommuneId(e.target.value)}>
+              <option value="">{communes.data ? t("reg10.communeChoisir") : t("cit.chargement")}</option>
+              {communes.data?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nom}
+                  {c.parent_nom ? ` — ${c.parent_nom}` : ""}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="auth-gps" onClick={communeParPosition} disabled={gps === "attente"}>
+              {gps === "attente" ? t("reg10.gpsAttente") : t("reg10.gps")}
+            </button>
+          </div>
+          {gps === "echec" && (
+            <p className="auth-field-hint" role="status">{t("reg10.gpsEchec")}</p>
+          )}
         </div>
 
         <div className="auth-field-row">

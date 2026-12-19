@@ -111,7 +111,8 @@ async function send(path: string, { method = "GET", json, form, query, timeoutMs
   } catch {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
     marquerJoignable(false);
-    throw new ApiError(0, "Serveur injoignable. Vérifiez que l'API est démarrée.", "الخادم غير متاح. تحقّق من أن الواجهة البرمجية قيد التشغيل.");
+    // Suite 10, tâche 74 (revue IHM) : message pour tout le monde, pas pour un développeur.
+    throw new ApiError(0, "Pas de connexion au serveur. Vérifiez votre réseau, puis réessayez.", "لا اتصال بالخادم. تحقّقوا من الشبكة ثم أعيدوا المحاولة.");
   } finally {
     window.clearTimeout(minuteur);
     signal?.removeEventListener("abort", onExternalAbort);

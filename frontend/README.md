@@ -45,7 +45,8 @@ ministre de l'Intérieur, administrateur.
    ```
    puis ouvrir http://localhost:5185. Trois pages de connexion, comme dans le front de l'équipe, pour un seul compte :
    `/login` (citoyen), `/responsable/login` (agents, PCO, PCF, président de l'APC, wali, ministre) et `/admin/login`
-   (administrateur). Chacune propose ses « Comptes de démonstration » : un clic remplit le formulaire.
+   (administrateur). Chacune propose ses « Comptes de démonstration » : un clic remplit le formulaire. La liste
+   n'apparaît que si `VITE_MODE_DEMO=true` dans `frontend/.env.local` (jamais sur le serveur de la faculté).
 
 Mot de passe de tous les comptes de démonstration : celui de `DEMO_PASSWORD` dans `backend/.env` (à recopier dans `VITE_DEMO_PASSWORD` de `frontend/.env.local`) ;
 administrateur : `admin@cadm.dz` / valeur de `SEED_ADMIN_PASSWORD`.

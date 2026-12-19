@@ -94,3 +94,36 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Suite 10, tâche 74 : rappel de l'appel aux secours en tête du formulaire ; coordonnées GPS repliées. */
+.report-urgence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-text);
+}
+
+.report-urgence__appel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--color-danger);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.report-coordonnees > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-text-muted);
+}

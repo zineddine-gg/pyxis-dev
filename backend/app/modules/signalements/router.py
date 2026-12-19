@@ -63,7 +63,8 @@ def suggest_alias(
 @router.post("", response_model=SignalementOut, status_code=status.HTTP_201_CREATED)
 def create(
     categorie: str = Form(...),
-    description: str = Form(...),
+    # Suite 10, tâche 74 (décision 6) : facultative avec une photo.
+    description: str = Form(""),
     commune_id: str | None = Form(None),
     adresse: str | None = Form(None),
     latitude: str | None = Form(None),
@@ -77,10 +78,12 @@ def create(
 ) -> SignalementOut:
     """Crée le signalement et l'envoie aux modules de premier envoi de la commune."""
     # Formulaire multipart (à cause de la photo) : la validation passe par le même schéma que le JSON.
+    has_photo = photo is not None and bool(photo.filename)
     try:
         data = SignalementIn(
             categorie=categorie,
             description=description,
+            avec_photo=has_photo,
             commune_id=_blank_to_none(commune_id),
             adresse=_blank_to_none(adresse),
             latitude=_blank_to_none(latitude),
@@ -93,7 +96,6 @@ def create(
         first = exc.errors()[0]
         raise BusinessRuleError(str(first.get("msg", "Données invalides.")).removeprefix("Value error, ")) from None
 
-    has_photo = photo is not None and bool(photo.filename)
     signalement = service.create(
         user,
         data,

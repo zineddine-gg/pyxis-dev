@@ -84,6 +84,8 @@ type AppShellProps = {
   onSignOut: () => void;
   /** Ouvre la connexion pour un visiteur non authentifié. */
   onSignIn?: () => void;
+  /** Suite 10, tâche 74 : barre fixe en bas de l'écran (espace citoyen, téléphone : « Signaler » et « Appeler le 14 »). */
+  barreBas?: ReactNode;
 };
 
 /**
@@ -103,6 +105,7 @@ function AppShell({
   authenticated,
   onSignOut,
   onSignIn,
+  barreBas,
 }: AppShellProps) {
   const navRef = useRef<HTMLElement>(null);
   const assistantTriggerRef = useRef<HTMLButtonElement>(null);
@@ -388,6 +391,7 @@ function AppShell({
         {/* Tâche 61 : pages légales en bas de chaque écran des espaces citoyen, professionnel et administrateur. */}
         <LiensLegaux />
       </div>
+      {barreBas}
 
       {/* Assistant IA : fenêtre modale commune aux trois espaces. */}
       <div

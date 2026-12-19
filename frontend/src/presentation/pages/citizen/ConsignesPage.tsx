@@ -95,13 +95,44 @@ function RisquesDeLaCommune({ communeId }: { communeId: number }) {
 
   return (
     <>
+      {/* Suite 10, tâche 74 (lot A, P1) : les consignes d'abord, puis les zones. */}
+      {types.length > 0 && (
+        <section className="risques-commune" aria-label={t("l5.cit.consignes")}>
+          <h2>{t("l5.cit.consignes")}</h2>
+          <div className="consignes-grid">
+            {types.map((ty) => {
+              const etapes = etapesConsigne(ty.consignes);
+              return (
+                <button
+                  key={ty.code}
+                  type="button"
+                  className="consigne-card cardSec"
+                  disabled={etapes.length === 0}
+                  onClick={() => setOuvert(ty)}
+                >
+                  <span className="consigne-card__title">{t(`zr.type.${ty.code}`)}</span>
+                  <span className="consigne-card__meta">
+                    {etapes.length > 0 ? t("consignes.steps", { count: etapes.length }) : t("l5.cit.noConsigne")}
+                    {etapes.length > 0 && <span aria-hidden="true">→</span>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section className="risques-commune" aria-label={t("l5.cit.zones", { commune: commune.nom })}>
         <h2>{t("l5.cit.zones", { commune: commune.nom })}</h2>
         {zones.length === 0 ? (
           <p className="risques-commune-vide">{t("l5.cit.noZone")}</p>
         ) : (
           <>
-            <CarteRisquesCommune risques={risques.data} />
+            {/* Suite 10, tâche 74 : la carte est repliée ; le « que faire » passe avant. */}
+            <details className="risques-commune-carte">
+              <summary>{t("cons10.voirCarte")}</summary>
+              <CarteRisquesCommune risques={risques.data} />
+            </details>
             <ul className="risques-commune-liste">
               {zones.map((z) => (
                 <li key={z.id}>
@@ -130,32 +161,6 @@ function RisquesDeLaCommune({ communeId }: { communeId: number }) {
           </>
         )}
       </section>
-
-      {types.length > 0 && (
-        <section className="risques-commune" aria-label={t("l5.cit.consignes")}>
-          <h2>{t("l5.cit.consignes")}</h2>
-          <div className="consignes-grid">
-            {types.map((ty) => {
-              const etapes = etapesConsigne(ty.consignes);
-              return (
-                <button
-                  key={ty.code}
-                  type="button"
-                  className="consigne-card cardSec"
-                  disabled={etapes.length === 0}
-                  onClick={() => setOuvert(ty)}
-                >
-                  <span className="consigne-card__title">{t(`zr.type.${ty.code}`)}</span>
-                  <span className="consigne-card__meta">
-                    {etapes.length > 0 ? t("consignes.steps", { count: etapes.length }) : t("l5.cit.noConsigne")}
-                    {etapes.length > 0 && <span aria-hidden="true">→</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {ouvert && (
         <Modal title={t(`zr.type.${ouvert.code}`)} onClose={() => setOuvert(null)} className="consigne-modal">

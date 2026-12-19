@@ -9,10 +9,14 @@ import { PHOTO_MAX_MB, PHOTO_TYPES, type SourcePosition } from "../../../domain/
 import CameraCapture from "../../components/CameraCapture";
 import { canUseLiveCamera } from "../../device";
 import TexteDictable from "../../components/TexteDictable";
+import { lireBrouillon, effacerBrouillon, garderBrouillon, reduirePhoto } from "./brouillonSignalement";
 import "./SubmitAlertPage.css";
 import "./ReportFormPage.css";
 
 type Gps = { state: "idle" | "locating" | "ok" | "manual"; accuracy?: number };
+
+/** Décision 6 du 19/12 : sans photo, 10 caractères au moins (comme le serveur). */
+const DESCRIPTION_MIN = 10;
 
 export default function ReportFormPage() {
   const navigate = useNavigate();
@@ -23,7 +27,9 @@ export default function ReportFormPage() {
   const wilayas = useTerritoires("wilaya");
 
   // Pas de choix d'organisme : la plateforme envoie le signalement aux modules prévus pour ce type (OC-04).
-  const [form, setForm] = useState({
+  // Suite 10, tâche 74 (revue IHM) : un brouillon est gardé sur le téléphone pendant la saisie (réseau faible, page
+  // fermée par erreur) et repris à l'ouverture ; il est effacé une fois le signalement envoyé.
+  const [form, setForm] = useState(() => ({
     categorie: "",
     description: "",
     commune_id: user?.territoire_niveau === "commune" && user.territoire_id ? String(user.territoire_id) : "",
@@ -32,7 +38,9 @@ export default function ReportFormPage() {
     latitude: "",
     longitude: "",
     nombre_personnes: "0",
-  });
+    ...lireBrouillon(),
+  }));
+  const [brouillonRepris] = useState(() => lireBrouillon() !== null);
   const [source, setSource] = useState<SourcePosition>("manuelle");
   const [gps, setGps] = useState<Gps>({ state: "idle" });
   const [photo, setPhoto] = useState<File | null>(null);
@@ -53,8 +61,20 @@ export default function ReportFormPage() {
   }, [photoPreview]);
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      const suivant = { ...prev, [key]: value };
+      garderBrouillon(suivant);
+      return suivant;
+    });
   }
+
+  // Suite 10, tâche 74 : la position est demandée dès l'ouverture (le citoyen ne connaît pas ses coordonnées), sauf si
+  // un brouillon en a déjà une.
+  useEffect(() => {
+    if (!form.latitude) locate();
+    // Une seule fois, à l'ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /** Photo choisie ou prise avec la caméra : vérifiée ici pour un retour immédiat, le serveur refait le contrôle. */
   function acceptPhoto(file: File): boolean {
@@ -72,9 +92,13 @@ export default function ReportFormPage() {
     return true;
   }
 
-  function handlePhoto(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file && !acceptPhoto(file)) e.target.value = "";
+  // Suite 10, tâche 74 : une photo de la galerie (ou de l'appareil photo du système) est réduite avant l'envoi, comme
+  // celle de la caméra intégrée : plus légère sur un réseau faible.
+  async function handlePhoto(e: ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!acceptPhoto(await reduirePhoto(file))) input.value = "";
   }
 
   // Caméra dans la page si possible ; sinon (téléphone en http), l'appareil photo du système.
@@ -89,12 +113,12 @@ export default function ReportFormPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  // GPS du téléphone ; en cas d'échec, la saisie manuelle prend le relais.
+  // GPS du téléphone ; en cas d'échec, la commune et le lieu décrit suffisent (les coordonnées restent possibles à la
+  // main, repliées) : on ne demande plus au citoyen de taper latitude et longitude.
   function locate() {
     const fallBackToManual = () => {
       setGps({ state: "manual" });
       setSource("manuelle");
-      latitudeRef.current?.focus();
     };
     if (!("geolocation" in navigator)) {
       fallBackToManual();
@@ -136,8 +160,14 @@ export default function ReportFormPage() {
     e.preventDefault();
     if (!form.categorie) return;
     const hasPosition = form.latitude.trim() !== "" && form.longitude.trim() !== "";
-    if (!hasPosition && !form.commune_id) {
-      setError(t("report.needPlace"));
+    // Décision 6 du 19/12 : la commune reste obligatoire ; la description aussi, sauf avec une photo.
+    if (!form.commune_id) {
+      setError(t("report.needCommune"));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    if (!photo && form.description.trim().length < DESCRIPTION_MIN) {
+      setError(t("report.needDescription"));
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -155,6 +185,7 @@ export default function ReportFormPage() {
         nombre_personnes: Number(form.nombre_personnes) || 0,
         photo,
       });
+      effacerBrouillon();
       navigate(`/mes-signalements/${created.id}`, { replace: true, state: { created: created.reference } });
     } catch (err) {
       setError(errorMessage(err));
@@ -179,9 +210,17 @@ export default function ReportFormPage() {
       </header>
 
       <form className="submit-alert-form" onSubmit={handleSubmit}>
+        {/* Suite 10, tâche 74 : un signalement ne remplace pas l'appel aux secours. */}
+        <p className="report-urgence">
+          <strong>{t("report.urgence")}</strong>{" "}
+          <a href="tel:14" className="report-urgence__appel">
+            {t("report.urgenceAppel")}
+          </a>
+        </p>
+        {brouillonRepris && <p className="report-hint" role="status">{t("report.brouillonRepris")}</p>}
         {error && (
           <p className="report-alert" role="alert">
-            {error}
+            {error} <span className="report-hint">{t("report.brouillonGarde")}</span>
           </p>
         )}
 
@@ -269,9 +308,12 @@ export default function ReportFormPage() {
             </div>
 
             <div className="submit-alert-field">
-              <label htmlFor="report-commune">{t("submit.commune")}</label>
+              <label htmlFor="report-commune">
+                {t("submit.commune")} <span className="submit-alert-req">*</span>
+              </label>
               <select
                 id="report-commune"
+                required
                 value={form.commune_id}
                 onChange={(e) => update("commune_id", e.target.value)}
                 aria-describedby="report-commune-hint"
@@ -323,6 +365,8 @@ export default function ReportFormPage() {
               </p>
             )}
 
+            <details className="report-coordonnees" open={gps.state === "ok" || source === "manuelle" && form.latitude !== ""}>
+            <summary>{t("report.coordonnees")}</summary>
             <div className="submit-alert-grid">
               <div className="submit-alert-field">
                 <label htmlFor="report-latitude">{t("submit.latitude")}</label>
@@ -356,6 +400,7 @@ export default function ReportFormPage() {
                 />
               </div>
             </div>
+            </details>
             {(form.latitude || form.longitude) && (
               <button type="button" className="report-link" onClick={clearPosition}>
                 {t("report.gpsClear")}
@@ -375,13 +420,14 @@ export default function ReportFormPage() {
 
           <div className="submit-alert-field">
             <label htmlFor="report-description">
-              {t("submit.description")} <span className="submit-alert-req">*</span>
+              {t("submit.description")} {!photo && <span className="submit-alert-req">*</span>}
             </label>
+            <span className="report-hint">{t(photo ? "report.descriptionAvecPhoto" : "report.descriptionSansPhoto")}</span>
             <TexteDictable
               id="report-description"
               className=""
-              required
-              minLength={10}
+              required={!photo}
+              minLength={photo ? undefined : DESCRIPTION_MIN}
               maxLength={2000}
               rows={5}
               placeholder={t("submit.descriptionPlaceholder")}

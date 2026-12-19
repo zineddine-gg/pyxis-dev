@@ -1,0 +1,81 @@
+/**
+ * Suite 10, tâche 74 (revue IHM, P1 de l'espace citoyen) : textes en français et en arabe. Les clés déjà présentes
+ * ailleurs (report.gpsManual, dashboard.createAlert…) sont remplacées ici : ce dictionnaire est lu après les autres.
+ */
+
+export const S10C_FR: Record<string, string> = {
+  // Signaler un incident
+  "report.urgence": "Danger immédiat ?",
+  "report.urgenceAppel": "Appelez le 14",
+  "report.brouillonRepris": "Nous avons repris ce que vous aviez commencé à écrire.",
+  "report.brouillonGarde": "Ce que vous avez écrit reste sur ce téléphone : réessayez quand le réseau revient.",
+  "report.needCommune": "Choisissez la commune où cela se passe.",
+  "report.needDescription": "Décrivez ce qui se passe (10 caractères au moins), ou joignez une photo.",
+  "report.descriptionAvecPhoto": "Facultatif : la photo suffit. Ajoutez un mot si vous pouvez.",
+  "report.descriptionSansPhoto": "10 caractères au moins, ou joignez une photo à la place.",
+  "report.coordonnees": "Coordonnées GPS (facultatif)",
+  "report.gpsManual": "Position introuvable : choisissez la commune et décrivez le lieu (rue, repère).",
+  // Verbe juste : le citoyen signale ; les alertes viennent des autorités.
+  "dashboard.createAlert": "Signaler un incident",
+  "alerts.create": "+ Signaler un incident",
+  "submit.title": "Signaler un incident",
+  "submit.send": "Envoyer le signalement →",
+  // Chargement (réseau faible : ne jamais afficher « 0 » avant d'avoir la réponse).
+  "cit.chargement": "Chargement…",
+  "cit.appeler14": "Appeler le 14",
+  "cit.signaler": "Signaler",
+  "cit.barreUrgence": "Actions d'urgence",
+  // Inscription (décision 2) : nom, e-mail, téléphone, mot de passe, commune ; le reste se complète dans « Mes données ».
+  // Page d'accueil publique : alertes en cours (route publique).
+  "land10.aucune": "Aucune alerte en cours pour le moment.",
+  "land10.enCours": "{n} alerte en cours :",
+  "land10.enCoursPluriel": "{n} alertes en cours :",
+  "land10.etAutres": "et {n} autre(s)",
+  "land10.voir": "Voir les alertes",
+  "cons10.voirCarte": "Voir la carte des zones",
+  "login10.signaler": "Connectez-vous ou créez un compte pour envoyer votre signalement. Danger immédiat :",
+  "reg10.commune": "Ma commune",
+  "reg10.communeChoisir": "Choisissez votre commune",
+  "reg10.communeManque": "Choisissez votre commune, ou appuyez sur « Ma position ».",
+  "reg10.gps": "Ma position",
+  "reg10.gpsAttente": "Recherche…",
+  "reg10.gpsEchec": "Position introuvable : choisissez la commune dans la liste.",
+  "reg10.emailAide": "Il sert à vous joindre et à bloquer les auteurs de faux signalements.",
+  "reg10.suite": "Seules ces informations sont demandées. Vous les retrouvez dans « Mes données ».",
+};
+
+export const S10C_AR: Record<string, string> = {
+  "report.urgence": "خطر فوري؟",
+  "report.urgenceAppel": "اتصلوا بالرقم 14",
+  "report.brouillonRepris": "استرجعنا ما بدأتم كتابته.",
+  "report.brouillonGarde": "ما كتبتموه محفوظ على هذا الهاتف: أعيدوا المحاولة عند عودة الشبكة.",
+  "report.needCommune": "اختاروا البلدية التي يحدث فيها ذلك.",
+  "report.needDescription": "صِفوا ما يحدث (10 أحرف على الأقل)، أو أرفقوا صورة.",
+  "report.descriptionAvecPhoto": "اختياري: الصورة تكفي. أضيفوا كلمة إن أمكن.",
+  "report.descriptionSansPhoto": "10 أحرف على الأقل، أو أرفقوا صورة بدلا من ذلك.",
+  "report.coordonnees": "إحداثيات GPS (اختياري)",
+  "report.gpsManual": "تعذّر تحديد الموقع: اختاروا البلدية وصِفوا المكان (الشارع، معلم).",
+  "dashboard.createAlert": "الإبلاغ عن حادث",
+  "alerts.create": "+ الإبلاغ عن حادث",
+  "submit.title": "الإبلاغ عن حادث",
+  "submit.send": "إرسال البلاغ ←",
+  "cit.chargement": "جارٍ التحميل…",
+  "cit.appeler14": "اتصلوا بالرقم 14",
+  "cit.signaler": "إبلاغ",
+  "cit.barreUrgence": "إجراءات الطوارئ",
+  "land10.aucune": "لا يوجد أي إنذار جارٍ حاليا.",
+  "land10.enCours": "{n} إنذار جارٍ:",
+  "land10.enCoursPluriel": "{n} إنذارات جارية:",
+  "land10.etAutres": "و{n} أخرى",
+  "land10.voir": "عرض الإنذارات",
+  "cons10.voirCarte": "عرض خريطة المناطق",
+  "login10.signaler": "سجّلوا الدخول أو أنشئوا حسابا لإرسال بلاغكم. في حالة خطر فوري:",
+  "reg10.commune": "بلديتي",
+  "reg10.communeChoisir": "اختاروا بلديتكم",
+  "reg10.communeManque": "اختاروا بلديتكم، أو اضغطوا على « موقعي ».",
+  "reg10.gps": "موقعي",
+  "reg10.gpsAttente": "جارٍ البحث…",
+  "reg10.gpsEchec": "تعذّر تحديد الموقع: اختاروا البلدية من القائمة.",
+  "reg10.emailAide": "يُستعمل للتواصل معكم ولحظر أصحاب البلاغات الكاذبة.",
+  "reg10.suite": "لا نطلب سوى هذه المعلومات. تجدونها في « بياناتي ».",
+};

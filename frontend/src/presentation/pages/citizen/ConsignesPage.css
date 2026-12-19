@@ -484,3 +484,15 @@
   cursor: default;
   opacity: 0.7;
 }
+
+/* Suite 10, tâche 74 : carte des zones repliée sous les consignes. */
+.risques-commune-carte {
+  margin-bottom: 1rem;
+}
+.risques-commune-carte > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}

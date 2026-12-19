@@ -138,7 +138,9 @@ function EventsPage() {
             )}
           </p>
 
-          {filteredEvents.length > 0 ? (
+          {!evenements.data && !evenements.error ? (
+            <p className="events-empty" role="status">{t("cit.chargement")}</p>
+          ) : filteredEvents.length > 0 ? (
             <ul className="events-grid">
               {filteredEvents.map((event) => (
                 <EventCard key={event.id} event={event} />

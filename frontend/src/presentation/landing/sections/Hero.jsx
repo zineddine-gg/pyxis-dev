@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import FieldCanvas from "../FieldCanvas";
+import BandeauAlertes from "./BandeauAlertes";
 import { useLandingCopy } from "../landingCopy";
 
 function shouldSkipVideo(reducedMotion) {
@@ -103,6 +104,7 @@ export default function Hero({ reducedMotion, onRequestSubmit }) {
         onClick={() => setPaused((p) => !p)}
       />
       <div className="wrap">
+        <BandeauAlertes />
         <p className="eyebrow">{hero.eyebrow}</p>
         <h1 aria-label={hero.title}>
           {hero.title.split(" ").map((w, i) => (
