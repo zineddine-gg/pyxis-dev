@@ -262,6 +262,11 @@ export type ContenuRapport = {
   exercice: boolean;
   /** L6 (art. 47 et 48) : exercice du programme annuel dont ce plan est la simulation. */
   exercice_programme?: { id: number; date_prevue: string; avis_pc: string | null; avis_precision: string | null; arrete_le: string | null } | null;
+  // Suite 9, tâche 65 : bilan de l'exercice joint au rapport (note calculée par des règles), une fois l'exercice terminé.
+  bilan_exercice?: {
+    exercice_id: number; note: number; chaine: number; modules: number; autorite: number; version: string;
+    calcule_le: string; notes_modules: { module: number; note: number }[]; commentaire_fr: string; commentaire_ar: string;
+  } | null;
   plan: {
     reference: string;
     libelle: string;

@@ -16,7 +16,17 @@ export const exerciceActions = {
   signaler: (id: number, data: SignalementExerciceIn) => exercicesApi.signaler(id, data).then(announce),
   terminer: (id: number) => exercicesApi.terminer(id).then(announce),
   interrompre: (id: number) => exercicesApi.interrompre(id).then(announce),
+  // Suite 9, tâche 65 : le pilote recalcule la note et constate les actions que la machine ne voit pas.
+  recalculer: (id: number) => exercicesApi.recalculer(id).then(announce),
+  constater: (id: number, code: string, fait: boolean) => exercicesApi.constater(id, code, fait).then(announce),
 };
+
+/** Suite 9, tâche 65 : bilan d'un exercice terminé, chargé à l'ouverture. */
+export const useBilanExercice = (id: number, actif: boolean) =>
+  useLiveAsync(() => (actif ? exercicesApi.bilan(id) : Promise.resolve(null)), [id, actif]);
+export const useConstatsExercice = (id: number, actif: boolean) =>
+  useLiveAsync(() => (actif ? exercicesApi.constats(id) : Promise.resolve([])), [id, actif]);
+export const useMesNotesExercice = () => useLiveAsync(() => exercicesApi.mesNotes(), []);
 
 /** Lot 1 : signalements envoyés par le pilote (lecture seulement s'il pilote l'exercice). */
 export const useSignalementsExercice = (id: number | null) =>

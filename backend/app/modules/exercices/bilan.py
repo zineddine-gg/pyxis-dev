@@ -27,6 +27,55 @@ from app.modules.journal.service import journaliser
 from app.modules.plans.destinataires import conduit_crise
 
 CONTROLES_CONSTATES = ("manuel", "mesure_releve")
+
+# Titres de la chronologie du bilan (français et arabe). Une action sans titre ici ni dans la main courante n'est pas
+# montrée : jamais de code brut à l'écran (même règle que la main courante).
+TITRES_CHRONOLOGIE: dict[str, tuple[str, str]] = {
+    "EXERCICE_PROGRAMME": ("Exercice programmé", "برمجة التمرين"),
+    "EXERCICE_AVIS": ("Avis de la Protection civile", "رأي الحماية المدنية"),
+    "EXERCICE_ARRETE": ("Exercice arrêté par l'autorité", "اعتماد التمرين من السلطة"),
+    "EXERCICE_LANCE": ("Exercice lancé par le pilote", "إطلاق التمرين من القائد"),
+    "SIGNALEMENT_CREE": ("Signalement d'exercice envoyé", "إرسال بلاغ التمرين"),
+    "SIGNALEMENT_ROUTE": ("Signalement transmis à la Protection civile", "تحويل البلاغ إلى الحماية المدنية"),
+    "SIGNALEMENT_CONFIRME": ("Signalement confirmé par la Protection civile", "تأكيد البلاغ من الحماية المدنية"),
+    "MODULES_ALERTES": ("Modules du type prévenus", "إبلاغ وحدات النوع"),
+    "MODULE_SECURITE_ASSOCIE": ("Module de sécurité associé", "إشراك وحدة الأمن"),
+    "PERIMETRE_SECURITE": ("Périmètre de sécurité posé", "تحديد محيط الأمن"),
+    "INTERVENTION_LANCEE": ("Intervention lancée", "إطلاق التدخل"),
+    "AGENTS_AFFECTES": ("Agents envoyés", "إرسال الأعوان"),
+    "HORS_CONTROLE": ("Situation hors de contrôle", "وضعية خارجة عن السيطرة"),
+    "PLAN_DEMANDE_PAR_PCF": ("Plan demandé par le PCF", "طلب المخطط من مدير مركز القيادة الثابت"),
+    "DEMANDE_CREEE": ("Demande de déclenchement envoyée", "إرسال طلب التفعيل"),
+    "DEMANDE_ACCEPTEE": ("Demande acceptée par l'autorité", "قبول الطلب من السلطة"),
+    "DEMANDE_REFUSEE": ("Demande refusée par l'autorité", "رفض الطلب من السلطة"),
+    "PLAN_DECLENCHE": ("Plan d'exercice déclenché", "تفعيل مخطط التمرين"),
+    "EVACUATION_DECIDEE": ("Évacuation décidée", "تقرير الإخلاء"),
+    "EVACUATION_LEVEE": ("Évacuation levée", "رفع الإخلاء"),
+    "TENTE_PCO_INSTALLEE": ("Poste de commandement opérationnel installé", "تنصيب مركز القيادة العملياتي"),
+    "POINT_SITUATION": ("Point de situation", "نقطة الوضعية"),
+    "POINT_SUPERIEUR": ("Point au niveau supérieur", "نقطة إلى المستوى الأعلى"),
+    "INTERDICTION_PRISE": ("Interdiction d'accès prise", "تنفيذ منع الدخول"),
+    "COMPTES_RENDUS_DEMANDES": ("Comptes rendus demandés aux modules", "طلب تقارير الوحدات"),
+    "COMPTE_RENDU_REMIS": ("Compte rendu remis", "تسليم التقرير"),
+    "PLAN_PHASE": ("Changement de phase", "تغيير المرحلة"),
+    "PLAN_LEVE": ("Plan levé", "رفع المخطط"),
+    "EXERCICE_TERMINE": ("Exercice terminé par le pilote", "إنهاء التمرين من القائد"),
+    "EXERCICE_INTERROMPU": ("Exercice interrompu par l'autorité", "إيقاف التمرين من السلطة"),
+    "EXERCICE_CONSTAT": ("Constat du pilote", "معاينة القائد"),
+    "EXERCICE_NOTE": ("Note calculée", "حساب النقطة"),
+}
+
+
+def _titre(action: str) -> tuple[str, str] | None:
+    if action in TITRES_CHRONOLOGIE:
+        return TITRES_CHRONOLOGIE[action]
+    from app.core.traduction import traduire_ar
+    from app.modules.plans.main_courante import ACTIONS
+
+    if action not in ACTIONS:
+        return None
+    fr = ACTIONS[action][1]
+    return fr, traduire_ar(fr) or fr
 ROLES_MODULE = (RoleCode.DIRECTEUR_MODULE.value, RoleCode.RESPONSABLE_MODULE.value)
 
 
@@ -165,8 +214,12 @@ class BilanService:
                     "calculee_le": g.calculee_le if g else None, "modules": mien, "global": None, "chaine": None,
                     "autorite": None, "chronologie": [], "commentaire_fr": "", "commentaire_ar": "",
                     "relecture_ia": None, "constats": [], "pilote": False}
-        chronologie = [{"date": j.date, "action": j.action, "acteur": j.acteur.nom_complet if j.acteur else None}
-                       for j in journal_de_l_exercice(self.db, exercice)]
+        chronologie = []
+        for j in journal_de_l_exercice(self.db, exercice):
+            titre = _titre(j.action)
+            if titre is not None:
+                chronologie.append({"date": j.date, "action": j.action, "titre_fr": titre[0], "titre_ar": titre[1],
+                                    "acteur": j.acteur.nom_complet if j.acteur else None})
         return {
             "exercice_id": exercice.id, "portee": "tout", "module": None,
             "version": g.version_grille if g else notation.VERSION_GRILLE,

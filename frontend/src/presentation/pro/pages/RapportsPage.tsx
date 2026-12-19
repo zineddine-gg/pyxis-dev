@@ -224,6 +224,15 @@ function ContenuRapportVue({ contenu: c, destinataire }: { contenu: ContenuRappo
           {c.exercice_programme && ` ${t("ex.rapportDe", { date: formatDate(c.exercice_programme.date_prevue, lang) })}`}
         </p>
       )}
+      {c.bilan_exercice && (
+        <p className="pro-callout">
+          {t("ne.rapport", {
+            note: c.bilan_exercice.note, chaine: c.bilan_exercice.chaine, modules: c.bilan_exercice.modules,
+            autorite: c.bilan_exercice.autorite,
+          })}{" "}
+          {lang === "ar" ? c.bilan_exercice.commentaire_ar || c.bilan_exercice.commentaire_fr : c.bilan_exercice.commentaire_fr}
+        </p>
+      )}
       <h3>{t("s3.rap.plan")}</h3>
       <Dl
         items={[

@@ -368,6 +368,16 @@ export const PRO_MENU: ProMenuItem[] = [
       directeur_module: { label: "Exercices", description: "Avis de la Protection civile sur les exercices programmés" },
     },
   },
+  // Suite 9, tâche 65 : le PCF et le PCO d'un module lisent la note de leur module dans chaque exercice terminé (le
+  // serveur filtre ; la note est calculée par des règles).
+  {
+    path: "notes-exercice",
+    label: "Notes d'exercice",
+    description: "La note de votre module dans chaque exercice terminé, et ce qui manquait",
+    icon: "target",
+    perms: [],
+    roles: ["directeur_module", "responsable_module"],
+  },
   // L6, partie soumise à un ordre de changement : sites d'hébergement provisoire du module 7 (art. 16).
   {
     path: "hebergement",
@@ -567,6 +577,7 @@ const MENU_HORS_PLAN: Partial<Record<RoleCode, (string | ProGroupe)[]>> = {
     groupe("equipe", ["equipe", "agents", "moyens", "hebergement"]),
     groupe("zones", ZONES),
     groupe("plan-orsec", ["fiche", "consultation"]),
+    "notes-exercice",
   ],
   // PCF : situations remontées et renforts (avant le plan), coordination, son équipe (équipe, effectifs, moyens) et le
   // plan ORSEC. La veille, le plan inondation, la situation et le tableau ne sont plus dans son menu.
@@ -581,6 +592,7 @@ const MENU_HORS_PLAN: Partial<Record<RoleCode, (string | ProGroupe)[]>> = {
     groupe("zones", ZONES),
     // Avis de la Protection civile sur les exercices (art. 47) : PCF du module 1 seulement.
     groupe("exercices", ["exercices", "scenarios-exercice"], 1),
+    "notes-exercice",
   ],
   president_apc: MENU_AUTORITE,
   wali: MENU_AUTORITE,

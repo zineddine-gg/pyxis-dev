@@ -41,6 +41,7 @@ import TexteDictable from "../../components/TexteDictable";
 import { formatDate, formatDateTime } from "../../format";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
+import { BilanExercice, ConstatsExercice } from "../bilanExercice";
 import { useToast } from "../useToast";
 import { Badge, Chips, Empty, Field, PageHead, Panel, type Tone } from "../ui";
 
@@ -262,6 +263,10 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
       {/* Relecture des lots 0-1 : le bloc du pilote reste jusqu'à la fin de l'exercice (le bouton « Terminer » est
           utilisable une fois le plan d'exercice levé) ; l'autorité peut interrompre l'exercice (le réel d'abord). */}
       {e.pilote && e.statut === "lance" && e.en_cours && <PiloteExercice e={e} />}
+      {/* Suite 9, tâche 65 : pendant l'exercice, le pilote constate ce que la machine ne voit pas ; une fois l'exercice
+          terminé, le bilan (note calculée par des règles) s'ouvre ici. */}
+      {e.pilote && e.statut === "lance" && e.en_cours && <ConstatsExercice e={e} />}
+      {e.statut === "lance" && e.termine_le && <BilanExercice e={e} />}
       {e.peut_interrompre && <InterrompreExercice e={e} />}
       {gerable && prevu && (
         <div className="pro-form__actions">

@@ -499,6 +499,19 @@ const DELAIS_ATTENDUS: { cle: CleNombre; label: string; hint: string; min: numbe
   { cle: "delai_demande_pc_minutes", label: "s9a.set.demandePc", hint: "s9a.set.demandePcHint", min: 5, max: 480 },
 ];
 
+// Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application). Le serveur vérifie que les trois parts
+// de la note globale font 100 et que les cinq critères d'un module font 20.
+const POIDS_NOTE: { cle: CleNombre; label: string; hint: string; min: number; max: number }[] = [
+  { cle: "note_poids_chaine", label: "ne.set.chaine", hint: "ne.set.globalHint", min: 0, max: 100 },
+  { cle: "note_poids_modules", label: "ne.set.modules", hint: "ne.set.globalHint", min: 0, max: 100 },
+  { cle: "note_poids_autorite", label: "ne.set.autorite", hint: "ne.set.globalHint", min: 0, max: 100 },
+  { cle: "note_poids_reactivite", label: "ne.set.reactivite", hint: "ne.set.moduleHint", min: 0, max: 20 },
+  { cle: "note_poids_etapes", label: "ne.set.etapes", hint: "ne.set.moduleHint", min: 0, max: 20 },
+  { cle: "note_poids_comptes_rendus", label: "ne.set.comptesRendus", hint: "ne.set.moduleHint", min: 0, max: 20 },
+  { cle: "note_poids_coordination", label: "ne.set.coordination", hint: "ne.set.moduleHint", min: 0, max: 20 },
+  { cle: "note_poids_conformite", label: "ne.set.conformite", hint: "ne.set.moduleHint", min: 0, max: 20 },
+];
+
 // Suite 4, tâche 27 (loi 18-07, art. 9 e) : durées de conservation, choix de l'application. Mêmes bornes que le
 // serveur (ParametresIn).
 type CleDuree = "duree_signalements_mois" | "duree_comptes_inactifs_mois" | "duree_journal_mois" | "duree_ip_journal_acces_jours";
@@ -541,7 +554,7 @@ export function ParametresPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               const changes: Partial<Parametres> = { delai_relance_minutes: Number(values.delai_relance_minutes) };
-              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS, ...DELAIS_ATTENDUS]) {
+              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS, ...DELAIS_ATTENDUS, ...POIDS_NOTE]) {
                 if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
               }
               for (const d of DUREES_DONNEES) {
@@ -631,6 +644,25 @@ export function ParametresPage() {
               </>
             )}
             {DELAIS_ATTENDUS.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
+                <input
+                  className="pro-input"
+                  type="number"
+                  min={d.min}
+                  max={d.max}
+                  required
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
+            {POIDS_NOTE.some((d) => values[d.cle] !== undefined) && (
+              <>
+                <h3 className="is-wide">{t("ne.set.title")}</h3>
+                <p className="pro-sub is-wide">{t("ne.set.lead")}</p>
+              </>
+            )}
+            {POIDS_NOTE.filter((d) => values[d.cle] !== undefined).map((d) => (
               <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
                 <input
                   className="pro-input"

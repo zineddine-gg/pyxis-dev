@@ -46,6 +46,9 @@ export const S2_MENU_AR: Record<string, string> = {
   "Consulter le plan": "الاطلاع على المخطط",
   "Plan consultable": "المخطط المتاح للاطلاع",
   "Scénarios d'exercice IA": "سيناريوهات التمارين بالذكاء الاصطناعي",
+  // Suite 9, tâche 65 : notes d'exercice du module (PCF, PCO).
+  "Notes d'exercice": "نقاط التمارين",
+  "La note de votre module dans chaque exercice terminé, et ce qui manquait": "نقطة وحدتك في كل تمرين منتهٍ، وما كان ناقصا",
   "Exercices IA": "تمارين الذكاء الاصطناعي",
   "Scénarios d'exercice ORSEC et simulations d'entraînement IA (art. 47, aucune alerte réelle)":
     "سيناريوهات تمارين ORSEC ومحاكاة تدريبية بالذكاء الاصطناعي (المادة 47، دون أي إنذار حقيقي)",

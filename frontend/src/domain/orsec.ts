@@ -100,6 +100,15 @@ export type Parametres = {
   delai_engagement_minutes?: number;
   delai_accuse_evacuation_minutes?: number;
   delai_demande_pc_minutes?: number;
+  // Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application) ; le serveur vérifie les totaux.
+  note_poids_chaine?: number;
+  note_poids_modules?: number;
+  note_poids_autorite?: number;
+  note_poids_reactivite?: number;
+  note_poids_etapes?: number;
+  note_poids_comptes_rendus?: number;
+  note_poids_coordination?: number;
+  note_poids_conformite?: number;
 };
 
 export const PILOTES_EXERCICE = ["secretaire_general", "autorite"] as const;

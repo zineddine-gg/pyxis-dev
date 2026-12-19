@@ -265,6 +265,8 @@ class DerouleOut(BaseModel):
 class EtapeBilanOut(BaseModel):
     date: datetime
     action: str
+    titre_fr: str
+    titre_ar: str
     acteur: str | None = None
 
 

@@ -4,6 +4,7 @@ import type {
   AvisPc, Bulletin, BulletinIn, ChoixVeille, Exercice, MotifAnnulation, MotifLeveeVeille, SignalementExercice,
   SignalementExerciceIn,
 } from "../domain/exercices";
+import type { Bilan, Constat, NoteDeMonModule } from "../domain/noteExercice";
 import { request } from "./http";
 
 export const exercicesApi = {
@@ -29,6 +30,13 @@ export const exercicesApi = {
   /** Lot 1 : le pilote termine l'exercice (après la levée du plan d'exercice). */
   terminer: (id: number) => request<Exercice>(`/api/exercices/${id}/terminer`, { method: "POST", json: {} }),
   interrompre: (id: number) => request<Exercice>(`/api/exercices/${id}/interrompre`, { method: "POST", json: {} }),
+  /** Suite 9, tâche 65 : bilan d'un exercice terminé (tout, ou la note de son module pour un PCF ou un PCO). */
+  bilan: (id: number) => request<Bilan>(`/api/exercices/${id}/bilan`),
+  recalculer: (id: number) => request<Bilan>(`/api/exercices/${id}/bilan/recalculer`, { method: "POST", json: {} }),
+  constats: (id: number) => request<Constat[]>(`/api/exercices/${id}/constats`),
+  constater: (id: number, code: string, fait: boolean) =>
+    request<Constat[]>(`/api/exercices/${id}/constats`, { method: "POST", json: { code, fait } }),
+  mesNotes: () => request<NoteDeMonModule[]>("/api/exercices/notes/miennes"),
 };
 
 export const veilleApi = {
