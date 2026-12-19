@@ -235,6 +235,8 @@ export type PropositionZone = {
   rayon_m: number | null;
   raison: string;
   raison_ar: string | null;
+  // Suite 11, tâche 82 : arabe écrit par les règles quand le modèle ne l'a pas donné.
+  raison_ar_regles?: boolean;
   lieux_cites: string[];
   centre_source: "signalement" | "territoire" | "aucun";
   thinkhazard: { niveau: "VLO" | "LOW" | "MED" | "HIG" | null; aleas: Record<string, string>; citation: string; division: string; recupere_le: string | null } | null;

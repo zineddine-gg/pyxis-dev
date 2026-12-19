@@ -108,6 +108,18 @@ class ParametresOut(BaseModel):
     numero_declaration_anpdp: str | None = None
     # Lot 1 (18/12, choix de l'application) : qui pilote un exercice (secrétaire général par défaut).
     pilote_exercice: str = "secretaire_general"
+    # Suite 11, tâche 82 : rayons de base de la zone d'évacuation proposée par les règles (choix de l'application).
+    zone_rayon_c1_m: int = 1000
+    zone_rayon_c2_m: int = 800
+    zone_rayon_c3_m: int = 1000
+    zone_rayon_c4_m: int = 2000
+    zone_rayon_c5_m: int = 1600
+    zone_rayon_c6_m: int = 10000
+    zone_rayon_c7_m: int = 600
+    zone_rayon_c8_m: int = 600
+    zone_rayon_c9_m: int = 1200
+    zone_rayon_c10_m: int = 600
+    zone_rayon_defaut_m: int = 1000
 
 
 class ParametresIn(BaseModel):
@@ -173,6 +185,19 @@ class ParametresIn(BaseModel):
     responsable_publication: str | None = Field(default=None, max_length=200)
     hebergeur: str | None = Field(default=None, max_length=200)
     numero_declaration_anpdp: str | None = Field(default=None, max_length=100)
+    # Suite 11, tâche 82 : rayons de base (mètres) de la zone proposée par les règles, dans les bornes de la saisie
+    # d'une évacuation (evacuations/models.py : RAYON_MIN 50 m, RAYON_MAX 20 km).
+    zone_rayon_c1_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c2_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c3_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c4_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c5_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c6_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c7_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c8_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c9_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_c10_m: int | None = Field(default=None, ge=50, le=20_000)
+    zone_rayon_defaut_m: int | None = Field(default=None, ge=50, le=20_000)
     # Lot 1 (18/12, choix de l'application) : pilote des exercices (lance, envoie le signalement de départ, termine).
     pilote_exercice: Literal["secretaire_general", "autorite"] | None = None
 

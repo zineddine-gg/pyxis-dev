@@ -109,6 +109,18 @@ export type Parametres = {
   note_poids_comptes_rendus?: number;
   note_poids_coordination?: number;
   note_poids_conformite?: number;
+  // Suite 11, tâche 82 : rayons de base (mètres) de la zone proposée par les règles (choix de l'application).
+  zone_rayon_c1_m?: number;
+  zone_rayon_c2_m?: number;
+  zone_rayon_c3_m?: number;
+  zone_rayon_c4_m?: number;
+  zone_rayon_c5_m?: number;
+  zone_rayon_c6_m?: number;
+  zone_rayon_c7_m?: number;
+  zone_rayon_c8_m?: number;
+  zone_rayon_c9_m?: number;
+  zone_rayon_c10_m?: number;
+  zone_rayon_defaut_m?: number;
 };
 
 export const PILOTES_EXERCICE = ["secretaire_general", "autorite"] as const;

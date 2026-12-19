@@ -31,7 +31,7 @@ from app.modules.evacuations.service import EvacuationService
 from app.modules.exercices.ia_muette import refuser_pendant_exercice
 from app.modules.journal.service import journaliser
 from app.modules.plans.destinataires import conduit_crise
-from app.modules.plans.models import DemandeDeclenchement, Plan
+from app.modules.plans.models import DemandeDeclenchement, Parametres, Plan
 from app.modules.signalements.models import Signalement
 from app.modules.territoires.models import Territoire
 from app.modules.zone_evacuation_ia import modele, ons, regles, thinkhazard
@@ -198,7 +198,8 @@ class ZoneEvacuationService:
         if type_code == "C4":
             manquantes.append(FORET)
 
-        rayon = regles.rayon(type_code, niveau)
+        # Suite 11, tâche 82 : rayons de base réglés par l'administrateur (valeurs par défaut sinon).
+        rayon = regles.rayon(type_code, niveau, regles.bases_parametres(self.db.get(Parametres, 1)))
         faits_ons: dict = {"couvert": False}
         ajuste = False
         if centre is not None:
@@ -234,8 +235,31 @@ class ZoneEvacuationService:
             reponse = modele.appeler(faits)
             lue = self._lire_reponse(reponse, centre, zones_type, self._noms_permis(territoire, zones_type, faits_ons))
         except modele.EchecModele as exc:
-            return {**base, **regle, "origine": ORIGINE_REGLES, "echec": exc.code, "donnees_manquantes_ia": []}
-        return {**base, **lue, "origine": ORIGINE_IA, "echec": None}
+            return {**base, **regle, "origine": ORIGINE_REGLES, "echec": exc.code, "donnees_manquantes_ia": [],
+                    "raison_ar_regles": False}
+        # Suite 11, tâche 82 (point 12) : sans le patch « raison_ar » d'ai-service, l'arabe n'est jamais le texte
+        # français seul : phrase construite par les règles (type, niveau ThinkHazard, rayon de la zone proposée).
+        regles_ar = lue.get("raison_ar") is None
+        if regles_ar:
+            lue["raison_ar"] = self._raison_ar_regles(type_code, territoire, niveau, lue)
+        return {**base, **lue, "origine": ORIGINE_IA, "echec": None, "raison_ar_regles": regles_ar}
+
+    @staticmethod
+    def _raison_ar_regles(type_code: str, territoire: Territoire, niveau: str | None, proposition: dict) -> str:
+        """Résumé arabe d'une proposition du modèle, écrit par les règles : seulement ce que l'application sait déjà
+        (type, niveau ThinkHazard pour la wilaya, emprise proposée). Le détail du raisonnement reste en français."""
+        nom_ar = NOMS_TYPES.get(type_code, (type_code, type_code))[1]
+        wilaya = _wilaya_nom(territoire)
+        if niveau:
+            phrases = [f"{nom_ar}، خطر {NIVEAUX_AR[niveau]} في {wilaya} ({thinkhazard.citation()})."]
+        else:
+            phrases = [f"{nom_ar}: مستوى الخطر غير معروف."]
+        if proposition.get("mode") == "zone":
+            phrases.append(f"المنطقة المقترحة: منطقة الخطر « {proposition.get('zone_libelle')} » المسجلة في التطبيق.")
+        elif proposition.get("rayon_m"):
+            phrases.append(f"المنطقة المقترحة: دائرة نصف قطرها {proposition['rayon_m']} م.")
+        phrases.append("هذا ملخص بالعربية كتبته قواعد التطبيق؛ تفاصيل التعليل بالفرنسية.")
+        return " ".join(phrases)
 
     @staticmethod
     def _zone_contenant(zones: list, centre) -> object | None:

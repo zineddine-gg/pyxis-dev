@@ -465,6 +465,18 @@ _ADDED_COLUMNS = {
         "responsable_publication": "VARCHAR(200)",
         "hebergeur": "VARCHAR(200)",
         "numero_declaration_anpdp": "VARCHAR(100)",
+        # Suite 11, tâche 82 : rayons de base de la zone proposée par les règles (choix de l'application)
+        "zone_rayon_c1_m": "INTEGER NOT NULL DEFAULT 1000",
+        "zone_rayon_c2_m": "INTEGER NOT NULL DEFAULT 800",
+        "zone_rayon_c3_m": "INTEGER NOT NULL DEFAULT 1000",
+        "zone_rayon_c4_m": "INTEGER NOT NULL DEFAULT 2000",
+        "zone_rayon_c5_m": "INTEGER NOT NULL DEFAULT 1600",
+        "zone_rayon_c6_m": "INTEGER NOT NULL DEFAULT 10000",
+        "zone_rayon_c7_m": "INTEGER NOT NULL DEFAULT 600",
+        "zone_rayon_c8_m": "INTEGER NOT NULL DEFAULT 600",
+        "zone_rayon_c9_m": "INTEGER NOT NULL DEFAULT 1200",
+        "zone_rayon_c10_m": "INTEGER NOT NULL DEFAULT 600",
+        "zone_rayon_defaut_m": "INTEGER NOT NULL DEFAULT 1000",
     },
     # OC-13 C7 (D43) : appel sans réponse rappelé à l'agent, signalé au PCO, relancé par le PCO
     "participations": {

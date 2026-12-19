@@ -125,7 +125,11 @@ def test_parametres_only_keep_the_reminder_delay(client, admin_token):
                # Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application).
                "note_poids_chaine": 40, "note_poids_modules": 40, "note_poids_autorite": 20,
                "note_poids_reactivite": 6, "note_poids_etapes": 6, "note_poids_comptes_rendus": 4,
-               "note_poids_coordination": 2, "note_poids_conformite": 2}
+               "note_poids_coordination": 2, "note_poids_conformite": 2,
+               # Suite 11, tâche 82 : rayons de base de la zone proposée par les règles (choix de l'application).
+               "zone_rayon_c1_m": 1000, "zone_rayon_c2_m": 800, "zone_rayon_c3_m": 1000, "zone_rayon_c4_m": 2000,
+               "zone_rayon_c5_m": 1600, "zone_rayon_c6_m": 10_000, "zone_rayon_c7_m": 600, "zone_rayon_c8_m": 600,
+               "zone_rayon_c9_m": 1200, "zone_rayon_c10_m": 600, "zone_rayon_defaut_m": 1000}
     assert params == {"delai_relance_minutes": 15, "point_situation_minutes": 30,
                       "relance_renfort_immediat_minutes": 5, "relance_renfort_minutes": 15,
                       "relance_interdiction_minutes": 10, "rappel_compte_rendu_minutes": 360,

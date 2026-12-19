@@ -97,10 +97,13 @@ def test_niveaux_thinkhazard_de_bejaia_copie_locale():
 
 
 def test_rayon_des_regles_selon_le_type_et_le_niveau():
-    assert regles.rayon("C4", "HIG") == 1500
-    assert regles.rayon("C4", "LOW") == 800
-    assert regles.rayon("C2", "MED") == 400
-    assert regles.rayon("C6", None) == 2000
+    # Suite 11, tâche 82 : rayons de base doublés, C6 à 10 km ; facteurs ThinkHazard inchangés ; limite de 20 km.
+    assert regles.rayon("C4", "HIG") == 3000
+    assert regles.rayon("C4", "LOW") == 1600
+    assert regles.rayon("C2", "MED") == 800
+    assert regles.rayon("C6", None) == 10_000
+    assert regles.rayon("C6", "HIG") == 15_000
+    assert regles.rayon("C6", "HIG", {"C6": 18_000}) == 20_000
     assert regles.rayon("C99", None) == regles.RAYON_DEFAUT_M
     # Inondation : la zone va jusqu'au cours d'eau proche, pas au-delà s'il est déjà dedans ou trop loin.
     assert regles.ajuster_inondation(400, 600) == (800, True)
@@ -115,7 +118,7 @@ def test_proposition_par_les_regles_quand_l_ia_est_eteinte(client, demo, db):
     did = _demande(client, demo)
     p = _proposer(client, demo(WALI), did)
     assert p["origine"] == "regles" and p["echec"] == "desactivee"
-    assert p["mode"] == "cercle" and p["rayon_m"] == 1500
+    assert p["mode"] == "cercle" and p["rayon_m"] == 3000
     assert (p["latitude"], p["longitude"]) == (LAT, LNG) and p["centre_source"] == "signalement"
     assert p["thinkhazard"]["niveau"] == "HIG" and p["thinkhazard"]["citation"] == "ThinkHazard (GFDRR), données 2020"
     assert "élevé" in p["raison"] and "ThinkHazard (GFDRR)" in p["raison"] and p["raison_ar"]
@@ -127,7 +130,7 @@ def test_proposition_par_les_regles_quand_l_ia_est_eteinte(client, demo, db):
     # Aucun motif n'est proposé : la proposition ne touche que la zone.
     assert "motif_code" not in p
     ligne = db.scalars(select(Journal).where(Journal.action == "ZONE_EVACUATION_PROPOSEE")).one()
-    assert ligne.objet_type == "demande" and ligne.details["origine"] == "regles" and ligne.details["rayon_m"] == 1500
+    assert ligne.objet_type == "demande" and ligne.details["origine"] == "regles" and ligne.details["rayon_m"] == 3000
 
 
 def test_zone_a_risque_saisie_qui_contient_le_lieu_est_proposee_telle_quelle(client, demo):
@@ -196,7 +199,7 @@ def test_proposition_de_l_ia_relue_et_faits_sans_donnee_personnelle(client, demo
     assert p["donnees_manquantes_ia"] == ["contour du massif forestier"]
     (faits,) = faux.recus
     assert faits["type_code"] == "C4" and faits["thinkhazard"]["niveau_retenu"] == "HIG"
-    assert faits["proposition_regles"]["rayon_m"] == 1500
+    assert faits["proposition_regles"]["rayon_m"] == 3000
     # Jamais la description du citoyen, ni un nom de personne ou un téléphone.
     assert DESCRIPTION not in json.dumps(faits, ensure_ascii=False)
     assert "telephone" not in json.dumps(faits) and "nom_complet" not in json.dumps(faits)
@@ -218,7 +221,7 @@ def test_proposition_de_l_ia_relue_et_faits_sans_donnee_personnelle(client, demo
 def test_reponse_non_conforme_du_modele_les_regles_repondent(client, demo, faux, reponse):
     faux.reponse = reponse
     p = _proposer(client, demo(WALI), _demande(client, demo))
-    assert p["origine"] == "regles" and p["echec"] == "reponse_non_conforme" and p["rayon_m"] == 1500
+    assert p["origine"] == "regles" and p["echec"] == "reponse_non_conforme" and p["rayon_m"] == 3000
 
 
 def test_modele_injoignable(client, demo, monkeypatch):
@@ -249,7 +252,7 @@ def test_l_autorite_garde_la_proposition_a_l_acceptation_et_c_est_trace(client, 
     assert res.status_code == 200, res.text
     plan = res.json()["plan"]
     (e,) = client.get(f"/api/plans/{plan['id']}/evacuations", headers=auth(wali)).json()
-    assert e["zone_origine"] == "regles_gardee" and e["zone_raison"] == p["raison"] and e["rayon_m"] == 1500
+    assert e["zone_origine"] == "regles_gardee" and e["zone_raison"] == p["raison"] and e["rayon_m"] == 3000
     ligne = db.scalars(select(Journal).where(Journal.action == "EVACUATION_DECIDEE")).all()[-1]
     assert ligne.details["zone_origine"] == "regles_gardee"
 
@@ -297,3 +300,45 @@ def test_declenchement_direct_propose_autour_du_territoire(client, demo):
     assert p["centre_source"] == "territoire" and p["thinkhazard"]["niveau"] == "HIG"
     assert client.get("/api/zone-evacuation/declenchement", headers=auth(demo(PCO)),
                       params={"type_code": "C1"}).status_code == 403
+
+
+# ---------------------------------------------------------------------- suite 11, tâche 82
+
+
+def test_rayons_de_base_reglables_par_l_administrateur(client, demo, admin_token):
+    params = client.get("/api/admin/parametres", headers=auth(admin_token)).json()
+    # Valeurs par défaut : choix de l'application (décision du 19/12).
+    assert params["zone_rayon_c4_m"] == 2000 and params["zone_rayon_c6_m"] == 10_000
+    assert params["zone_rayon_defaut_m"] == 1000
+    # Bornes de la saisie d'une évacuation (50 m à 20 km).
+    for valeur in (10, 25_000):
+        res = client.patch("/api/admin/parametres", headers=auth(admin_token), json={"zone_rayon_c4_m": valeur})
+        assert res.status_code == 422, res.text
+    res = client.patch("/api/admin/parametres", headers=auth(admin_token), json={"zone_rayon_c4_m": 1200})
+    assert res.status_code == 200 and res.json()["zone_rayon_c4_m"] == 1200
+    # La proposition par les règles suit le réglage (niveau élevé : x 1,5).
+    p = _proposer(client, demo(WALI), _demande(client, demo))
+    assert p["origine"] == "regles" and p["rayon_m"] == 1800 and p["regles_rayon_m"] == 1800
+
+
+def test_raison_arabe_ecrite_par_les_regles_sans_le_patch_raison_ar(client, demo, faux):
+    faux.reponse = {
+        "mode": "cercle", "latitude": LAT, "longitude": LNG, "rayon_m": 2500,
+        "raison": "Feu de forêt, risque élevé à Béjaïa : le cercle couvre le versant au-dessus du signalement.",
+        "lieux_cites": ["Béjaïa"],
+    }
+    p = _proposer(client, demo(WALI), _demande(client, demo))
+    assert p["origine"] == "ia" and p["raison_ar_regles"] is True
+    # Jamais le texte français seul : type, niveau ThinkHazard et rayon, en arabe.
+    assert "حريق غابة" in p["raison_ar"] and "مرتفع" in p["raison_ar"] and "2500" in p["raison_ar"]
+    assert "Feu" not in p["raison_ar"]
+
+
+def test_raison_arabe_du_modele_gardee_quand_il_la_donne(client, demo, faux):
+    faux.reponse = {
+        "mode": "cercle", "latitude": LAT, "longitude": LNG, "rayon_m": 2500,
+        "raison": "Feu de forêt, risque élevé à Béjaïa : le cercle couvre le versant au-dessus du signalement.",
+        "raison_ar": "حريق غابة، خطر مرتفع في بجاية.", "lieux_cites": ["Béjaïa"],
+    }
+    p = _proposer(client, demo(WALI), _demande(client, demo))
+    assert p["raison_ar"] == "حريق غابة، خطر مرتفع في بجاية." and p["raison_ar_regles"] is False

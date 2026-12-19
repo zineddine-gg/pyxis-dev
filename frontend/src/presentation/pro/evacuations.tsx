@@ -956,10 +956,18 @@ function PropositionZoneBloc({ proposition: p, etat, modifiee, onRefuser, onRepr
       {p.origine === "regles" && <p className="pro-sub">{t("zp.regles.pourquoi")}</p>}
       {raisonEnFrancais && <p className="pro-sub">{t("zp.raisonFrSeulement")}</p>}
       <p dir={raisonEnFrancais ? "ltr" : undefined}>{raison}</p>
+      {/* Suite 11, tâche 82 : le rayon reste une proposition de l'application, à confirmer par l'autorité. */}
+      {p.mode === "cercle" && p.rayon_m != null && (
+        <p className="pro-sub"><strong>{t("s11.zone.rayonAConfirmer", { rayon: p.rayon_m })}</strong></p>
+      )}
       {p.thinkhazard?.niveau && (
-        <p className="pro-sub">
-          {t("zp.niveau", { niveau: t(`zp.niveau.${p.thinkhazard.niveau}`) })} ({aleas}) · {p.thinkhazard.citation}
-        </p>
+        <>
+          <p className="pro-sub">
+            {t("zp.niveau", { niveau: t(`zp.niveau.${p.thinkhazard.niveau}`) })} ({aleas}) · {p.thinkhazard.citation}
+          </p>
+          {/* ThinkHazard ne donne qu'un niveau par wilaya (division 37883 pour Béjaïa). */}
+          <p className="pro-sub"><small>{t("s11.zone.niveauWilaya", { division: p.thinkhazard.division })}</small></p>
+        </>
       )}
       {manquantes.length > 0 && (
         <details className="pro-plus">

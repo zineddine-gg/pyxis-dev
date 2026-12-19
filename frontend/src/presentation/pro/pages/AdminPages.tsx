@@ -499,6 +499,22 @@ const DELAIS_ATTENDUS: { cle: CleNombre; label: string; hint: string; min: numbe
   { cle: "delai_demande_pc_minutes", label: "s9a.set.demandePc", hint: "s9a.set.demandePcHint", min: 5, max: 480 },
 ];
 
+// Suite 11, tâche 82 : rayons de base de la zone d'évacuation proposée par les règles (zone_evacuation_ia/regles.py ;
+// choix de l'application, décision du 19/12). Mêmes bornes que le serveur (50 m à 20 km).
+const RAYONS_ZONE: { cle: CleNombre; type: string; defaut: number }[] = [
+  { cle: "zone_rayon_c1_m", type: "C1", defaut: 1000 },
+  { cle: "zone_rayon_c2_m", type: "C2", defaut: 800 },
+  { cle: "zone_rayon_c3_m", type: "C3", defaut: 1000 },
+  { cle: "zone_rayon_c4_m", type: "C4", defaut: 2000 },
+  { cle: "zone_rayon_c5_m", type: "C5", defaut: 1600 },
+  { cle: "zone_rayon_c6_m", type: "C6", defaut: 10000 },
+  { cle: "zone_rayon_c7_m", type: "C7", defaut: 600 },
+  { cle: "zone_rayon_c8_m", type: "C8", defaut: 600 },
+  { cle: "zone_rayon_c9_m", type: "C9", defaut: 1200 },
+  { cle: "zone_rayon_c10_m", type: "C10", defaut: 600 },
+  { cle: "zone_rayon_defaut_m", type: "defaut", defaut: 1000 },
+];
+
 // Suite 9, tâche 65 : poids de la note d'un exercice (choix de l'application). Le serveur vérifie que les trois parts
 // de la note globale font 100 et que les cinq critères d'un module font 20.
 const POIDS_NOTE: { cle: CleNombre; label: string; hint: string; min: number; max: number }[] = [
@@ -554,7 +570,7 @@ export function ParametresPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               const changes: Partial<Parametres> = { delai_relance_minutes: Number(values.delai_relance_minutes) };
-              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS, ...DELAIS_ATTENDUS, ...POIDS_NOTE]) {
+              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS, ...DELAIS_ATTENDUS, ...RAYONS_ZONE, ...POIDS_NOTE]) {
                 if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
               }
               for (const d of DUREES_DONNEES) {
@@ -650,6 +666,26 @@ export function ParametresPage() {
                   type="number"
                   min={d.min}
                   max={d.max}
+                  required
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
+            {RAYONS_ZONE.some((d) => values[d.cle] !== undefined) && (
+              <>
+                <h3 className="is-wide">{t("s11.zone.set.title")}</h3>
+                <p className="pro-sub is-wide">{t("s11.zone.set.lead")}</p>
+              </>
+            )}
+            {RAYONS_ZONE.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(`s11.zone.set.${d.type}`)} hint={t("s11.zone.set.hint", { defaut: d.defaut })}>
+                <input
+                  className="pro-input"
+                  type="number"
+                  min={50}
+                  max={20000}
+                  step={50}
                   required
                   value={values[d.cle]}
                   onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}

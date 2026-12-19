@@ -107,6 +107,20 @@ class Parametres(Base):
     numero_declaration_anpdp: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Lot 1 (18/12, choix de l'application) : qui pilote un exercice (exercices/models.py, PILOTES_EXERCICE).
     pilote_exercice: Mapped[str] = mapped_column(String(20), default="secretaire_general")
+    # Suite 11, tâche 82 : rayons de base (mètres) de la zone d'évacuation proposée par les règles
+    # (zone_evacuation_ia/regles.py), par type de catastrophe, réglables par l'administrateur. Aucun texte n'en fixe :
+    # valeurs par défaut = choix de l'application (décision du chef de projet du 19/12).
+    zone_rayon_c1_m: Mapped[int] = mapped_column(Integer, default=1000)
+    zone_rayon_c2_m: Mapped[int] = mapped_column(Integer, default=800)
+    zone_rayon_c3_m: Mapped[int] = mapped_column(Integer, default=1000)
+    zone_rayon_c4_m: Mapped[int] = mapped_column(Integer, default=2000)
+    zone_rayon_c5_m: Mapped[int] = mapped_column(Integer, default=1600)
+    zone_rayon_c6_m: Mapped[int] = mapped_column(Integer, default=10000)
+    zone_rayon_c7_m: Mapped[int] = mapped_column(Integer, default=600)
+    zone_rayon_c8_m: Mapped[int] = mapped_column(Integer, default=600)
+    zone_rayon_c9_m: Mapped[int] = mapped_column(Integer, default=1200)
+    zone_rayon_c10_m: Mapped[int] = mapped_column(Integer, default=600)
+    zone_rayon_defaut_m: Mapped[int] = mapped_column(Integer, default=1000)
 
 
 class DemandeDeclenchement(Base):

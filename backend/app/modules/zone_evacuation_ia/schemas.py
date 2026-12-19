@@ -32,6 +32,8 @@ class PropositionZoneOut(BaseModel):
     raison: str
     # Version arabe de la raison : écrite par les règles ; pour le modèle, seulement s'il la donne.
     raison_ar: str | None = None
+    # Suite 11, tâche 82 : vrai quand le modèle n'a pas donné l'arabe et que les règles l'ont écrit (résumé).
+    raison_ar_regles: bool = False
     lieux_cites: list[str] = []
     # signalement | territoire | aucun : d'où vient le centre.
     centre_source: str
