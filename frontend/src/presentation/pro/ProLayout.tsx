@@ -28,6 +28,7 @@ import { BandeauDelegation } from "./delegation";
 import { BandeauSuivi } from "./suiviGps";
 import { SpaceContext } from "./space";
 import { ToastProvider } from "./toast";
+import { ConfirmerProvider } from "./confirmer";
 import { useDeconnexion } from "./useDeconnexion";
 import { prechargerEspaces } from "../espaces/charger";
 import "../admin/admin.css";
@@ -58,9 +59,12 @@ function ProGate() {
   if (!user || isPopulation(user)) return <Navigate to={ACCESS_DENIED_PATH} replace />;
   return (
     <ToastProvider>
-      <EspacePlanProvider user={user}>
-        <ProShell user={user} />
-      </EspacePlanProvider>
+      {/* Suite 11, tâche 89b : les « Êtes-vous sûr ? » dans une fenêtre traduite. */}
+      <ConfirmerProvider>
+        <EspacePlanProvider user={user}>
+          <ProShell user={user} />
+        </EspacePlanProvider>
+      </ConfirmerProvider>
     </ToastProvider>
   );
 }
@@ -128,7 +132,7 @@ function ProShell({ user }: { user: User }) {
       homePath="/pro"
       storageKey={admin ? "cadm-admin-sidebar-collapsed" : "cadm-resp-sidebar-collapsed"}
       navGroupKey={admin ? "admin.shellGroup" : undefined}
-      navGroupLabel={admin ? undefined : planCourant ? libellePlan(tp, lang, { ...planCourant, territoire: { ...planCourant.territoire, nom: tc(planCourant.territoire.nom) } }) : rattachement || user.role_groupe}
+      navGroupLabel={admin ? undefined : planCourant ? libellePlan(tp, lang, { ...planCourant, territoire: { ...planCourant.territoire, nom: tc(planCourant.territoire.nom) } }) : rattachement || tc(user.role_groupe)}
       roleLabel={tc(user.role_libelle)}
       // L2 : le représentant en cours du wali ou du président de l'APC le voit sur tout l'espace.
       banner={
@@ -181,7 +185,7 @@ function ProShell({ user }: { user: User }) {
         <>
           <span className="app-user" title={user.email}>
             <strong>{user.nom_complet}</strong>
-            <span>{rattachement || user.role_groupe}</span>
+            <span>{rattachement || tc(user.role_groupe)}</span>
           </span>
           <Link to="/pro/profil" className="app-avatar" aria-label={tp("des.prof.title")} title={tp("des.prof.title")}>
             {user.nom_complet.split(/\s+/).slice(0, 2).map((m) => m.charAt(0).toUpperCase()).join("")}

@@ -92,7 +92,7 @@ export default function ComptesRendusPage({ planId }: { planId?: number } = {}) 
 function TableComptes({
   rows, module, remis, onOpen,
 }: { rows: CompteRendu[]; module: boolean; remis: boolean; onOpen: (id: number) => void }) {
-  const { t, lang } = useI18n();
+  const { t, lang, tc } = useI18n();
   const space = useSpace();
   return (
     <div className="rc-table-wrap">
@@ -111,7 +111,7 @@ function TableComptes({
             <tr key={c.id}>
               <td><strong>{c.rapport ?? c.plan_reference}</strong> · {c.plan}</td>
               <td>{phaseLibelle(t, c)}</td>
-              {module && <td>M{c.module_numero} · {c.module_nom}</td>}
+              {module && <td>M{c.module_numero} · {tc(c.module_nom)}</td>}
               <td><Badge tone={c.etat === "remis" ? "success" : "warning"}>{t(`s3.cr.state.${c.etat}`)}</Badge></td>
               {remis && <td>{c.remis_le ? formatDateTime(c.remis_le, lang) : "—"}</td>}
               <td>
@@ -201,7 +201,7 @@ function CompteRenduPopup({ compte, onClose }: { compte: CompteRendu; onClose: (
 
   return (
     <Drawer
-      title={`${compte.rapport ?? compte.plan_reference} — M${compte.module_numero} · ${compte.module_nom}`}
+      title={`${compte.rapport ?? compte.plan_reference} — M${compte.module_numero} · ${i18n.tc(compte.module_nom)}`}
       onClose={onClose}
       // La croix du tiroir ferme déjà : le pied ne garde que Enregistrer et Remettre.
       footer={edit && (

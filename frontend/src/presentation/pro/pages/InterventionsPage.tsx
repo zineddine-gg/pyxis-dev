@@ -25,6 +25,7 @@ import { useToast } from "../useToast";
 import { avecErreurPied } from "../piedErreur";
 import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { Badge, Chips, Dl, Drawer, Empty, GraviteBadge, PageHead } from "../ui";
+import { useConfirmer } from "../useConfirmer";
 
 type Filtre = "actives" | "toutes";
 
@@ -137,6 +138,7 @@ export default function InterventionsPage({ duPlan }: { duPlan?: (s: Signalement
 }
 
 function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onClose: () => void }) {
+  const confirmer = useConfirmer();
   const { lang, t } = useI18n();
   const { notify } = useToast();
   const nomModule = useNomModule();
@@ -225,10 +227,10 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
               <details className="pro-plus pro-plus--actions">
                 <summary>{t("itv.plusActions")}</summary>
                 <button type="button" className="rc-btn rc-btn--soft" disabled={pending}
-                  onClick={() => {
+                  onClick={async () => {
                     if (aNoter) {
                       setFenetre("cloture");
-                    } else if (window.confirm(t("itv.confirmerCloture"))) {
+                    } else if (await confirmer(t("itv.confirmerCloture"))) {
                       void run(() => interventionActions.cloturer(i.id), t("itv.cloturee", { ref: i.reference }));
                     }
                   }}>

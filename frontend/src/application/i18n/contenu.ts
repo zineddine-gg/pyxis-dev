@@ -5,6 +5,7 @@ import { ECH_MENU_AR } from "./echanges";
 import type { Lang } from "./index";
 import { PSUP_MENU_AR } from "./pointsSuperieurs";
 import { MENU_AR } from "./sprint3";
+import { MODULES_ORSEC_AR } from "./modulesOrsec";
 import { S2A_AR, S2A_FR } from "./suite2Arabe";
 import { S2_MENU_AR } from "./suite2Menu";
 import { SUIVI_MENU_AR } from "./suivi";
@@ -22,6 +23,6 @@ export function traduireContenu(lang: Lang, text: string): string {
   if (lang !== "ar") return text;
   return (
     CONTENT_AR[text] ?? MENU_AR[text] ?? ECH_MENU_AR[text] ?? DES_MENU_AR[text] ?? COM_MENU_AR[text] ??
-    SUIVI_MENU_AR[text] ?? PSUP_MENU_AR[text] ?? S2_MENU_AR[text] ?? ROLES_AR[text] ?? text
+    SUIVI_MENU_AR[text] ?? PSUP_MENU_AR[text] ?? S2_MENU_AR[text] ?? ROLES_AR[text] ?? MODULES_ORSEC_AR[text] ?? text
   );
 }

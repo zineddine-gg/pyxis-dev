@@ -26,6 +26,7 @@ import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { useToast } from "../useToast";
 import { Badge, Chips, Empty, Field, Meter, PageHead, Panel } from "../ui";
+import { useConfirmer } from "../useConfirmer";
 
 const MODULE_HEBERGEMENT = 7;
 
@@ -83,6 +84,7 @@ function OccupationPlan({ planId, gerable }: { planId: number; gerable: boolean 
 }
 
 function LigneSitePlan({ planId, s, gerable }: { planId: number; s: SiteDuPlan; gerable: boolean }) {
+  const confirmer = useConfirmer();
   const { t, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
@@ -143,7 +145,7 @@ function LigneSitePlan({ planId, s, gerable }: { planId: number; s: SiteDuPlan; 
           <div className="pro-form__actions">
             <button type="submit" className={btn(space, "primary", true)} disabled={pending}>{t("hb.save")}</button>
             <button type="button" className={btn(space, "soft", true)} disabled={pending}
-              onClick={() => window.confirm(t("hb.closeConfirm", { nom: s.site.nom })) &&
+              onClick={async () => (await confirmer(t("hb.closeConfirm", { nom: s.site.nom }))) &&
                 faire(() => hebergementActions.fermer(planId, s.site.id), "hb.closedOk")}>
               {t("hb.doClose")}
             </button>

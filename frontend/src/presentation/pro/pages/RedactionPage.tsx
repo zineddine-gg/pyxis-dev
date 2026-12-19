@@ -30,6 +30,7 @@ import { Badge, Drawer, Empty, Field, Meter, PageHead, Panel, RaisonBouton, Step
 import { FicheVue } from "./FicheModulePage";
 import { ETAT_FICHE_TONE } from "../etatsRedaction";
 import { ConseilsIA } from "../ConseilsIA";
+import { useConfirmer } from "../useConfirmer";
 
 const ETAT_PLAN_TONE: Record<PlanOrsec["etat"], Tone> = {
   en_redaction: "warning",
@@ -178,6 +179,7 @@ function Demarrer({ revision, cycle, cycleEnChargement, prochainApprouve }: {
 }
 
 function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null }) {
+  const confirmer = useConfirmer();
   const i18n = useI18n();
   const { t, lang } = i18n;
   const space = useSpace();
@@ -225,7 +227,7 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
     : etapes[1];
 
   async function viser() {
-    if (!p || !window.confirm(t("s3.red.visaConfirm"))) return;
+    if (!p || !(await confirmer(t("s3.red.visaConfirm")))) return;
     try {
       await redactionActions.viser(p.id);
       notify(t("s3.red.visaDone"));
@@ -479,7 +481,7 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
 }
 
 function FichePopup({ id, onClose }: { id: number; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const { user } = useAuth();
   const coordonne = can(user, "plan_orsec:coordonner");
   const space = useSpace();
@@ -491,7 +493,7 @@ function FichePopup({ id, onClose }: { id: number; onClose: () => void }) {
   return (
     <>
       <Drawer
-        title={f ? `${t("s3.fiche.title", { n: f.module_numero })} — ${f.module_nom}` : t("s3.loading")}
+        title={f ? `${t("s3.fiche.title", { n: f.module_numero })} — ${tc(f.module_nom)}` : t("s3.loading")}
         onClose={onClose}
         footer={
           (f?.peut_revoir || f?.peut_valider) && (

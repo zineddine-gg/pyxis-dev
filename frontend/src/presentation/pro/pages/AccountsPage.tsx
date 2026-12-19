@@ -30,6 +30,7 @@ import { formatDateTime } from "../../format";
 import { AdminIcon } from "../../admin/AdminIcon";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Field, type Tone } from "../ui";
+import { useConfirmer } from "../useConfirmer";
 
 type Etat = "all" | "actifs" | "inactifs";
 
@@ -237,7 +238,7 @@ export default function AccountsPage() {
                         {u.module_nom ? (
                           <span className="ad-territory">
                             <strong>{t("s2a.cp.moduleN", { n: u.module_numero ?? "" })}</strong>
-                            <span>{u.module_nom}</span>
+                            <span>{tc(u.module_nom)}</span>
                           </span>
                         ) : (
                           <span className="ad-muted">—</span>
@@ -357,6 +358,7 @@ function AccountDrawer({
   inline?: boolean;
   onClose: () => void;
 }) {
+  const confirmer = useConfirmer();
   const { notify } = useToast();
   const i18n = useI18n();
   const { t, tc } = i18n;
@@ -489,9 +491,9 @@ function AccountDrawer({
     );
   }
 
-  function toggleActive() {
+  async function toggleActive() {
     if (!account) return;
-    if (account.actif && !window.confirm(t("s2a.cp.confirmDesactiver", { nom: account.nom_complet }))) return;
+    if (account.actif && !(await confirmer(t("s2a.cp.confirmDesactiver", { nom: account.nom_complet }), { danger: true }))) return;
     void run(
       () => (account.actif ? compteActions.desactiver(account.id) : compteActions.reactiver(account.id)),
       account.actif ? t("s2a.cp.toast.desactive", { nom: account.nom_complet }) : t("s2a.cp.toast.reactive", { nom: account.nom_complet }),

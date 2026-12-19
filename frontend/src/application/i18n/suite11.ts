@@ -128,6 +128,12 @@ export const S11_FR: Record<string, string> = {
   "s11.carte.sansReseau": "La carte ne peut pas s'afficher sans réseau.",
   "s11.page.sansReseau": "Cette page n'a pas encore été ouverte avec le réseau : elle ne s'affiche pas hors ligne.",
   "s11.reessayer": "Réessayer",
+  // Tâche 89b : espace pro en arabe.
+  "s11.confirmer.oui": "Confirmer",
+  "s11.spark.aria": "Évolution du niveau sur les 8 dernières mesures",
+  "s11.deco.attente1": "1 action faite sans réseau n'a pas encore été envoyée. En vous déconnectant, elle sera effacée du téléphone. Se déconnecter quand même ?",
+  "s11.deco.attenteN": "{n} actions faites sans réseau n'ont pas encore été envoyées. En vous déconnectant, elles seront effacées du téléphone. Se déconnecter quand même ?",
+  "s11.deco.quandMeme": "Se déconnecter",
 };
 
 export const S11_AR: Record<string, string> = {
@@ -247,4 +253,9 @@ export const S11_AR: Record<string, string> = {
   "s11.carte.sansReseau": "لا يمكن عرض الخريطة دون شبكة.",
   "s11.page.sansReseau": "لم تُفتح هذه الصفحة بعد مع الشبكة: لا تُعرض دون اتصال.",
   "s11.reessayer": "إعادة المحاولة",
+  "s11.confirmer.oui": "تأكيد",
+  "s11.spark.aria": "تطور المستوى خلال آخر 8 قياسات",
+  "s11.deco.attente1": "إجراء واحد تم دون شبكة لم يُرسل بعد. عند تسجيل الخروج سيُمحى من الهاتف. تسجيل الخروج رغم ذلك؟",
+  "s11.deco.attenteN": "{n} إجراءات تمت دون شبكة لم تُرسل بعد. عند تسجيل الخروج ستُمحى من الهاتف. تسجيل الخروج رغم ذلك؟",
+  "s11.deco.quandMeme": "تسجيل الخروج",
 };

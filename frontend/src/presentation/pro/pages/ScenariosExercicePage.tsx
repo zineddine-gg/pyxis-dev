@@ -19,10 +19,12 @@ import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Empty, Field, PageHead, Panel } from "../ui";
 import "./ScenariosExercicePage.css";
+import { useConfirmer } from "../useConfirmer";
 
 const MENTION_AR = "تمرين — محاكاة تدريبية فقط (لا يُرسل أي إشعار حقيقي)";
 
 export default function ScenariosExercicePage() {
+  const confirmer = useConfirmer();
   const { t, lang } = useI18n();
   const isAr = lang === "ar";
   const { user } = useAuth();
@@ -111,7 +113,7 @@ export default function ScenariosExercicePage() {
   }
 
   async function supprimer({ id, titre }: ScenarioExercice) {
-    if (!window.confirm(isAr ? `حذف السيناريو « ${titre} »؟` : `Supprimer le scénario « ${titre} » ?`)) return;
+    if (!(await confirmer(isAr ? `حذف السيناريو « ${titre} »؟` : `Supprimer le scénario « ${titre} » ?`))) return;
     try {
       await scenariosExerciceApi.supprimer(id);
       setItems((prev) => prev.filter((it) => it.id !== id));

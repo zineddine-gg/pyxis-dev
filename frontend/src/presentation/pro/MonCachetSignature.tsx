@@ -11,6 +11,7 @@ import { btn, useSpace } from "./space";
 import { useToast } from "./useToast";
 import { Panel } from "./ui";
 import "./cachets.css";
+import { useConfirmer } from "./useConfirmer";
 
 export function MonCachetSignature() {
   const { t } = useI18n();
@@ -99,6 +100,7 @@ function ImageProfil({ sorte, deposeLe }: { sorte: SorteImage; deposeLe: string 
 /** Complément de la tâche 51 : plans communaux visés par le wali qui attendent la signature du secrétariat. Le
  *  serveur décide (peut_viser_secretariat) et refait tous les contrôles. */
 function PlansASigner({ pret }: { pret: boolean }) {
+  const confirmer = useConfirmer();
   const { t } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
@@ -107,7 +109,7 @@ function PlansASigner({ pret }: { pret: boolean }) {
   const aSigner = (plans.data ?? []).filter((p) => p.peut_viser_secretariat);
 
   async function signer(id: number) {
-    if (!window.confirm(t("s7.da.confirmer"))) return;
+    if (!(await confirmer(t("s7.da.confirmer")))) return;
     setPending(id);
     try {
       await redactionActions.viserSecretariat(id);

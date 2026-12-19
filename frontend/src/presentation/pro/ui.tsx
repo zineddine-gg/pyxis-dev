@@ -542,6 +542,7 @@ export function Stepper({ steps, current }: { steps: string[]; current: string }
 }
 
 export function Sparkline({ values, vigilance, alerte }: { values: number[]; vigilance: number; alerte: number }) {
+  const { t } = useI18n();
   const w = 160;
   const h = 48;
   const max = Math.max(...values, alerte) * 1.08;
@@ -550,7 +551,7 @@ export function Sparkline({ values, vigilance, alerte }: { values: number[]; vig
   const step = w / (values.length - 1);
   const d = values.map((v, i) => `${i === 0 ? "M" : "L"}${(i * step).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return (
-    <svg className="pro-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="Évolution du niveau sur les 8 dernières mesures">
+    <svg className="pro-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={t("s11.spark.aria")}>
       <line x1="0" x2={w} y1={y(alerte)} y2={y(alerte)} className="pro-spark__alert" />
       <line x1="0" x2={w} y1={y(vigilance)} y2={y(vigilance)} className="pro-spark__vig" />
       <path d={d} className="pro-spark__line" />

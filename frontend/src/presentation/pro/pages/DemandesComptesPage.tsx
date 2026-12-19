@@ -14,11 +14,12 @@ import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Empty, PageHead } from "../ui";
 import { ETAT_DEMANDE_TONE } from "../etatsRedaction";
+import { useConfirmer } from "../useConfirmer";
 
 const ANNEE = new Date().getFullYear();
 
 export default function DemandesComptesPage() {
-  const { t, lang } = useI18n();
+  const { t, lang, tc } = useI18n();
   const space = useSpace();
   const [params] = useSearchParams();
   const demandes = useDemandesComptes();
@@ -45,7 +46,7 @@ export default function DemandesComptesPage() {
                 <tr key={d.id}>
                   <td>{formatDateTime(d.cree_le, lang)}</td>
                   <td>{d.demandeur}</td>
-                  <td>{d.module_numero}. {d.module_nom}</td>
+                  <td>{d.module_numero}. {tc(d.module_nom)}</td>
                   <td>{d.territoire}</td>
                   <td>{d.lignes.length}</td>
                   <td><Badge tone={ETAT_DEMANDE_TONE[d.etat]}>{t(`dc.state.${d.etat}`)}</Badge></td>
@@ -66,6 +67,7 @@ export default function DemandesComptesPage() {
 }
 
 function DemandeDrawer({ demande, onClose }: { demande: DemandeComptes; onClose: () => void }) {
+  const confirmer = useConfirmer();
   const { t, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
@@ -74,7 +76,7 @@ function DemandeDrawer({ demande, onClose }: { demande: DemandeComptes; onClose:
   const aCreer = demande.lignes.filter((l) => l.statut === "a_creer").length;
 
   async function creer() {
-    if (!window.confirm(t("dc.confirmCreate", { n: aCreer, m: demande.module_numero }))) return;
+    if (!(await confirmer(t("dc.confirmCreate", { n: aCreer, m: demande.module_numero })))) return;
     setPending(true);
     try {
       await demandeComptesActions.traiter(demande.id, true);

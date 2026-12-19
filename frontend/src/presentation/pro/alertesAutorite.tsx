@@ -5,6 +5,7 @@
 // - `BandeauxAlertesAutorite` (situation des modules) : territoires mis en alerte par leur autorité.
 // Le serveur vérifie les droits et les valeurs ; l'écran n'affiche que les actions qu'il permet (`peut_lever`).
 
+import { nomType } from "../../application/libelles";
 import { useState, type FormEvent } from "react";
 import { alerteAutoriteActions, useAlertesAutorite, useOptionsAlerte } from "../../application/alertesAutorite";
 import { useI18n } from "../../application/i18n";
@@ -23,6 +24,7 @@ import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { useToast } from "./useToast";
 import { Badge, Chips, Field } from "./ui";
+import { useConfirmer } from "./useConfirmer";
 
 /** Motif traduit, suivi de la précision dictée. */
 function motifTexte(t: (k: string) => string, cle: string, precision: string): string {
@@ -76,7 +78,7 @@ function AlerteLigne({ alerte: a }: { alerte: AlerteAutorite }) {
         {a.a_transmettre && <Badge tone="danger">{t("l3.al.aTransmettre")}</Badge>}
       </div>
       <strong>
-        {a.reference} · {a.territoire.nom} · {a.type_libelle}
+        {a.reference} · {a.territoire.nom} · {nomType(t, lang, a.type_code, a.type_libelle)}
       </strong>
       <p className="pro-sub">
         {t("l3.al.par", { f: a.mise_par, date: formatDateTime(a.debut, lang) })} ·{" "}
@@ -107,7 +109,8 @@ function AlerteLigne({ alerte: a }: { alerte: AlerteAutorite }) {
 }
 
 function MettreEnAlerteForm({ onDone }: { onDone: () => void }) {
-  const { t } = useI18n();
+  const confirmer = useConfirmer();
+  const { t, lang } = useI18n();
   const space = useSpace();
   const { notify } = useToast();
   const options = useOptionsAlerte(true);
@@ -124,7 +127,7 @@ function MettreEnAlerteForm({ onDone }: { onDone: () => void }) {
     if (!type) return setErreur(t("l3.al.errType"));
     if (!motif || !precisionValide(motif, precision)) return setErreur(t("ev.form.errPrecision", { max: PRECISION_MAX }));
     const territoire = options.data?.territoire.nom ?? "";
-    if (!window.confirm(t(exercice ? "l3.al.confirmExercice" : "l3.al.confirm", { t: territoire, type: choisi?.libelle ?? type }))) return;
+    if (!(await confirmer(t(exercice ? "l3.al.confirmExercice" : "l3.al.confirm", { t: territoire, type: choisi ? nomType(t, lang, choisi.code, choisi.libelle) : type })))) return;
     setPending(true);
     setErreur(null);
     try {
@@ -148,7 +151,7 @@ function MettreEnAlerteForm({ onDone }: { onDone: () => void }) {
           <option value="">{t("l3.al.typeChoose")}</option>
           {options.data?.types.map((ty) => (
             <option key={ty.code} value={ty.code} disabled={!typeAlertable(ty, exercice)}>
-              {ty.code} — {ty.libelle}
+              {ty.code} — {nomType(t, lang, ty.code, ty.libelle)}
               {ty.plan_actif
                 ? ` (${t("l3.al.typePlan")})`
                 : ty.en_alerte

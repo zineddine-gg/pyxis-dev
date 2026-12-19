@@ -195,7 +195,7 @@ function CompteRenduDetail({ c }: { c: CompteRendu }) {
         // Fermés par défaut : le badge « remis » et le rédacteur restent visibles dans le résumé.
         <details className="s3-cr">
           <summary>
-            <strong>M{c.module_numero} · {c.module_nom}</strong>{" "}
+            <strong>M{c.module_numero} · {i18n.tc(c.module_nom)}</strong>{" "}
             <Badge tone={c.etat === "remis" ? "success" : "warning"}>
               {c.etat === "remis" ? t("s3.cr.state.remis") : t("s3.cr.pending")}
             </Badge>{" "}

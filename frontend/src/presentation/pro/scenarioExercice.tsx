@@ -14,6 +14,7 @@ import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { Badge, Field } from "./ui";
 import { useToast } from "./useToast";
+import { useConfirmer } from "./useConfirmer";
 
 function LigneEvenement({ ev }: { ev: EvenementScenario }) {
   const { t, lang } = useI18n();
@@ -33,6 +34,7 @@ function LigneEvenement({ ev }: { ev: EvenementScenario }) {
 }
 
 export function ScenarioExercice({ e }: { e: Exercice }) {
+  const confirmer = useConfirmer();
   const { t, tc, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
@@ -138,8 +140,8 @@ export function ScenarioExercice({ e }: { e: Exercice }) {
         {sc?.statut === "valide" && !demarre && (
           <button type="button" className={btn(space, "primary", true)} disabled={pending || !peutDemarrer}
             title={peutDemarrer ? undefined : t("sc.lancerDabord")}
-            onClick={() => {
-              if (window.confirm(t("sc.demarrerConfirm"))) void agir(() => exerciceActions.demarrer(e.id), "sc.demarre");
+            onClick={async () => {
+              if (await confirmer(t("sc.demarrerConfirm"))) void agir(() => exerciceActions.demarrer(e.id), "sc.demarre");
             }}>
             {t("sc.demarrer")}
           </button>

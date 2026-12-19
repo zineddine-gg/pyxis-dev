@@ -45,6 +45,7 @@ import { BilanExercice, ConstatsExercice } from "../bilanExercice";
 import { ScenarioExercice } from "../scenarioExercice";
 import { useToast } from "../useToast";
 import { Badge, Chips, Empty, Field, PageHead, Panel, type Tone } from "../ui";
+import { useConfirmer } from "../useConfirmer";
 
 const TON: Record<StatutExercice, Tone> = { prevu: "info", lance: "success", annule: "neutral" };
 
@@ -149,6 +150,7 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
   avisable: boolean;
   rapportLisible: boolean;
 }) {
+  const confirmer = useConfirmer();
   const { t, tc, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
@@ -160,7 +162,7 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
   const arrete = e.arrete_le !== null;
 
   async function arreter() {
-    if (!window.confirm(t("ex.arreterConfirm"))) return;
+    if (!(await confirmer(t("ex.arreterConfirm")))) return;
     setPending(true);
     try {
       await exerciceActions.arreter(e.id);
@@ -186,7 +188,7 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
   }
 
   async function lancer() {
-    if (!window.confirm(t("ex.launchConfirm", { type: t(`zr.type.${e.type_code}`) }))) return;
+    if (!(await confirmer(t("ex.launchConfirm", { type: t(`zr.type.${e.type_code}`) })))) return;
     setPending(true);
     try {
       await exerciceActions.lancer(e.id);
@@ -394,6 +396,7 @@ function Annuler({ e, onDone }: { e: Exercice; onDone: () => void }) {
 
 /** Lot 1 (18/12) : le pilote envoie les signalements de l'exercice (ils suivent le vrai circuit) et le termine. */
 function PiloteExercice({ e }: { e: Exercice }) {
+  const confirmer = useConfirmer();
   const { t, tc } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
@@ -402,7 +405,7 @@ function PiloteExercice({ e }: { e: Exercice }) {
   const [pending, setPending] = useState(false);
 
   async function terminer() {
-    if (!window.confirm(t("lot1.ex.terminerConfirm"))) return;
+    if (!(await confirmer(t("lot1.ex.terminerConfirm")))) return;
     setPending(true);
     try {
       await exerciceActions.terminer(e.id);
@@ -450,13 +453,14 @@ function PiloteExercice({ e }: { e: Exercice }) {
 /** Relecture des lots 0-1 (règle du 14/12, choix de l'application) : l'autorité, invitée à arrêter l'exercice parce
  *  que le réel passe d'abord, l'interrompt (son plan d'exercice, s'il est actif, se lève d'abord). */
 function InterrompreExercice({ e }: { e: Exercice }) {
+  const confirmer = useConfirmer();
   const { t } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
   const [pending, setPending] = useState(false);
 
   async function interrompre() {
-    if (!window.confirm(t("lot1.ex.interrompreConfirm"))) return;
+    if (!(await confirmer(t("lot1.ex.interrompreConfirm")))) return;
     setPending(true);
     try {
       await exerciceActions.interrompre(e.id);

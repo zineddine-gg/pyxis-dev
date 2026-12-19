@@ -144,7 +144,7 @@ export function SuiviPlan({ plan, initial, seulement }: { plan: Plan; initial?: 
 /* ---------------------------------------------------------------- bilan */
 
 function BilanVue({ plan }: { plan: Plan }) {
-  const { t, lang } = useI18n();
+  const { t, lang, tc } = useI18n();
   const bilan = useBilan(plan.id);
   const b = bilan.data;
   if (bilan.error) return <ErreurChargement message={bilan.error} onReload={bilan.reload} />;
@@ -228,7 +228,7 @@ function BilanVue({ plan }: { plan: Plan }) {
               {b.derniers_points.map((p) => (
                 <tr key={p.id}>
                   <td>
-                    <strong>{p.module_numero}.</strong> {p.module_nom}
+                    <strong>{p.module_numero}.</strong> {tc(p.module_nom)}
                     <small className="pro-sub"> · {p.territoire.nom}</small>
                   </td>
                   <td>{formatDateTime(p.cree_le, lang)}</td>
@@ -261,7 +261,7 @@ function BilanVue({ plan }: { plan: Plan }) {
               <div className="op-row is-static">
                 <span className="op-row__main">
                   <strong>
-                    {t("sp.moduleN", { n: p.module_numero })} — {p.module_nom} · {p.territoire.nom}
+                    {t("sp.moduleN", { n: p.module_numero })} — {tc(p.module_nom)} · {tc(p.territoire.nom)}
                   </strong>
                   <TextesPoint point={p} />
                 </span>
@@ -278,7 +278,7 @@ function BilanVue({ plan }: { plan: Plan }) {
 
 /** Moyens engagés et besoins d'un point : listes choisies par le PCO, précisions dictées, textes d'un point ancien. */
 function TextesPoint({ point }: { point: PointSituation }) {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const moyens = point.moyens.map((m) => `${m.quantite} × ${m.libelle}`).join(", ");
   if (!moyens && !point.moyens_engages && point.besoins_modules.length === 0 && !point.besoins) return null;
   return (
@@ -301,7 +301,7 @@ function TextesPoint({ point }: { point: PointSituation }) {
               {point.besoins_modules.map((b) => (
                 <li key={b.module_numero}>
                   <strong>
-                    {t("sp.moduleN", { n: b.module_numero })} — {b.module_nom}
+                    {t("sp.moduleN", { n: b.module_numero })} — {tc(b.module_nom)}
                   </strong>
                   {b.missions.length > 0 && (
                     <ul>
@@ -333,7 +333,7 @@ const aDesBesoins = (p: PointSituation) => p.besoins_modules.length > 0 || !!p.b
 /* ---------------------------------------------------------------- points de situation */
 
 function PointsVue({ plan }: { plan: Plan }) {
-  const { t, lang } = useI18n();
+  const { t, lang, tc } = useI18n();
   const space = useSpace();
   const { user } = useAuth();
   const points = usePointsSituation(plan.id);
@@ -365,7 +365,7 @@ function PointsVue({ plan }: { plan: Plan }) {
                 <span className="op-row__main">
                   <span className="op-row__ref">{t("sp.point.by", { who: p.auteur, date: formatDateTime(p.cree_le, lang) })}</span>
                   <strong>
-                    {t("sp.moduleN", { n: p.module_numero })} — {p.module_nom} · {p.territoire.nom}
+                    {t("sp.moduleN", { n: p.module_numero })} — {tc(p.module_nom)} · {tc(p.territoire.nom)}
                   </strong>
                   <span className="op-row__desc">
                     {CHIFFRES.map((c) => `${t(`sp.chiffre.${c}`)} : ${p[c]}`).join(" · ")}

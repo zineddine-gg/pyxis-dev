@@ -29,6 +29,7 @@ import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Chips, Dl, Empty, Field, PageHead, Panel, type Tone } from "../ui";
 import "./designations.css";
+import { useConfirmer } from "../useConfirmer";
 
 const AVIS_TONE: Record<Avis["type"], Tone> = {
   rappel_preparation: "info",
@@ -309,6 +310,7 @@ function RapportVue({ rapport }: { rapport: RapportBascule }) {
 }
 
 export function HorlogePage() {
+  const confirmer = useConfirmer();
   const i18n = useI18n();
   const { t } = i18n;
   const space = useSpace();
@@ -319,7 +321,7 @@ export function HorlogePage() {
   const [pending, setPending] = useState(false);
 
   async function lancer(action: () => Promise<ActionHorloge>, question: string) {
-    if (!window.confirm(question)) return;
+    if (!(await confirmer(question))) return;
     setPending(true);
     try {
       const r = await action();

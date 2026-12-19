@@ -19,6 +19,7 @@ import TexteDictable from "../../components/TexteDictable";
 import { formatDate, formatDateTime } from "../../format";
 import { useToast } from "../useToast";
 import { Badge, Chips, Drawer, Empty, Field, PageHead, Panel } from "../ui";
+import { useConfirmer } from "../useConfirmer";
 
 type Filtre = "ouverte" | "toutes";
 
@@ -115,6 +116,7 @@ function DecisionDrawer({ demande, referentiel, onClose, onDone }: {
   onClose: () => void;
   onDone: () => void;
 }) {
+  const confirmer = useConfirmer();
   const { t, lang } = useI18n();
   const libelle = useLibelle();
   const { notify } = useToast();
@@ -127,7 +129,7 @@ function DecisionDrawer({ demande, referentiel, onClose, onDone }: {
 
   async function decider(decision: "faite" | "refusee") {
     if (decision === "faite" && demande.type === "effacement"
-      && !window.confirm(t("s4.ad.confirmEffacement", { nom: demande.demandeur }))) return;
+      && !(await confirmer(t("s4.ad.confirmEffacement", { nom: demande.demandeur }), { danger: true }))) return;
     setErreur(null);
     setPending(true);
     try {

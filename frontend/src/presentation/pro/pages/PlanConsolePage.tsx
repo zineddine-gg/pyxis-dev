@@ -44,6 +44,7 @@ import { useToast } from "../useToast";
 import { Badge, Chips, Dl, Drawer, Empty, Field, PageHead, RaisonBouton, type Tone } from "../ui";
 import { ConseilsIA } from "../ConseilsIA";
 import TexteTraduisible from "../../components/TexteTraduisible";
+import { useConfirmer } from "../useConfirmer";
 
 const NIVEAU_DU_ROLE: Record<string, "commune" | "wilaya" | "national"> = {
   president_apc: "commune",
@@ -171,6 +172,7 @@ export function PlanList({ plans, onOpen }: { plans: Plan[]; onOpen: (plan: Plan
 /** Décisions de l'autorité sur un plan actif, sans retour en arrière : urgence → relèvement → levée. En tête de la
  *  console, et (17/12) dans l'en-tête de l'espace du plan. Rien pour un compte qui ne gère pas le plan. */
 export function BoutonsDecision({ plan: p }: { plan: Plan }) {
+  const confirmer = useConfirmer();
   const { lang, t } = useI18n();
   const { notify, fail } = useToast();
   const [lifting, setLifting] = useState(false);
@@ -178,7 +180,7 @@ export function BoutonsDecision({ plan: p }: { plan: Plan }) {
   const enIntervention = p.phase === "urgence";
 
   async function passerEnRehabilitation() {
-    if (!window.confirm(t("pc.confirmerReleve"))) return;
+    if (!(await confirmer(t("pc.confirmerReleve")))) return;
     setPending(true);
     try {
       await planActions.changerPhase(p.id, "rehabilitation");

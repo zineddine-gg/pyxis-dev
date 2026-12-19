@@ -2806,3 +2806,41 @@ input[type="range"] {
   font: inherit;
   cursor: pointer;
 }
+
+/* Suite 11, tâche 89b : fenêtre de confirmation traduite (remplace window.confirm). */
+.confirmer-couche {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 24, 40, 0.45);
+}
+.confirmer {
+  width: min(440px, 100%);
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--rc-surface, #fff);
+  color: inherit;
+  box-shadow: 0 18px 48px rgba(16, 24, 40, 0.25);
+}
+.confirmer__message {
+  margin: 0 0 18px;
+  font-size: 1rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.confirmer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.confirmer__actions button {
+  min-height: 44px;
+}
+[data-theme="dark"] .confirmer {
+  background: #1d2433;
+}

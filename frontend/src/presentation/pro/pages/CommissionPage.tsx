@@ -53,6 +53,7 @@ import { texteBlocageCommission } from "../commissionLibelles";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Dl, Drawer, Empty, Field, PageHead, Panel, type Tone } from "../ui";
+import { useConfirmer } from "../useConfirmer";
 
 const ETAT_REUNION_TONE: Record<EtatReunion, Tone> = {
   convoquee: "warning",
@@ -443,12 +444,13 @@ function Presences({ reunion: r, nom, fiches }: { reunion: Reunion; nom: NomModu
 
 /** Remarques des modules présents, regroupées par module ; le module qui l'a déposée la retire avant la clôture. */
 function Remarques({ reunion: r, remarques, nom }: { reunion: Reunion; remarques: Remarque[]; nom: NomModule }) {
+  const confirmer = useConfirmer();
   const { t, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
 
   async function retirer(id: number) {
-    if (!window.confirm(t("com.removeRemarkConfirm"))) return;
+    if (!(await confirmer(t("com.removeRemarkConfirm")))) return;
     try {
       await commissionActions.retirerRemarque(r.plan_id, r.id, id);
       notify(t("com.remarkRemoved"));
@@ -494,6 +496,7 @@ function Remarques({ reunion: r, remarques, nom }: { reunion: Reunion; remarques
  * civile) rédige et enregistre le brouillon (phrases proposées, dictée). Mode « sg » : le secrétaire général relit le
  * brouillon, le corrige au besoin et clôt le PV. */
 function RedactionPv({ reunion: r, mode }: { reunion: Reunion; mode: "secretariat" | "sg" }) {
+  const confirmer = useConfirmer();
   const { t, lang } = useI18n();
   const space = useSpace();
   const { notify } = useToast();
@@ -530,8 +533,8 @@ function RedactionPv({ reunion: r, mode }: { reunion: Reunion; mode: "secretaria
       setErreur(t("com.fieldLength", { champ: t("com.pvText"), min: TEXTE_PV_MIN }));
       return;
     }
-    if (brouillonChange && modifie && !window.confirm(t("com.draftChangedConfirm"))) return;
-    if (!window.confirm(t("com.closeConfirm"))) return;
+    if (brouillonChange && modifie && !(await confirmer(t("com.draftChangedConfirm")))) return;
+    if (!(await confirmer(t("com.closeConfirm")))) return;
     setPending(true);
     setErreur(null);
     try {

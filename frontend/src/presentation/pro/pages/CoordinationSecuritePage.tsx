@@ -163,7 +163,7 @@ function CoordinationDrawer({ signalementId, onClose }: { signalementId: number;
 }
 
 function CoordinationDetail({ coordination: c }: { coordination: Coordination }) {
-  const { t, lang } = useI18n();
+  const { t, lang, tc } = useI18n();
   const libelle = useLibelleModule();
   const s = c.signalement;
 
@@ -211,7 +211,7 @@ function CoordinationDetail({ coordination: c }: { coordination: Coordination })
           <ul className="pro-list">
             {c.interventions.map((i) => (
               <li key={i.id}>
-                <strong>{i.reference}</strong> — {t("sp.moduleN", { n: i.module_numero })} ({i.module_nom}) · {i.responsable} ·{" "}
+                <strong>{i.reference}</strong> — {t("sp.moduleN", { n: i.module_numero })} ({tc(i.module_nom)}) · {i.responsable} ·{" "}
                 {i.etat in ETATS_INTERVENTION ? t(`dom.etatIntervention.${i.etat}`) : i.etat}
               </li>
             ))}

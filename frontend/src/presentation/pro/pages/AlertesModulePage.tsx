@@ -413,7 +413,7 @@ function ConfirmerDepuisCarte({ s, onClose }: { s: AlerteModule; onClose: () => 
 }
 
 function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; renfort?: RenfortRecu; onClose: () => void }) {
-  const { t, lang } = useI18n();
+  const { t, lang, tc } = useI18n();
   // Dans l'espace du plan, l'intervention s'ouvre dans la vue de l'espace (sans en sortir) ; sans vue, pas de lien.
   const lien = useLienPro();
   const { notify } = useToast();
@@ -620,7 +620,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
             items={[
               ...(s.type_libelle ? ([[t("s2a.al.type"), `${s.type_code} · ${s.type_libelle}`]] as [string, string][]) : []),
               [t("s2a.al.modulesAlertes"), s.modules_alertes.map((n) => t("s2a.al.numero", { n })).join(", ") || "—"],
-              ...(s.module_nom ? ([[t("s2a.al.prisEnChargePar"), s.module_nom]] as [string, string][]) : []),
+              ...(s.module_nom ? ([[t("s2a.al.prisEnChargePar"), tc(s.module_nom)]] as [string, string][]) : []),
             ]}
           />
           {/* Suite 7, tâche 49 : historique du type (corrections par la Protection civile). */}

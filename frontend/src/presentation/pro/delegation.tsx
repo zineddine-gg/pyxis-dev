@@ -27,6 +27,7 @@ import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { useToast } from "./useToast";
 import { Badge, Chips, Empty, Field, Panel, type Tone } from "./ui";
+import { useConfirmer } from "./useConfirmer";
 
 const TON_ETAT: Record<EtatDelegation, Tone> = { a_venir: "info", en_cours: "success", expiree: "neutral", revoquee: "neutral" };
 
@@ -86,6 +87,7 @@ export function MesDelegationsRecues() {
 }
 
 function LigneDelegation({ d, revocable }: { d: DelegationAutorite; revocable: boolean }) {
+  const confirmer = useConfirmer();
   const { t, tc, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
@@ -93,7 +95,7 @@ function LigneDelegation({ d, revocable }: { d: DelegationAutorite; revocable: b
   const date = (iso: string) => formatDateTime(iso, lang);
 
   async function revoquer() {
-    if (!window.confirm(t("del.revokeConfirm", { nom: d.delegue_nom }))) return;
+    if (!(await confirmer(t("del.revokeConfirm", { nom: d.delegue_nom })))) return;
     setPending(true);
     try {
       await delegationActions.revoquer(d.id);

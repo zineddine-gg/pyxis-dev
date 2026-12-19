@@ -31,6 +31,7 @@ import { formatDateTime } from "../../format";
 import { useToast } from "../useToast";
 import { Badge, Chips, Drawer, Empty, Field, PageHead, Panel } from "../ui";
 import TexteDictable from "../../components/TexteDictable";
+import { useConfirmer } from "../useConfirmer";
 
 function useRunner() {
   const { notify } = useToast();
@@ -174,6 +175,7 @@ export function CommuneAjoutPage() {
 
 /** Voisinage : d'abord la liste ; « Ajouter un voisinage » ouvre le formulaire. */
 export function VoisinagePage() {
+  const confirmer = useConfirmer();
   const { t } = useI18n();
   const { wilaya, communes, autresWilayas } = useSaWilaya();
   const voisinages = useVoisinages();
@@ -231,8 +233,8 @@ export function VoisinagePage() {
                   <td>{v.territoire_a.nom}</td>
                   <td>{v.territoire_b.nom}</td>
                   <td>
-                    <button type="button" className="ad-btn ad-btn--soft ad-btn--small" disabled={pending} onClick={() => {
-                      if (window.confirm(t("s2a.ad.vois.retirerConfirm", { a: v.territoire_a.nom, b: v.territoire_b.nom }))) {
+                    <button type="button" className="ad-btn ad-btn--soft ad-btn--small" disabled={pending} onClick={async () => {
+                      if (await confirmer(t("s2a.ad.vois.retirerConfirm", { a: v.territoire_a.nom, b: v.territoire_b.nom }), { danger: true })) {
                         void run(() => adminActions.retirerVoisinage(v.id), t("s2a.ad.vois.retire"));
                       }
                     }}>{t("s2a.ad.retirer")}</button>

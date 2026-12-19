@@ -206,7 +206,7 @@ export default function HomePage() {
   // « Bonjour Commission » ; le titre est déjà au-dessus du bonjour.
   const nommeParTitre = !!user.module_autorite && user.nom_complet.startsWith(user.module_autorite);
   const first = nommeParTitre ? "" : user.nom_complet.split(" ")[0];
-  const rattachement = [user.module_nom, user.territoire_nom].filter(Boolean).join(" — ");
+  const rattachement = [user.module_nom, user.territoire_nom].filter((x): x is string => !!x).map((x) => i18n.tc(x)).join(" — ");
   const items = menuFor(user).filter((item) => item.path && item.path !== "profil");
 
   // Administrateur : accueil de l'espace administrateur du front de l'équipe (AdminDashboard).

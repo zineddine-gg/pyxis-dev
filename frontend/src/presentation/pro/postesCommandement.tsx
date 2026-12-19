@@ -38,6 +38,7 @@ import { btn, useSpace } from "./space";
 import { useToast } from "./useToast";
 import { Badge, Chips, Drawer, Empty, Field, Legend, ProMap, type MapPoint } from "./ui";
 import { COULEUR_FIXE, COULEUR_TENTE, COULEUR_TRACE, legendePostes, point, type Traduire } from "./postesCarte";
+import { useConfirmer } from "./useConfirmer";
 
 function sourceTexte(t: Traduire, source: string, precision: number | null): string {
   return source === "gps" ? t("pc.source.gps", { m: precision ?? "?" }) : t(`pc.source.${source}`);
@@ -74,6 +75,7 @@ export function PostesCommandement({ plan, sansCarte = false }: { plan: Plan; sa
 }
 
 function PostesContenu({ plan, d, t, tc, sansCarte }: { plan: Plan; d: PostesPlan; t: Traduire; tc: (s: string) => string; sansCarte: boolean }) {
+  const confirmer = useConfirmer();
   const { lang } = useI18n();
   const { notify, fail } = useToast();
   const space = useSpace();
@@ -105,7 +107,7 @@ function PostesContenu({ plan, d, t, tc, sansCarte }: { plan: Plan; d: PostesPla
     points[points.length - 1]?.pos ?? (plan.latitude !== null && plan.longitude !== null ? [plan.latitude, plan.longitude] : undefined);
 
   async function rejoindre(tente: PosteCommandement) {
-    if (!window.confirm(t("pc.confirmJoin"))) return;
+    if (!(await confirmer(t("pc.confirmJoin")))) return;
     setPending(true);
     try {
       await posteActions.rejoindre(tente.id);

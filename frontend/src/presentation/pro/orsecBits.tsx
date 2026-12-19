@@ -11,6 +11,7 @@ import { AnnulationVolontaire } from "./annulation";
 import { ReasonDialog } from "./dialogs";
 import { Badge, type Tone } from "./ui";
 import { useToast } from "./useToast";
+import { useConfirmer } from "./useConfirmer";
 
 const ETAT_TONE: Record<EtatIntervention, Tone> = {
   en_cours: "info",
@@ -68,6 +69,7 @@ export function AgentPicker({
 
 /** PCO, bouton rouge : motif obligatoire, puis confirmation. Le PCF est prévenu et saisira le président de l'APC. */
 export function HorsControleButton({ intervention, onDone }: { intervention: Intervention; onDone?: () => void }) {
+  const confirmer = useConfirmer();
   const { t } = useI18n();
   const { notify } = useToast();
   const [open, setOpen] = useState(false);
@@ -85,7 +87,7 @@ export function HorsControleButton({ intervention, onDone }: { intervention: Int
           confirmLabel={t("ob.declarer")}
           danger
           onConfirm={async (motif) => {
-            if (!window.confirm(t("ob.confirmer", { ref: intervention.reference }))) {
+            if (!(await confirmer(t("ob.confirmer", { ref: intervention.reference }), { danger: true }))) {
               throw new AnnulationVolontaire();
             }
             const { demande, pcf } = await interventionActions.horsControle(intervention.id, motif);
