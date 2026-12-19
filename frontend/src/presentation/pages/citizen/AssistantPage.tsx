@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import CadmIaLogo from "../../components/CadmIaLogo";
 import { useAuth } from "../../../application/auth/useAuth";
+import { useJoignable } from "../../../application/horsLigne";
 import { useI18n } from "../../../application/i18n";
 import { can } from "../../../domain/auth";
 import {
@@ -162,6 +163,8 @@ function FormattedMessage({ text: brut }: { text: string }) {
 
 export default function AssistantPage({ onClose }: AssistantPageProps) {
   const { t, lang } = useI18n();
+  // Suite 10 (lot A, P2) : l'état affiché suit le réseau réel (avant : « En ligne » écrit en dur).
+  const joignable = useJoignable();
   const { user } = useAuth();
   const canManageDocs = can(user, "assistant:documents_gerer");
 
@@ -1067,8 +1070,8 @@ export default function AssistantPage({ onClose }: AssistantPageProps) {
                 <span aria-hidden="true">＋</span> {t("assistant.new")}
               </button>
             )}
-            <div className="assistant-online">
-              <span aria-hidden="true" /> {t("assistant.online")}
+            <div className={`assistant-online${joignable ? "" : " is-offline"}`}>
+              <span aria-hidden="true" /> {joignable ? t("assistant.online") : t("common.offline")}
             </div>
             {onClose && (
               <button

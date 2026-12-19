@@ -111,13 +111,13 @@ export function NumerosUtiles({ taches }: { taches: Tache[] }) {
         {[...pco.values()].map((r) => (
           <li key={r.id}>
             <span>{tr("hl.votrePco", { nom: r.nom_complet })}</span>
-            <a className="pro-link" href={`tel:${r.telephone}`}>{r.telephone}</a>
+            <a className="rc-btn rc-btn--soft hl-appel" dir="ltr" href={`tel:${r.telephone}`}>{r.telephone}</a>
           </li>
         ))}
         {URGENCES.map((u) => (
           <li key={u.tel}>
             <span>{tr(u.nom)}</span>
-            <a className="pro-link" href={`tel:${u.tel}`}>{u.tel}</a>
+            <a className="rc-btn rc-btn--soft hl-appel" dir="ltr" href={`tel:${u.tel}`}>{u.tel}</a>
           </li>
         ))}
       </ul>

@@ -1553,3 +1553,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Suite 10 (lot A, P2) : hors ligne, la pastille passe au gris. */
+.assistant-online.is-offline span {
+  background: #8a948e;
+  box-shadow: none;
+}

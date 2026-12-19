@@ -95,15 +95,15 @@ export default function ProfilPage() {
       <Panel>
         <form className="pro-form" onSubmit={submit}>
           <Field label={t("s3.p.tel1")}>
-            <input className="pro-input" inputMode="tel" value={tel1} onChange={(e) => setTel1(e.target.value)} placeholder="0555 12 34 56" />
+            <input className="pro-input" type="tel" dir="ltr" inputMode="tel" value={tel1} onChange={(e) => setTel1(e.target.value)} placeholder="0555 12 34 56" />
           </Field>
           <Field label={t("s3.p.tel2")}>
-            <input className="pro-input" inputMode="tel" value={tel2} onChange={(e) => setTel2(e.target.value)} placeholder="0661 12 34 56" />
+            <input className="pro-input" type="tel" dir="ltr" inputMode="tel" value={tel2} onChange={(e) => setTel2(e.target.value)} placeholder="0661 12 34 56" />
           </Field>
           <div className="pro-form__actions">
             <button type="submit" className={btn(space, "primary")} disabled={pending}>{pending ? t("s3.saving") : t("s3.save")}</button>
           </div>
-          {erreur && <p className="pro-banner tone-danger is-compact is-wide">{erreur}</p>}
+          {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
         </form>
       </Panel>
       )}

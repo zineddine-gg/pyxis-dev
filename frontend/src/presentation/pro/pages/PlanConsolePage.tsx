@@ -41,7 +41,7 @@ import { ChangerGravite, RythmePlan } from "../gravite";
 import { ReasonDialog } from "../dialogs";
 import { EffectifsTable } from "../orsecBits";
 import { useToast } from "../useToast";
-import { Badge, Chips, Dl, Drawer, Empty, Field, PageHead, type Tone } from "../ui";
+import { Badge, Chips, Dl, Drawer, Empty, Field, PageHead, RaisonBouton, type Tone } from "../ui";
 import { ConseilsIA } from "../ConseilsIA";
 import TexteTraduisible from "../../components/TexteTraduisible";
 
@@ -201,15 +201,19 @@ export function BoutonsDecision({ plan: p }: { plan: Plan }) {
         (p.peut_lever ?? true) && (
           // Levée bloquée tant qu'un compte rendu attendu (intervention ou relèvement) n'est pas remis. Suite 3 : le
           // wali qui décide sur un plan communal rattaché ne le lève pas.
-          <button
-            type="button"
-            className="rc-btn rc-btn--danger"
-            disabled={!p.levee_possible}
-            title={p.levee_possible ? undefined : (raisonLevee(p, lang) ?? undefined)}
-            onClick={() => setLifting(true)}
-          >
-            {t("pc.lever")}
-          </button>
+          <>
+            <button
+              type="button"
+              className="rc-btn rc-btn--danger"
+              disabled={!p.levee_possible}
+              title={p.levee_possible ? undefined : (raisonLevee(p, lang) ?? undefined)}
+              onClick={() => setLifting(true)}
+            >
+              {t("pc.lever")}
+            </button>
+            {/* Suite 10 (lot B, P2) : la raison du blocage est écrite, pas seulement dans l'info-bulle. */}
+            <RaisonBouton texte={p.levee_possible ? null : raisonLevee(p, lang)} />
+          </>
         )
       )}
       {lifting && (

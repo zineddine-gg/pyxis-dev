@@ -68,7 +68,7 @@
   /* Status */
   --color-danger: #b42318;
   --color-danger-bg: #feeceb;
-  --color-warning: #a96508;
+  --color-warning: #8a5206; /* suite 10 (lot D, P2) : meilleur contraste sur #fff0d8 */
   --color-warning-bg: #fff0d8;
   --color-success: #16704a;
   --color-success-bg: #e5f5ed;

@@ -2781,3 +2781,11 @@ input[type="range"] {
 .modal.pro-petite-fenetre .pro-segmented {
   flex-wrap: wrap;
 }
+
+/* Suite 10 (lot D, P2) : appels hors ligne en vrais boutons, faciles au doigt ou avec des gants. */
+.hl-appel {
+  min-height: 48px;
+  min-width: 96px;
+  justify-content: center;
+  font-weight: 700;
+}

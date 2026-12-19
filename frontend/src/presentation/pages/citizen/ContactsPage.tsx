@@ -31,7 +31,7 @@ const GROUPS: Group[] = [
     contacts: [
       {
         name: "Protection civile",
-        role: "Pompiers et secours : incendies, accidents de la route, inondations, fuites de gaz.",
+        role: "Pompiers et secours : incendies, accidents de la route, inondations, fuites de gaz, personne blessée ou malaise (urgence médicale).",
         numbers: [
           { tel: "14", display: "14" },
           { tel: "1021", display: "10 21" },
@@ -56,8 +56,8 @@ const GROUPS: Group[] = [
         numbers: [{ tel: "1055", display: "10 55" }],
         note: "Disponible en permanence.",
       },
-      // TODO: add the medical emergency / SAMU line here once you have confirmed
-      // the official number with the Ministère de la Santé.
+      // Suite 10 (lot A, P2) : l'urgence médicale passe par le 14 (ligne ci-dessus). Le numéro du SAMU de la wilaya
+      // n'est ajouté que lorsqu'il est confirmé par la Direction de la santé (rien n'est inventé).
     ],
   },
   {

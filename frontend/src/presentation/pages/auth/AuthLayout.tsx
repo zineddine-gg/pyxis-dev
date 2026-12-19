@@ -56,7 +56,7 @@ function AuthLayout({
             muted
             loop
             playsInline
-            preload="auto"
+            preload="none"
             onCanPlay={() => setVideo((state) => (state === "loading" ? "ready" : state))}
             onError={() => setVideo("removed")}
           />

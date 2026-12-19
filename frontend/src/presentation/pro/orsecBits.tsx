@@ -7,6 +7,7 @@ import { interventionActions } from "../../application/orsec";
 import { tachesPour } from "../../domain/orsec";
 import type { AgentModule, Effectifs, EtatIntervention, Intervention } from "../../domain/orsec";
 import { lignePcf } from "./autorite";
+import { AnnulationVolontaire } from "./annulation";
 import { ReasonDialog } from "./dialogs";
 import { Badge, type Tone } from "./ui";
 import { useToast } from "./useToast";
@@ -85,7 +86,7 @@ export function HorsControleButton({ intervention, onDone }: { intervention: Int
           danger
           onConfirm={async (motif) => {
             if (!window.confirm(t("ob.confirmer", { ref: intervention.reference }))) {
-              throw new Error(t("ob.annulee"));
+              throw new AnnulationVolontaire();
             }
             const { demande, pcf } = await interventionActions.horsControle(intervention.id, motif);
             notify(

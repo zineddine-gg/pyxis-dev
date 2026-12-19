@@ -185,7 +185,8 @@ export default function AccountsPage() {
           <span className="ad-toolbar__count">{all.length === 1 ? t("s2a.cp.unCompte") : t("s2a.cp.nbComptes", { n: all.length })}</span>
         </div>
 
-        {comptes.error && <p className="ad-inline-note ad-inline-note--danger">{comptes.error}</p>}
+        {comptes.error && <p className="ad-inline-note ad-inline-note--danger" role="alert">{comptes.error}</p>}
+        {!comptes.data && !comptes.error && <p className="pro-sub" role="status">{t("s3.loading")}</p>}
 
         {comptes.data && all.length === 0 ? (
           <div className="ad-empty">
@@ -614,7 +615,7 @@ function AccountDrawer({
         <Field label={account ? t("s2a.cp.nouveauMdp") : t("s2a.cp.mdpInitial")} hint={account ? t("s2a.cp.nouveauMdpHint") : t("s2a.cp.mdpInitialHint")} wide>
           <input className="pro-input" type="password" autoComplete="new-password" minLength={8} maxLength={72} required={!account} value={form.mot_de_passe} onChange={(e) => set("mot_de_passe", e.target.value)} />
         </Field>
-        {error && <p className="pro-banner tone-danger is-compact is-wide">{error}</p>}
+        {error && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{error}</p>}
       </form>
   );
   if (inline) {

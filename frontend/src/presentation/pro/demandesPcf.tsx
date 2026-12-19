@@ -135,7 +135,7 @@ function MoyensQuantites({ moyens, choix, onChange, titre, vide }: {
                       aria-label={t("dp.quantite", { max: m.quantite })} aria-invalid={!quantiteOk(Number(valeur), m)}
                       value={valeur} onChange={(e) => onChange(new Map(choix).set(m.id, e.target.value))} />
                     <small className="pro-sub">{t("dp.quantite", { max: m.quantite })}</small>
-                    <button type="button" className={btn(space, "soft", true)} onClick={() => basculer(m)}>×</button>
+                    <button type="button" className={btn(space, "soft", true)} aria-label={t("p2.retirerMoyen", { moyen: m.designation })} onClick={() => basculer(m)}>×</button>
                   </li>
                 );
               })}

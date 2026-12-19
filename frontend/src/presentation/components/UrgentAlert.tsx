@@ -40,11 +40,12 @@ export default function UrgentAlert({
         <h2 id="urgent-alert-title">{t(`alerte.titre.${notification.evenement}`)}</h2>
         <p id="urgent-alert-text">{texteNotification(notification, lang)}</p>
         <div className="urgent-alert__actions">
-          <button ref={main} type="button" className="urgent-alert__primary" onClick={onAck}>
-            {t("alerte.compris")}
-          </button>
-          <button type="button" className="urgent-alert__secondary" onClick={onSee}>
+          {/* Suite 10 (lot A, P2) : en crise, l'action utile est de voir les consignes ; elle passe en premier. */}
+          <button ref={main} type="button" className="urgent-alert__primary" onClick={onSee}>
             {t("alerte.voir")}
+          </button>
+          <button type="button" className="urgent-alert__secondary" onClick={onAck}>
+            {t("alerte.compris")}
           </button>
         </div>
       </div>

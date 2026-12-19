@@ -79,10 +79,13 @@ function Courbe({
   points,
   granularite,
   vide,
+  titre,
 }: {
   points: { periode: string; total: number }[];
   granularite: Granularite;
   vide: string;
+  /** Suite 10 (lot C, P2) : nom du graphique pour un lecteur d'écran. */
+  titre: string;
 }) {
   if (points.length === 0) return <Empty>{vide}</Empty>;
 
@@ -104,6 +107,7 @@ function Courbe({
     <svg
       viewBox={`0 0 ${largeur} ${hauteur}`}
       role="img"
+      aria-label={titre}
       style={{ width: "100%", height: "auto", overflow: "visible" }}
     >
       {[0, 0.25, 0.5, 0.75, 1].map((part) => {
@@ -161,11 +165,13 @@ function BarresDecisions({
   granularite,
   labels,
   vide,
+  titre,
 }: {
   points: { periode: string; confirmes: number; rejetees: number }[];
   granularite: Granularite;
   labels: [string, string];
   vide: string;
+  titre: string;
 }) {
   if (points.length === 0) return <Empty>{vide}</Empty>;
 
@@ -185,6 +191,7 @@ function BarresDecisions({
       <svg
         viewBox={`0 0 ${largeur} ${hauteur}`}
         role="img"
+        aria-label={`${titre} : ${labels[0]} ${points.reduce((n, p) => n + p.confirmes, 0)} · ${labels[1]} ${points.reduce((n, p) => n + p.rejetees, 0)}`}
         style={{ width: "100%", height: "auto", overflow: "visible" }}
       >
         {[0, 0.5, 1].map((part) => {
@@ -513,7 +520,7 @@ export default function KpiPage() {
       </Panel>
 
       {(enCrise || heureLecture) && (
-        <p className={`pro-banner ${enCrise ? "tone-info" : "tone-neutral"} is-compact`} role="status" aria-live="polite">
+        <p className={`pro-banner ${enCrise ? "tone-info" : "tone-neutral"} is-compact`}>
           {enCrise &&
             (crise.plans_actifs > 0
               ? t("kpi.crise_actualisation", { n: crise.plans_actifs, secondes: crise.rafraichissement_secondes })
@@ -580,6 +587,7 @@ export default function KpiPage() {
               points={kpi.series.signalements}
               granularite={periode.granularite}
               vide={t("kpi.no_data")}
+              titre={t("kpi.evolution_signalements")}
             />
           </Panel>
 
@@ -589,6 +597,7 @@ export default function KpiPage() {
               granularite={periode.granularite}
               labels={[t("kpi.confirmes_legend"), t("kpi.rejetees_legend")]}
               vide={t("kpi.no_data")}
+              titre={t("kpi.decisions")}
             />
           </Panel>
 
@@ -607,6 +616,7 @@ export default function KpiPage() {
               }))}
               granularite={periode.granularite}
               vide={t("kpi.no_data")}
+              titre={t("kpi.temps_reponse")}
             />
           </Panel>
 
