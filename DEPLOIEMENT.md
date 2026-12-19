@@ -43,6 +43,10 @@ sudo -u postgres createuser --pwprompt cadm
 sudo -u postgres createdb --owner cadm cadm
 ```
 
+Secours, seulement pour une démonstration, si PostgreSQL manque et qu'on ne peut pas l'installer :
+`DATABASE_URL=sqlite:////home/UTILISATEUR/cadm-data/cadm.db` (essayé le 19/12 : données et plans chargés ;
+`verifier_serveur.py` l'affiche en « ATTENTION »).
+
 ## Réglages à modifier (`backend/.env`, copié de `backend/.env.serveur.example`)
 
 | Variable | Valeur sur le serveur |
