@@ -657,12 +657,17 @@ function F01Historique({ ctx, debut, fin, derniere }: { ctx: ContexteCanevas; de
 /** Correction L5-2 : retrait par motif prédéfini et précision dictée, jamais de texte libre seul. */
 function RetraitHistorique({ ctx, evenement, onFin }: { ctx: ContexteCanevas; evenement: number; onFin: () => void }) {
   const space = useSpace();
-  const [motif, setMotif] = useState<MotifRetraitHistorique>("doublon");
+  // Suite 10, décision 7 : aucun motif pré-choisi (le choix est obligatoire).
+  const [motif, setMotif] = useState<MotifRetraitHistorique | "">("");
   const [precision, setPrecision] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   async function retirer(e: FormEvent) {
     e.preventDefault();
     setErreur(null);
+    if (!motif) {
+      setErreur(ctx.tr("اختاروا سبب السحب.", "Choisissez le motif du retrait."));
+      return;
+    }
     try {
       await redactionApi.retirerHistorique(ctx.plan.id, evenement, motif, precision.trim());
       onFin();
@@ -675,7 +680,8 @@ function RetraitHistorique({ ctx, evenement, onFin }: { ctx: ContexteCanevas; ev
     <form className="pro-form canv-form" onSubmit={(e) => void retirer(e)}>
       <label className="pro-field">
         <span className="pro-field__label">{ctx.tr("سبب السحب", "Motif du retrait")}</span>
-        <select className="pro-input" value={motif} onChange={(e) => setMotif(e.target.value as MotifRetraitHistorique)}>
+        <select className="pro-input" required value={motif} onChange={(e) => setMotif(e.target.value as MotifRetraitHistorique | "")}>
+          <option value="" />
           {MOTIFS_RETRAIT_HISTORIQUE.map((m) => (
             <option key={m} value={m}>
               {ctx.tr(...MOTIFS_RETRAIT[m])}
@@ -707,7 +713,8 @@ function SaisieHistorique({ ctx }: { ctx: ContexteCanevas }) {
   const [ouvert, setOuvert] = useState(false);
   const [date, setDate] = useState("");
   const [type, setType] = useState("");
-  const [gravite, setGravite] = useState<"normale" | "critique">("normale");
+  // Suite 10, décision 7 : aucune gravité pré-choisie.
+  const [gravite, setGravite] = useState<"normale" | "critique" | "">("");
   const [bilan, setBilan] = useState<Record<string, string>>({});
   const [precision, setPrecision] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -715,6 +722,10 @@ function SaisieHistorique({ ctx }: { ctx: ContexteCanevas }) {
   async function ajouter(e: FormEvent) {
     e.preventDefault();
     setErreur(null);
+    if (!gravite) {
+      setErreur(ctx.tr("اختاروا الخطورة.", "Choisissez la gravité."));
+      return;
+    }
     const chiffres = Object.fromEntries(
       CHIFFRES_BILAN.filter((k) => bilan[k] !== undefined && bilan[k] !== "").map((k) => [k, Number(bilan[k])]),
     );
@@ -724,7 +735,7 @@ function SaisieHistorique({ ctx }: { ctx: ContexteCanevas }) {
         precision: precision.trim() || null,
       });
       setOuvert(false);
-      setDate(""); setType(""); setGravite("normale"); setBilan({}); setPrecision("");
+      setDate(""); setType(""); setGravite(""); setBilan({}); setPrecision("");
       ctx.rechargerHistorique();
     } catch (err) {
       setErreur(err instanceof Error ? err.message : String(err));
@@ -756,7 +767,8 @@ function SaisieHistorique({ ctx }: { ctx: ContexteCanevas }) {
       </label>
       <label className="pro-field">
         <span className="pro-field__label">{ctx.tr("الخطورة", "Gravité")}</span>
-        <select className="pro-input" value={gravite} onChange={(e) => setGravite(e.target.value as "normale" | "critique")}>
+        <select className="pro-input" required value={gravite} onChange={(e) => setGravite(e.target.value as "normale" | "critique" | "")}>
+          <option value="" />
           <option value="normale">{ctx.tr("عادية", "Normale")}</option>
           <option value="critique">{ctx.tr("حرجة", "Critique")}</option>
         </select>

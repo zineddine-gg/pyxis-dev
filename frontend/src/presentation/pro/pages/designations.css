@@ -224,3 +224,9 @@
     justify-content: flex-start;
   }
 }
+
+/* Suite 10, décision 8 : à qui passerait le commandement, en clair sous le bouton. */
+.des-module__n1 {
+  flex-basis: 100%;
+  margin: 0;
+}

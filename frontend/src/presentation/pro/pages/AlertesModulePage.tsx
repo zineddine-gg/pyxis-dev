@@ -27,11 +27,13 @@ import { ReasonDialog } from "../dialogs";
 import { AgentPicker } from "../orsecBits";
 import { RenfortDemande, UrgenceBadge } from "../renforts";
 import { useToast } from "../useToast";
+import { avecErreurPied } from "../piedErreur";
 import { Chips, Dl, Drawer, Empty, Field, GraviteBadge, PageHead, ProMap, type MapPoint } from "../ui";
 import { MAP_COLORS } from "../../couleurs";
 import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
+import Modal from "../../components/Modal";
 import AnalysePhotoBloc from "../AnalysePhotoBloc";
 import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { useLienPro, type SignalementDuPlan } from "../espacePlanEtat";
@@ -93,6 +95,10 @@ export default function AlertesModulePage({ duPlan }: { duPlan?: (s: Signalement
   const [filtre, setFiltre] = useState<Filtre>(pc ? "non_verifie" : "all");
   const recus = useRenfortsRecus(!!user && !pc);
   const [showMap, setShowMap] = useState(false);
+  // Suite 10, décision 4 : « Confirmer » et « Rejeter » agissent depuis la carte (petite fenêtre) ; le tiroir reste.
+  const [aConfirmer, setAConfirmer] = useState<AlerteModule | null>(null);
+  const [aRejeter, setARejeter] = useState<AlerteModule | null>(null);
+  const { notify } = useToast();
   const toutes = useAlertesModule();
   const all = duPlan ? { ...toutes, data: toutes.data?.filter(duPlan) } : toutes;
   const selectedId = Number(params.get("id")) || null;
@@ -200,15 +206,14 @@ export default function AlertesModulePage({ duPlan }: { duPlan?: (s: Signalement
                 </>
               ) : pc && s.statut === "non_verifie" ? (
                 <>
-                  <button type="button" className="rc-btn rc-btn--green rc-btn--small" onClick={() => setParams({ id: String(s.id) })}>
+                  <button type="button" className="rc-btn rc-btn--green rc-btn--small" onClick={() => setAConfirmer(s)}>
                     {t("s2a.al.confirmer")}
                   </button>
-                  <button
-                    type="button"
-                    className="rc-btn rc-btn--outline-danger rc-btn--small"
-                    onClick={() => setParams({ id: String(s.id) })}
-                  >
+                  <button type="button" className="rc-btn rc-btn--outline-danger rc-btn--small" onClick={() => setARejeter(s)}>
                     {t("s2a.al.rejeter")}
+                  </button>
+                  <button type="button" className="rc-btn rc-btn--soft rc-btn--small" onClick={() => setParams({ id: String(s.id) })}>
+                    {t("s10p.detail")}
                   </button>
                 </>
               ) : (
@@ -224,6 +229,22 @@ export default function AlertesModulePage({ duPlan }: { duPlan?: (s: Signalement
         ))}
       </div>
 
+      {aConfirmer && <ConfirmerDepuisCarte s={aConfirmer} onClose={() => setAConfirmer(null)} />}
+      {aRejeter && (
+        <ReasonDialog
+          title={t("s10p.rejeterTitre", { ref: aRejeter.reference })}
+          label={t("s2a.al.motif")}
+          hint={t("s10p.rejeterAide")}
+          phrases="motifAlerte"
+          confirmLabel={t("s2a.al.fausseAlerte")}
+          danger
+          onConfirm={async (motif) => {
+            await signalementActions.rejeter(aRejeter.id, motif);
+            notify(t("s2a.al.rejete", { ref: aRejeter.reference }));
+          }}
+          onClose={() => setARejeter(null)}
+        />
+      )}
       {selectedId && (
         <AlerteDrawer key={selectedId} id={selectedId} user={user} renfort={renfortDe(selectedId)} onClose={() => setParams({})} />
       )}
@@ -239,7 +260,7 @@ function SuggestionPco({
   onReprendre,
 }: {
   s: Signalement;
-  gravite: Gravite;
+  gravite: Gravite | null;
   categorie: string;
   onReprendre: (g: Gravite, categorie: string) => void;
 }) {
@@ -276,13 +297,14 @@ function SuggestionPco({
   );
 }
 
-function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: Signalement; categorie: string; gravite: Gravite }) {
+function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: Signalement; categorie: string; gravite: Gravite | null }) {
   const { t } = useI18n();
   const [reponse, setReponse] = useState<ActionsIA | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [chargement, setChargement] = useState(false);
 
   async function proposer() {
+    if (gravite === null) return;
     setChargement(true);
     setErreur(null);
     setReponse(null);
@@ -299,7 +321,8 @@ function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: 
     <section className="pro-suggestion is-wide" aria-label={t("s2a.al.ia.titre")}>
       <h3 className="op-h3">{t("s2a.al.ia.titre")}</h3>
       <p className="pro-sub">{t("s2a.al.ia.aide")}</p>
-      <button type="button" className="rc-btn rc-btn--soft rc-btn--small" disabled={chargement} onClick={() => void proposer()}>
+      {gravite === null && <p className="pro-sub">{t("s10p.ia.graviteDabord")}</p>}
+      <button type="button" className="rc-btn rc-btn--soft rc-btn--small" disabled={chargement || gravite === null} onClick={() => void proposer()}>
         {chargement ? t("s2a.al.ia.analyse") : reponse ? t("s2a.al.ia.actualiser") : t("s2a.al.ia.proposer")}
       </button>
       {erreur && <p className="pro-banner tone-danger is-compact">{erreur}</p>}
@@ -327,6 +350,68 @@ function ActionsProposeesIA({ signalement, categorie, gravite }: { signalement: 
   );
 }
 
+/** Suite 10, décisions 4 et 7 : confirmer depuis la carte. La gravité est obligatoire et rien n'est pré-choisi ; le
+ * type reste celui du citoyen (le corriger se fait dans le tiroir). Le motif est facultatif, comme dans le tiroir. */
+function ConfirmerDepuisCarte({ s, onClose }: { s: AlerteModule; onClose: () => void }) {
+  const { t } = useI18n();
+  const { notify } = useToast();
+  const [gravite, setGravite] = useState<Gravite | null>(null);
+  const [motif, setMotif] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function confirmer() {
+    if (gravite === null) {
+      setErr(t("s10p.choisirGravite"));
+      return;
+    }
+    setErr(null);
+    setPending(true);
+    try {
+      const r = await signalementActions.confirmer(s.id, gravite, motif.trim());
+      notify(t("s2a.al.confirme", { ref: s.reference, n: Math.max(0, r.modules_alertes.length - 1) }));
+      onClose();
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal title={t("s10p.confirmerTitre", { ref: s.reference })} onClose={onClose} className="pro-petite-fenetre">
+      <p className="pro-sub">
+        {s.categorie_libelle} · {s.commune}
+      </p>
+      <Field label={t("s2a.al.gravite")} hint={t("s10p.graviteAide")} wide>
+        <div className="pro-segmented" role="group" aria-label={t("s2a.al.gravite")}>
+          {([1, 2, 3, 4] as Gravite[]).map((g) => (
+            <button key={g} type="button" className={gravite === g ? "is-active" : ""} aria-pressed={gravite === g} onClick={() => setGravite(g)}>
+              {t(`dom.gravite.${g}`)}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label={t("s10p.motifFacultatif")} wide>
+        <TexteDictable rows={2} maxLength={1000} value={motif} onChange={setMotif} />
+      </Field>
+      {err && (
+        <p className="pro-banner tone-danger is-compact" role="alert">
+          {err}
+        </p>
+      )}
+      <div className="rc-actions">
+        <button type="button" className="rc-btn rc-btn--soft" onClick={onClose}>
+          {t("s3.cancel")}
+        </button>
+        <button type="button" className="rc-btn rc-btn--green" disabled={pending || gravite === null} onClick={() => void confirmer()}>
+          {gravite === null ? t("s10p.choisirGravite") : t("s2a.al.vraieAlerte", { g: graviteMinuscule(t, gravite) })}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; renfort?: RenfortRecu; onClose: () => void }) {
   const { t, lang } = useI18n();
   // Dans l'espace du plan, l'intervention s'ouvre dans la vue de l'espace (sans en sortir) ; sans vue, pas de lien.
@@ -336,7 +421,8 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
   const photo = usePhotoUrl(id, !!s?.a_photo);
   const agents = useAgentsModule();
   const referentiel = useReferentiel();
-  const [gravite, setGravite] = useState<Gravite>(2);
+  // Suite 10, décisions 4 et 7 : aucune gravité pré-choisie ; « Vraie alerte » reste grisé tant qu'elle manque.
+  const [gravite, setGravite] = useState<Gravite | null>(null);
   // Type corrigé par la Protection civile (null : celui du citoyen) ; il décide des modules alertés.
   const [type, setType] = useState<string | null>(null);
   const [refus, setRefus] = useState(false);
@@ -355,6 +441,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
   // On garde le code du type d'événement (ex. « inondation »), pas la catégorie C1-C10.
   const categorie = type ?? s.categorie;
   const graviteAffichee = s.statut === "non_verifie" ? gravite : (s.gravite ?? gravite);
+  const sansGravite = gravite === null;
   const evenements = referentiel.data?.types.flatMap((x) => x.evenements) ?? [];
   const monIntervention = s.interventions.find((i) => i.module_id === user.module_id && ["en_cours", "hors_controle"].includes(i.etat));
   // La Protection civile part en premier ; un autre module part par une demande de renfort (ou s'il avait pris en
@@ -378,7 +465,8 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
     <Drawer
       title={`${s.reference} — ${s.categorie_libelle}`}
       onClose={onClose}
-      footer={
+      footer={avecErreurPied(
+        err,
         renfort ? (
           <div className="rc-actions">
             <button type="button" className="rc-btn rc-btn--soft" disabled={pending} onClick={() => setRefus(true)}>
@@ -421,15 +509,16 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
             <button
               type="button"
               className="rc-btn rc-btn--primary"
-              disabled={pending}
-              onClick={() =>
+              disabled={pending || sansGravite}
+              onClick={() => {
+                if (gravite === null) return;
                 void run(
                   () => signalementActions.confirmer(s.id, gravite, motif.trim(), type ?? undefined),
                   (r) => t("s2a.al.confirme", { ref: s.reference, n: Math.max(0, r.modules_alertes.length - 1) }),
-                )
-              }
+                );
+              }}
             >
-              {t("s2a.al.vraieAlerte", { g: graviteMinuscule(t, gravite) })}
+              {gravite === null ? t("s10p.choisirGravite") : t("s2a.al.vraieAlerte", { g: graviteMinuscule(t, gravite) })}
             </button>
           </div>
         ) : peutLancer ? (
@@ -454,8 +543,8 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
               </button>
             )}
           </div>
-        ) : undefined
-      }
+        ) : undefined,
+      )}
     >
       <div className="op-drawer">
         <div className="op-drawer__badges">
@@ -486,71 +575,8 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
             ...(s.motif_decision ? ([[t("s2a.al.motif"), s.motif_decision]] as [string, string][]) : []),
           ]}
         />
-        <details className="pro-plus">
-          <summary>{t("s2a.al.plusDetails")}</summary>
-          <Dl
-            items={[
-              ...(s.type_libelle ? ([[t("s2a.al.type"), `${s.type_code} · ${s.type_libelle}`]] as [string, string][]) : []),
-              [t("s2a.al.modulesAlertes"), s.modules_alertes.map((n) => t("s2a.al.numero", { n })).join(", ") || "—"],
-              ...(s.module_nom ? ([[t("s2a.al.prisEnChargePar"), s.module_nom]] as [string, string][]) : []),
-            ]}
-          />
-          {/* Suite 7, tâche 49 : historique du type (corrections par la Protection civile). */}
-          {!!s.corrections_type?.length && (
-            <>
-              <h4 className="analyse-photo__h4">{t("s7.ct.historique")}</h4>
-              <ul className="pro-list">
-                {s.corrections_type.map((c) => (
-                  <li key={c.le}>
-                    {t("s7.ct.ligne", {
-                      date: formatDateTime(c.le, lang),
-                      ancien: t(`s7.evt.${c.ancienne_categorie}`) === `s7.evt.${c.ancienne_categorie}` ? c.ancien_libelle : t(`s7.evt.${c.ancienne_categorie}`),
-                      nouveau: t(`s7.evt.${c.nouvelle_categorie}`) === `s7.evt.${c.nouvelle_categorie}` ? c.nouveau_libelle : t(`s7.evt.${c.nouvelle_categorie}`),
-                      motif: lang === "ar" ? c.motif_libelle_ar : c.motif_libelle,
-                      auteur: c.auteur?.nom_complet ?? "—",
-                    })}
-                    {c.precision && <span dir="auto"> · {c.precision}</span>}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </details>
-        {s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
         {photo && <img className="mvp-drawer__photo" src={photo} alt={t("s2a.al.photo")} />}
-        {/* Suite 5, tâche 34 : ce que l'IA voit sur la photo (aide à la vérification ; rien n'est pré-rempli). */}
-        {!s.exercice && (
-          <AnalysePhotoBloc signalementId={s.id} aPhoto={s.a_photo} categorie={s.categorie} categorieLibelle={s.categorie_libelle} />
-        )}
-
-        {s.interventions.length > 0 && (
-          <section>
-            <h3 className="op-h3">{t("s2a.al.interventions")}</h3>
-            <ul className="pro-list">
-              {s.interventions.map((i) => (
-                <li key={i.id}>
-                  {lien("interventions", `?id=${i.id}`) ? (
-                    <Link className="pro-link" to={lien("interventions", `?id=${i.id}`)!}>
-                      {t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })}
-                    </Link>
-                  ) : (
-                    t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* Suite 7, tâche 50 : avant la confirmation, les mesures tirées des documents ; ensuite, la proposition de
-            l'IA (agents, tâches, renforts), que le PCO coche puis valide. */}
-        {pc && !s.exercice && !STATUTS_INTERVENABLES.includes(s.statut) && (
-          <ActionsProposeesIA signalement={s} categorie={categorie} gravite={graviteAffichee} />
-        )}
-        {responsable && !s.exercice && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
-          <PropositionMoyensBloc key={s.id} signalementId={s.id} />
-        )}
-
+        {/* Suite 10 (lot B, P1) : la qualification juste sous la description et la photo ; le reste en dessous. */}
         {pc && s.statut === "non_verifie" && (
           <div className="pro-form">
             {!s.exercice && <SuggestionPco
@@ -588,6 +614,70 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
           </div>
         )}
 
+        <details className="pro-plus">
+          <summary>{t("s2a.al.plusDetails")}</summary>
+          <Dl
+            items={[
+              ...(s.type_libelle ? ([[t("s2a.al.type"), `${s.type_code} · ${s.type_libelle}`]] as [string, string][]) : []),
+              [t("s2a.al.modulesAlertes"), s.modules_alertes.map((n) => t("s2a.al.numero", { n })).join(", ") || "—"],
+              ...(s.module_nom ? ([[t("s2a.al.prisEnChargePar"), s.module_nom]] as [string, string][]) : []),
+            ]}
+          />
+          {/* Suite 7, tâche 49 : historique du type (corrections par la Protection civile). */}
+          {!!s.corrections_type?.length && (
+            <>
+              <h4 className="analyse-photo__h4">{t("s7.ct.historique")}</h4>
+              <ul className="pro-list">
+                {s.corrections_type.map((c) => (
+                  <li key={c.le}>
+                    {t("s7.ct.ligne", {
+                      date: formatDateTime(c.le, lang),
+                      ancien: t(`s7.evt.${c.ancienne_categorie}`) === `s7.evt.${c.ancienne_categorie}` ? c.ancien_libelle : t(`s7.evt.${c.ancienne_categorie}`),
+                      nouveau: t(`s7.evt.${c.nouvelle_categorie}`) === `s7.evt.${c.nouvelle_categorie}` ? c.nouveau_libelle : t(`s7.evt.${c.nouvelle_categorie}`),
+                      motif: lang === "ar" ? c.motif_libelle_ar : c.motif_libelle,
+                      auteur: c.auteur?.nom_complet ?? "—",
+                    })}
+                    {c.precision && <span dir="auto"> · {c.precision}</span>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </details>
+        {s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
+        {/* Suite 5, tâche 34 : ce que l'IA voit sur la photo (aide à la vérification ; rien n'est pré-rempli). */}
+        {!s.exercice && (
+          <AnalysePhotoBloc signalementId={s.id} aPhoto={s.a_photo} categorie={s.categorie} categorieLibelle={s.categorie_libelle} />
+        )}
+
+        {s.interventions.length > 0 && (
+          <section>
+            <h3 className="op-h3">{t("s2a.al.interventions")}</h3>
+            <ul className="pro-list">
+              {s.interventions.map((i) => (
+                <li key={i.id}>
+                  {lien("interventions", `?id=${i.id}`) ? (
+                    <Link className="pro-link" to={lien("interventions", `?id=${i.id}`)!}>
+                      {t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })}
+                    </Link>
+                  ) : (
+                    t("s2a.al.interventionLigne", { ref: i.reference, n: i.module_numero, resp: i.responsable, etat: etatIntervention(t, i.etat) })
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Suite 7, tâche 50 : avant la confirmation, les mesures tirées des documents ; ensuite, la proposition de
+            l'IA (agents, tâches, renforts), que le PCO coche puis valide. */}
+        {pc && !s.exercice && !STATUTS_INTERVENABLES.includes(s.statut) && (
+          <ActionsProposeesIA signalement={s} categorie={categorie} gravite={graviteAffichee} />
+        )}
+        {responsable && !s.exercice && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
+          <PropositionMoyensBloc key={s.id} signalementId={s.id} />
+        )}
+
         {refus && renfort && (
           <ReasonDialog
             title={t("s2a.al.refus.titre")}
@@ -609,7 +699,6 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
             <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} exercice={!!s.exercice} />
           </section>
         )}
-        {err && <p className="pro-banner tone-danger is-compact">{err}</p>}
       </div>
     </Drawer>
   );

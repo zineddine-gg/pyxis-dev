@@ -301,7 +301,8 @@ function CorrectionTypeBloc({ analyse, categorie }: { analyse: AnalysePhoto; cat
   const { notify } = useToast();
   const [choix, setChoix] = useState<string | null>(null);
   const [autre, setAutre] = useState(false);
-  const [motif, setMotif] = useState<MotifCorrectionType>("photo");
+  // Suite 10, décision 7 : aucun motif pré-choisi.
+  const [motif, setMotif] = useState<MotifCorrectionType | null>(null);
   const [precision, setPrecision] = useState("");
   const [pending, setPending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -313,6 +314,10 @@ function CorrectionTypeBloc({ analyse, categorie }: { analyse: AnalysePhoto; cat
       setErr(t("s7.ct.choisirLeType"));
       return;
     }
+    if (!motif) {
+      setErr(t("s10p.choisirMotif"));
+      return;
+    }
     setPending(true);
     setErr(null);
     signalementActions
@@ -321,6 +326,7 @@ function CorrectionTypeBloc({ analyse, categorie }: { analyse: AnalysePhoto; cat
         notify(t("s7.ct.fait", { type: nomType(choix) }));
         setChoix(null);
         setAutre(false);
+        setMotif(null);
         setPrecision("");
       })
       .catch((e: unknown) => setErr(errorMessage(e)))
@@ -392,7 +398,7 @@ function CorrectionTypeBloc({ analyse, categorie }: { analyse: AnalysePhoto; cat
             <button type="button" className="rc-btn rc-btn--soft" disabled={pending} onClick={() => setChoix(null)}>
               {t("s7.ct.annuler")}
             </button>
-            <button type="button" className="rc-btn rc-btn--primary" disabled={pending} onClick={corriger}>
+            <button type="button" className="rc-btn rc-btn--primary" disabled={pending || !motif} onClick={corriger}>
               {t("s7.ct.valider", { type: nomType(choix) })}
             </button>
           </div>

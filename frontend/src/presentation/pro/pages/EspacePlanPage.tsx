@@ -12,7 +12,9 @@
 import { useCallback, useState } from "react";
 import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
-import { useEvacuationsDuPlan, useOptionsEvacuation } from "../../../application/evacuations";
+import { evacuationActions, useEvacuationsDuPlan, useOptionsEvacuation } from "../../../application/evacuations";
+import { errorMessage } from "../../../application/useAsync";
+import { useToast } from "../useToast";
 import { useI18n } from "../../../application/i18n";
 import { libellePlan, nomType } from "../../../application/libelles";
 import { useRafraichissement } from "../../../application/live";
@@ -116,7 +118,8 @@ function EspaceDuPlan() {
   // Tant que la réponse n'est pas celle du plan demandé, rien n'est décidé (ni redirection, ni contrôle d'accès).
   const p = plan.data && plan.data.id === id ? plan.data : undefined;
   if (!p) {
-    if (plan.error) return <EspaceFerme message={plan.error} />;
+    // Suite 10 (lot B, P1) : un échec réseau passager ne doit pas ressembler à un refus : « Réessayer » d'abord.
+    if (plan.error) return <EspaceFerme message={plan.error} onRetry={plan.reload} />;
     return (
       <div className="rc-page">
         <p className="pro-sub">{t("s3.loading")}</p>
@@ -226,12 +229,29 @@ function EvacuationsAAccuser({ plan }: { plan: Plan }) {
   const { t } = useI18n();
   const liste = useEvacuationsDuPlan(plan.id);
   const [ouverte, setOuverte] = useState<number | null>(null);
+  const { notify, fail } = useToast();
+  const [envoi, setEnvoi] = useState<number | null>(null);
   const aAccuser = (liste.data ?? []).filter((e) => e.etat === "decidee" && e.peut_accuser && !e.accuse);
+  // Suite 10 (lot B, P1) : « Accuser réception » directement dans le bandeau ; le détail reste à un appui.
+  async function accuser(id: number) {
+    setEnvoi(id);
+    try {
+      await evacuationActions.accuser(id);
+      notify(t("ev.ack.ok"));
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setEnvoi(null);
+    }
+  }
   return (
     <>
       {aAccuser.map((e) => (
         <p key={e.id} className="pro-banner tone-danger ep-evac" role="alert">
           <strong>{t("ep.evac.bandeau", { zone: zoneTexte(t, e) })}</strong>{" "}
+          <button type="button" className="rc-btn rc-btn--primary rc-btn--small" disabled={envoi === e.id} onClick={() => void accuser(e.id)}>
+            {t("s10p.accuser")}
+          </button>{" "}
           <button type="button" className="rc-btn rc-btn--soft rc-btn--small" onClick={() => setOuverte(e.id)}>
             {t("ep.evac.voir")}
           </button>
@@ -358,14 +378,19 @@ function DemanderAgents({ user, duPlan }: { user: User; duPlan: (s: SignalementD
 }
 
 /** Espace fermé : rôle sans espace, plan inconnu ou refusé par le serveur. */
-function EspaceFerme({ message }: { message: string }) {
+function EspaceFerme({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const { t } = useI18n();
   return (
     <div className="rc-page ep-page">
       <section className="op-section ep-ferme">
         <p className="pro-banner tone-warning">{message}</p>
         <div className="rc-actions">
-          <Link className="rc-btn rc-btn--primary" to="/pro">
+          {onRetry && (
+            <button type="button" className="rc-btn rc-btn--primary" onClick={onRetry}>
+              {t("s10p.reessayer")}
+            </button>
+          )}
+          <Link className={`rc-btn ${onRetry ? "rc-btn--soft" : "rc-btn--primary"}`} to="/pro">
             {t("ep.sortir")}
           </Link>
         </div>

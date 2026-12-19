@@ -2769,3 +2769,15 @@ input[type="range"] {
 .pro-plus.releve-haut > summary {
   font-weight: 600;
 }
+
+/* Suite 10, décision 4 : petite fenêtre « Confirmer l'alerte » ouverte depuis la carte. */
+.modal.pro-petite-fenetre {
+  width: min(460px, 100%);
+}
+.modal.pro-petite-fenetre .rc-actions {
+  margin-top: 0.75rem;
+  justify-content: flex-end;
+}
+.modal.pro-petite-fenetre .pro-segmented {
+  flex-wrap: wrap;
+}

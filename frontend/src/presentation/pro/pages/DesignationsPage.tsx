@@ -179,14 +179,16 @@ export default function DesignationsPage() {
                     {/* Seule exception à l'équipe figée : le directeur en fonction ne peut plus exercer. Visible même
                         quand le plan du semestre est approuvé ; le serveur contrôle tout. */}
                     {d && (d.etat === "en_vigueur" || d.etat === "reconduite") && (
-                      <button
-                        type="button"
-                        className={btn(space, "soft", true)}
-                        title={u.suppleant_n1 ? t("des.bas.n1", { nom: u.suppleant_n1.nom_complet }) : t("des.bas.sansSuppleant")}
-                        onClick={() => setBascule(u)}
-                      >
-                        {t("des.bas.bouton")}
-                      </button>
+                      <>
+                        <button type="button" className={btn(space, "soft", true)} onClick={() => setBascule(u)}>
+                          {t("des.bas.bouton")}
+                        </button>
+                        {/* Suite 10, décision 8 : seul le passage au suppléant n° 1 existe ; on montre en clair à qui il
+                            passerait (avant : seulement dans une info-bulle). Rien d'autre ne change. */}
+                        <small className="pro-sub des-module__n1">
+                          {u.suppleant_n1 ? t("des.bas.n1", { nom: u.suppleant_n1.nom_complet }) : t("des.bas.sansSuppleant")}
+                        </small>
+                      </>
                     )}
                   </div>
                 </li>

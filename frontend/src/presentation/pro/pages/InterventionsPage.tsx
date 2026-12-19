@@ -22,6 +22,7 @@ import { CloturerAvecAvis, DemanderRenforts, RenfortCard, RenfortDemande, Renfor
 import { useSuiviEnDirect } from "../suiviEnDirect";
 import { DemandeInterneDialog, DemandesATraiterPcf, DemandesInternesListe } from "../demandesPcf";
 import { useToast } from "../useToast";
+import { avecErreurPied } from "../piedErreur";
 import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { Badge, Chips, Dl, Drawer, Empty, GraviteBadge, PageHead } from "../ui";
 
@@ -30,6 +31,14 @@ type Filtre = "actives" | "toutes";
 /** Hors de contrôle sans demande de déclenchement en cours ni acceptée : le PCF doit saisir le président de l'APC. */
 const aTraiterPourPcf = (i: Intervention) =>
   i.etat === "hors_controle" && i.demande?.etat !== "en_attente" && i.demande?.etat !== "acceptee" && !i.escalade_le;
+
+/** Rang d'urgence : plus petit = plus haut dans la liste. Les interventions closes passent en dernier. */
+function urgence(i: Intervention): number {
+  if (["maitrisee", "terminee"].includes(i.etat)) return 100;
+  if (i.etat === "hors_controle") return 0;
+  if (i.affectations.some((a) => a.alerte)) return 1;
+  return 10 - (i.signalement.gravite ?? 0);
+}
 
 /** `duPlan` (espace du plan, 17/12) : seulement les interventions qui relèvent du plan. */
 export default function InterventionsPage({ duPlan }: { duPlan?: (s: SignalementDuPlan) => boolean } = {}) {
@@ -47,7 +56,8 @@ export default function InterventionsPage({ duPlan }: { duPlan?: (s: Signalement
   const autorite = isAutorite(user) || (delegationEnCours(user) && !ROLES_MODULE.includes(user.role_code));
   // Le PCF voit d'abord ce qu'il doit traiter : les hors de contrôle sans demande au président de l'APC.
   const aTraiter = pcf ? (list.data ?? []).filter(aTraiterPourPcf) : [];
-  const autres = (list.data ?? []).filter((i) => !aTraiter.includes(i));
+  // Suite 10 (lot B, P1) : pour tous, l'urgent d'abord (hors de contrôle, alerte terrain, puis gravité).
+  const autres = (list.data ?? []).filter((i) => !aTraiter.includes(i)).sort((a, b) => urgence(a) - urgence(b));
 
   const ligne = (i: Intervention) => (
     <li key={i.id}>
@@ -58,7 +68,9 @@ export default function InterventionsPage({ duPlan }: { duPlan?: (s: Signalement
       >
         <span className="op-row__main">
           <span className="op-row__ref">
-            {i.reference} · {t("ag.moduleN", { n: i.module.numero })} <BadgeExercice actif={i.signalement.exercice} />
+            {i.reference} · {t("ag.moduleN", { n: i.module.numero })}
+            {/* La gravité aussi en texte, pas seulement par la couleur de la bordure. */}
+            {i.signalement.gravite ? ` · ${t(`dom.gravite.${i.signalement.gravite}`)}` : ""} <BadgeExercice actif={i.signalement.exercice} />
           </span>
           <strong>
             {i.signalement.categorie_libelle} — {i.signalement.commune}
@@ -185,7 +197,8 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
     <Drawer
       title={t("itv.titreDrawer", { ref: i.reference, n: i.module.numero })}
       onClose={onClose}
-      footer={
+      footer={avecErreurPied(
+        err,
         active && (responsable || peutDemanderPlan || peutEscalader || peutRenforts) ? (
           <div className="rc-actions">
             {responsable && mode === "agents" && (
@@ -224,8 +237,8 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
               </details>
             )}
           </div>
-        ) : undefined
-      }
+        ) : undefined,
+      )}
     >
       <div className="op-drawer">
         <div className="op-drawer__badges">
@@ -335,7 +348,6 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
             <TexteTraduisible className="pro-sub" texte={i.retour_commentaire} />
           </section>
         )}
-        {err && <p className="pro-banner tone-danger is-compact">{err}</p>}
       </div>
       {fenetre === "renforts" && <DemanderRenforts intervention={i} onClose={() => setFenetre(null)} />}
       {fenetre === "cloture" && <CloturerAvecAvis intervention={i} onClose={() => setFenetre(null)} />}

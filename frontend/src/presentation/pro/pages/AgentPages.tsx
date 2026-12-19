@@ -227,6 +227,8 @@ function TacheCard({ tache: t }: { tache: TacheVue }) {
       <h3 className="orsec-card__title">
         {s.categorie_libelle} — {s.commune}
       </h3>
+      {/* Suite 10 (lot B, P1) : l'alerte au PCO en haut de la carte, toujours visible pendant la tâche. */}
+      {!done && t.intervention_etat !== "maitrisee" && t.intervention_etat !== "terminee" && <AlerterPco tache={t} />}
       <ol className="orsec-steps" aria-label={tr("ag.etape", { etat: tr(`dom.etatAffectation.${t.etat}`) })}>
         {ORDRE_AFFECTATION.map((e) => (
           <li key={e} className={ORDRE_AFFECTATION.indexOf(e) <= ORDRE_AFFECTATION.indexOf(t.etat) ? "is-done" : ""} />
@@ -293,7 +295,6 @@ function TacheCard({ tache: t }: { tache: TacheVue }) {
           « {t.alerte.message} »
         </p>
       )}
-      {!done && t.intervention_etat !== "maitrisee" && t.intervention_etat !== "terminee" && <AlerterPco tache={t} />}
       {done && t.compte_rendu && <p className="pro-sub">{tr("ag.crTexte", { texte: t.compte_rendu })}</p>}
     </li>
   );
