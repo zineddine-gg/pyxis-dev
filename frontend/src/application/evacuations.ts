@@ -43,6 +43,19 @@ export const useOptionsEvacuation = (planId: number, actif: boolean) =>
 export const useOptionsDeclenchement = (typeCode: string, actif: boolean) =>
   useAsync(() => (actif && typeCode ? evacuationsApi.optionsDeclenchement(typeCode) : Promise.resolve(null)), [typeCode, actif]);
 
+/** Suite 10, tâche 70 : zone proposée (IA ou règles) ; `source` absent : rien n'est demandé. Une fois, sans
+ * rafraîchissement : la proposition ne doit pas changer sous les yeux de l'autorité. */
+export const usePropositionZone = (source: { demande: number } | { plan: number } | null) =>
+  useAsync(
+    () =>
+      source === null
+        ? Promise.resolve(null)
+        : "demande" in source
+          ? evacuationsApi.propositionZoneDemande(source.demande)
+          : evacuationsApi.propositionZonePlan(source.plan),
+    [source && ("demande" in source ? `d${source.demande}` : `p${source.plan}`)],
+  );
+
 /** L3 : « évacuations non faites » encore ouvertes sur ce plan (badge de la console de l'autorité). */
 export const useAnomaliesOuvertes = (planId: number) =>
   useRafraichi(useLiveAsync(() => evacuationsApi.anomaliesDuPlan(planId, true), [planId]));

@@ -533,7 +533,12 @@ _ADDED_COLUMNS = {
         "texte_pv": "TEXT",
     },
     # L3 (11/12) : évacuation décidée par l'autorité au déclenchement du plan
-    "evacuations": {"au_declenchement": "BOOLEAN NOT NULL DEFAULT FALSE"},
+    # Suite 10, tâche 70 : origine de la zone d'évacuation (IA, règles, à la main) et raison de la proposition.
+    "evacuations": {
+        "au_declenchement": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "zone_origine": "VARCHAR(20) NOT NULL DEFAULT ''",
+        "zone_raison": "TEXT NOT NULL DEFAULT ''",
+    },
     # Suite 6, tâche 43 : file d'attente des conseils (reprise d'un calcul bloqué, dernier signe de vie).
     "conseil_calculs": {"tentatives": "INTEGER NOT NULL DEFAULT 0", "vu_le": "TIMESTAMP WITH TIME ZONE"},
     # Suite 6, tâche 47 : portée de la lecture de l'IA sur une anomalie (pas de fuite d'une portée à l'autre).

@@ -244,6 +244,17 @@ class Settings(BaseSettings):
     conseil_ia_limite_par_compte: int = Field(default=3, ge=1, le=20)
     conseil_ia_reprises: int = Field(default=1, ge=0, le=5)
 
+    # Suite 10, tâche 70 : zone d'évacuation proposée par l'IA. Éteint par défaut : la proposition se fait alors par
+    # les règles (cercle selon le type et le niveau ThinkHazard), marquée « proposée par les règles ». Choix de
+    # l'application (OC-15).
+    zone_ia_active: bool = False
+    # Adresse complète de la route du modèle ; vide : AI_SERVICE_URL + /proposer-zone-evacuation (reste sur nos serveurs).
+    zone_ia_url: str = ""
+    zone_ia_delai_secondes: float = Field(default=30.0, gt=0, le=300)
+    # Dossier des cartes ONS d'El Kseur (GeoJSON) ; vide : frontend/public/cartes/elkseur du dépôt. Sur le serveur
+    # Docker, monté en lecture seule (docker-compose.yml).
+    cartes_ons_dossier: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

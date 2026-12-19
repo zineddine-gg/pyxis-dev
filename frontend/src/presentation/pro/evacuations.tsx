@@ -11,7 +11,7 @@
 // Le serveur vérifie les droits et les valeurs ; l'écran n'affiche que les actions qu'il permet (`peut_*`).
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { evacuationActions, useEvacuation, useEvacuationsDuPlan, useOptionsEvacuation } from "../../application/evacuations";
+import { evacuationActions, useEvacuation, useEvacuationsDuPlan, useOptionsEvacuation, usePropositionZone } from "../../application/evacuations";
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
 import { errorMessage } from "../../application/useAsync";
@@ -47,6 +47,8 @@ import {
   type MotifTraitementAnomalie,
   type NatureAnomalie,
   type OptionsEvacuation,
+  type OrigineZone,
+  type PropositionZone,
 } from "../../domain/evacuation";
 import type { Coords } from "../../domain/geo";
 import type { Plan } from "../../domain/orsec";
@@ -227,6 +229,20 @@ function EvacuationDetail({ evacuation: e }: { evacuation: Evacuation }) {
             : []),
           ...(e.levee_motif_code
             ? ([[t("ev.f.lifting"), <span key="levee" className="suivi-texte">{motifAvecPrecision(t, `ev.levee.${e.levee_motif_code}`, e.levee_precision)}</span>]] as [string, ReactNode][])
+            : []),
+          // Suite 10, tâche 70 : d'où vient la zone, et raison de la proposition (sous un repli : elle peut être longue).
+          ...(e.zone_origine
+            ? ([[t("zp.origineLabel"), (
+                <span key="origine" className="suivi-texte">
+                  {t(`zp.origine.${e.zone_origine}`)}
+                  {e.zone_raison && (
+                    <details className="pro-plus">
+                      <summary>{t("zp.raisonProposition")}</summary>
+                      <span dir="ltr">{e.zone_raison}</span>
+                    </details>
+                  )}
+                </span>
+              )]] as [string, ReactNode][])
             : []),
         ]}
       />
@@ -657,6 +673,9 @@ export function EvacuationForm({ planId, options, onDone }: { planId: number; op
     <FormulaireEvacuation
       listes={options}
       niveau={options.plan.niveau}
+      // Suite 10, tâche 70 : zone proposée (IA ou règles) ; coupée pendant un exercice (IA d'aide muette, lot 1).
+      proposition={options.plan.exercice ? null : { plan: planId }}
+      exercice={options.plan.exercice}
       titre={t("ev.newDecide")}
       libelleEnvoi={t("ev.form.submitDecide")}
       onEnvoyer={async (data) => {
@@ -680,11 +699,19 @@ type FormulaireProps = {
   /** Texte au-dessus du formulaire (déclenchement). */
   intro?: ReactNode;
   enAttente?: string;
+  /** Suite 10, tâche 70 : d'où demander la zone proposée (demande acceptée ou plan) ; null : pas de proposition. */
+  proposition?: { demande: number } | { plan: number } | null;
+  /** Exercice : la proposition est coupée (lot 1) ; l'écran le dit. */
+  exercice?: boolean;
 };
 
 /** Zone sur la carte, motif, consignes, modules : décision pendant le plan ou au déclenchement (L3). */
-export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEnvoi, onEnvoyer, onDone, intro, enAttente }: FormulaireProps) {
+export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEnvoi, onEnvoyer, onDone, intro, enAttente, proposition = null, exercice = false }: FormulaireProps) {
   const { t } = useI18n();
+  const propose = usePropositionZone(proposition);
+  // Suite 10, tâche 70 : « appliquee » (zone pré-remplie depuis la proposition) ou « refusee » ; rien tant qu'elle
+  // n'est pas arrivée.
+  const [etatProposition, setEtatProposition] = useState<"attente" | "appliquee" | "refusee">("attente");
   const space = useSpace();
   const { notify } = useToast();
   const [mode, setMode] = useState<Mode>(options.zones.length > 0 ? "referentiel" : "cercle");
@@ -700,6 +727,41 @@ export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEn
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const planWilaya = niveau === "wilaya";
+  const p = propose.data ?? null;
+
+  function appliquer(z: PropositionZone) {
+    if (z.mode === "zone" && z.zone_id !== null && options.zones.some((o) => o.id === z.zone_id)) {
+      setMode("referentiel");
+      setZoneId(z.zone_id);
+    } else if (z.latitude !== null && z.longitude !== null) {
+      setMode("cercle");
+      setCentre([z.latitude, z.longitude]);
+      if (z.rayon_m !== null) setRayon(String(z.rayon_m));
+    }
+    setEtatProposition("appliquee");
+    setErreur(null);
+  }
+  // La proposition pré-remplit la zone une seule fois, à son arrivée (jamais le motif : décision 7 du 19/12).
+  if (p && etatProposition === "attente") appliquer(p);
+
+  function refuser() {
+    setEtatProposition("refusee");
+    setZoneId(null);
+    setCentre(null);
+    setRayon("500");
+    setMode(options.zones.length > 0 ? "referentiel" : "cercle");
+  }
+
+  /** Origine de la zone envoyée : gardée telle quelle, modifiée, refusée, ou tracée sans proposition. */
+  function origine(): OrigineZone {
+    if (!p) return "manuelle";
+    if (etatProposition === "refusee") return p.origine === "ia" ? "ia_refusee" : "regles_refusee";
+    const memeZone =
+      p.mode === "zone"
+        ? mode === "referentiel" && zoneId === p.zone_id
+        : mode === "cercle" && centre !== null && centre[0] === p.latitude && centre[1] === p.longitude && Number(rayon) === p.rayon_m;
+    return `${p.origine}_${memeZone ? "gardee" : "modifiee"}` as OrigineZone;
+  }
   // Plan de wilaya : une zone de commune fixe la commune évacuée ; une zone de wilaya limite le choix à ses communes.
   const zoneChoisie = mode === "referentiel" ? (options.zones.find((z) => z.id === zoneId) ?? null) : null;
   const communeDeLaZone = zoneChoisie?.territoire_type === "commune" ? zoneChoisie.territoire : null;
@@ -754,6 +816,8 @@ export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEn
         consignes,
         consigne_precision: consignePrecision.trim(),
         modules,
+        zone_origine: origine(),
+        zone_raison: p ? p.raison : "",
       });
       notify(message);
       onDone?.();
@@ -768,6 +832,18 @@ export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEn
     <form className="pro-form pro-callout" onSubmit={submit} noValidate>
       <strong className="is-wide">{titre}</strong>
       {intro}
+      {exercice && <p className="pro-callout tone-neutral is-wide">{t("zp.exercice")}</p>}
+      {proposition && propose.loading && !p && <p className="pro-sub is-wide" role="status">{t("zp.chargement")}</p>}
+      {proposition && propose.error && <p className="pro-sub is-wide">{t("zp.indisponible")}</p>}
+      {p && (
+        <PropositionZoneBloc
+          proposition={p}
+          etat={etatProposition}
+          modifiee={etatProposition === "appliquee" && origine().endsWith("_modifiee")}
+          onRefuser={refuser}
+          onReprendre={() => appliquer(p)}
+        />
+      )}
       <p className="pro-sub is-wide">{t("ev.choice")}</p>
       <Field label={t("ev.form.mode")} wide>
         <Chips<Mode>
@@ -862,6 +938,53 @@ export function FormulaireEvacuation({ listes: options, niveau, titre, libelleEn
         </button>
       </div>
     </form>
+  );
+}
+
+/** Suite 10, tâche 70 : la zone proposée, sa raison écrite, le niveau ThinkHazard (cité, licence CC-BY) et les données
+ * manquantes ; l'autorité la garde (rien à faire), la modifie sur la carte, ou la refuse. */
+function PropositionZoneBloc({ proposition: p, etat, modifiee, onRefuser, onReprendre }: { proposition: PropositionZone; etat: "attente" | "appliquee" | "refusee"; modifiee: boolean; onRefuser: () => void; onReprendre: () => void }) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const raison = lang === "ar" && p.raison_ar ? p.raison_ar : p.raison;
+  const raisonEnFrancais = lang === "ar" && !p.raison_ar;
+  const aleas = p.thinkhazard ? Object.keys(p.thinkhazard.aleas).map((a) => t(`zp.alea.${a}`)).join(", ") : "";
+  const manquantes = [...p.donnees_manquantes.map((m) => t(`zp.manque.${m}`)), ...p.donnees_manquantes_ia];
+  return (
+    <section className="pro-callout tone-info is-wide zone-proposee" aria-label={t(`zp.titre.${p.origine}`)}>
+      <strong>{t(`zp.titre.${p.origine}`)}</strong>
+      {p.origine === "regles" && <p className="pro-sub">{t("zp.regles.pourquoi")}</p>}
+      {raisonEnFrancais && <p className="pro-sub">{t("zp.raisonFrSeulement")}</p>}
+      <p dir={raisonEnFrancais ? "ltr" : undefined}>{raison}</p>
+      {p.thinkhazard?.niveau && (
+        <p className="pro-sub">
+          {t("zp.niveau", { niveau: t(`zp.niveau.${p.thinkhazard.niveau}`) })} ({aleas}) · {p.thinkhazard.citation}
+        </p>
+      )}
+      {manquantes.length > 0 && (
+        <details className="pro-plus">
+          <summary>{t("zp.manquantes")} ({manquantes.length})</summary>
+          <ul className="pro-list">
+            {manquantes.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {etat === "appliquee" && <p className="pro-sub">{modifiee ? t("zp.modifiee") : t("zp.preRemplie")}</p>}
+      {etat === "refusee" && <p className="pro-sub">{t("zp.refusee")}</p>}
+      <div className="s3-actions">
+        {etat === "refusee" ? (
+          <button type="button" className={btn(space, "soft")} onClick={onReprendre}>
+            {t("zp.reprendre")}
+          </button>
+        ) : (
+          <button type="button" className={btn(space, "soft")} onClick={onRefuser}>
+            {t("zp.refuser")}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
