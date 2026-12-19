@@ -51,3 +51,29 @@ def test_tableau_situation_d_un_plan_d_une_autre_commune_est_introuvable(client,
     plan = _plan(client, demo)
     url = f"/api/plans/{plan['id']}/tableau-situation"
     assert client.get(url, headers=auth(demo("apc.b"))).status_code == 404
+
+
+def test_point_de_situation_en_retard_pour_trier_par_urgence(client, demo):
+    """Suite 11, tâche 88 : `point_en_retard` suit les règles du rappel (en urgence, la Protection civile seulement)."""
+    from datetime import UTC, datetime, timedelta
+
+    from app.core import database
+    from app.modules.plans.models import Plan
+
+    plan = _plan(client, demo)
+    url = f"/api/plans/{plan['id']}/tableau-situation"
+    modules = {m["numero"]: m for m in client.get(url, headers=auth(demo("apc.elkseur"))).json()["modules"]}
+    assert not any(m["point_en_retard"] for m in modules.values())
+    # Déclenché il y a deux heures, sans aucun point : la Protection civile est en retard, pas les autres.
+    with database.new_session() as s:
+        s.get(Plan, plan["id"]).declenche_le = datetime.now(UTC) - timedelta(hours=2)
+        s.commit()
+    modules = {m["numero"]: m for m in client.get(url, headers=auth(demo("apc.elkseur"))).json()["modules"]}
+    assert modules[1]["point_en_retard"] is True
+    assert not any(m["point_en_retard"] for n, m in modules.items() if n != 1)
+    # Un point de la Protection civile du territoire du plan : plus de retard.
+    point = {"deces": 0, "blesses": 0, "disparus": 0, "sinistres": 0, "heberges": 0}
+    res = client.post(f"/api/plans/{plan['id']}/points-situation", headers=auth(demo("resp.m1.elkseur")), json=point)
+    assert res.status_code == 201, res.text
+    modules = {m["numero"]: m for m in client.get(url, headers=auth(demo("apc.elkseur"))).json()["modules"]}
+    assert modules[1]["point_en_retard"] is False

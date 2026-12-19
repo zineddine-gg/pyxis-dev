@@ -42,6 +42,7 @@ import {
 } from "../espacePlan";
 import { LienProContexte, type LienPro, type SignalementDuPlan } from "../espacePlanEtat";
 import { EvacuationDrawer, EvacuationForm } from "../evacuations";
+import { ChiffreVue } from "../badgesEspace";
 import { menuFor } from "../menu";
 import { zoneTexte } from "../evacuationsCarte";
 import { SuiviPlan } from "../suiviPlan";
@@ -153,6 +154,8 @@ function EspaceDuPlan() {
           {vues.map((v) => (
             <NavLink key={v} to={cheminEspace(p.id, onglet, v)} className={({ isActive }) => `rc-tab${isActive ? " is-active" : ""}`}>
               {libelleVue(t, v)}
+              {/* Suite 11, tâche 88 : chiffre de ce qui attend dans la vue (texte lu par les lecteurs d'écran). */}
+              <ChiffreVue vue={v} plan={p} user={user} />
             </NavLink>
           ))}
         </nav>

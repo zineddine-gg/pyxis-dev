@@ -19,7 +19,8 @@ import AppShell from "../layouts/AppShell";
 import { RequireAuth } from "../layouts/guards";
 import { MenuBadge } from "./badges";
 import { navigationFor, navLabelOf, sousSectionsDe } from "./menu";
-import { cheminEspace, ongletsEspace } from "./espacePlan";
+import { cheminEspace, ongletsEspace, vuesEspace } from "./espacePlan";
+import { ChiffreOnglet } from "./badgesEspace";
 import { BandeauPlansActifs, EspacePlanProvider } from "./espacePlanContexte";
 import { useEspacePlan } from "./espacePlanEtat";
 import { OngletsGroupe } from "./ongletsGroupe";
@@ -138,7 +139,12 @@ function ProShell({ user }: { user: User }) {
         dansLEspace
           ? [
               ...(planCourant
-                ? ongletsEspace(user, planCourant).map((o) => ({ to: cheminEspace(planCourant.id, o), label: tp(`ep.onglet.${o}`) }))
+                ? ongletsEspace(user, planCourant).map((o) => ({
+                    to: cheminEspace(planCourant.id, o),
+                    label: tp(`ep.onglet.${o}`),
+                    // Suite 11, tâche 88 : somme des chiffres des vues de l'onglet.
+                    badge: <ChiffreOnglet vues={vuesEspace(user, planCourant, o)} plan={planCourant} user={user} />,
+                  }))
                 : []),
               { to: "/pro", label: tp("ep.sortir"), end: true, separatorBefore: !!planCourant },
             ]

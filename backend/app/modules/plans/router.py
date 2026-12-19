@@ -285,6 +285,8 @@ def situation_tableau(
     """Tableau de situation du PCF (D38) : par module mobilisé, interventions, agents, renforts, missions,
     comptes rendus et dernier bilan. L'autorité y accède aussi ; le PCF ne voit que si son module est mobilisé."""
     plan, modules = PlanService(db).tableau_situation(plan_id, user)
+    # Suite 11, tâche 88 : modules dont le point de situation est en retard (tri par urgence à l'écran).
+    en_retard = PointSituationService(db).modules_en_retard(plan)
     return TableauSituationOut(
         plan=PlanRef.of(plan),
         libelle=plan.libelle,
@@ -347,6 +349,7 @@ def situation_tableau(
                     if entry["dernier_bilan"]
                     else None
                 ),
+                point_en_retard=entry["module"].id in en_retard,
             )
             for entry in modules
         ],

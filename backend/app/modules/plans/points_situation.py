@@ -381,6 +381,33 @@ class PointSituationService:
         ecoule = (now - reference).total_seconds() / 60
         return max(0, int(ecoule - intervalle))
 
+    def modules_en_retard(self, plan: Plan, now: datetime | None = None) -> set[int]:
+        """Suite 11, tâche 88 (tableau des modules trié par urgence) : modules dont le point de situation est en
+        retard, selon les règles du rappel (inchangées) : en urgence, seulement la Protection civile du territoire du
+        plan ; en relèvement, chaque module mobilisé (son PCO du territoire du plan). Retard : plus d'un intervalle
+        depuis le dernier point (ou depuis le déclenchement)."""
+        if not plan.actif:
+            return set()
+        now = now or _now()
+        intervalle = self.intervalle_minutes(plan)
+        en_retard: set[int] = set()
+        if regime(plan) != "releve":
+            secours = self.modules.by_numero(MODULE_SECOURS)
+            retard = self.retard_minutes(plan, self.dernier_point_secours(plan), intervalle, now)
+            if secours is not None and retard:
+                en_retard.add(secours.id)
+            return en_retard
+        for mm in plan.modules:
+            if mm.libere_le is not None:
+                continue
+            dernier = self.db.scalars(
+                self._points(plan, mm.module_id).where(PointSituation.territoire_id == plan.territoire_id).limit(1)
+            ).first()
+            reference = _aware(dernier.cree_le if dernier else (mm.mobilise_le or plan.declenche_le))
+            if (now - reference).total_seconds() / 60 > intervalle:
+                en_retard.add(mm.module_id)
+        return en_retard
+
     def bilan(self, plan_id: int, user: User, now: datetime | None = None) -> dict:
         """Dernier point de chaque module (et de chaque territoire, pour un plan de wilaya) et retard du PCO de la
         Protection civile du territoire du plan. Réservé à l'autorité et aux PCF des modules mobilisés."""

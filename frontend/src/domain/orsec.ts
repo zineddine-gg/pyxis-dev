@@ -720,6 +720,8 @@ export type SituationModule = {
   /** L1 : mobilisation en cours en attente ou engagée sur le terrain (vide si libéré) ; heure du premier engagement. */
   etat?: "attente" | "engage" | null;
   engage_le?: string | null;
+  /** Suite 11, tâche 88 : point de situation en retard (mêmes règles que le rappel). */
+  point_en_retard?: boolean;
 };
 
 export type TableauSituation = {

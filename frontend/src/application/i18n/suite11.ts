@@ -106,6 +106,19 @@ export const S11_FR: Record<string, string> = {
   "s11.toast.voir": "Voir",
   "s11.toast.replier": "Replier",
   "s11.toast.toutFermer": "Tout fermer",
+  // Tâche 88 : chiffres de l'espace du plan (texte lu par les lecteurs d'écran).
+  "s11.bdg.alertes": "{n} alertes à vérifier",
+  "s11.bdg.renforts": "{n} renforts demandés à votre module",
+  "s11.bdg.renfortsAValider": "{n} renforts à valider",
+  "s11.bdg.demandesPc": "{n} demandes de la Protection civile à traiter",
+  "s11.bdg.retards": "{n} comptes rendus en retard",
+  "s11.bdg.anomalies": "{n} évacuations non faites à traiter",
+  "s11.bdg.onglet": "{n} éléments qui attendent dans cet onglet",
+  // Tâche 88 : tableau des modules trié par urgence.
+  "s11.tsit.rien": "rien à signaler",
+  "s11.tsit.urgence.hors_controle": "Hors de contrôle",
+  "s11.tsit.urgence.renfort": "Renfort sans réponse depuis plus de 30 min",
+  "s11.tsit.urgence.point": "Point de situation en retard",
 };
 
 export const S11_AR: Record<string, string> = {
@@ -207,4 +220,15 @@ export const S11_AR: Record<string, string> = {
   "s11.toast.voir": "عرض",
   "s11.toast.replier": "طيّ",
   "s11.toast.toutFermer": "إغلاق الكل",
+  "s11.bdg.alertes": "إنذارات للتحقق: {n}",
+  "s11.bdg.renforts": "تعزيزات مطلوبة من وحدتكم: {n}",
+  "s11.bdg.renfortsAValider": "تعزيزات للمصادقة: {n}",
+  "s11.bdg.demandesPc": "طلبات الحماية المدنية للمعالجة: {n}",
+  "s11.bdg.retards": "تقارير متأخرة: {n}",
+  "s11.bdg.anomalies": "عمليات إخلاء لم تُنفَّذ للمعالجة: {n}",
+  "s11.bdg.onglet": "عناصر تنتظر في هذا التبويب: {n}",
+  "s11.tsit.rien": "لا شيء للإبلاغ",
+  "s11.tsit.urgence.hors_controle": "خارج السيطرة",
+  "s11.tsit.urgence.renfort": "تعزيز دون رد منذ أكثر من 30 دقيقة",
+  "s11.tsit.urgence.point": "نقطة الوضع متأخرة",
 };

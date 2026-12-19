@@ -738,6 +738,8 @@ class SituationModuleOut(BaseModel):
     comptes_rendus: list[SituationCompteRenduOut]
     dernier_bilan: str | None
     dernier_bilan_le: datetime | None
+    # Suite 11, tâche 88 : point de situation en retard (mêmes règles que le rappel), pour trier par urgence.
+    point_en_retard: bool = False
 
 
 class TableauSituationOut(BaseModel):

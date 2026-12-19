@@ -1,6 +1,9 @@
 // Tableau de situation du PCF (D38) : pour chaque module mobilisé par le plan, ses interventions, ses agents,
 // ses renforts (avec leur ancienneté), ses missions, ses comptes rendus et son dernier bilan. Ouvert à l'autorité
 // et au PCF des modules mobilisés. Pendant un plan actif, l'écran se rafraîchit toutes les 15 secondes (D44).
+// Suite 11, tâche 88 (P2 de la revue IHM) : modules triés par urgence : d'abord hors de contrôle, puis renfort sans
+// réponse depuis plus de 30 min, puis point de situation en retard ; les modules sans rien à signaler sont repliés
+// sur une ligne, les modules libérés en bas.
 
 import { useSearchParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
@@ -36,9 +39,35 @@ function anciennete(t: Traduire, iso: string): string {
   return t("tsit.ilYaJ", { n: Math.round(heures / 24) });
 }
 
+/** Suite 11, tâche 88 : seuil d'un renfort sans réponse (décision du chef de projet du 19/12). */
+const RENFORT_EN_ATTENTE_MS = 30 * 60_000;
+
+type Urgence = "hors_controle" | "renfort" | "point" | null;
+
+function urgenceDe(m: SituationModule, maintenant: number): Urgence {
+  if (!m.mobilise) return null;
+  if (m.interventions.some((i) => i.etat === "hors_controle")) return "hors_controle";
+  if (m.renforts.some((r) => (r.etat === "a_valider" || r.etat === "envoyee") && maintenant - new Date(r.cree_le).getTime() > RENFORT_EN_ATTENTE_MS))
+    return "renfort";
+  if (m.point_en_retard) return "point";
+  return null;
+}
+
+const RANG: Record<NonNullable<Urgence>, number> = { hors_controle: 0, renfort: 1, point: 2 };
+
+/** Ordre d'affichage : urgences (dans l'ordre ci-dessus), puis modules sans rien à signaler, puis modules libérés ;
+ *  à rang égal, l'ordre des numéros. */
+function trierParUrgence(modules: SituationModule[], maintenant: number): { module: SituationModule; urgence: Urgence }[] {
+  const rang = (m: SituationModule, u: Urgence) => (!m.mobilise ? 4 : u ? RANG[u] : 3);
+  return modules
+    .map((m) => ({ module: m, urgence: urgenceDe(m, maintenant) }))
+    .sort((a, b) => rang(a.module, a.urgence) - rang(b.module, b.urgence) || a.module.numero - b.module.numero);
+}
+
 /** `planId` : tableau d'un plan fixé (espace du plan, 17/12) : ni liste des plans, ni « Changer de plan ». */
 export default function TableauSituationPage({ planId: planFixe }: { planId?: number } = {}) {
   const { t, lang } = useI18n();
+  const nomModule = useNomModule();
   const [params, setParams] = useSearchParams();
   const planId = planFixe ?? (Number(params.get("id")) || null);
   const board = useTableauSituation(planId);
@@ -102,9 +131,20 @@ export default function TableauSituationPage({ planId: planFixe }: { planId?: nu
             />
           )}
           {board.data.modules.length === 0 && <Empty>{t("tsit.aucunModule")}</Empty>}
-          {board.data.modules.map((module) => (
-            <ModuleBoard key={module.numero} module={module} />
-          ))}
+          {trierParUrgence(board.data.modules, new Date(board.data.genere_le).getTime()).map(({ module, urgence }) =>
+            urgence ? (
+              <ModuleBoard key={module.numero} module={module} urgence={urgence} />
+            ) : (
+              // Rien à signaler, ou module libéré : une ligne, le détail s'ouvre au clic.
+              <details key={module.numero} className={`pro-plus tsit-replie${module.mobilise ? "" : " is-closed"}`}>
+                <summary>
+                  M{module.numero} · {nomModule(module.numero, module.nom)} —{" "}
+                  {t(module.mobilise ? "s11.tsit.rien" : "tsit.libere")}
+                </summary>
+                <ModuleBoard module={module} urgence={null} />
+              </details>
+            ),
+          )}
         </>
       )}
     </div>
@@ -154,7 +194,7 @@ function PlanHead({ board, onBack }: { board: TableauSituation; onBack?: () => v
   );
 }
 
-function ModuleBoard({ module: m }: { module: SituationModule }) {
+function ModuleBoard({ module: m, urgence }: { module: SituationModule; urgence: Urgence }) {
   const { t, tc, lang } = useI18n();
   const nomModule = useNomModule();
   const enCours = m.interventions.filter((i) => i.etat === "en_cours" || i.etat === "hors_controle").length;
@@ -168,9 +208,13 @@ function ModuleBoard({ module: m }: { module: SituationModule }) {
           <p className="pro-sub">{m.autorite ? t("tsit.pcf", { nom: tc(m.autorite) }) : t("tsit.pcfModule")}</p>
         </div>
         {/* L1 : un module mobilisé est en attente (il se prépare) ou engagé sur le terrain par son PCF. */}
-        <Badge tone={!m.mobilise ? "neutral" : m.etat === "attente" ? "warning" : "success"}>
-          {t(!m.mobilise ? "tsit.libere" : m.etat === "attente" ? "tsit.attente" : "tsit.engage")}
-        </Badge>
+        <span className="op-inline">
+          {/* Suite 11, tâche 88 : pourquoi le module est en haut du tableau. */}
+          {urgence && <Badge tone={urgence === "hors_controle" ? "danger" : "warning"}>{t(`s11.tsit.urgence.${urgence}`)}</Badge>}
+          <Badge tone={!m.mobilise ? "neutral" : m.etat === "attente" ? "warning" : "success"}>
+            {t(!m.mobilise ? "tsit.libere" : m.etat === "attente" ? "tsit.attente" : "tsit.engage")}
+          </Badge>
+        </span>
       </div>
       {m.mobilise && m.etat !== "attente" && m.engage_le && (
         <p className="pro-sub">{t("tsit.engageDepuis", { date: formatDateTime(m.engage_le, lang) })}</p>
