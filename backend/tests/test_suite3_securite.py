@@ -99,6 +99,10 @@ ROUTES_TOUT_COMPTE = {
     ("GET", "/api/plans/{plan_id}/evacuations"): "acteurs du plan",
     ("GET", "/api/plans/{plan_id}/evacuations/options"): "acteurs du plan",
     ("POST", "/api/plans/{plan_id}/evacuations"): "acteurs du plan",
+    # Suite 10, tâche 70 : zone proposée ; mêmes contrôles que l'acceptation de la demande et le formulaire d'évacuation.
+    ("GET", "/api/zone-evacuation/demandes/{demande_id}"): "autorité de la demande",
+    ("GET", "/api/zone-evacuation/plans/{plan_id}"): "acteurs du plan",
+    ("GET", "/api/zone-evacuation/declenchement"): "autorité du territoire",
     ("POST", "/api/evacuations/{evacuation_id}/decider"): "autorité du plan",
     ("POST", "/api/evacuations/{evacuation_id}/refuser"): "autorité du plan",
     ("POST", "/api/evacuations/{evacuation_id}/lever"): "autorité du plan",
