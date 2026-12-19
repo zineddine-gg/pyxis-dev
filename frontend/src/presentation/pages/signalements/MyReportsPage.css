@@ -702,3 +702,45 @@
     transition: none;
   }
 }
+
+/* Suite 11, tâche 86 : signalements faits sans réseau, en attente d'envoi sur le téléphone. */
+.reports-file {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+.reports-file h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.reports-file ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports-file li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-surface-muted, rgb(0 0 0 / 3%));
+  overflow-wrap: anywhere;
+}
+
+.reports-file li.is-refuse {
+  border-inline-start: 4px solid var(--color-danger, #c0392b);
+}
+
+.reports-file button {
+  justify-self: start;
+  min-height: 44px;
+}

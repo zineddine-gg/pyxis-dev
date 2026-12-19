@@ -4,6 +4,8 @@ import { ApiError, tokenStore } from "../../data/http";
 import { definirProprietaire, effacerDonneesHorsLigne, memoire, proprietaire } from "../../data/horsLigne";
 import type { RegisterInput, User } from "../../domain/auth";
 import { demarrerSynchronisation } from "../horsLigne";
+import { fileSignalements } from "../../data/fileSignalements";
+import { demarrerEnvoiSignalements } from "../fileSignalements";
 import { partagePosition } from "../interdictions";
 import { AuthContext, type AuthState } from "./useAuth";
 
@@ -79,6 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Déconnexion : le jeton, les données gardées et les envois en attente sont effacés du téléphone (D8).
   const logout = useCallback(() => {
     effacerDonneesHorsLigne();
+    // Suite 11, tâche 86 : les signalements en attente du compte sont effacés du téléphone (téléphone partagé).
+    void fileSignalements.effacer();
     // D30 : l'accord de partage de la position appartient au compte qui se déconnecte ; il est effacé.
     partagePosition.oublier();
     tokenStore.clear();
@@ -92,6 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Envois en attente de l'agent : ils partent seuls au retour du réseau.
   const agentId = user?.role_code === "agent_module" ? user.id : null;
   useEffect(() => (agentId === null ? undefined : demarrerSynchronisation()), [agentId]);
+  // Suite 11, tâche 86 : signalements du citoyen faits sans réseau, envoyés seuls au retour du réseau.
+  const citoyenId = user?.role_code === "citoyen" ? user.id : null;
+  useEffect(() => (citoyenId === null ? undefined : demarrerEnvoiSignalements(citoyenId)), [citoyenId]);
 
   // Profil relu pendant la session (bascule de semestre, désignation, numéros modifiés).
   // - Rôle ou compte changé : les données hors ligne suivent (un agent qui perd son rôle les efface, un compte qui

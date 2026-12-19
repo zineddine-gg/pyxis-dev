@@ -304,6 +304,9 @@ _ADDED_COLUMNS = {
         "exercice": "BOOLEAN NOT NULL DEFAULT FALSE",
         "exercice_id": "INTEGER",
         "source": "VARCHAR(12) NOT NULL DEFAULT 'citoyen'",
+        # Suite 11, tâche 86 : signalement envoyé au retour du réseau (sans doublon, heure réelle)
+        "cle_envoi": "VARCHAR(36)",
+        "signale_le": "TIMESTAMP WITH TIME ZONE",
     },
     # Chaîne agent → PCO → PCF
     "interventions": {

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
 import { useReferentiel, useTerritoires } from "../../../application/orsec";
-import { signalementActions } from "../../../application/signalements";
+import { envoyerSignalement } from "../../../application/fileSignalements";
 import { errorMessage } from "../../../application/useAsync";
 import { PHOTO_MAX_MB, PHOTO_TYPES, type SourcePosition } from "../../../domain/signalement";
 import CameraCapture from "../../components/CameraCapture";
@@ -174,7 +174,8 @@ export default function ReportFormPage() {
     setError(null);
     setPending(true);
     try {
-      const created = await signalementActions.creer({
+      // Suite 11, tâche 86 : sans réseau, le signalement entre dans la file et partira seul au retour du réseau.
+      const resultat = await envoyerSignalement({
         categorie: form.categorie,
         description: form.description.trim(),
         commune_id: form.commune_id ? Number(form.commune_id) : undefined,
@@ -184,9 +185,10 @@ export default function ReportFormPage() {
         source_position: hasPosition ? source : undefined,
         nombre_personnes: Number(form.nombre_personnes) || 0,
         photo,
-      });
+      }, user?.id ?? 0);
       effacerBrouillon();
-      navigate(`/mes-signalements/${created.id}`, { replace: true, state: { created: created.reference } });
+      if ("differe" in resultat) navigate("/mes-signalements", { replace: true, state: { enFile: true } });
+      else navigate(`/mes-signalements/${resultat.cree.id}`, { replace: true, state: { created: resultat.cree.reference } });
     } catch (err) {
       setError(errorMessage(err));
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -488,8 +490,9 @@ export default function ReportFormPage() {
             {cameraOpen && (
               <CameraCapture
                 onClose={() => setCameraOpen(false)}
-                onCapture={(file) => {
-                  if (acceptPhoto(file)) setCameraOpen(false);
+                onCapture={async (file) => {
+                  // Suite 11, tâche 86 : photo réduite avant l'envoi ou la mise en file.
+                  if (acceptPhoto(await reduirePhoto(file))) setCameraOpen(false);
                 }}
               />
             )}

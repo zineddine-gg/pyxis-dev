@@ -71,6 +71,12 @@ class Signalement(Base):
     # Origine du signalement (liste fermée, SOURCES_SIGNALEMENT) : citoyen, agent, exercice ; capteur et drone plus
     # tard (lot 7).
     source: Mapped[str] = mapped_column(String(12), default="citoyen")
+    # Suite 11, tâche 86 (décision du chef de projet, point 6) : signalement fait hors ligne et envoyé au retour du
+    # réseau. `cle_envoi` : identifiant unique créé par le téléphone (un envoi rejoué ne crée pas de doublon) ;
+    # `signale_le` : heure réelle du signalement (heure du téléphone corrigée de son décalage), vide s'il est parti
+    # tout de suite (l'heure de réception `cree_le` fait alors foi).
+    cle_envoi: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
+    signale_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
     decide_par: Mapped[User | None] = relationship(foreign_keys=[decide_par_id], lazy="joined")

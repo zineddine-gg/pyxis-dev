@@ -1,8 +1,16 @@
 import type { ActionsIA, AlerteModule, Gravite, NouveauSignalement, Signalement, Statut, Suggestion } from "../domain/signalement";
 import { request, requestBlob } from "./http";
 
-function toFormData(input: NouveauSignalement): FormData {
+/** Suite 11, tâche 86 : clé unique du signalement et, pour un envoi différé, heures du téléphone (action, envoi). */
+export type EnvoiSignalement = { cle: string; fait_le?: string; envoye_le?: string };
+
+function toFormData(input: NouveauSignalement, envoi?: EnvoiSignalement): FormData {
   const form = new FormData();
+  if (envoi) {
+    form.set("cle_envoi", envoi.cle);
+    if (envoi.fait_le) form.set("fait_le", envoi.fait_le);
+    if (envoi.envoye_le) form.set("envoye_le", envoi.envoye_le);
+  }
   form.set("categorie", input.categorie);
   form.set("description", input.description);
   if (input.commune_id) form.set("commune_id", String(input.commune_id));
@@ -18,8 +26,8 @@ function toFormData(input: NouveauSignalement): FormData {
 }
 
 export const signalementsApi = {
-  create: (input: NouveauSignalement) =>
-    request<Signalement>("/api/signalements", { method: "POST", form: toFormData(input) }),
+  create: (input: NouveauSignalement, envoi?: EnvoiSignalement) =>
+    request<Signalement>("/api/signalements", { method: "POST", form: toFormData(input, envoi) }),
   mine: (statut?: Statut) => request<Signalement[]>("/api/signalements/mes", { query: { statut } }),
   get: (id: number) => request<AlerteModule>(`/api/signalements/${id}`),
   photo: (id: number) => requestBlob(`/api/signalements/${id}/photo`),

@@ -90,6 +90,15 @@ export const S11_FR: Record<string, string> = {
   "s11.fd.manque.options": "Les listes de l'évacuation ne sont pas chargées : fermez la fenêtre et rouvrez-la.",
   "s11.fd.okDeclenche": "Plan déclenché : {p}.",
   "s11.fd.okEvacuation": "L'évacuation est décidée et transmise à tous les modules mobilisés.",
+  // Tâche 86 : signalement fait sans réseau, envoyé au retour du réseau.
+  "s11.hl.titre": "Signalements en attente d'envoi",
+  "s11.hl.enFile": "Sera envoyé dès le retour du réseau",
+  "s11.hl.misEnFile": "Pas de réseau : votre signalement est gardé sur ce téléphone. Il sera envoyé dès le retour du réseau.",
+  "s11.hl.faitLe": "Fait le {date}",
+  "s11.hl.refuse": "Refusé par le serveur : {motif}",
+  "s11.hl.retirer": "Retirer",
+  "s11.hl.reessayer": "Réessayer maintenant",
+  "s11.hl.signaleLe": "Signalé le {date}, envoyé quand le réseau est revenu",
 };
 
 export const S11_AR: Record<string, string> = {
@@ -177,4 +186,12 @@ export const S11_AR: Record<string, string> = {
   "s11.fd.manque.options": "قوائم الإخلاء غير محمّلة: أغلقوا النافذة وأعيدوا فتحها.",
   "s11.fd.okDeclenche": "تم تفعيل المخطط: {p}.",
   "s11.fd.okEvacuation": "تقرر الإخلاء وأُبلغت به كل الوحدات المجندة.",
+  "s11.hl.titre": "بلاغات في انتظار الإرسال",
+  "s11.hl.enFile": "سيُرسل فور عودة الشبكة",
+  "s11.hl.misEnFile": "لا توجد شبكة: بلاغكم محفوظ في هذا الهاتف. سيُرسل فور عودة الشبكة.",
+  "s11.hl.faitLe": "أُنجز في {date}",
+  "s11.hl.refuse": "رفضه الخادم: {motif}",
+  "s11.hl.retirer": "حذف",
+  "s11.hl.reessayer": "إعادة المحاولة الآن",
+  "s11.hl.signaleLe": "بُلّغ عنه في {date}، وأُرسل عند عودة الشبكة",
 };

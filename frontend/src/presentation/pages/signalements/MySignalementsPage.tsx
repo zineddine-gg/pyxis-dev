@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
 import { useAnalysePhotoActive } from "../../../application/analysePhoto";
+import { useAuth } from "../../../application/auth/useAuth";
+import { useFileSignalements } from "../../../application/fileSignalements";
 import { useMesSignalements, usePhotoUrl } from "../../../application/signalements";
 import type { Signalement, Statut } from "../../../domain/signalement";
 import { MY_REPORTS_PATH, SUBMIT_REPORT_PATH } from "../../../config";
@@ -43,6 +45,10 @@ function MySignalementsPage() {
   const reports = useMemo(() => data ?? [], [data]);
   const [filter, setFilter] = useState<Filter>("all");
   const created = (location.state as { created?: string } | null)?.created;
+  // Suite 11, tâche 86 : signalements faits sans réseau, en attente d'envoi sur ce téléphone.
+  const { user } = useAuth();
+  const file = useFileSignalements(user?.id ?? null);
+  const misEnFile = (location.state as { enFile?: boolean } | null)?.enFile === true;
   const [notice, setNotice] = useState<string | null>(created ?? null);
   const selected = id ? reports.find((s) => s.id === Number(id)) ?? null : null;
 
@@ -96,6 +102,37 @@ function MySignalementsPage() {
             ×
           </button>
         </div>
+      )}
+
+      {misEnFile && file.enFile.some((s) => s.statut === "en_attente") && (
+        <div className="reports-notice" role="status">
+          <span>{t("s11.hl.misEnFile")}</span>
+        </div>
+      )}
+
+      {file.enFile.length > 0 && (
+        <section className="reports-file" aria-label={t("s11.hl.titre")}>
+          <h2>{t("s11.hl.titre")}</h2>
+          <ul>
+            {file.enFile.map((s) => (
+              <li key={s.cle} className={s.statut === "refuse" ? "is-refuse" : undefined}>
+                <strong>{s.signalement.description.trim() || tc(s.signalement.categorie)}</strong>
+                <span>{t("s11.hl.faitLe", { date: formatDate(s.fait_le) })}</span>
+                <span role="status">{s.statut === "refuse" ? t("s11.hl.refuse", { motif: s.motif ?? "" }) : t("s11.hl.enFile")}</span>
+                {s.statut === "refuse" && (
+                  <button type="button" className="reports-notice-close" onClick={() => file.retirer(s.cle)}>
+                    {t("s11.hl.retirer")}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {file.enFile.some((s) => s.statut === "en_attente") && (
+            <button type="button" className="reports-hero-cta" onClick={file.reessayer}>
+              {t("s11.hl.reessayer")}
+            </button>
+          )}
+        </section>
       )}
 
       {error && (
@@ -267,6 +304,8 @@ function ReportDetail({
           <div>
             <dt>{t("reports.createdAt")}</dt>
             <dd>{formatDate(s.cree_le)}</dd>
+            {/* Suite 11, tâche 86 : heure réelle d'un signalement fait sans réseau. */}
+            {s.signale_le && <dd>{t("s11.hl.signaleLe", { date: formatDate(s.signale_le) })}</dd>}
           </div>
           {s.latitude != null && s.longitude != null && (
             <div>

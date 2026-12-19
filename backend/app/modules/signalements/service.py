@@ -4,12 +4,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
 from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
+from app.modules.hors_ligne.service import Envoi, heure_corrigee
 from app.modules.coordination_securite.association import associer_module_securite
 from app.modules.journal.service import journaliser
 from app.modules.notifications.service import Evenement, notifier
@@ -44,6 +46,15 @@ from app.modules.territoires.scope import territoires_couverts
 ROLES_DECISION = {RoleCode.RESPONSABLE_MODULE}
 
 
+def heure_signalement(envoi: Envoi | None) -> datetime | None:
+    """Suite 11, tâche 86 : heure réelle d'un signalement fait hors ligne (heure du téléphone corrigée du décalage de
+    son horloge, jamais après la réception). Vide quand il part tout de suite. Une horloge fausse ne fait jamais
+    refuser un signalement (choix de l'application)."""
+    if envoi is None or envoi.fait_le is None:
+        return None
+    return min(heure_corrigee(envoi), datetime.now(UTC))
+
+
 class SignalementService:
     def __init__(self, db: Session, storage: PhotoStorage | None = None):
         self.db = db
@@ -61,10 +72,19 @@ class SignalementService:
         photo: BinaryIO | None = None,
         photo_type: str | None = None,
         exercice_id: int | None = None,
+        envoi: "Envoi | None" = None,
     ) -> Signalement:
         """Lot 1 (18/12) : `exercice_id` est donné seulement par le pilote d'un exercice lancé
         (`ExerciceService.creer_signalement`) : le signalement est alors marqué exercice (source « exercice »). La route
         des citoyens ne le donne jamais : un signalement de citoyen est toujours réel."""
+        # Suite 11, tâche 86 : un signalement renvoyé avec la même clé (réseau revenu, réponse perdue) n'est pas
+        # créé deux fois : le premier est rendu tel quel.
+        if envoi is not None and envoi.action_id:
+            deja = self.db.scalar(select(Signalement).where(
+                Signalement.cle_envoi == envoi.action_id, Signalement.auteur_id == auteur.id))
+            if deja is not None:
+                return deja
+        signale_le = heure_signalement(envoi)
         commune = self._commune(data)
         wilaya = self.territoires.wilaya_of(commune)
         type_code = type_of(data.categorie)
@@ -83,6 +103,8 @@ class SignalementService:
                         exercice=exercice_id is not None,
                         exercice_id=exercice_id,
                         source="exercice" if exercice_id is not None else "citoyen",
+                        cle_envoi=envoi.action_id if envoi is not None else None,
+                        signale_le=signale_le,
                         **data.model_dump(exclude={"commune_id"}),
                     )
                 )

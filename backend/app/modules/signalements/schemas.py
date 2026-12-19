@@ -128,6 +128,8 @@ class SignalementOut(BaseModel):
     exercice: bool = False
     exercice_id: int | None = None
     source: str = "citoyen"
+    # Suite 11, tâche 86 : heure réelle d'un signalement fait hors ligne (vide : envoyé tout de suite).
+    signale_le: datetime | None = None
 
     @classmethod
     def fields_of(cls, s) -> dict:
@@ -161,6 +163,7 @@ class SignalementOut(BaseModel):
             source=s.source or "citoyen",
             auteur=person(s.auteur),
             cree_le=s.cree_le,
+            signale_le=getattr(s, "signale_le", None),
             type_corrige=bool(getattr(s, "corrections_type", None)),
         )
 

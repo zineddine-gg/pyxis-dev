@@ -1517,5 +1517,8 @@ MESSAGES_AR: dict[str, str] = {
     # Suite 11, tâche 84 : les modules prévenus d'une évacuation ne se choisissent plus.
     "Les modules ne se choisissent pas : tous les modules mobilisés sur le plan sont prévenus.": "الوحدات لا تُختار: كل الوحدات المجندة في المخطط تُبلَّغ.",
     "Aucun module n'est mobilisé sur ce plan : l'évacuation ne peut être transmise à personne.": "لا توجد وحدة مجندة في هذا المخطط: لا يمكن إبلاغ الإخلاء لأحد.",
+    # Suite 11, tâche 86 : signalement envoyé au retour du réseau.
+    "Clé d'envoi du signalement invalide.": "مفتاح إرسال البلاغ غير صالح.",
+    "Heure du signalement invalide.": "ساعة البلاغ غير صالحة.",
 }
 # fmt: on
