@@ -306,5 +306,6 @@ def test_messages_du_bilan_en_arabe():
     from tests.extraction_messages import textes_serveur
 
     manquants = [t for t, fichiers in textes_serveur().items()
-                 if any("exercices/" in f for f in fichiers) and t not in MESSAGES_AR]
+                 if any("exercices/" in f for f in fichiers) and t not in MESSAGES_AR
+                 and any(c.isalpha() for c in t.replace("{0}", "").replace("{1}", ""))]
     assert not manquants, manquants
