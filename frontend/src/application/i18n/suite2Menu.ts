@@ -86,4 +86,9 @@ export const S2_MENU_AR: Record<string, string> = {
   "Demandes des citoyens (10 jours) et registre des violations": "طلبات المواطنين (10 أيام) وسجل الانتهاكات",
   // Menu allégé (espace du plan) : libellé court des situations remontées du PCF.
   "Remontées": "الحالات المرفوعة",
+  // Suite 10, tâche 71 : partie « Plan ORSEC » (plans réels et plans d'exercice).
+  "Plans réels": "المخططات الحقيقية",
+  "Plans déclenchés en cours et terminés, avec leur rapport de levée": "المخططات المفعّلة الجارية والمنتهية، مع تقرير رفعها",
+  "Plans d'exercice": "مخططات التمارين",
+  "Exercices joués comme en vrai : en cours et terminés": "تمارين تُجرى كالحقيقة: الجارية والمنتهية",
 };

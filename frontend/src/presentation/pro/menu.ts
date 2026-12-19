@@ -397,6 +397,22 @@ export const PRO_MENU: ProMenuItem[] = [
     icon: "dashboard",
     perms: ["kpi:lire"],
   },
+  // Suite 10, tâche 71 (revue IHM) : plans réels et plans d'exercice, en cours puis terminés, dans la partie « Plan ORSEC ».
+  // Lecture seule : on entre dans un plan en cours par son espace ; le serveur ne renvoie que les plans lisibles.
+  {
+    path: "plans-reels",
+    label: "Plans réels",
+    description: "Plans déclenchés en cours et terminés, avec leur rapport de levée",
+    icon: "shield",
+    perms: ["plan:lire"],
+  },
+  {
+    path: "plans-exercice",
+    label: "Plans d'exercice",
+    description: "Exercices joués comme en vrai : en cours et terminés",
+    icon: "target",
+    perms: ["plan:lire"],
+  },
   // Administrateur : il gère sa wilaya. Chaque section : d'abord la liste, puis la page d'ajout.
   {
     path: "comptes",
@@ -535,7 +551,20 @@ export type CleGroupe = "plan-orsec" | "zones" | "exercices" | "rapports" | "equ
 
 /** Bouton à onglets : `libelle` est une clé de traduction ; `onglets`, les chemins des pages dans l'ordre ; `module` :
  *  groupe réservé aux comptes de ce module. */
-export type ProGroupe = { cle: CleGroupe; libelle: string; icon: string; onglets: string[]; module?: number };
+export type ProGroupe = {
+  cle: CleGroupe;
+  libelle: string;
+  icon: string;
+  onglets: string[];
+  module?: number;
+  /** Suite 10, tâche 71 : pages ouvertes depuis un onglet (deuxième rangée d'onglets) ; l'onglet ouvre la première page
+   *  permise de sa liste (la sienne d'abord). */
+  sous?: Record<string, string[]>;
+  /** Libellé (clé de traduction) d'un onglet, à la place du libellé de sa page. */
+  libellesOnglets?: Record<string, string>;
+  /** Page réservée aux comptes de module de ce module (les autres rôles la gardent si leurs droits l'ouvrent). */
+  moduleDe?: Record<string, number>;
+};
 
 const ICONE_GROUPE: Record<CleGroupe, string> = {
   "plan-orsec": "shield",
@@ -550,19 +579,28 @@ function groupe(cle: CleGroupe, onglets: string[], module?: number): ProGroupe {
   return { cle, libelle: `ep.g.${cle}`, icon: ICONE_GROUPE[cle], onglets, module };
 }
 
+/** Suite 10, tâche 71 (revue IHM, demande de Zineddine du 19/12) : une seule partie « Plan ORSEC » à 3 onglets : le plan
+ *  (lecture, puis sa préparation selon le rôle), les plans réels (avec les rapports de levée et les indicateurs) et les
+ *  plans d'exercice (avec le programme annuel, les scénarios et les notes). Chaque rôle n'y voit que les pages permises ;
+ *  un onglet sans sa propre page ouvre la première page permise de sa deuxième rangée. */
+const PLAN_ORSEC: ProGroupe = {
+  ...groupe("plan-orsec", ["consultation", "plans-reels", "plans-exercice"]),
+  sous: {
+    consultation: ["redaction", "fiche", "commission", "designations", "comptes-rendus", "semestres"],
+    "plans-reels": ["rapports", "kpi"],
+    "plans-exercice": ["exercices", "scenarios-exercice", "notes-exercice"],
+  },
+  libellesOnglets: { consultation: "ep.t.plan", "plans-reels": "ep.t.reels", "plans-exercice": "ep.t.exercices" },
+  // Avis sur les exercices et scénarios : parmi les PCF et les PCO, Protection civile (module 1) seulement, comme avant.
+  moduleDe: { exercices: 1, "scenarios-exercice": 1 },
+};
+
 const ZONES = ["zones-risque", "zones-surveillees", "zones-interdites"];
 
 /** Autorités (président de l'APC, wali, ministre). « demandes » n'apparaît que s'il y a des demandes en attente : un
  *  plan se déclenche seulement depuis une demande reçue (plus de bouton « Plan ORSEC » libre) ; un exercice se lance
  *  depuis Exercices. La veille (bulletins, mise en alerte du territoire) reste hors plan. */
-const MENU_AUTORITE: (string | ProGroupe)[] = [
-  "demandes",
-  groupe("plan-orsec", ["consultation", "redaction", "designations", "semestres"]),
-  groupe("zones", ZONES),
-  groupe("exercices", ["exercices", "scenarios-exercice"]),
-  groupe("rapports", ["rapports", "kpi"]),
-  "veille",
-];
+const MENU_AUTORITE: (string | ProGroupe)[] = ["demandes", PLAN_ORSEC, groupe("zones", ZONES), "veille"];
 
 /** Menu hors plan de chaque rôle, dans l'ordre (après l'accueil). Une page que le compte ne peut pas ouvrir est
  *  sautée ; un groupe réduit à une page devient un bouton simple. */
@@ -576,8 +614,7 @@ const MENU_HORS_PLAN: Partial<Record<RoleCode, (string | ProGroupe)[]>> = {
     "coordination-securite",
     groupe("equipe", ["equipe", "agents", "moyens", "hebergement"]),
     groupe("zones", ZONES),
-    groupe("plan-orsec", ["fiche", "consultation"]),
-    "notes-exercice",
+    PLAN_ORSEC,
   ],
   // PCF : situations remontées et renforts (avant le plan), coordination, son équipe (équipe, effectifs, moyens) et le
   // plan ORSEC. La veille, le plan inondation, la situation et le tableau ne sont plus dans son menu.
@@ -588,26 +625,23 @@ const MENU_HORS_PLAN: Partial<Record<RoleCode, (string | ProGroupe)[]>> = {
     // parlent au module 4). Les autres PCF ne l'ont pas (menuFor : module 4 seulement).
     "communication",
     groupe("equipe", ["equipe", "agents", "moyens", "hebergement"]),
-    groupe("plan-orsec", ["fiche", "commission", "consultation", "comptes-rendus"]),
+    // Avis de la Protection civile sur les exercices (art. 47) : PCF du module 1 seulement (PLAN_ORSEC.moduleDe).
+    PLAN_ORSEC,
     groupe("zones", ZONES),
-    // Avis de la Protection civile sur les exercices (art. 47) : PCF du module 1 seulement.
-    groupe("exercices", ["exercices", "scenarios-exercice"], 1),
-    "notes-exercice",
   ],
   president_apc: MENU_AUTORITE,
   wali: MENU_AUTORITE,
   ministre: MENU_AUTORITE,
-  secretaire_general: [
-    groupe("plan-orsec", ["redaction", "commission", "consultation", "semestres"]),
-    groupe("zones", ZONES),
-    groupe("exercices", ["exercices", "scenarios-exercice"]),
-    groupe("rapports", ["rapports", "kpi"]),
-    "veille",
-  ],
+  secretaire_general: [PLAN_ORSEC, groupe("zones", ZONES), "veille"],
   veille: ["veille"],
 };
 
-export type ProEntree = { type: "item"; item: ProMenuItem } | { type: "groupe"; groupe: ProGroupe; items: ProMenuItem[] };
+/** Un onglet d'un bouton à onglets : ses pages permises, la première est celle qu'il ouvre. */
+export type OngletGroupe = { chemin: string; libelle?: string; pages: ProMenuItem[] };
+/** `items` : toutes les pages du groupe (onglets et deuxième rangée), dans l'ordre. */
+export type ProEntree =
+  | { type: "item"; item: ProMenuItem }
+  | { type: "groupe"; groupe: ProGroupe; items: ProMenuItem[]; onglets: OngletGroupe[] };
 export type EntreeGroupe = Extract<ProEntree, { type: "groupe" }>;
 
 /** `demandesEnAttente` : au moins une demande de déclenchement attend ce compte (sinon pas de bouton « Demandes »). */
@@ -630,14 +664,22 @@ export function navigationFor(user: User, options: OptionsNavigation = {}): ProE
       return;
     }
     if (entree.module !== undefined && user.module_numero !== entree.module) return;
-    const membres = entree.onglets.flatMap((chemin) => {
+    const roleDeModule = ROLES_MODULE.includes(user.role_code);
+    const prendre = (chemin: string): ProMenuItem[] => {
       const item = parChemin.get(chemin);
-      return item && !places.has(chemin) ? [item] : [];
+      const reserve = entree.moduleDe?.[chemin];
+      if (!item || places.has(chemin) || (reserve !== undefined && roleDeModule && user.module_numero !== reserve)) return [];
+      places.add(chemin);
+      return [item];
+    };
+    const onglets: OngletGroupe[] = entree.onglets.flatMap((chemin) => {
+      const pages = [chemin, ...(entree.sous?.[chemin] ?? [])].flatMap(prendre);
+      return pages.length > 0 ? [{ chemin, libelle: entree.libellesOnglets?.[chemin], pages }] : [];
     });
-    membres.forEach((m) => places.add(m.path));
+    const membres = onglets.flatMap((o) => o.pages);
     if (membres.length === 1) entrees.push({ type: "item", item: membres[0] });
     else if (membres.length > 1) {
-      entrees.push({ type: "groupe", groupe: { ...entree, onglets: membres.map((m) => m.path) }, items: membres });
+      entrees.push({ type: "groupe", groupe: { ...entree, onglets: membres.map((m) => m.path) }, items: membres, onglets });
     }
   };
   ajouter("");

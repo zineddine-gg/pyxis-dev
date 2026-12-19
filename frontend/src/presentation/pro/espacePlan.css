@@ -87,6 +87,39 @@
   text-decoration: none;
 }
 
+/* Suite 10, tâche 71 : deuxième rangée d'onglets (pages ouvertes depuis un onglet de « Plan ORSEC »). Liens simples,
+   soulignés quand actifs ; retour à la ligne sur téléphone plutôt qu'un défilement caché. */
+.ep-sous-onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  max-width: 1500px;
+  margin: 8px auto 0;
+  padding-inline: clamp(16px, 3vw, 40px);
+  font-size: 0.95rem;
+}
+
+.ep-sous-onglet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.ep-sous-onglet:hover,
+.ep-sous-onglet:focus-visible {
+  color: var(--color-text);
+}
+
+.ep-sous-onglet.is-active {
+  color: var(--color-text);
+  font-weight: 600;
+  border-bottom-color: currentColor;
+}
+
 /* ---------- Espace du plan ---------- */
 
 .ep-tete .rc-hero__text h1 {

@@ -138,7 +138,7 @@ export default function PlanConsolePage() {
   );
 }
 
-function PlanList({ plans, onOpen }: { plans: Plan[]; onOpen: (plan: Plan) => void }) {
+export function PlanList({ plans, onOpen }: { plans: Plan[]; onOpen: (plan: Plan) => void }) {
   const { t, lang } = useI18n();
   return (
     <ul className="op-list">
@@ -457,7 +457,7 @@ function ComptesRendusAttendus({ plan: p }: { plan: Plan }) {
   );
 }
 
-function PlanDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSuivi | null; onClose: () => void }) {
+export function PlanDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSuivi | null; onClose: () => void }) {
   const { t, lang } = useI18n();
   const plan = usePlan(id);
   useRafraichissement(plan.data?.etat === "declenche", plan.reload);

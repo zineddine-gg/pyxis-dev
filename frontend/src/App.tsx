@@ -77,6 +77,8 @@ import KpiPage from "./presentation/pro/pages/KpiPage";
 import MonEquipePage from "./presentation/pro/pages/MonEquipePage";
 import MoyensPage from "./presentation/pro/pages/MoyensPage";
 import PlanConsolePage from "./presentation/pro/pages/PlanConsolePage";
+// Suite 10, tâche 71 : onglets « Plans réels » et « Plans d'exercice » de la partie « Plan ORSEC ».
+import PlansListePage from "./presentation/pro/pages/PlansListePage";
 import ProfilPage from "./presentation/pro/pages/ProfilPage";
 import RapportsPage from "./presentation/pro/pages/RapportsPage";
 import RedactionPage from "./presentation/pro/pages/RedactionPage";
@@ -108,6 +110,8 @@ const PRO_PAGES: Record<string, ReactNode> = {
   "tableau-situation": <TableauSituationPage />,
   demandes: <DemandesPage />,
   plans: <PlanConsolePage />,
+  "plans-reels": <PlansListePage exercice={false} />,
+  "plans-exercice": <PlansListePage exercice />,
   comptes: <AccountsPage />,
   "comptes/nouveau": <NouveauComptePage />,
   "comptes/demandes": <DemandesComptesPage />,
