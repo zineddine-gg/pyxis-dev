@@ -16,7 +16,7 @@ Branche `suite11-89b-pro-arabe`, partie de `suite11-89a-chargement-leger`. `main
   enregistré (`i18n/modulesOrsec.ts`). Un module renommé par l'administrateur garde son nom tel quel.
 - **Groupe de rôle** de l'en-tête et **types de catastrophe** des alertes de l'autorité : traduits.
 - Petite courbe de niveau : sa description pour le lecteur d'écran était en français seulement.
-- Vérifié par un script : les 4 000 clés environ existent en français et en arabe ; chaque clé utilisée par un écran
+- Vérifié par un script : les 6 803 clés françaises ont leur version arabe (vérifié avant les ajouts de cette tâche) ; chaque clé utilisée par un écran
   existe ; chaque entrée du menu pro a sa traduction ; les numéros utiles et les badges de rôle étaient déjà traduits.
 - Non traduits, comme demandé : textes officiels, noms de communes, noms saisis par les utilisateurs (zones, moyens).
 
