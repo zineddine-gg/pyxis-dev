@@ -7,6 +7,7 @@
 import { useEffect, useRef } from "react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useAuth } from "../../application/auth/useAuth";
+import { intervalleSelonFlux, useFluxOuvert } from "../../application/live";
 import { authApi } from "../../data/authApi";
 import { useEtatCycle } from "../../application/designations";
 import { useI18n } from "../../application/i18n";
@@ -77,6 +78,8 @@ function ProShell({ user }: { user: User }) {
   // d'attente pour un directeur remplacé, espace du rôle pour un directeur prévu entré en fonction).
   const semestre = cycle?.en_cours.id;
   const semestreVu = useRef(semestre);
+  // Suite 11, tâche 87 : flux en temps réel ouvert, profil relu toutes les 60 secondes au lieu de 30.
+  const intervalleProfil = intervalleSelonFlux(30_000, useFluxOuvert());
   useEffect(() => {
     let vivant = true;
     const relire = () => {
@@ -92,14 +95,14 @@ function ProShell({ user }: { user: User }) {
       semestreVu.current = semestre;
       relire();
     }
-    const minuteur = window.setInterval(relire, 30_000);
+    const minuteur = window.setInterval(relire, intervalleProfil);
     window.addEventListener("focus", relire);
     return () => {
       vivant = false;
       window.clearInterval(minuteur);
       window.removeEventListener("focus", relire);
     };
-  }, [user, updateUser, semestre]);
+  }, [user, updateUser, semestre, intervalleProfil]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

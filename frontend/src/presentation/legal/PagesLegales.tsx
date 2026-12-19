@@ -134,7 +134,7 @@ export function ConditionsPage() {
   );
 }
 
-const STOCKAGE = ["leg.k.jeton", "leg.k.reglages", "leg.k.commune", "leg.k.brouillon", "leg.k.position", "leg.k.notif", "leg.k.agent", "leg.k.copie"];
+const STOCKAGE = ["leg.k.jeton", "leg.k.reglages", "leg.k.commune", "leg.k.brouillon", "leg.k.fileSignalements", "leg.k.position", "leg.k.notif", "leg.k.agent", "leg.k.copie"];
 
 export function CookiesPage() {
   const { t } = useI18n();

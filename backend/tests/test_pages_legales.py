@@ -196,6 +196,7 @@ STOCKAGE_DECRIT = {
     "cadm-dictee-langue": "leg.k.reglages",
     "cadm-ma-commune": "leg.k.commune",
     "cadm-brouillon-signalement": "leg.k.brouillon",  # suite 10, tâche 74
+    "cadm-signalements": "leg.k.fileSignalements",  # suite 11, tâche 86 (IndexedDB)
     "cadm-accord-position-zones": "leg.k.position",
     "cadm-alerte-vue-": "leg.k.notif",
     "cadm-suivi-file-": "leg.k.agent",

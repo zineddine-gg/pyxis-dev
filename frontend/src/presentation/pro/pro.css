@@ -2789,3 +2789,20 @@ input[type="range"] {
   justify-content: center;
   font-weight: 700;
 }
+
+/* Suite 11, tâche 87 : au plus 3 erreurs affichées ; les plus anciennes repliées en « + N ». */
+.pro-toast--plus {
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+
+.pro-toast__lien {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

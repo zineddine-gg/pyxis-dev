@@ -3,12 +3,11 @@
 // notifications), qui se rechargent ; pendant une réunion convoquée, l'écran se recharge aussi toutes les 10 secondes
 // (présences et remarques en direct).
 
-import { useEffect } from "react";
 import { commissionApi } from "../data/commissionApi";
 import { redactionApi } from "../data/sprint3Api";
 import type { Permission, User } from "../domain/auth";
 import { trierPlans, type ConvocationIn, type PlanCommission, type RemarqueIn } from "../domain/commission";
-import { announce, useLiveAsync } from "./live";
+import { announce, useLiveAsync, useRafraichissement } from "./live";
 import { useAsync } from "./useAsync";
 
 /** Permissions de rôle qui donnent la liste des plans du territoire (secrétaire général, directeur, autorité). */
@@ -39,12 +38,8 @@ const DIRECT_MS = 10_000;
 export function useCommission(planId: number | null) {
   const etat = useLiveAsync(() => (planId ? commissionApi.get(planId) : Promise.resolve(null)), [planId]);
   const ouverte = !!etat.data?.reunions.some((r) => r.etat === "convoquee");
-  const { reload } = etat;
-  useEffect(() => {
-    if (!ouverte) return;
-    const minuteur = window.setInterval(reload, DIRECT_MS);
-    return () => window.clearInterval(minuteur);
-  }, [ouverte, reload]);
+  // Suite 11, tâche 87 : onglet masqué, rien ; flux en temps réel ouvert, toutes les 60 secondes.
+  useRafraichissement(ouverte, etat.reload, DIRECT_MS);
   return etat;
 }
 

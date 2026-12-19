@@ -21,11 +21,23 @@ export function useLiveAsync<T>(load: () => Promise<T>, deps: DependencyList): A
   return state;
 }
 
+/** Suite 11, tâche 87 (décision du chef de projet, point 7) : quand le flux en temps réel est ouvert, il annonce les
+ *  changements ; l'interrogation ne s'arrête pas (prudence), elle passe à 60 secondes au plus. Flux coupé : le rythme
+ *  de chaque écran est gardé. */
+export const INTERVALLE_FLUX_OUVERT_MS = 60_000;
+
+export function intervalleSelonFlux(intervalMs: number, fluxOuvert: boolean): number {
+  return fluxOuvert ? Math.max(intervalMs, INTERVALLE_FLUX_OUVERT_MS) : intervalMs;
+}
+
 /**
  * Rafraîchissement périodique (D44) : pendant un plan actif, la carte et les tableaux se rechargent toutes les
  * 15 secondes, même sans action locale. L'onglet masqué ne consomme rien ; au retour, l'écran se remet à jour.
+ * Suite 11, tâche 87 : 60 secondes quand le flux en temps réel est ouvert.
  */
-export function useRafraichissement(actif: boolean, recharger: () => void, intervalMs = 15_000) {
+export function useRafraichissement(actif: boolean, recharger: () => void, intervalDemande = 15_000) {
+  const fluxOuvert = useFluxOuvert();
+  const intervalMs = intervalleSelonFlux(intervalDemande, fluxOuvert);
   const recharge = useRef(recharger);
   useEffect(() => {
     recharge.current = recharger;

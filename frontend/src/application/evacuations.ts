@@ -1,7 +1,6 @@
 // Cas d'usage des évacuations (OC-12 C2, D28). Listes rechargées après chaque action de l'écran (announce) et toutes
 // les 30 secondes : un module prévenu voit arriver une évacuation décidée sans recharger la page.
 
-import { useEffect } from "react";
 import { evacuationsApi } from "../data/evacuationsApi";
 import type {
   DecisionIn,
@@ -12,17 +11,14 @@ import type {
   MotifTraitementAnomalie,
   SignalementAnomalieIn,
 } from "../domain/evacuation";
-import { announce, useLiveAsync } from "./live";
+import { announce, useLiveAsync, useRafraichissement } from "./live";
 import { useAsync, type AsyncState } from "./useAsync";
 
 const RAFRAICHISSEMENT_MS = 30_000;
 
 function useRafraichi<T>(state: AsyncState<T>): AsyncState<T> {
-  const { reload } = state;
-  useEffect(() => {
-    const id = window.setInterval(reload, RAFRAICHISSEMENT_MS);
-    return () => window.clearInterval(id);
-  }, [reload]);
+  // Suite 11, tâche 87 : onglet masqué, rien ; flux en temps réel ouvert, toutes les 60 secondes.
+  useRafraichissement(true, state.reload, RAFRAICHISSEMENT_MS);
   return state;
 }
 

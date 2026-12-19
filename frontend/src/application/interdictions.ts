@@ -21,7 +21,7 @@ import {
   type MesureInterdiction,
   type ZoneSituee,
 } from "../domain/interdiction";
-import { announce, useLiveAsync } from "./live";
+import { announce, useLiveAsync, useRafraichissement } from "./live";
 import { useAsync } from "./useAsync";
 
 /* ------------------------------------------------------------------ carte publique */
@@ -30,12 +30,8 @@ import { useAsync } from "./useAsync";
  *  rien n'est demandé (bandeau d'un citoyen qui n'a pas partagé sa position). */
 export function useZonesInterdites(actif = true) {
   const state = useLiveAsync(() => (actif ? interdictionsApi.publiques() : Promise.resolve([])), [actif]);
-  const { reload } = state;
-  useEffect(() => {
-    if (!actif) return undefined;
-    const id = window.setInterval(reload, RAFRAICHISSEMENT_PUBLIC_MS);
-    return () => window.clearInterval(id);
-  }, [reload, actif]);
+  // Suite 11, tâche 87 : onglet masqué, rien ; flux en temps réel ouvert, toutes les 60 secondes au plus.
+  useRafraichissement(actif, state.reload, RAFRAICHISSEMENT_PUBLIC_MS);
   return state;
 }
 

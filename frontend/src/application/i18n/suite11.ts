@@ -99,6 +99,13 @@ export const S11_FR: Record<string, string> = {
   "s11.hl.retirer": "Retirer",
   "s11.hl.reessayer": "Réessayer maintenant",
   "s11.hl.signaleLe": "Signalé le {date}, envoyé quand le réseau est revenu",
+  // Tâche 87 : au plus 3 erreurs affichées, les plus anciennes repliées.
+  "s11.toast.plus.un": "+ 1 erreur plus ancienne",
+  "s11.toast.plus.plus": "+ {n} erreurs plus anciennes",
+  "s11.toast.toutes": "{n} erreurs",
+  "s11.toast.voir": "Voir",
+  "s11.toast.replier": "Replier",
+  "s11.toast.toutFermer": "Tout fermer",
 };
 
 export const S11_AR: Record<string, string> = {
@@ -194,4 +201,10 @@ export const S11_AR: Record<string, string> = {
   "s11.hl.retirer": "حذف",
   "s11.hl.reessayer": "إعادة المحاولة الآن",
   "s11.hl.signaleLe": "بُلّغ عنه في {date}، وأُرسل عند عودة الشبكة",
+  "s11.toast.plus.un": "+ خطأ واحد أقدم",
+  "s11.toast.plus.plus": "+ أخطاء أقدم: {n}",
+  "s11.toast.toutes": "الأخطاء: {n}",
+  "s11.toast.voir": "عرض",
+  "s11.toast.replier": "طيّ",
+  "s11.toast.toutFermer": "إغلاق الكل",
 };

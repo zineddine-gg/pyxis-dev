@@ -106,6 +106,9 @@ export const LEG_FR: Record<string, string> = {
     "Jeton de connexion : pour la durée de l'onglet, ou jusqu'à la déconnexion si vous cochez « Se souvenir de moi » ou « Rester connecté ».",
   "leg.k.reglages": "Vos réglages : langue, thème clair ou sombre, menu replié, son des alertes, langue de la dictée.",
   "leg.k.commune": "La commune choisie pour les consignes.",
+  // Suite 11, tâche 86 : signalements faits sans réseau, gardés jusqu'à leur envoi.
+  "leg.k.fileSignalements":
+    "Un signalement fait sans réseau (avec sa photo), gardé sur ce téléphone jusqu'à son envoi, puis effacé. Il est aussi effacé à la déconnexion.",
   "leg.k.brouillon":
     "Le signalement que vous êtes en train d'écrire (sans la photo), pour ne pas le perdre si le réseau coupe. Il est effacé dès l'envoi.",
   "leg.k.position":
@@ -211,6 +214,7 @@ export const LEG_AR: Record<string, string> = {
   "leg.k.jeton": "رمز الدخول: طوال مدة علامة التبويب، أو حتى الخروج إذا اخترت « تذكرني » أو « البقاء متصلًا ».",
   "leg.k.reglages": "إعداداتك: اللغة، المظهر الفاتح أو الداكن، القائمة المطوية، صوت الإنذارات، لغة الإملاء.",
   "leg.k.commune": "البلدية المختارة للتعليمات.",
+  "leg.k.fileSignalements": "بلاغ أُنجز دون شبكة (مع صورته)، محفوظ في هذا الهاتف حتى إرساله، ثم يُمسح. ويُمسح أيضا عند الخروج من الحساب.",
   "leg.k.brouillon": "البلاغ الذي تكتبونه (دون الصورة)، حتى لا يضيع إذا انقطعت الشبكة. يُمسح فور الإرسال.",
   "leg.k.position":
     "موافقتك على استعمال موقع الجهاز (المناطق المحظورة): لعلامة التبويب دون حساب، ولحسابك بعد الدخول. ولا يُرسل هذا الموقع إلى الخادم.",
