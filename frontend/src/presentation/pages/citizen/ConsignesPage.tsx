@@ -1,9 +1,11 @@
-// L5 : « Risques de ma commune ». Le citoyen choisit sa commune (par défaut celle de son compte, ou celle choisie la
-// dernière fois, gardée dans son navigateur) : zones à risque de la commune sur une carte et en liste, puis les
-// consignes réelles de chaque type de risque, saisies par l'administrateur. Plus aucune consigne fictive.
+// L5 : « Risques de ma commune ». Suite 11, tâche 85 (décision du chef de projet) : les consignes de chaque type de
+// risque passent en premier, sans compte ni commune choisie (route publique, seulement celles saisies dans
+// l'application ; une consigne vide ne s'affiche pas) ; `?risque=C4` (depuis la page d'accueil) ouvre celle du type.
+// Ensuite le citoyen choisit sa commune (par défaut celle de son compte, ou celle choisie la dernière fois, gardée dans
+// son navigateur) : zones à risque de la commune en liste, carte repliée. Plus aucune consigne fictive.
 
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import Modal from "../../components/Modal";
 import CarteRisquesCommune from "../../components/CarteRisquesCommune";
 import { COULEUR_NIVEAU } from "../../couleurs";
@@ -33,6 +35,8 @@ function ConsignesPage() {
   const liste = communes.data ?? [];
   const parDefaut = liste.some((c) => c.id === user?.territoire_id) ? (user?.territoire_id ?? null) : null;
   const communeId = liste.some((c) => c.id === choix) ? choix : parDefaut;
+  const consignes = useAsync(() => interdictionsApi.consignes(), []);
+  const [params] = useSearchParams();
 
   function choisir(id: number | null) {
     setChoix(id);
@@ -66,6 +70,8 @@ function ConsignesPage() {
         </div>
       </header>
 
+      <ConsignesParRisque types={consignes.data ?? null} erreur={consignes.error} risque={params.get("risque")} />
+
       <label className="risques-commune-choix">
         <span>{t("l5.cit.commune")}</span>
         <select value={communeId ?? ""} onChange={(e) => choisir(Number(e.target.value) || null)}>
@@ -87,41 +93,14 @@ function ConsignesPage() {
 function RisquesDeLaCommune({ communeId }: { communeId: number }) {
   const { t } = useI18n();
   const risques = useAsync(() => interdictionsApi.risquesCommune(communeId), [communeId]);
-  const [ouvert, setOuvert] = useState<ConsignesType | null>(null);
 
   if (risques.error) return <p className="risques-commune-vide">{risques.error}</p>;
   if (!risques.data) return <p className="risques-commune-vide">{t("l5.cit.loading")}</p>;
-  const { commune, zones, types } = risques.data;
+  const { commune, zones } = risques.data;
 
   return (
     <>
-      {/* Suite 10, tâche 74 (lot A, P1) : les consignes d'abord, puis les zones. */}
-      {types.length > 0 && (
-        <section className="risques-commune" aria-label={t("l5.cit.consignes")}>
-          <h2>{t("l5.cit.consignes")}</h2>
-          <div className="consignes-grid">
-            {types.map((ty) => {
-              const etapes = etapesConsigne(ty.consignes);
-              return (
-                <button
-                  key={ty.code}
-                  type="button"
-                  className="consigne-card cardSec"
-                  disabled={etapes.length === 0}
-                  onClick={() => setOuvert(ty)}
-                >
-                  <span className="consigne-card__title">{t(`zr.type.${ty.code}`)}</span>
-                  <span className="consigne-card__meta">
-                    {etapes.length > 0 ? t("consignes.steps", { count: etapes.length }) : t("l5.cit.noConsigne")}
-                    {etapes.length > 0 && <span aria-hidden="true">→</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
+      {/* Suite 11, tâche 85 : les consignes sont en haut de la page, pour tous les types ; ici, les zones. */}
       <section className="risques-commune" aria-label={t("l5.cit.zones", { commune: commune.nom })}>
         <h2>{t("l5.cit.zones", { commune: commune.nom })}</h2>
         {zones.length === 0 ? (
@@ -162,16 +141,44 @@ function RisquesDeLaCommune({ communeId }: { communeId: number }) {
         )}
       </section>
 
-      {ouvert && (
-        <Modal title={t(`zr.type.${ouvert.code}`)} onClose={() => setOuvert(null)} className="consigne-modal">
+    </>
+  );
+}
+
+/** Suite 11, tâche 85 : consignes de chaque type de risque (celles saisies seulement), en premier. `risque` (code
+ *  C1 à C10 venu de la page d'accueil) ouvre directement celles de ce type. */
+function ConsignesParRisque({ types, erreur, risque }: { types: ConsignesType[] | null; erreur: string | null; risque: string | null }) {
+  const { t } = useI18n();
+  const avecEtapes = (types ?? []).filter((ty) => etapesConsigne(ty.consignes).length > 0);
+  const [ouvert, setOuvert] = useState<string | null>(risque);
+  const choisi = avecEtapes.find((ty) => ty.code === ouvert) ?? null;
+  if (erreur) return <p className="risques-commune-vide">{erreur}</p>;
+  if (!types) return <p className="risques-commune-vide">{t("l5.cit.loading")}</p>;
+  if (avecEtapes.length === 0) return null;
+  return (
+    <section className="risques-commune" aria-label={t("l5.cit.consignes")}>
+      <h2>{t("l5.cit.consignes")}</h2>
+      <div className="consignes-grid">
+        {avecEtapes.map((ty) => (
+          <button key={ty.code} type="button" className="consigne-card cardSec" aria-pressed={ty.code === ouvert} onClick={() => setOuvert(ty.code)}>
+            <span className="consigne-card__title">{t(`zr.type.${ty.code}`)}</span>
+            <span className="consigne-card__meta">
+              {t("consignes.steps", { count: etapesConsigne(ty.consignes).length })}
+              <span aria-hidden="true">→</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {choisi && (
+        <Modal title={t(`zr.type.${choisi.code}`)} onClose={() => setOuvert(null)} className="consigne-modal">
           <ol className="consigne-steps">
-            {etapesConsigne(ouvert.consignes).map((step, index) => (
+            {etapesConsigne(choisi.consignes).map((step, index) => (
               <li key={index}>{step}</li>
             ))}
           </ol>
         </Modal>
       )}
-    </>
+    </section>
   );
 }
 

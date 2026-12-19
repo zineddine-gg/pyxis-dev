@@ -13,12 +13,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.access.dependencies import require_permission
 from app.core.access.permissions import Perm
 from app.core.database import get_db
 from app.modules.auth.models import User
+from app.modules.organismes.models import TypeCatastrophe
 from app.modules.risques.commune import risques_de_la_commune
 from app.modules.risques.exercice_zone import exercice_en_cours_sur_zone
 from app.modules.risques.interdiction import InterdictionService, zones_publiques
@@ -584,6 +586,16 @@ def public_commune_risks(commune_id: int, db: Session = Depends(get_db)) -> Risq
     """L5 : « Risques de ma commune » (route publique, lecture seule) : zones à risque actives qui concernent la
     commune et consignes réelles de chaque type, saisies par l'administrateur. Aucune donnée personnelle."""
     return RisquesCommuneOut(**risques_de_la_commune(db, commune_id))
+
+
+@public_router.get("/consignes", response_model=list[TypeConsignesOut])
+def public_instructions(db: Session = Depends(get_db)) -> list[TypeConsignesOut]:
+    """Suite 11, tâche 85 (décision du chef de projet, point 5) : consignes par type de risque, sans compte et sans
+    commune choisie. Seulement les consignes déjà saisies dans l'application (table des types de catastrophe) ; un type
+    sans consigne n'est pas renvoyé. Rien n'est inventé."""
+    types = db.scalars(select(TypeCatastrophe))
+    lignes = [TypeConsignesOut(code=t.code, libelle=t.libelle, consignes=(t.consignes or "").strip()) for t in types]
+    return sorted([ligne for ligne in lignes if ligne.consignes], key=lambda ligne: int(ligne.code[1:]))
 
 
 @public_router.get("/zones-interdites", response_model=list[ZoneInterditePublique])
