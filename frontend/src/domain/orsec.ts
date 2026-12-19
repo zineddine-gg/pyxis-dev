@@ -90,7 +90,12 @@ export type Parametres = {
   point_superieur_releve_minutes?: number;
   // L4 (tâche C) : délai entre deux contrôles d'un moyen de l'inventaire, en mois (1 à 36 ; 6 par défaut).
   controle_moyens_mois?: number;
+  // Lot 1 (18/12, choix de l'application) : qui pilote un exercice (secrétaire général par défaut).
+  pilote_exercice?: PiloteExercice;
 };
+
+export const PILOTES_EXERCICE = ["secretaire_general", "autorite"] as const;
+export type PiloteExercice = (typeof PILOTES_EXERCICE)[number];
 
 /* ---------- Historique des signalements (administrateur) ---------- */
 
@@ -206,6 +211,9 @@ export type SignalementResume = {
   gravite: Gravite | null;
   gravite_libelle: string | null;
   statut: string;
+  /** Lot 1 (18/12) : signalement d'exercice et son exercice du programme. */
+  exercice?: boolean;
+  exercice_id?: number | null;
 };
 
 export type Affectation = {
@@ -368,7 +376,12 @@ export type AgentModule = {
   commune: string | null;
   disponible: boolean;
   taches_en_cours: number;
+  /** Relecture des lots 0-1 : missions réelles seulement (une tâche d'exercice ne rend pas l'agent occupé pour le réel). */
+  taches_reelles?: number;
 };
+
+/** Missions qui comptent pour la cible : toutes pour un exercice, les réelles seulement pour le réel (règle du 14/12). */
+export const tachesPour = (a: AgentModule, exercice: boolean) => (exercice ? a.taches_en_cours : (a.taches_reelles ?? a.taches_en_cours));
 
 /* ---------- Demandes et plans ---------- */
 
@@ -415,6 +428,8 @@ export type Plan = {
   phase: Phase;
   etat: "declenche" | "leve";
   exercice: boolean;
+  /** Lot 1 (18/12) : exercice du programme dont le plan d'exercice est issu (ses signalements seulement). */
+  exercice_id?: number | null;
   motif: string;
   declenche_par: string;
   declenche_le: string;

@@ -4,6 +4,7 @@ import { Fragment, useState } from "react";
 import { useI18n } from "../../application/i18n";
 import { useNomModule } from "../../application/nomModule";
 import { interventionActions } from "../../application/orsec";
+import { tachesPour } from "../../domain/orsec";
 import type { AgentModule, Effectifs, EtatIntervention, Intervention } from "../../domain/orsec";
 import { lignePcf } from "./autorite";
 import { ReasonDialog } from "./dialogs";
@@ -22,17 +23,20 @@ export function EtatInterventionBadge({ etat }: { etat: EtatIntervention }) {
   return <Badge tone={ETAT_TONE[etat]}>{t(`dom.etatIntervention.${etat}`)}</Badge>;
 }
 
-/** Liste à cocher des agents du module ; seuls les agents disponibles peuvent être choisis (RG-O05). */
+/** Liste à cocher des agents du module ; seuls les agents disponibles peuvent être choisis (RG-O05).
+ * `exercice` : nature de la mission visée ; pour une mission réelle, une tâche d'exercice ne grise pas l'agent. */
 export function AgentPicker({
   agents,
   selected,
   onChange,
   exclude = [],
+  exercice = true,
 }: {
   agents: AgentModule[];
   selected: number[];
   onChange: (ids: number[]) => void;
   exclude?: number[];
+  exercice?: boolean;
 }) {
   const { t } = useI18n();
   const list = agents.filter((a) => !exclude.includes(a.id));
@@ -41,17 +45,17 @@ export function AgentPicker({
     <ul className="agent-picker">
       {list.map((a) => (
         <li key={a.id}>
-          <label className={a.disponible && a.taches_en_cours === 0 ? "" : "is-off"}>
+          <label className={a.disponible && tachesPour(a, exercice) === 0 ? "" : "is-off"}>
             <input
               type="checkbox"
-              disabled={!a.disponible || (a.taches_en_cours > 0 && !selected.includes(a.id))}
+              disabled={!a.disponible || (tachesPour(a, exercice) > 0 && !selected.includes(a.id))}
               checked={selected.includes(a.id)}
               onChange={(e) => onChange(e.target.checked ? [...selected, a.id] : selected.filter((id) => id !== a.id))}
             />
             <span className="agent-picker__who">
               <strong>{a.nom_complet}</strong>
               <span>
-                {t(!a.disponible ? "ob.indisponible" : a.taches_en_cours > 0 ? "ob.occupe" : "ob.disponible")}
+                {t(!a.disponible ? "ob.indisponible" : tachesPour(a, exercice) > 0 ? "ob.occupe" : "ob.disponible")}
               </span>
             </span>
           </label>

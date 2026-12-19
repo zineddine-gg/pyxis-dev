@@ -15,8 +15,9 @@ from app.modules.journal.models import Journal
 def _plan_exercice(db: Session, objet_type: str, objet_id: int | None, plan_id: object) -> bool:
     from app.modules.plans.models import Plan
 
-    if objet_type in ("signalement", "intervention") and not isinstance(plan_id, int):
-        # Suite 2, tâche 14 : seul plan actif du territoire = un exercice (plans/perimetre.py).
+    if objet_type in ("signalement", "intervention", "affectation", "renfort", "mission", "demande") \
+            and not isinstance(plan_id, int):
+        # Lot 1 (18/12) : nature du signalement d'origine (ou de la demande), posée à sa création (plans/perimetre.py).
         from app.modules.plans.perimetre import marqueur_exercice_objet
 
         return marqueur_exercice_objet(db, objet_type, objet_id)
@@ -66,6 +67,14 @@ def journaliser(
     # posé ici pour toute action dont l'objet est un plan, ou qui nomme son plan (`plan=`), si l'appel ne l'a pas mis.
     if "exercice" not in details and _plan_exercice(db, objet_type, objet_id, details.get("plan")):
         details["exercice"] = True
+    # Lot 1 (18/12) : journal horodaté de chaque exercice (il servira à la note du lot 4) : toute ligne d'exercice porte
+    # l'exercice du programme annuel quand il est connu (signalement d'exercice, plan issu d'un exercice programmé).
+    if details.get("exercice") and "exercice_id" not in details:
+        from app.modules.plans.perimetre import exercice_id_objet
+
+        exercice_id = exercice_id_objet(db, objet_type, objet_id, details.get("plan"))
+        if exercice_id is not None:
+            details["exercice_id"] = exercice_id
     entry = Journal(
         acteur_id=acteur.id if acteur else None,
         action=action,

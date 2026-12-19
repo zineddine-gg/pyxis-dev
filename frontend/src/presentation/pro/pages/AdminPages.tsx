@@ -19,9 +19,11 @@ import { errorMessage } from "../../../application/useAsync";
 import type { NiveauTerritoire } from "../../../domain/auth";
 import {
   MOTIFS_BANNISSEMENT,
+  PILOTES_EXERCICE,
   PRECISION_BANNISSEMENT_MAX,
   type AuteurSignalement,
   type MotifBannissement,
+  type PiloteExercice,
   type Parametres,
   type TypeCatastrophe,
 } from "../../../domain/orsec";
@@ -540,6 +542,10 @@ export function ParametresPage() {
               for (const d of TEXTES_LEGAUX) {
                 if (values[d.cle] !== undefined) changes[d.cle] = values[d.cle].trim();
               }
+              // Lot 1 (18/12) : pilote des exercices, liste fermée (choix de l'application).
+              if ((PILOTES_EXERCICE as readonly string[]).includes(values.pilote_exercice ?? "")) {
+                changes.pilote_exercice = values.pilote_exercice as PiloteExercice;
+              }
               await run(() => adminActions.modifierParametres(changes), t("s2a.ad.param.enregistres"));
               setForm(null);
             }}
@@ -547,6 +553,19 @@ export function ParametresPage() {
             <Field label={t("s2a.ad.param.delai")} hint={t("s2a.ad.param.delaiHint")}>
               <input className="pro-input" type="number" min={1} max={1440} required value={values.delai_relance_minutes} onChange={(e) => setForm({ ...values, delai_relance_minutes: e.target.value })} />
             </Field>
+            {values.pilote_exercice !== undefined && (
+              <>
+                <h3 className="is-wide">{t("lot1.admin.titre")}</h3>
+                <Field label={t("lot1.admin.pilote")} hint={t("lot1.admin.piloteHint")} wide>
+                  <Chips<string>
+                    label={t("lot1.admin.pilote")}
+                    value={values.pilote_exercice}
+                    onChange={(v) => setForm({ ...values, pilote_exercice: v })}
+                    options={PILOTES_EXERCICE.map((p: PiloteExercice) => ({ value: p, label: t(`lot1.admin.pilote.${p}`) }))}
+                  />
+                </Field>
+              </>
+            )}
             <h3 className="is-wide">{t("rp.set.title")}</h3>
             {DELAIS_PLAN.filter((d) => values[d.cle] !== undefined).map((d) => (
               <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>

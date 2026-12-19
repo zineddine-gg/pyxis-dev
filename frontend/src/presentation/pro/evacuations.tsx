@@ -510,14 +510,14 @@ function ModulesACocher({ modules, value, onChange }: { modules: { numero: numbe
       <legend className="pro-field__label">{t("ev.form.modules")}</legend>
       <p className="pro-sub">{t("ev.form.modulesHint")}</p>
       <div className="pro-choice-grid">
-        {modules.map((m) => {
+        {/* Lot 0 (18/12) : seuls les modules mobilisés du plan peuvent être prévenus (le serveur refuse les autres). */}
+        {modules.filter((m) => m.mobilise !== false || m.numero === MODULE_SECOURS).map((m) => {
           const coche = m.numero === MODULE_SECOURS || value.includes(m.numero);
           return (
             <label key={m.numero} className={`pro-choice${coche ? " is-active" : ""}`}>
               <input type="checkbox" checked={coche} disabled={m.numero === MODULE_SECOURS} onChange={() => onChange(basculerModule(value, m.numero))} />
               <span>
                 {m.numero} · {lang === "ar" && m.nom_arabe ? m.nom_arabe : m.nom}
-                {m.mobilise && ` (${t("ev.form.mobilise")})`}
               </span>
             </label>
           );

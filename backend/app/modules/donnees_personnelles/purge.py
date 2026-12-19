@@ -62,10 +62,13 @@ def plans_non_leves(db: Session) -> list[Plan]:
     return list(db.scalars(select(Plan).where(Plan.etat != "leve")))
 
 
-def communes_protegees(db: Session) -> set[int]:
-    """Communes couvertes par un plan non levé (le plan de la commune, ou celui de sa wilaya)."""
+def communes_protegees(db: Session, exercice: bool | None = None) -> set[int]:
+    """Communes couvertes par un plan non levé (le plan de la commune, ou celui de sa wilaya). Lot 1 (18/12) :
+    `exercice` garde seulement les plans de cette nature (un plan d'exercice ne protège pas les vrais signalements)."""
     communes: set[int] = set()
     for plan in plans_non_leves(db):
+        if exercice is not None and bool(plan.exercice) != exercice:
+            continue
         territoire = db.get(Territoire, plan.territoire_id)
         if territoire is None:
             continue
@@ -142,13 +145,14 @@ def anonymiser_compte(db: Session, user: User, maintenant: datetime | None = Non
 
 def purger_signalements(db: Session, mois: int, maintenant: datetime) -> int:
     limite = maintenant - mois * MOIS
-    protegees = communes_protegees(db)
+    # Lot 1 : un signalement est protégé par un plan de même nature que lui (réel ou exercice).
+    protegees = {False: communes_protegees(db, exercice=False), True: communes_protegees(db, exercice=True)}
     n = 0
     stmt = select(Signalement).where(
         Signalement.anonymise_le.is_(None), Signalement.statut.in_(STATUTS_FINAUX), Signalement.cree_le < limite
     )
     for signalement in db.scalars(stmt):
-        if signalement.commune_id in protegees:
+        if signalement.commune_id in protegees[bool(signalement.exercice)]:
             continue
         anonymiser_signalement(db, signalement, maintenant)
         n += 1

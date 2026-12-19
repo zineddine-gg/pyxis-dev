@@ -393,16 +393,14 @@ def test_les_plus_proches_d_abord_et_jamais_l_exercice_avec_le_reel(client, demo
     p = _proposer(client, demo(PCO), sid)
     assert [a["agent_id"] for a in p["agents"]] == [proche, loin]
     assert p["agents"][0]["distance_km"] < p["agents"][1]["distance_km"]
-    # Exercice : la proposition est marquée, le modèle le sait, et les positions du plan réel ne servent pas.
+    # Lot 1 (18/12) : pendant un exercice, l'IA d'aide est muette : aucune proposition (409), le modèle n'est pas
+    # appelé.
+    appels = len(faux.recus)
     monkeypatch.setattr(svc, "marqueur_exercice_objet", lambda db, t, i: True)
-    e = _proposer(client, demo(PCO), sid)
-    assert e["exercice"] is True and faux.recus[-1]["exercice"] is True
-    assert all(a["distance_km"] is None for a in e["agents"])
-    (ligne,) = [j for j in _journal("PROPOSITION_MOYENS_DEMANDEE") if j.details["proposition"] == e["id"]]
-    assert ligne.details["exercice"] is True
-    # Une proposition d'exercice ne se valide pas sur une situation devenue réelle (et inversement).
-    monkeypatch.setattr(svc, "marqueur_exercice_objet", lambda db, t, i: False)
-    res = client.post(f"/api/propositions-moyens/{e['id']}/valider", headers=auth(demo(PCO)),
+    res = client.post(f"/api/signalements/{sid}/proposition-moyens", headers=auth(demo(PCO)))
+    assert res.status_code == 409 and len(faux.recus) == appels
+    # Une proposition faite sur le réel ne se valide pas sur une situation devenue un exercice.
+    res = client.post(f"/api/propositions-moyens/{p['id']}/valider", headers=auth(demo(PCO)),
                       json={"taches": [{"code": "T1-1", "priorite": 1}]})
     assert res.status_code == 409
 

@@ -93,10 +93,18 @@ export function plansSansMonModule(user: User | null | undefined, plans: Plan[] 
 
 /** Une alerte, une intervention ou une demande (par son signalement) relève-t-elle de ce plan ? Même règle que le
  *  serveur (`plan_couvrant`) : même type de catastrophe (ou signalement sans type) et, pour un plan communal, même
- *  commune ; pour un plan de wilaya, le serveur ne renvoie déjà que les signalements du territoire du compte. Un
- *  exercice ne prend jamais de signalement réel : rien ne relève d'un plan d'exercice. */
-export function relevDuPlan(plan: Plan, s: { type_code: string | null; commune_id: number | null }): boolean {
-  if (plan.exercice) return false;
+ *  commune ; pour un plan de wilaya, le serveur ne renvoie déjà que les signalements du territoire du compte.
+ *  Lot 1 (18/12) : même nature. Un plan d'exercice ne prend que les signalements de SON exercice programmé ; un plan
+ *  réel ne prend jamais un signalement d'exercice. */
+export function relevDuPlan(
+  plan: Plan,
+  s: { type_code: string | null; commune_id: number | null; exercice?: boolean; exercice_id?: number | null },
+): boolean {
+  if (plan.exercice) {
+    if (!s.exercice || plan.exercice_id == null || s.exercice_id !== plan.exercice_id) return false;
+  } else if (s.exercice) {
+    return false;
+  }
   if (s.type_code !== null && s.type_code !== plan.type.code) return false;
   return plan.niveau !== "commune" || s.commune_id === plan.territoire.id;
 }
@@ -110,7 +118,9 @@ const ONGLETS: Record<ModeEspace, OngletEspace[]> = {
   pco: ["terrain", "equipe", "coordination", "point"],
 };
 
-/** Vues des signalements réels (alertes, interventions, demandes d'agents, coordination) : fermées dans un exercice. */
+/** Vues des signalements (alertes, interventions, demandes d'agents, coordination). Lot 1 (18/12) : elles s'ouvrent
+ *  aussi dans un plan d'exercice issu d'un exercice programmé (ses signalements suivent le vrai circuit, marqués
+ *  « EXERCICE ») ; un plan d'exercice déclenché sans signalement n'en a aucun : elles y restent fermées. */
 const VUES_DU_REEL: VueEspace[] = ["interventions", "alertes", "demander", "envoyer", "coordination"];
 
 const VUES: Record<ModeEspace, Partial<Record<OngletEspace, VueEspace[]>>> = {
@@ -159,7 +169,7 @@ const VUES: Record<ModeEspace, Partial<Record<OngletEspace, VueEspace[]>>> = {
 
 /** La vue est-elle ouverte à ce compte sur ce plan ? (mêmes règles que les écrans repris et le serveur) */
 function vueOuverte(user: User, plan: Plan, vue: VueEspace): boolean {
-  if (plan.exercice && VUES_DU_REEL.includes(vue)) return false;
+  if (plan.exercice && plan.exercice_id == null && VUES_DU_REEL.includes(vue)) return false;
   switch (vue) {
     case "conduite":
       return modeEspace(user) === "autorite" || decideCommeAutorite(user);

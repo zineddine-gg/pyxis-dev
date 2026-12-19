@@ -45,6 +45,10 @@ export type Signalement = {
   cree_le: string;
   /** Suite 7, tâche 49 : type corrigé par la Protection civile (le citoyen voit le nouveau type). */
   type_corrige?: boolean;
+  /** Lot 1 (18/12) : signalement d'exercice (bandeau « EXERCICE », IA d'aide cachée) et son exercice du programme. */
+  exercice?: boolean;
+  exercice_id?: number | null;
+  source?: string;
 };
 
 export type InterventionResume = {

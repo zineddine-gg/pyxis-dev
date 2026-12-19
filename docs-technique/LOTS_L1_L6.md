@@ -249,7 +249,12 @@ Modules ajoutés : `exercices`, `veille`, `hebergement` (partie soumise à un or
 | POST | /api/exercices/{exercice_id}/avis | PCF du module 1 du territoire de l'exercice |
 | POST | /api/exercices/{exercice_id}/avis/relancer | autorité du territoire, tant que l'avis manque |
 | POST | /api/exercices/{exercice_id}/arreter | autorité du territoire, après l'avis |
-| POST | /api/exercices/{exercice_id}/lancer | autorité ou son représentant, exercice arrêté, à partir de la date prévue |
+| POST | /api/exercices/{exercice_id}/lancer | pilote (réglage `pilote_exercice` : SG par défaut, ou l'autorité), exercice arrêté, à partir de la date prévue ; lancé SANS plan (lot 1) |
+| POST | /api/exercices/{exercice_id}/signalements | pilote, exercice en cours ; refusé si un plan réel du même type est actif (lot 1) |
+| GET | /api/exercices/{exercice_id}/signalements | pilote |
+| GET | /api/exercices/{exercice_id}/chronologie | pilote : journal horodaté de l'exercice, sans note (lot 1) |
+| POST | /api/exercices/{exercice_id}/terminer | pilote, plus aucun plan de l'exercice actif ; clôt signalements, interventions et demandes en attente (lot 1) |
+| POST | /api/exercices/{exercice_id}/interrompre | autorité du territoire de l'exercice (le réel passe d'abord), plus aucun plan de l'exercice actif (relecture des lots 0-1) |
 | GET | /api/veille/bulletins | `veille:lire` : cellule, autorités, SG, PCO et PCF des territoires concernés |
 | GET | /api/veille/choix | cellule de veille |
 | POST | /api/veille/bulletins | cellule de veille de la wilaya |

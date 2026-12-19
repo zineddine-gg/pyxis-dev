@@ -85,6 +85,8 @@ class Parametres(Base):
     responsable_publication: Mapped[str | None] = mapped_column(String(200), nullable=True)
     hebergeur: Mapped[str | None] = mapped_column(String(200), nullable=True)
     numero_declaration_anpdp: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # Lot 1 (18/12, choix de l'application) : qui pilote un exercice (exercices/models.py, PILOTES_EXERCICE).
+    pilote_exercice: Mapped[str] = mapped_column(String(20), default="secretaire_general")
 
 
 class DemandeDeclenchement(Base):
@@ -191,6 +193,16 @@ class Plan(Base):
     gravite_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Suite, tâche 13 : traces du suivi en direct supprimées (30 jours après la levée ; choix de l'application).
     traces_suivi_supprimees_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Lot 0 (18/12, choix de l'application) : modules prévus pour le type, figés au déclenchement pour les deux phases
+    # ({"urgence": [1, 2, …], "rehabilitation": […]}). Une table type → modules modifiée ensuite (révision d'après le
+    # canevas, réglage) ne change pas un plan déjà déclenché, même au passage en relèvement. Vide (anciens plans) :
+    # la table en vigueur sert.
+    modules_prevus: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Lot 1 (18/12, choix de l'application) : exercice du programme annuel (`exercices_programmes.id`) dont ce plan
+    # d'exercice est issu (demande née d'un signalement d'exercice, ou demande du niveau supérieur faite depuis le plan
+    # d'exercice de ce programme). Le plan ne reprend que les signalements de cet exercice (plans/perimetre.py). Vide :
+    # plan réel, ou plan d'exercice déclenché directement (sans signalement).
+    exercice_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
 
     territoire: Mapped[Territoire] = relationship(lazy="joined")
     type_ref: Mapped[TypeCatastrophe] = relationship(lazy="joined")

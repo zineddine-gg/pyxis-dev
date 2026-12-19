@@ -39,15 +39,6 @@
    "plan_orsec": false
   },
   {
-   "code": "mobiliser_module",
-   "libelle": "Mobiliser un module",
-   "qui": [
-    "autorite"
-   ],
-   "module": "obligatoire",
-   "plan_orsec": false
-  },
-  {
    "code": "demander_point_situation",
    "libelle": "Demander un point de situation au module",
    "qui": [

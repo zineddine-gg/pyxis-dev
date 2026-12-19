@@ -31,6 +31,7 @@ import { erreurMotif, PRECISION_AUTRE_MIN, PRECISION_MOTIF_MAX } from "../../dom
 import { Badge, Chips, Drawer, Field, ProMap, type Tone } from "./ui";
 import { MAP_COLORS } from "../couleurs";
 import { useToast } from "./useToast";
+import { BadgeExercice } from "./marqueExercice";
 import "./renforts.css";
 
 type Point = [number, number];
@@ -568,6 +569,7 @@ export function RenfortsAValider() {
             <span className="op-inline">
               <UrgenceBadge urgence={r.urgence} />
               {!!r.relances_pcf && <Badge tone="warning">{t("ren.relances", { n: r.relances_pcf })}</Badge>}
+              <BadgeExercice actif={r.signalement.exercice} />
             </span>
           </header>
           <p className="pro-sub">

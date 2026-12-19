@@ -294,6 +294,10 @@ _ADDED_COLUMNS = {
         "module_id": "INTEGER",
         # Suite 4, tâche 27 (loi 18-07, art. 9 e) : signalement anonymisé
         "anonymise_le": "TIMESTAMP WITH TIME ZONE",
+        # Lot 1 (18/12) : signalement d'exercice, exercice du programme, origine (liste fermée)
+        "exercice": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "exercice_id": "INTEGER",
+        "source": "VARCHAR(12) NOT NULL DEFAULT 'citoyen'",
     },
     # Chaîne agent → PCO → PCF
     "interventions": {
@@ -354,6 +358,13 @@ _ADDED_COLUMNS = {
         "avis_le": "TIMESTAMP",
         "arrete_le": "TIMESTAMP",
         "arrete_par_id": "INTEGER",
+        # Lot 1 (18/12) : pilote qui lance l'exercice, fin de l'exercice. Relecture : la clé « exercices_programmes »
+        # était écrite deux fois dans ce dictionnaire (la seconde effaçait la première) ; tout est réuni ici.
+        "lance_par_id": "INTEGER",
+        "termine_le": "TIMESTAMP WITH TIME ZONE",
+        "termine_par_id": "INTEGER",
+        "fin": "VARCHAR(12)",
+        "ouvert_rappel_le": "TIMESTAMP WITH TIME ZONE",
     },
     # Sprint 4 : rappel de révision (art. 46) et rapports rattachés au plan en vigueur (art. 48)
     # Sprint 6 (OC-10) : semestre ORSEC (S1, S2) du plan rédigé et du plan déclenché. Pas d'index sur ces colonnes
@@ -387,6 +398,10 @@ _ADDED_COLUMNS = {
         "gravite_le": "TIMESTAMP WITH TIME ZONE",
         # Suite, tâche 13 : traces du suivi en direct supprimées 30 jours après la levée
         "traces_suivi_supprimees_le": "TIMESTAMP WITH TIME ZONE",
+        # Lot 0 (18/12) : modules prévus pour le type, figés au déclenchement (urgence et relèvement)
+        "modules_prevus": "JSON",
+        # Lot 1 (18/12) : exercice du programme dont le plan d'exercice est issu
+        "exercice_id": "INTEGER",
     },
     # OC-13 C1 (D37) : intervalle des points de situation en phase d'urgence
     # OC-13 C3 (D39) : délais de relance d'un renfort sans réponse (« immédiat », puis les autres)
@@ -415,6 +430,8 @@ _ADDED_COLUMNS = {
         "duree_comptes_inactifs_mois": "INTEGER NOT NULL DEFAULT 36",
         "duree_journal_mois": "INTEGER NOT NULL DEFAULT 60",
         "duree_ip_journal_acces_jours": "INTEGER NOT NULL DEFAULT 30",
+        # Lot 1 (18/12) : qui pilote un exercice (secrétaire général par défaut)
+        "pilote_exercice": "VARCHAR(20) NOT NULL DEFAULT 'secretaire_general'",
         # Pages légales (tâche 61) : éditeur, directeur de la publication, hébergeur, numéro de déclaration
         "editeur_application": "VARCHAR(200)",
         "responsable_publication": "VARCHAR(200)",

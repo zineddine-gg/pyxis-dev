@@ -48,6 +48,8 @@ export const GROUPES_PHRASES = {
   avisExercice: 4,
   // L6 : précision de la levée d'un bulletin de veille
   leveeVeille: 3,
+  // Lot 1 (18/12) : description du signalement d'exercice envoyé par le pilote
+  signalementExercice: 4,
 } as const;
 
 export type GroupePhrases = keyof typeof GROUPES_PHRASES;

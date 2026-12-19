@@ -46,6 +46,7 @@ import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { useToast } from "../useToast";
 import { couchesInterdites, legendeInterdite } from "../zonesInterdites";
+import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { Badge, Dl, Drawer, Empty, Field, Legend, PageHead, ProMap, type MapPoint, type MapZone, type Tone } from "../ui";
 import { MAP_COLORS } from "../../couleurs";
 import "../renforts.css";
@@ -126,7 +127,7 @@ function ListeCoordinations({ rows, onOpen }: { rows: CoordinationResume[]; onOp
             >
               <span className="op-row__main">
                 <span className="op-row__ref">
-                  {s.reference} · {s.commune}
+                  {s.reference} · {s.commune} <BadgeExercice actif={s.exercice} />
                 </span>
                 <strong>{s.type_libelle ?? t("cs.alert")}</strong>
                 <span className="op-row__desc">
@@ -168,6 +169,7 @@ function CoordinationDetail({ coordination: c }: { coordination: Coordination })
 
   return (
     <div className="op-drawer suivi-detail">
+      <BandeauExercice actif={s.exercice} />
       <div className="op-drawer__badges">
         <Badge tone={actif(s.statut) ? "warning" : "neutral"}>{t(`statut.${s.statut}`)}</Badge>
         <Badge tone={TONE_ROLE[c.mon_role] ?? "neutral"}>

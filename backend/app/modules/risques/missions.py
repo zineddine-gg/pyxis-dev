@@ -75,7 +75,8 @@ class MissionZoneService:
 
     def _occupes(self, agent_ids: set[int]) -> set[int]:
         """Agents qui ont déjà une mission ouverte, sur n'importe quelle zone ou intervention (une à la fois)."""
-        return agents_occupes(self.db, agent_ids)
+        # Lot 1 : une zone est toujours réelle ; une tâche d'exercice ne rend pas l'agent indisponible pour elle.
+        return agents_occupes(self.db, agent_ids, pour_exercice=False)
 
     def agents(self, zone_id: int, user: User) -> list[tuple[User, bool]]:
         """Agents du module et du territoire du PCO, avec « déjà en mission sur cette zone »."""

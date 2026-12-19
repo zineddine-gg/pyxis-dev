@@ -38,6 +38,22 @@ AVIS_PC: dict[str, str] = {
 # Choix de l'application (L6) : rappel envoyé une fois, 7 jours avant la date (ou dès la programmation si elle est plus
 # proche).
 RAPPEL_JOURS = 7
+# Lot 1 (18/12, choix de l'application, réglage de l'administrateur) : qui pilote un exercice (le lance, envoie le
+# signalement de départ, le termine). Le chef de projet n'a pas encore choisi : le secrétaire général du territoire
+# par défaut (il ne joue pas : l'autorité, elle, accepte la demande de déclenchement).
+PILOTES_EXERCICE: dict[str, str] = {
+    "secretaire_general": "Secrétaire général du territoire",
+    "autorite": "Autorité du territoire (président de l'APC ou wali)",
+}
+PILOTE_PAR_DEFAUT = "secretaire_general"
+# Relecture des lots 0-1 (choix de l'application) : fin d'un exercice lancé.
+FINS_EXERCICE: dict[str, str] = {
+    "terminee": "Terminé par le pilote",
+    "interrompue": "Interrompu par l'autorité : le réel passe d'abord",
+}
+# Choix de l'application : un exercice lancé depuis plus de 12 heures sans être terminé est rappelé au pilote et à
+# l'autorité (une fois). Remplace la règle « exercice resté ouvert » du conseiller, muet pendant l'exercice.
+OUVERT_RAPPEL_HEURES = 12
 
 
 def _now() -> datetime:
@@ -72,6 +88,15 @@ class ExerciceProgramme(Base):
     avis_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     arrete_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     arrete_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    # Lot 1 (18/12, choix de l'application) : le pilote lance l'exercice (sans plan), envoie le signalement de départ,
+    # puis termine l'exercice. Le plan d'exercice vient du vrai circuit (demande acceptée par l'autorité).
+    lance_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    termine_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    termine_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    # Relecture des lots 0-1 (choix de l'application) : comment l'exercice a fini (« terminee » par le pilote,
+    # « interrompue » par l'autorité parce que le réel passe d'abord) ; rappel « exercice resté ouvert » (une fois).
+    fin: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    ouvert_rappel_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     territoire: Mapped[Territoire] = relationship(lazy="joined")
     type_ref: Mapped[TypeCatastrophe] = relationship(lazy="joined")
@@ -79,4 +104,13 @@ class ExerciceProgramme(Base):
     annule_par: Mapped[User | None] = relationship(foreign_keys=[annule_par_id], lazy="joined")
     avis_par: Mapped[User | None] = relationship(foreign_keys=[avis_par_id], lazy="joined")
     arrete_par: Mapped[User | None] = relationship(foreign_keys=[arrete_par_id], lazy="joined")
+    lance_par: Mapped[User | None] = relationship(foreign_keys=[lance_par_id], lazy="joined")
+    termine_par: Mapped[User | None] = relationship(foreign_keys=[termine_par_id], lazy="joined")
+
+    @property
+    def en_cours(self) -> bool:
+        """Lot 1, corrigé à la relecture : exercice lancé, pas encore terminé (par le pilote) ni interrompu (par
+        l'autorité). La levée de son plan d'exercice ne le termine pas : d'autres plans peuvent porter cet exercice
+        (plan de wilaya demandé au niveau supérieur), des demandes peuvent attendre ; le pilote le termine ensuite."""
+        return self.statut == "lance" and self.termine_le is None
     plan: Mapped[Plan | None] = relationship(lazy="joined")

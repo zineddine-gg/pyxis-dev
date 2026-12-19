@@ -99,6 +99,7 @@ class AgentProcheOut(BaseModel):
     nom_complet: str
     disponible: bool
     occupe: bool
+    occupe_reel: bool = False
     distance_km: float | None
     position_le: datetime | None
 
@@ -112,7 +113,7 @@ class AgentsProchesOut(BaseModel):
             agents=[
                 AgentProcheOut(
                     id=x["agent"].id, nom_complet=x["agent"].nom_complet, disponible=bool(x["agent"].disponible),
-                    occupe=x["occupe"], distance_km=x["distance_km"],
+                    occupe=x["occupe"], occupe_reel=x.get("occupe_reel", x["occupe"]), distance_km=x["distance_km"],
                     position_le=x["position"].releve_le if x["position"] else None,
                 )
                 for x in lignes

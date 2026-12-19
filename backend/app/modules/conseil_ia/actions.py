@@ -30,7 +30,8 @@ class Action:
     qui: tuple[str, ...]
     # obligatoire : un module est cité ; interdit : aucun ; libre : au choix.
     module: str = "libre"
-    # Vrai : le module cité doit être mobilisé sur le plan. Faux : il ne doit PAS l'être (mobiliser un module).
+    # Vrai : le module cité doit être mobilisé sur le plan. Faux : il ne doit PAS l'être (plus utilisé depuis le
+    # lot 0 : l'action « mobiliser un module » est retirée).
     mobilise: bool | None = None
     page: str | None = None  # chemin de base/pages.py
     plan_orsec: bool = False  # action du plan ORSEC du semestre (rédaction), pas d'un plan déclenché
@@ -40,12 +41,14 @@ ACTIONS: tuple[Action, ...] = (
     Action("decider_evacuation", "Décider une évacuation (périmètre et consignes)", "تقرير إخلاء (المحيط والتعليمات)",
            (AUTORITE,), "interdit", page="evacuations"),
     Action("lever_evacuation", "Lever une évacuation", "رفع إخلاء", (AUTORITE,), "interdit", page="evacuations"),
+    # Lot 0 (18/12) : seul un module mobilisé du plan peut être prévenu d'une évacuation.
     Action("prevenir_module_evacuation", "Prévenir un module de l'évacuation", "إبلاغ وحدة بالإخلاء", (AUTORITE,),
-           "obligatoire", page="evacuations"),
+           "obligatoire", mobilise=True, page="evacuations"),
     Action("ouvrir_hebergement", "Ouvrir ou compléter un site d'hébergement", "فتح أو استكمال موقع إيواء",
            (AUTORITE, PCF), page="hebergement"),
-    Action("mobiliser_module", "Mobiliser un module", "تعبئة وحدة", (AUTORITE,), "obligatoire", mobilise=False,
-           page="plans"),
+    # Lot 0 (18/12, décision du chef de projet) : plus d'action « Mobiliser un module ». Les modules d'un plan sont
+    # ceux prévus pour le type de catastrophe ; personne ne peut en ajouter (D42 retiré au lot L1). Un conseil qui la
+    # proposerait encore est retiré par le serveur (action inconnue).
     Action("demander_point_situation", "Demander un point de situation au module", "طلب نقطة وضعية من الوحدة",
            (AUTORITE, PCF), "obligatoire", mobilise=True, page="tableau-situation"),
     Action("saisir_point_situation", "Saisir le point de situation du module", "إدخال نقطة وضعية الوحدة", (PCO,),

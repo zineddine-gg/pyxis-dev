@@ -32,6 +32,7 @@ import {
   PHRASES_MESSAGE_PCF,
   PRECISION_PCF_MAX,
   agentEnvoyable,
+  agentOccupe,
   demandeComplete,
   moyenChoisissable,
   quantiteOk,
@@ -54,6 +55,7 @@ import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
 import { LieuRenfort, MissionsListe } from "./renforts";
 import { btn, useSpace } from "./space";
+import { BadgeExercice, BandeauExercice } from "./marqueExercice";
 import { Badge, Chips, Drawer, Empty, Field, type Tone } from "./ui";
 import { useToast } from "./useToast";
 import "./renforts.css";
@@ -228,11 +230,13 @@ export function DemandesATraiterPcf({ duPlan }: { duPlan?: (s: SignalementDuPlan
                 <MissionsListe missions={c.renfort.missions} sansEtat />
                 {c.renfort.message && <p className="renfort-message">« {c.renfort.message} »</p>}
                 <LieuRenfort renfort={c.renfort} signalement={c.renfort.signalement} />
+                <BandeauExercice actif={c.renfort.signalement.exercice} />
               </>
             ) : (
               <>
                 <p className="pro-sub">
-                  {c.demande.intervention_reference} · {c.demande.signalement.categorie_libelle} — {c.demande.signalement.commune}
+                  {c.demande.intervention_reference} · {c.demande.signalement.categorie_libelle} — {c.demande.signalement.commune}{" "}
+                  <BadgeExercice actif={c.demande.signalement.exercice} />
                 </p>
                 <p>{t("dp.motif", { motif: t(`dp.motifDemande.${c.demande.motif_code}`) })}</p>
                 {c.demande.lignes.length > 0 && (
@@ -334,7 +338,7 @@ function EnvoiPcfDialog({ cible, onClose }: { cible: Cible; onClose: () => void 
           {proches.data && <p className="pro-sub">{t("gps.proches.aide")}</p>}
           <ul className="agent-picker">
             {ordonnerParProximite(ressources.data?.agents ?? [], proches.data?.agents).map((a) => {
-              const possible = agentEnvoyable(a);
+              const possible = agentEnvoyable(a, !!lieu.exercice);
               const pris = agents.includes(a.id);
               const proche = parId.get(a.id);
               return (
@@ -355,7 +359,7 @@ function EnvoiPcfDialog({ cible, onClose }: { cible: Cible; onClose: () => void 
                             : proche && proche.position_le
                               ? t("gps.proches.ancienne", { quand: ilYa(proche.position_le, maintenant, t) })
                               : null,
-                          !a.disponible ? t("dp.envoi.indispo") : a.occupe ? t("dp.envoi.occupe") : null,
+                          !a.disponible ? t("dp.envoi.indispo") : agentOccupe(a, !!lieu.exercice) ? t("dp.envoi.occupe") : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}

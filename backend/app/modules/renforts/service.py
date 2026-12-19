@@ -421,7 +421,8 @@ class RenfortService:
             from app.modules.plans.engagement import EngagementService
 
             EngagementService(self.db).engager_par_renfort(
-                user.module_id, signalement.commune_ref, user, appui.id, type_code=signalement.type_code
+                user.module_id, signalement.commune_ref, user, appui.id, type_code=signalement.type_code,
+                exercice=bool(signalement.exercice),
             )
             if en_cours:
                 intervention = en_cours[0]
@@ -514,7 +515,8 @@ class RenfortService:
         intervention = en_cours[0] if en_cours else None
         ressources = RessourcesPcf(self.db)
         agents = ressources.choisir_agents(
-            pcf, agent_ids, {a.agent_id for a in intervention.affectations} if intervention else set()
+            pcf, agent_ids, {a.agent_id for a in intervention.affectations} if intervention else set(),
+            exercice=bool(signalement.exercice),
         )
         recenses = {m.id: m for m in ressources.moyens(module.id, ressources.territoires(pcf))}
         lignes = ressources.lignes(recenses, moyens, envoi=True)
@@ -524,7 +526,7 @@ class RenfortService:
         with atomic(self.db):
             prendre(self.db, appui, "envoyee", repondu_par_id=pcf.id)
             engagement.engager_par_renfort(module.id, signalement.commune_ref, pcf, appui.id,
-                                           type_code=signalement.type_code)
+                                           type_code=signalement.type_code, exercice=bool(signalement.exercice))
             if intervention is None:
                 # Le PCO du module dirige les agents sur place : il est le responsable de l'intervention.
                 responsable = next((u for u in pco if u.territoire_id == signalement.commune_id), pco[0])
@@ -598,7 +600,7 @@ class RenfortService:
         from app.modules.plans.engagement import EngagementService, mobilisation_active
         from app.modules.postes_commandement.service import PosteCommandementService
 
-        plans = EngagementService(self.db).plans_couvrants(signalement.commune_ref)
+        plans = EngagementService(self.db).plans_couvrants(signalement.commune_ref, exercice=bool(signalement.exercice))
         plans = sorted(plans, key=lambda p: p.type_code != signalement.type_code)
         plan = next((p for p in plans if mobilisation_active(p, module_id) is not None), None)
         if plan is None:

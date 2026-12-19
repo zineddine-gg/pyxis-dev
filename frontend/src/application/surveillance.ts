@@ -36,10 +36,12 @@ export const useMesMissionsZone = () => useLiveAsync(() => surveillanceApi.mesMi
 
 export const surveillanceActions = {
   changer: (zoneId: number, etat: EtatSurveillance, motifCode: string, precision: string, etatAffiche: EtatSurveillance,
-    mesures: string[] = [], mesuresPrecision = "") =>
-    surveillanceApi.changer(zoneId, etat, motifCode, precision, etatAffiche, mesures, mesuresPrecision).then(announce),
-  demanderInterdiction: (zoneId: number, motifCode: string, precision: string, etatAffiche: EtatSurveillance) =>
-    surveillanceApi.demanderInterdiction(zoneId, motifCode, precision, etatAffiche).then(announce),
+    mesures: string[] = [], mesuresPrecision = "", fermetureReelle = false) =>
+    surveillanceApi.changer(zoneId, etat, motifCode, precision, etatAffiche, mesures, mesuresPrecision, fermetureReelle)
+      .then(announce),
+  demanderInterdiction: (zoneId: number, motifCode: string, precision: string, etatAffiche: EtatSurveillance,
+    fermetureReelle = false) =>
+    surveillanceApi.demanderInterdiction(zoneId, motifCode, precision, etatAffiche, fermetureReelle).then(announce),
   demanderLevee: (zoneId: number, motifCode: string, precision: string) =>
     surveillanceApi.demanderLevee(zoneId, motifCode, precision).then(announce),
   envoyer: (zoneId: number, code: string, agents: number[], consigne: string) =>

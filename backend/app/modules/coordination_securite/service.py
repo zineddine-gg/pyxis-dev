@@ -34,8 +34,8 @@ Droits (tous vérifiés ici) :
   écrire : 403 ;
 - seulement pour une alerte confirmée ; plus d'écriture une fois la situation maîtrisée ou close (409).
 
-Pas d'exercice : ni les signalements ni les interventions ne portent de marqueur d'exercice (il n'existe que sur les
-plans).
+Lot 1 (18/12) : un signalement d'exercice (créé par le pilote d'un exercice programmé) a sa coordination comme un vrai ;
+ses notifications portent « [EXERCICE] » (nature du signalement d'origine, plans/perimetre.py) et l'écran la marque.
 """
 
 from datetime import UTC, datetime

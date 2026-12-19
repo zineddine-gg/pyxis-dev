@@ -378,6 +378,28 @@ MESSAGES_AR: dict[str, str] = {
     "Évacuation {0} — {1} : {2}": "إخلاء {0} — {1}: {2}",
     "Évacuation {0} — {1} : {2}. Motif : {3}": "إخلاء {0} — {1}: {2}. السبب: {3}",
     # app/modules/exercices/service.py
+    # Lot 1 (18/12) : exercice joué comme en vrai (pilote, signalement d'exercice, IA d'aide muette, le réel d'abord)
+    "Exercice : l'IA d'aide observe sans aider (conseils, propositions, anomalies et analyse des photos coupés). L'assistant CADM IA reste ouvert.":
+        "تمرين: الذكاء الاصطناعي المساعد يلاحظ دون أن يساعد (النصائح والاقتراحات والاختلالات وتحليل الصور متوقفة). يبقى مساعد CADM IA متاحا.",
+    "Vrai signalement {0} confirmé ({1}, {2}) pendant l'exercice du même type sur {3} : le réel passe d'abord, arrêtez l'exercice.":
+        "تأكيد بلاغ حقيقي {0} ({1}، {2}) أثناء تمرين من النوع نفسه في {3}: الحقيقي أولا، أوقفوا التمرين.",
+    "Seul le pilote de l'exercice (l'autorité du territoire) peut faire cette action.":
+        "لا يقوم بهذا الإجراء إلا قائد التمرين (سلطة الإقليم).",
+    "Seul le pilote de l'exercice (le secrétaire général du territoire) peut faire cette action.":
+        "لا يقوم بهذا الإجراء إلا قائد التمرين (الأمين العام للإقليم).",
+    "Exercice {0} lancé sur {1} : les signalements de l'exercice arrivent comme de vrais signalements, marqués « EXERCICE ».":
+        "انطلق تمرين {0} في {1}: تصل بلاغات التمرين كبلاغات حقيقية، مع علامة « تمرين ».",
+    "Lancez d'abord l'exercice.": "أطلقوا التمرين أولا.",
+    "Cet exercice est terminé : il ne reçoit plus de signalement.": "هذا التمرين منتهٍ: لم يعد يستقبل بلاغات.",
+    "Le signalement de l'exercice doit être du type de catastrophe de l'exercice.":
+        "يجب أن يكون بلاغ التمرين من نوع كارثة التمرين.",
+    "Choisissez une commune du territoire de l'exercice.": "اختاروا بلدية من إقليم التمرين.",
+    "Seul un exercice lancé, pas encore terminé, se termine.": "لا يُنهى إلا تمرين منطلق لم ينته بعد.",
+    "Le plan d'exercice est encore actif : l'autorité le lève d'abord (rapport, art. 48).":
+        "مخطط التمرين ما زال ساريا: ترفعه السلطة أولا (التقرير، المادة 48).",
+    "Exercice {0} sur {1} terminé par le pilote.": "أنهى القائد تمرين {0} في {1}.",
+    "Un plan réel de ce type est en cours sur ce territoire : le réel passe d'abord, l'exercice ne reçoit plus de signalement.":
+        "مخطط حقيقي من هذا النوع جارٍ في هذا الإقليم: الحقيقي أولا، لم يعد التمرين يستقبل بلاغات.",
     "Arrêtez d'abord l'exercice, après l'avis de la Protection civile (art. 47).": "اعتمد التمرين أولا، بعد رأي الحماية المدنية (المادة 47).",
     "Aucun PCF de la Protection civile (module 1) n'est désigné sur ce territoire : désignez-le d'abord.": "لم يُعيَّن أي مسؤول PCF للحماية المدنية (الوحدة 1) في هذا الإقليم: عيّنه أولا.",
     "Avis inconnu.": "رأي غير معروف.",
@@ -522,6 +544,7 @@ MESSAGES_AR: dict[str, str] = {
     "{0}Mise en alerte - {1}": "{0}الوضع في حالة إنذار - {1}",
     # app/modules/plans/demandes.py
     "Cette demande a déjà été traitée.": "عولج هذا الطلب من قبل.",
+    "Le type de catastrophe est celui de la demande : il ne peut pas être changé à l'acceptation.": "نوع الكارثة هو نوع الطلب: لا يمكن تغييره عند القبول.",
     "Cette demande relève d'une autre autorité.": "هذا الطلب من اختصاص سلطة أخرى.",
     "Demande {0} ({1}) refusée (motif : {2})": "رُفض الطلب {0} ({1}) (السبب: {2})",
     "Demande {0} du plan {1} ({2}) envoyée (motif : {3})": "أُرسل الطلب {0} للمخطط {1} ({2}) (السبب: {3})",
@@ -1328,5 +1351,19 @@ MESSAGES_AR: dict[str, str] = {
     "Autorité": "السلطة",
     "Administration": "الإدارة",
     "En attente de désignation": "في انتظار التعيين",
+    # Relecture des lots 0-1 (18/12) : exercice, zones réelles, évacuation
+    "Choisissez au moins un module mobilisé à prévenir de l'évacuation.": "اختاروا وحدة معبأة واحدة على الأقل لإبلاغها بالإجلاء.",
+    "L'exercice de cette demande est terminé : elle ne déclenche plus de plan.": "انتهى تمرين هذا الطلب: لم يعد يفعّل أي مخطط.",
+    "{0} déclenché ({1}) pendant l'exercice du même type sur {2} : le réel passe d'abord, arrêtez l'exercice.": "{0} مفعّل ({1}) أثناء التمرين من النوع نفسه في {2}: الحقيقي أولا، أوقفوا التمرين.",
+    "Un autre exercice de ce type est en cours sur ce territoire (exercice programmé ou plan d'exercice) : terminez-le d'abord.": "تمرين آخر من هذا النوع جارٍ في هذا الإقليم (تمرين مبرمج أو مخطط تمرين): أنهوه أولا.",
+    "Le plan d'exercice est levé : le jeu est fini, terminez l'exercice.": "رُفع مخطط التمرين: انتهت المحاكاة، أنهوا التمرين.",
+    "Seule l'autorité du territoire de l'exercice l'interrompt.": "لا توقف التمرينَ إلا سلطةُ إقليمه.",
+    "Exercice {0} sur {1} interrompu par l'autorité : le réel passe d'abord.": "أوقفت السلطة تمرين {0} في {1}: الحقيقي أولا.",
+    "Exercice {0} sur {1} ouvert depuis {2} h : levez son plan d'exercice puis terminez-le.": "تمرين {0} في {1} مفتوح منذ {2} ساعة: ارفعوا مخطط التمرين ثم أنهوه.",
+    "Un exercice est en cours sur ce territoire : une zone du référentiel est réelle (carte publique, citoyens prévenus). Pour l'exercice, fermez le lieu par le périmètre de sécurité de la coordination (marqué « EXERCICE ») ; pour une vraie fermeture, confirmez qu'elle est réelle.": "تمرين جارٍ في هذا الإقليم: منطقة المرجع حقيقية (خريطة عمومية، إبلاغ المواطنين). للتمرين، أغلقوا المكان بمحيط الأمن في التنسيق (بعلامة « تمرين »)؛ ولغلق حقيقي، أكّدوا أنه حقيقي.",
+    "Signalement d'exercice : son type de catastrophe est celui de l'exercice programmé, il ne change pas.": "بلاغ تمرين: نوع كارثته هو نوع التمرين المبرمج، ولا يتغير.",
+    "Exercice terminé : la demande de l'exercice est close.": "انتهى التمرين: أُغلق طلب التمرين.",
+    "Terminé par le pilote": "أنهاه القائد",
+    "Interrompu par l'autorité : le réel passe d'abord": "أوقفته السلطة: الحقيقي أولا",
 }
 # fmt: on

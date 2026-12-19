@@ -59,6 +59,9 @@ def programmer(db: Session, signalement: Signalement) -> AnalysePhoto | None:
     """Crée l'analyse `en_attente` d'un signalement avec photo (rien si l'analyse est désactivée)."""
     if not active() or not signalement.photo_fichier:
         return None
+    # Lot 1 : jamais d'analyse de la photo d'un signalement d'exercice (l'IA d'aide est muette pendant un exercice).
+    if signalement.exercice:
+        return None
     with atomic(db):
         existante = db.scalar(select(AnalysePhoto).where(AnalysePhoto.signalement_id == signalement.id))
         if existante is not None:
@@ -250,6 +253,10 @@ class AnalysePhotoService:
             or not self.signalements.can_see(signalement, user)
         ):
             raise NotFoundError("Analyse introuvable.")
+        # Lot 1 : signalement d'exercice : l'IA d'aide est muette (409).
+        from app.modules.exercices.ia_muette import refuser_pendant_exercice
+
+        refuser_pendant_exercice(signalement.exercice)
         analyse = self.db.scalar(select(AnalysePhoto).where(AnalysePhoto.signalement_id == signalement_id))
         if analyse is None:
             raise NotFoundError("Analyse introuvable.")

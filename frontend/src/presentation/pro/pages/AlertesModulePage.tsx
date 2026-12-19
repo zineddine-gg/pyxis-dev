@@ -33,6 +33,7 @@ import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import AnalysePhotoBloc from "../AnalysePhotoBloc";
+import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { useLienPro, type SignalementDuPlan } from "../espacePlanEtat";
 import PropositionMoyensBloc from "../PropositionMoyens";
 
@@ -174,6 +175,7 @@ export default function AlertesModulePage({ duPlan }: { duPlan?: (s: Signalement
               <div className="rc-report__intro">
                 <div className="rc-report__head">
                   <h3>{s.categorie_libelle}</h3>
+                  <BadgeExercice actif={s.exercice} />
                   {s.gravite ? <GraviteBadge g={s.gravite} /> : <StatutPill statut={s.statut} label={t(`statut.${s.statut}`)} />}
                 </div>
                 <p className="pro-clamp-2" title={s.description}>
@@ -459,7 +461,10 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         <div className="op-drawer__badges">
           <StatutPill statut={s.statut} label={t(`statut.${s.statut}`)} />
           {s.gravite && <GraviteBadge g={s.gravite} />}
+          <BadgeExercice actif={s.exercice} />
         </div>
+        {/* Lot 1 : signalement d'exercice : vrai circuit, IA d'aide coupée (analyse de la photo, mesures, proposition). */}
+        <BandeauExercice actif={s.exercice} />
         {!pc && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && !monIntervention && !peutLancer && (
           <p className="pro-banner tone-warning is-compact">
             <strong>{t("s2a.al.confirmeePc")}</strong> {t("s2a.al.preparer")}
@@ -469,7 +474,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         {renfort && (
           <section>
             <h3 className="op-h3">{t("s2a.al.agentsEnvoyer")}</h3>
-            <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} />
+            <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} exercice={!!s.exercice} />
           </section>
         )}
         <TexteTraduisible className="op-drawer__desc" texte={s.description} />
@@ -514,7 +519,9 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         {s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
         {photo && <img className="mvp-drawer__photo" src={photo} alt={t("s2a.al.photo")} />}
         {/* Suite 5, tâche 34 : ce que l'IA voit sur la photo (aide à la vérification ; rien n'est pré-rempli). */}
-        <AnalysePhotoBloc signalementId={s.id} aPhoto={s.a_photo} categorie={s.categorie} categorieLibelle={s.categorie_libelle} />
+        {!s.exercice && (
+          <AnalysePhotoBloc signalementId={s.id} aPhoto={s.a_photo} categorie={s.categorie} categorieLibelle={s.categorie_libelle} />
+        )}
 
         {s.interventions.length > 0 && (
           <section>
@@ -537,16 +544,16 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
 
         {/* Suite 7, tâche 50 : avant la confirmation, les mesures tirées des documents ; ensuite, la proposition de
             l'IA (agents, tâches, renforts), que le PCO coche puis valide. */}
-        {pc && !STATUTS_INTERVENABLES.includes(s.statut) && (
+        {pc && !s.exercice && !STATUTS_INTERVENABLES.includes(s.statut) && (
           <ActionsProposeesIA signalement={s} categorie={categorie} gravite={graviteAffichee} />
         )}
-        {responsable && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
+        {responsable && !s.exercice && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
           <PropositionMoyensBloc key={s.id} signalementId={s.id} />
         )}
 
         {pc && s.statut === "non_verifie" && (
           <div className="pro-form">
-            <SuggestionPco
+            {!s.exercice && <SuggestionPco
               s={s}
               gravite={gravite}
               categorie={categorie}
@@ -554,7 +561,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
                 setGravite(g);
                 setType(c === s.categorie ? null : c);
               }}
-            />
+            />}
             <Field label={t("s2a.al.typeCatastrophe")} hint={t("s2a.al.typeHint")} wide>
               <select className="pro-input" value={categorie} onChange={(e) => setType(e.target.value === s.categorie ? null : e.target.value)}>
                 {!evenements.some((e) => e.code === s.categorie) && <option value={s.categorie}>{s.categorie_libelle}</option>}
@@ -599,7 +606,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         {launching && (
           <section>
             <h3 className="op-h3">{t("s2a.al.agentsAffecter")}</h3>
-            <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} />
+            <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} exercice={!!s.exercice} />
           </section>
         )}
         {err && <p className="pro-banner tone-danger is-compact">{err}</p>}

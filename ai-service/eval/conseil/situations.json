@@ -1010,10 +1010,6 @@
     {
      "action": "decider_evacuation",
      "module": null
-    },
-    {
-     "action": "mobiliser_module",
-     "module": null
     }
    ],
    "note": ""

@@ -115,10 +115,18 @@ def _lecture_ia_visible(a: AnomalieDetectee, portee: str) -> bool:
     return a.ia_le is not None and a.ia_portee == portee
 
 
+def _muette(plan) -> None:
+    """Lot 1 (18/12) : sur un plan d'exercice actif, le conseiller (anomalies comprises) est muet (409)."""
+    from app.modules.exercices.ia_muette import refuser_pendant_exercice
+
+    refuser_pendant_exercice(bool(plan.exercice and plan.actif))
+
+
 def lister_avec_portee(db: Session, user: User, plan_id: int, maintenant: datetime | None = None) -> tuple:
     """Anomalies du plan visibles par le compte (mêmes droits que le dossier), les plus graves d'abord ; les
     disparues et les traitées après. Renvoie (plan, lignes, portée du compte)."""
     plan, _, module_limite = _plan_et_portee(db, user, plan_id)
+    _muette(plan)
     portee = portee_de(db, module_limite)
     lignes = _visibles(user, module_limite, actualiser(db, plan, maintenant))
     lignes = [a for a in lignes if a.origine == ORIGINE_REGLE or _lecture_ia_visible(a, portee)]
@@ -175,7 +183,8 @@ def traiter(db: Session, user: User, anomalie_id: int, etat: str, motif_code: st
     a = db.get(AnomalieDetectee, anomalie_id)
     if a is None:
         raise NotFoundError("Anomalie introuvable.")
-    _, _, module_limite = _plan_et_portee(db, user, a.plan_id)  # 403/404 comme l'écran du plan
+    plan_a, _, module_limite = _plan_et_portee(db, user, a.plan_id)  # 403/404 comme l'écran du plan
+    _muette(plan_a)
     portee = portee_de(db, module_limite)
     if a not in _visibles(user, module_limite, [a]) or (a.origine != ORIGINE_REGLE
                                                         and not _lecture_ia_visible(a, portee)):

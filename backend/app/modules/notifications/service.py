@@ -222,6 +222,10 @@ class Evenement(StrEnum):
     # Suite 7, tâche 49 : type d'un signalement confirmé corrigé par la Protection civile ; un module prévenu avec
     # l'ancien type apprend que l'alerte ne le concerne plus (ceux du nouveau type reçoivent ALERTE_CONFIRMEE).
     ALERTE_NE_CONCERNE_PLUS = "ALERTE_NE_CONCERNE_PLUS"
+    # Lot 1 (18/12) : exercice lancé par son pilote (sans plan : le signalement de départ suit le vrai circuit) et
+    # exercice terminé par le pilote. L'autorité, le SG et le PCF de la Protection civile du territoire sont prévenus.
+    EXERCICE_LANCE = "EXERCICE_LANCE"
+    EXERCICE_TERMINE = "EXERCICE_TERMINE"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -298,6 +302,9 @@ EVENEMENTS_AUTORITES |= {Evenement.EXERCICE_A_ARRETER, Evenement.TRACES_SUIVI_TE
 # IA3 : l'autorité du plan dirige le PCF, elle reçoit le signalement de l'IA.
 EVENEMENTS_AUTORITES |= {Evenement.ANOMALIE_EVACUATION_IA}
 
+# Lot 1 : l'autorité apprend le lancement et la fin d'un exercice de son territoire (pas son scénario).
+EVENEMENTS_AUTORITES |= {Evenement.EXERCICE_LANCE, Evenement.EXERCICE_TERMINE}
+
 PREFIXE_EXERCICE = "[EXERCICE] "
 
 
@@ -313,7 +320,9 @@ def notifier(
     """Crée une notification par destinataire (sans doublon) ; les exercices sont préfixés.
     Suite 2, tâche 14 (décision de l'utilisateur) : un signalement ou une intervention (et ses relances) porte aussi le
     marqueur quand le seul plan actif de son territoire est un exercice (plans/perimetre.py)."""
-    if not exercice and objet_type in ("signalement", "intervention"):
+    if not exercice and objet_type in ("signalement", "intervention", "affectation", "renfort", "demande"):
+        # Lot 1 (18/12) : nature du signalement d'origine, posée à sa création (plans/perimetre.py) ; un exercice n'est
+        # jamais envoyé par SMS à un citoyen (sms/service.py, préfixe).
         from app.modules.plans.perimetre import marqueur_exercice_objet
 
         exercice = marqueur_exercice_objet(db, objet_type, objet_id)

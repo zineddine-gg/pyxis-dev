@@ -25,6 +25,7 @@ from app.modules.plans.points_situation import PointSituationService
 from app.modules.rapports.models import RapportLevee
 from app.modules.rapports.pdf import rapport_pdf
 from tests.conftest import auth, territoire_id
+from tests.exercice_circuit import plan_par_le_circuit
 
 APC, WALI, SG = "apc.elkseur", "wali", "sg.elkseur"
 PCO_PC, PCF_PC, PCO_M2, PCF_M2 = "resp.m1.elkseur", "pcf.elkseur", "resp.m2.elkseur", "pcf.m2.elkseur"
@@ -349,12 +350,12 @@ def test_exercice_programme_lance_sans_public_et_separe_de_la_crise_reelle(clien
     assert client.post(f"{url}/arreter", headers=autre_apc).status_code == 404
     assert client.post(f"{url}/arreter", headers=apc).status_code == 200
     assert _notifs(client, demo(PCF_PC), "EXERCICE_ARRETE")
-    # --- Lancement le jour prévu : plan d'exercice.
+    # --- Lancement le jour prévu par le pilote (SG, lot 1), puis plan d'exercice par le vrai circuit.
     jour(date(2026, 12, 1))
     assert client.post(f"{url}/lancer", headers=autre_apc, json={}).status_code in (403, 404)
-    res = client.post(f"{url}/lancer", headers=apc, json={})
+    res = client.post(f"{url}/lancer", headers=auth(demo("sg.elkseur")), json={})
     assert res.status_code == 200, res.text
-    pex = res.json()["plan_id"]
+    pex, sid_ex, iid_ex = plan_par_le_circuit(client, demo, ex["id"], "C2")
     plan_ex = client.get(f"/api/plans/{pex}", headers=apc).json()
     assert plan_ex["exercice"] is True and plan_ex["type"]["code"] == "C2"
     assert client.get(f"/api/plans/{pex}", headers=autre_apc).status_code in (403, 404)
@@ -390,13 +391,14 @@ def test_exercice_programme_lance_sans_public_et_separe_de_la_crise_reelle(clien
     assert lu["rapport_id"] and lu["plan_actif"] is False
     contenu = client.get(f"/api/rapports/{lu['rapport_id']}", headers=apc).json()["contenu"]
     assert contenu["exercice"] is True and contenu["exercice_programme"]["id"] == ex["id"]
-    assert contenu["interventions"]["total"] == 0
+    # Lot 1 : seule l'intervention de l'exercice (jamais celle de la crise réelle).
+    assert contenu["interventions"]["total"] == 1
     assert contenu["points_situation"]["total"] == 0
     assert client.get(f"/api/rapports/{lu['rapport_id']}", headers=autre_apc).status_code in (403, 404)
     assert client.get(f"/api/rapports/{lu['rapport_id']}/pdf", headers=apc).content.startswith(b"%PDF")
     # Le public n'a reçu aucune notification de l'exercice, ni au lancement ni à la levée.
     citoyen = client.get("/api/notifications", headers=auth(demo(CITOYEN)), params={"limit": 200}).json()
-    assert not [n for n in citoyen if n["objet_id"] == pex]
+    assert not [n for n in citoyen if n["objet_type"] == "plan" and n["objet_id"] == pex]
     assert not [n for n in citoyen if n["message"].startswith("[EXERCICE]")]
     assert len(citoyen) >= notes_citoyen_avant
     # La crise réelle est toujours active ; le journal de l'exercice porte son marqueur.

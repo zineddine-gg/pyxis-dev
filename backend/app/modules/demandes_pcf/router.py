@@ -46,8 +46,8 @@ def ressources(db: Session = Depends(get_db), user: User = Depends(get_current_u
         agents=[
             AgentChoixOut(id=a.id, nom_complet=a.nom_complet, telephone=a.telephone,
                           commune=a.territoire.nom if a.territoire else None, disponible=bool(a.disponible),
-                          occupe=occupe)
-            for a, occupe in service.agents(user)
+                          occupe=occupe, occupe_reel=occupe_reel)
+            for a, occupe, occupe_reel in service.agents(user)
         ],
         moyens=[MoyenInventaireOut.of(m) for m in service.moyens(user.module_id, service.territoires(user))],
     )

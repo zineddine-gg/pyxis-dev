@@ -34,7 +34,12 @@ constructibles, art. 23 et 24) : tout ce circuit est un choix de l'OC-12, soumis
   la Protection civile qui a interdit la zone (prévenu de la prise en charge et du retard de chacune).
 - Zone de wilaya sans tracé : une seule charge, celle du module 2 de la wilaya (pas une par commune).
 
-Pas d'exercice : les zones n'en portent pas. Tout est journalisé.
+Pas d'exercice : les zones n'en portent pas. Lot 1 (18/12, choix de l'application) : une zone du référentiel est
+réelle (carte publique, citoyens prévenus) ; pendant un exercice, la fermeture d'un lieu se joue par le périmètre de
+sécurité de la coordination du signalement d'exercice (marqué « EXERCICE »), pas par une interdiction de zone.
+Relecture des lots 0-1 : pendant un exercice lancé sur un territoire qui recoupe celui de la zone, la demande
+d'interdiction et la fermeture directe par le module 2 exigent la confirmation « fermeture réelle » (409 sinon,
+`exercice_zone.py`). Tout est journalisé.
 """
 
 from __future__ import annotations
@@ -418,7 +423,8 @@ class InterdictionService:
     # ------------------------------------------------------------------ demandes de la Protection civile
 
     def demander(
-        self, zone_id: int, user: User, motif_code: str, precision: str | None, etat_actuel: str
+        self, zone_id: int, user: User, motif_code: str, precision: str | None, etat_actuel: str,
+        fermeture_reelle: bool = False,
     ) -> list[ChargeInterdiction]:
         """La Protection civile demande l'interdiction d'accès d'une zone surveillée : la zone reste surveillée, le
         module 2 de chaque territoire concerné reçoit une charge « Fermer l'accès »."""
@@ -444,6 +450,11 @@ class InterdictionService:
             )
         if self._ouvertes(zone):
             raise ConflictError("L'interdiction de cette zone est déjà demandée au module 2.")
+        # Relecture des lots 0-1 : pendant un exercice, une vraie zone ne se ferme que si la fermeture est confirmée
+        # réelle (risques/exercice_zone.py) ; le jeu passe par le périmètre de la coordination.
+        from app.modules.risques.exercice_zone import exiger_fermeture_reelle
+
+        exiger_fermeture_reelle(self.db, zone, fermeture_reelle)
         maintenant = datetime.now(UTC)
         zones = ZoneRisque.__table__
         with atomic(self.db):

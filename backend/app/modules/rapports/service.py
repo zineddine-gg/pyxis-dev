@@ -793,6 +793,12 @@ class RapportService:
         cr = self.compte_rendu(cr_id, user)
         if cr.etat == "remis":
             raise ConflictError("Ce compte rendu est déjà remis.")
+        # Relecture des lots 0-1 (décision du chef de projet du 18/12 : pendant un exercice, l'IA qui aide est muette) :
+        # le joueur rédige lui-même son compte rendu tant que le plan d'exercice est actif. Seul ajout dans ce code de
+        # l'équipe IA ; l'appel à ai-service n'est pas modifié.
+        from app.modules.exercices.ia_muette import refuser_pendant_exercice
+
+        refuser_pendant_exercice(bool(cr.plan.exercice and cr.plan.actif))
 
         url = f"{get_settings().ai_service_url.rstrip('/')}/rapports/brouillon-compte-rendu"
         payload = {

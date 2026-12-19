@@ -110,6 +110,10 @@ class SignalementOut(BaseModel):
     cree_le: datetime
     # Suite 7, tâche 49 : le type a été corrigé par la Protection civile (le citoyen voit le nouveau type).
     type_corrige: bool = False
+    # Lot 1 (18/12) : signalement d'exercice (bandeau « EXERCICE », IA d'aide cachée), exercice du programme, origine.
+    exercice: bool = False
+    exercice_id: int | None = None
+    source: str = "citoyen"
 
     @classmethod
     def fields_of(cls, s) -> dict:
@@ -138,6 +142,9 @@ class SignalementOut(BaseModel):
             motif_decision=s.motif_decision,
             decide_le=s.decide_le,
             decide_par=person(s.decide_par),
+            exercice=bool(s.exercice),
+            exercice_id=s.exercice_id,
+            source=s.source or "citoyen",
             auteur=person(s.auteur),
             cree_le=s.cree_le,
             type_corrige=bool(getattr(s, "corrections_type", None)),

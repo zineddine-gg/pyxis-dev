@@ -60,7 +60,11 @@ class SignalementService:
         data: SignalementIn,
         photo: BinaryIO | None = None,
         photo_type: str | None = None,
+        exercice_id: int | None = None,
     ) -> Signalement:
+        """Lot 1 (18/12) : `exercice_id` est donné seulement par le pilote d'un exercice lancé
+        (`ExerciceService.creer_signalement`) : le signalement est alors marqué exercice (source « exercice »). La route
+        des citoyens ne le donne jamais : un signalement de citoyen est toujours réel."""
         commune = self._commune(data)
         wilaya = self.territoires.wilaya_of(commune)
         type_code = type_of(data.categorie)
@@ -76,11 +80,18 @@ class SignalementService:
                         commune=commune.nom,
                         wilaya=wilaya.nom if wilaya else "",
                         type_code=type_code if self.modules.get_type(type_code or "") else None,
+                        exercice=exercice_id is not None,
+                        exercice_id=exercice_id,
+                        source="exercice" if exercice_id is not None else "citoyen",
                         **data.model_dump(exclude={"commune_id"}),
                     )
                 )
                 self.db.refresh(signalement)
-                journaliser(self.db, auteur, "SIGNALEMENT_CREE", "signalement", signalement.id, commune=commune.nom)
+                journaliser(
+                    self.db, auteur, "SIGNALEMENT_CREE", "signalement", signalement.id, commune=commune.nom,
+                    **({"exercice": True, "exercice_id": exercice_id, "source": "exercice"}
+                       if exercice_id is not None else {}),
+                )
                 router_signalement(self.db, signalement)
         except BaseException:
             if fichier and self.storage:
@@ -146,6 +157,10 @@ class SignalementService:
         rôle non autorisé ne peut obtenir son contenu par cette route.
         """
         signalement = self.get_for(signalement_id, user)
+        # Lot 1 : l'IA d'aide est muette pendant un exercice (409).
+        from app.modules.exercices.ia_muette import refuser_pendant_exercice
+
+        refuser_pendant_exercice(signalement.exercice)
         code = categorie or signalement.categorie
         # Le front peut envoyer le type d'événement (« inondation ») ou, à défaut, la catégorie C1-C10.
         libelle = CATEGORIES.get(code) or next(
@@ -201,6 +216,7 @@ class SignalementService:
         if categorie is not None and categorie not in EVENEMENTS:
             raise BusinessRuleError("Type de catastrophe inconnu.")
         signalement = self._decidable(signalement_id, user)
+        self._exiger_type_exercice(signalement, categorie)
         with atomic(self.db):
             ancienne = signalement.categorie
             if categorie is not None and categorie != ancienne:
@@ -225,6 +241,11 @@ class SignalementService:
             associer_module_securite(self.db, signalement)
             # OC-12 C3 (D29) : alerte au PCO de la Protection civile si l'alerte tombe dans une zone surveillée ou interdite.
             alerter_si_zone_surveillee(self.db, signalement)
+            # Lot 1 (règle du 14/12 : le réel passe avant l'exercice) : un vrai signalement confirmé pendant un
+            # exercice du même type suit son circuit ; l'autorité de l'exercice est invitée à l'arrêter.
+            from app.modules.exercices.service import inviter_a_arreter_pour_signalement
+
+            inviter_a_arreter_pour_signalement(self.db, signalement, user)
             notifier(
                 self.db, [signalement.auteur], Evenement.SIGNALEMENT_SUIVI,
                 f"Votre signalement {signalement.reference} a été confirmé : les secours sont informés.",
@@ -232,6 +253,17 @@ class SignalementService:
             )
         self.db.refresh(signalement)
         return signalement
+
+    @staticmethod
+    def _exiger_type_exercice(signalement: Signalement, categorie: str | None) -> None:
+        """Relecture des lots 0-1 (choix de l'application) : un signalement d'exercice garde le type de catastrophe de
+        l'exercice programmé (contrôlé à sa création par le pilote). La Protection civile peut préciser l'événement
+        dans ce type, pas en changer : le plan d'exercice, le programme (art. 47) et le rapport (art. 48) portent sur
+        le type de l'exercice."""
+        if signalement.exercice and categorie is not None and type_of(categorie) != signalement.type_code:
+            raise ConflictError(
+                "Signalement d'exercice : son type de catastrophe est celui de l'exercice programmé, il ne change pas."
+            )
 
     # ------------------------------------------------------------------ correction du type (suite 7, tâche 49)
 
@@ -268,6 +300,7 @@ class SignalementService:
             raise BusinessRuleError("Type de catastrophe inconnu.")
         if categorie == signalement.categorie:
             raise ConflictError("Le signalement a déjà ce type.")
+        self._exiger_type_exercice(signalement, categorie)
         if motif not in MOTIFS_CORRECTION_TYPE:
             raise BusinessRuleError("Choisissez le motif de la correction.")
         precision = (precision or "").strip()

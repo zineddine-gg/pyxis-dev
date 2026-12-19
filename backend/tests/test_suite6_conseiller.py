@@ -116,21 +116,21 @@ def test_controles_du_serveur_avec_les_regles_de_l_application(client, demo, fau
         _conseil(faits=["F999"]),                                                    # fait_inconnu
         _conseil(action="decider_evacuation", qui="pcf"),                            # mauvais_decideur (L3)
         _conseil(action="demander_point_situation", module=absent),                  # module_non_mobilise
-        _conseil(action="mobiliser_module", module=present),                         # module_deja_mobilise
+        _conseil(action="mobiliser_module", module=absent),                          # action_inconnue (lot 0)
         _conseil(action="demander_point_situation", module=None),                    # module_manquant
         _conseil(action="decider_evacuation", module=present),                       # module_en_trop
         _conseil(action="informer_population", texte_officiel="decret_19-59:999"),   # article_inconnu
         _conseil(action="lever_plan", raison="4321 personnes sinistrées."),          # chiffre_absent
         _conseil(action="requisitionner", a_verifier="Appeler le 0550 12 34 56."),   # telephone
         _conseil(urgence="immediate"),                                               # doublon
-        _conseil(action="mobiliser_module", module=absent, texte_officiel="decret_19-59:12"),  # gardé
+        _conseil(action="demander_point_situation", module=present, texte_officiel="decret_19-59:12"),  # gardé
     ]
     faux({"conseils": conseils, "manque": []})
     d = _demander(client, demo, pid).json()
-    assert [c["action"] for c in d["conseils"]] == ["verifier_bilan", "mobiliser_module"]
+    assert [c["action"] for c in d["conseils"]] == ["verifier_bilan", "demander_point_situation"]
     assert d["retires"]["serveur"] == {
-        "action_inconnue": 1, "fait_inconnu": 1, "mauvais_decideur": 1, "module_non_mobilise": 1,
-        "module_deja_mobilise": 1, "module_manquant": 1, "module_en_trop": 1, "article_inconnu": 1,
+        "action_inconnue": 2, "fait_inconnu": 1, "mauvais_decideur": 1, "module_non_mobilise": 1,
+        "module_manquant": 1, "module_en_trop": 1, "article_inconnu": 1,
         "chiffre_absent": 1, "telephone": 1, "doublon": 1}
     texte = d["conseils"][1]["texte_officiel"]
     assert texte["reference"] == "decret_19-59:12" and texte["extrait"] and d["conseils"][1]["choix_application"] is False
@@ -256,12 +256,15 @@ def test_apres_exercice_route_a_part(client, demo, faux):
     assert f.charges[0][0] == "apres-exercice" and f.charges[0][1]["dossier"].startswith("EXERCICE")
 
 
-def test_exercice_marque_partout(client, demo, faux):
+def test_exercice_conseiller_muet(client, demo, faux):
+    """Lot 1 (18/12, décision du chef de projet) : pendant un exercice, le conseiller est muet (409) ; le modèle n'est
+    jamais appelé. Les anomalies du conseiller aussi."""
     pid = _plan(demo, exercice=True)
     f = faux({"conseils": [_conseil()], "manque": []})
-    d = _demander(client, demo, pid).json()
-    assert d["exercice"] is True and d["conseils"][0]["exercice"] is True
-    assert f.charges[0][1]["exercice"] is True and f.charges[0][1]["dossier"].startswith("EXERCICE")
+    res = _demander(client, demo, pid)
+    assert res.status_code == 409 and "observe sans aider" in res.json()["detail"]
+    assert f.charges == []
+    assert client.get(f"/api/conseil/plans/{pid}/anomalies", headers=auth(demo(APC))).status_code == 409
 
 
 def test_plan_orsec_du_semestre_sans_nom(client, demo, faux, db):

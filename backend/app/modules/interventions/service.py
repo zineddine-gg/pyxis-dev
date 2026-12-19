@@ -25,7 +25,7 @@ from app.modules.interventions.models import (
     Intervention,
 )
 from app.modules.interventions.repository import InterventionRepository
-from app.modules.risques.occupation import MESSAGE_OCCUPE, agents_occupes, missions_ouvertes
+from app.modules.risques.occupation import MESSAGE_OCCUPE, agents_occupes, occupations
 from app.modules.journal.service import journaliser
 from app.modules.notifications.service import Evenement, notifier
 from app.modules.organismes.repository import ModuleRepository
@@ -97,13 +97,16 @@ class InterventionService:
             raise NotFoundError("Intervention introuvable.")
         return intervention
 
-    def agents_du_module(self, user: User, limit: int | None = None, offset: int = 0) -> list[tuple[User, int]]:
-        """Agents du module de la personne sur son territoire, avec leur nombre de tâches en cours."""
+    def agents_du_module(
+        self, user: User, limit: int | None = None, offset: int = 0,
+    ) -> list[tuple[User, int, int]]:
+        """Agents du module de la personne sur son territoire, avec leur nombre de tâches en cours : (agent, toutes
+        missions, missions réelles seulement). Une mission réelle ne regarde que le second (le réel passe d'abord)."""
         if user.module_id is None:
             return []
         agents = self.users.active({RoleCode.AGENT_MODULE}, {user.module_id}, territoires_couverts(self.db, user))
-        counts = missions_ouvertes(self.db, {a.id for a in agents})
-        rows = [(a, counts.get(a.id, 0)) for a in agents]
+        toutes, reelles = occupations(self.db, {a.id for a in agents})
+        rows = [(a, toutes.get(a.id, 0), reelles.get(a.id, 0)) for a in agents]
         return rows if limit is None else rows[offset:offset + limit]
 
     # ------------------------------------------------------------------ qui agit : PCO et PCF
@@ -141,12 +144,14 @@ class InterventionService:
 
     # ------------------------------------------------------------------ lancer et affecter (RG-O05)
 
-    def _agents(self, responsable: User, agent_ids: list[int], deja: set[int] | None = None) -> list[User]:
+    def _agents(
+        self, responsable: User, agent_ids: list[int], deja: set[int] | None = None, exercice: bool = True,
+    ) -> list[User]:
         """Le PCO envoie les agents disponibles de son module et de sa commune, sans autre mission ouverte (un agent
         n'a qu'une mission à la fois, zone ou intervention). `deja` : agents déjà sur cette intervention (ignorés)."""
         deja = deja or set()
         ids = [i for i in dict.fromkeys(agent_ids) if i not in deja]
-        occupes = agents_occupes(self.db, set(ids))
+        occupes = agents_occupes(self.db, set(ids), pour_exercice=exercice)
         agents = []
         for agent_id in ids:
             agent = self.users.get(agent_id)
@@ -173,6 +178,7 @@ class InterventionService:
                 continue
             affectation = self.repo.add_affectation(AffectationAgent(intervention_id=intervention.id, agent_id=agent.id))
             nouvelles.append(affectation)
+            # Lot 1 : la tâche d'un signalement d'exercice est marquée « [EXERCICE] » (marqueur de l'affectation).
             notifier(
                 self.db, [agent], Evenement.AFFECTATION,
                 f"Nouvelle tâche : {intervention.reference} — {intervention.signalement.commune}"
@@ -194,14 +200,14 @@ class InterventionService:
             self._exiger_engage(responsable, signalement)
         if self.repo.active_for(signalement.id, responsable.module_id):
             raise ConflictError("Votre module a déjà une intervention en cours sur ce signalement.")
-        agents = self._agents(responsable, agent_ids)
+        agents = self._agents(responsable, agent_ids, exercice=bool(signalement.exercice))
         with atomic(self.db):
             if renforts:
                 from app.modules.plans.engagement import EngagementService
 
                 EngagementService(self.db).engager_par_renfort(
                     responsable.module_id, signalement.commune_ref, responsable, renforts[0].id,
-                    type_code=signalement.type_code,
+                    type_code=signalement.type_code, exercice=bool(signalement.exercice),
                 )
             intervention = self.repo.add(
                 Intervention(signalement_id=signalement.id, module_id=responsable.module_id, responsable_id=responsable.id)
@@ -228,7 +234,8 @@ class InterventionService:
         if not intervention.active:
             raise ConflictError("Cette intervention est terminée.")
         self._exiger_engage(responsable, intervention.signalement)
-        agents = self._agents(responsable, agent_ids, {a.agent_id for a in intervention.affectations})
+        agents = self._agents(responsable, agent_ids, {a.agent_id for a in intervention.affectations},
+                              exercice=bool(intervention.signalement.exercice))
         with atomic(self.db):
             nouvelles = self._affecter(intervention, agents)
             journaliser(self.db, responsable, "AGENTS_AFFECTES", "intervention", intervention.id, agents=[a.agent_id for a in nouvelles])
@@ -251,7 +258,9 @@ class InterventionService:
         sur le terrain tant que son PCF ne l'a pas engagé (ou qu'il n'a pas accepté un renfort validé)."""
         from app.modules.plans.engagement import EngagementService
 
-        EngagementService(self.db).exiger_engage(responsable.module_id, signalement.commune_ref, signalement.type_code)
+        EngagementService(self.db).exiger_engage(
+            responsable.module_id, signalement.commune_ref, signalement.type_code, exercice=bool(signalement.exercice)
+        )
 
     def accepter_renforts(
         self, intervention: Intervention, responsable: User, appuis: list | None = None, details: dict | None = None,
@@ -356,15 +365,18 @@ class InterventionService:
     # ------------------------------------------------------------------ plan déjà déclenché : escalade à la wilaya
 
     def plan_couvrant(self, intervention: Intervention) -> Plan | None:
-        """Plan réel déjà déclenché pour ce type de catastrophe : celui de la wilaya s'il existe, sinon celui de la
-        commune (un exercice ne compte pas : il n'empêche jamais de demander le vrai plan)."""
+        """Plan déjà déclenché pour ce type de catastrophe : celui de la wilaya s'il existe, sinon celui de la commune.
+        Lot 1 (18/12) : de la même nature que le signalement (un vrai signalement : le plan réel, un exercice ne compte
+        jamais ; un signalement d'exercice : le plan d'exercice)."""
         commune = intervention.signalement.commune_ref
         if commune is None or not intervention.active:
             return None
         demandes = DemandeService(self.db)
+        exercice = bool(intervention.signalement.exercice)
         for territoire_id in (commune.parent_id, commune.id):
-            plan = demandes.plan_couvrant(territoire_id, intervention.signalement.type_code) if territoire_id else None
-            if plan is not None and not plan.exercice:
+            plan = (demandes.plan_couvrant(territoire_id, intervention.signalement.type_code, exercice=exercice)
+                    if territoire_id else None)
+            if plan is not None:
                 return plan
         return None
 
@@ -397,7 +409,7 @@ class InterventionService:
         demandes = DemandeService(self.db)
         parent = signalement.commune_ref.parent
         if parent is not None and any(
-            d.type_code in (None, plan.type_code) and not d.exercice
+            d.type_code in (None, plan.type_code) and bool(d.exercice) == bool(plan.exercice)
             for d in demandes.repo.pending(parent.id, any_signalement=True)
         ):
             raise ConflictError("Le plan de wilaya est déjà demandé : la demande attend la décision du wali.")
@@ -420,7 +432,7 @@ class InterventionService:
                 f"Le PCF {pcf.nom_complet} (module {intervention.module.numero}) demande l'escalade : le plan communal de "
                 f"{signalement.commune} ne suffit plus ({intervention.reference}). Motif : {texte} Vous pouvez demander "
                 "le plan de wilaya au wali.",
-                "plan", plan.id,
+                "plan", plan.id, exercice=plan.exercice,
             )
             notifier(
                 self.db, [intervention.responsable], Evenement.DEMANDE_TRANSMISE,

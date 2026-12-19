@@ -101,16 +101,22 @@ class PlanRepository:
             )
         )
 
-    def mobilised_agent_ids(self) -> set[int]:
+    def mobilised_agent_ids(self, pour_exercice: bool = True) -> set[int]:
         """Agents déjà appelés ou confirmés sur un plan actif : on ne les rappelle pas. Un agent libéré (module libéré
         au passage en relèvement) ou qui s'est dit indisponible reste appelable : un nouvel appel, une nouvelle
-        participation (OC-13 C6)."""
-        rows = self.db.scalars(
+        participation (OC-13 C6).
+
+        Lot 0 (18/12, règle du 14/12 : le réel passe avant l'exercice) : pour un plan RÉEL (`pour_exercice=False`),
+        seuls les plans réels comptent ; un agent appelé dans un plan d'exercice reste appelable pour le réel. Pour un
+        plan d'exercice, tout plan actif compte (un agent pris par le réel n'est pas appelé pour un exercice)."""
+        stmt = (
             select(Participation.agent_id)
             .join(Plan)
             .where(Plan.etat == "declenche", Participation.etat.in_(("appele", "confirme")))
         )
-        return set(rows)
+        if not pour_exercice:
+            stmt = stmt.where(Plan.exercice.is_(False))
+        return set(self.db.scalars(stmt))
 
     # ------------------------------------------------------------------ mises en alerte
 

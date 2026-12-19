@@ -89,6 +89,8 @@ class ParametresOut(BaseModel):
     responsable_publication: str | None = None
     hebergeur: str | None = None
     numero_declaration_anpdp: str | None = None
+    # Lot 1 (18/12, choix de l'application) : qui pilote un exercice (secrétaire général par défaut).
+    pilote_exercice: str = "secretaire_general"
 
 
 class ParametresIn(BaseModel):
@@ -135,6 +137,8 @@ class ParametresIn(BaseModel):
     responsable_publication: str | None = Field(default=None, max_length=200)
     hebergeur: str | None = Field(default=None, max_length=200)
     numero_declaration_anpdp: str | None = Field(default=None, max_length=100)
+    # Lot 1 (18/12, choix de l'application) : pilote des exercices (lance, envoie le signalement de départ, termine).
+    pilote_exercice: Literal["secretaire_general", "autorite"] | None = None
 
 
 class TypeRef(BaseModel):
@@ -239,6 +243,8 @@ class PlanOut(BaseModel):
     phase: str
     etat: str
     exercice: bool
+    # Lot 1 (18/12) : exercice du programme dont le plan d'exercice est issu (l'écran n'y range que ses signalements).
+    exercice_id: int | None = None
     # L1 : gravité du plan (normale | critique), dernier changement, et rythme des points qui en découle (la phase de
     # relèvement prime) avec ses délais en minutes (point PCO → PCF, point au niveau supérieur).
     gravite: GravitePlan = "normale"
@@ -295,6 +301,7 @@ class PlanOut(BaseModel):
             phase=p.phase,
             etat=p.etat,
             exercice=p.exercice,
+            exercice_id=p.exercice_id,
             gravite=p.gravite or "normale",
             gravite_le=p.gravite_le,
             regime=regime(p),

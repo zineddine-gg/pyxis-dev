@@ -65,6 +65,9 @@ export type AlerteRef = {
   latitude: number | null;
   longitude: number | null;
   decide_le: string | null;
+  /** Lot 1 : alerte d'exercice et son exercice du programme. */
+  exercice?: boolean;
+  exercice_id?: number | null;
 };
 
 export type Perimetre = {

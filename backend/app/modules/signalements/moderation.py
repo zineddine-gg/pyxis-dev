@@ -76,7 +76,8 @@ class ModerationService:
         perimetre = wilaya_administree(self.db, admin)
         if not perimetre:
             return []
-        stmt = select(Signalement).where(Signalement.commune_id.in_(perimetre))
+        # Lot 1 : les signalements d'exercice (faits par le pilote) ne sont pas des signalements de citoyens.
+        stmt = select(Signalement).where(Signalement.commune_id.in_(perimetre), Signalement.exercice.is_not(True))
         if statut:
             stmt = stmt.where(Signalement.statut == statut)
         rows = list(
@@ -97,7 +98,8 @@ class ModerationService:
                 func.count(Signalement.id),
                 func.sum(case((Signalement.statut == Statut.REJETE, 1), else_=0)),
             )
-            .where(Signalement.auteur_id.in_(auteurs), Signalement.commune_id.in_(perimetre))
+            .where(Signalement.auteur_id.in_(auteurs), Signalement.commune_id.in_(perimetre),
+                   Signalement.exercice.is_not(True))
             .group_by(Signalement.auteur_id)
         )
         return {a: {"signalements": n, "rejetes": int(r or 0)} for a, n, r in self.db.execute(stmt)}

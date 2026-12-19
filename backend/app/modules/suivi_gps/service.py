@@ -50,7 +50,7 @@ from app.modules.plans.models import Participation, Plan
 from app.modules.plans.points_situation import PointSituationService
 from app.modules.plans.repository import PlanRepository
 from app.modules.postes_commandement.service import PosteCommandementService
-from app.modules.risques.occupation import agents_occupes
+from app.modules.risques.occupation import occupations
 from app.modules.risques.service import distance_km
 from app.modules.suivi_gps.models import AGENT, CONSERVATION_JOURS, PCF, PCO, PositionSuivi
 from app.modules.territoires.scope import territoires_concernes, territoires_couverts
@@ -290,14 +290,14 @@ class SuiviService:
             PositionSuivi.exercice.is_(False), Plan.exercice.is_(False), Plan.etat == "declenche",
         ).group_by(PositionSuivi.compte_id)
         dernieres = {p.compte_id: p for p in self.db.scalars(select(PositionSuivi).where(PositionSuivi.id.in_(ids)))}
-        occupes = agents_occupes(self.db, {a.id for a in agents})
+        occupes, occupes_reel = occupations(self.db, {a.id for a in agents})
         limite = _now() - POSITION_RECENTE
         lignes = []
         for agent in agents:
             pos = dernieres.get(agent.id)
             recente = pos is not None and _aware(pos.releve_le) >= limite
             lignes.append({
-                "agent": agent, "occupe": agent.id in occupes, "position": pos, "position_recente": recente,
+                "agent": agent, "occupe": agent.id in occupes, "occupe_reel": agent.id in occupes_reel, "position": pos, "position_recente": recente,
                 "distance_km": round(distance_km(latitude, longitude, pos.latitude, pos.longitude), 2)
                 if recente else None,
             })

@@ -94,14 +94,17 @@ def test_ancienne_proposition_decidee_par_l_autorite(client, demo, db):
     assert client.get(f"/api/evacuations/{e['id']}", headers=auth(demo("resp.m7.elkseur"))).status_code == 403
     assert client.get(f"/api/evacuations/{e['id']}", headers=auth(demo(APC))).json()["peut_decider"] is True
 
-    # L'autorité arrête la liste : le module 3 décoché, le module 9 ajouté (le module 1 reste toujours).
+    # Lot 0 (18/12) : un module non mobilisé (9, eau, absent de C4) est refusé.
     res = client.post(f"/api/evacuations/{e['id']}/decider", headers=auth(demo(APC)), json={"modules": [2, 7, 9, 12]})
+    assert res.status_code == 422 and "n'est pas mobilisé" in res.text
+    # L'autorité arrête la liste : le module 3 décoché, le module 8 ajouté (le module 1 reste toujours).
+    res = client.post(f"/api/evacuations/{e['id']}/decider", headers=auth(demo(APC)), json={"modules": [2, 7, 8, 12]})
     assert res.status_code == 200, res.text
     e = res.json()
     assert e["etat"] == "decidee" and e["decidee_par"]["fonction"].startswith("Président de l'APC") and e["decidee_le"]
-    assert [m["numero"] for m in e["modules"]] == [1, 2, 7, 9, 12]
+    assert [m["numero"] for m in e["modules"]] == [1, 2, 7, 8, 12]
     # Transmission : PCO et PCF des modules cochés de la commune du plan, et le PCO qui l'a proposée.
-    for compte in ("resp.m2.elkseur", "pcf.m2.elkseur", "resp.m7.elkseur", "pcf.m7.elkseur", "resp.m9.elkseur",
+    for compte in ("resp.m2.elkseur", "pcf.m2.elkseur", "resp.m7.elkseur", "pcf.m7.elkseur", "resp.m8.elkseur",
                    "resp.m12.elkseur", PCF_PC, PC):
         notes = _notifs(client, demo(compte), "EVACUATION_DECIDEE")
         assert len(notes) == 1, compte
@@ -123,12 +126,12 @@ def test_ancienne_proposition_decidee_par_l_autorite(client, demo, db):
                        headers=auth(demo("resp.m3.elkseur"))).status_code == 403
 
     # Journal et main courante : proposée, décidée, reçue ; aucun texte libre dans la main courante.
-    assert _journal(db, pid) == ["EVACUATION_PROPOSEE", "EVACUATION_DECIDEE", "EVACUATION_RECUE"]
+    assert _journal(db, pid) == ["EVACUATION_PROPOSEE", "EVACUATION_DECIDEE", "EVACUATION_RECUE"]  # refus du 9 : rien
     apc = UserRepository(db).get_by_email("apc.elkseur@cadm.dz")
     _, _, lignes = MainCouranteService(db).lire(pid, apc, categorie="evacuation")
     textes = [ligne.libelle for ligne in lignes]
     assert any("Évacuation décidée par l'autorité : cercle de 400 m (El Kseur)" in t for t in textes), textes
-    assert any("modules prévenus : 1, 2, 7, 9, 12" in t for t in textes)
+    assert any("modules prévenus : 1, 2, 7, 8, 12" in t for t in textes)
     assert not any("habitations" in t for t in textes)
 
 

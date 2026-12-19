@@ -111,6 +111,8 @@ export type AgentChoix = {
   commune: string | null;
   disponible: boolean;
   occupe: boolean;
+  /** Relecture des lots 0-1 : déjà sur une mission réelle (seul compteur regardé pour un renfort réel). */
+  occupe_reel?: boolean;
 };
 
 export type RessourcesPcf = { agents: AgentChoix[]; moyens: MoyenInventaire[] };
@@ -172,8 +174,11 @@ export const moyenChoisissable = (m: MoyenInventaire) => m.etat !== "indisponibl
 /** Quantité entière de 1 à la quantité recensée. */
 export const quantiteOk = (q: number, m: MoyenInventaire) => Number.isInteger(q) && q >= 1 && q <= Math.max(1, m.quantite);
 
-/** Un agent peut être envoyé : disponible et sans autre mission ouverte. */
-export const agentEnvoyable = (a: AgentChoix) => a.disponible && !a.occupe;
+/** Occupé pour la cible : toute mission pour un exercice, une mission réelle seulement pour le réel (règle du 14/12). */
+export const agentOccupe = (a: AgentChoix, exercice = true) => (exercice ? a.occupe : (a.occupe_reel ?? a.occupe));
+
+/** Un agent peut être envoyé : disponible et sans autre mission ouverte (du réel, si la cible est réelle). */
+export const agentEnvoyable = (a: AgentChoix, exercice = true) => a.disponible && !agentOccupe(a, exercice);
 
 /** La demande du PCO : un nombre d'agents ou au moins un moyen. */
 export const demandeComplete = (nb: number, moyens: MoyenChoisi[]) => nb > 0 || moyens.length > 0;

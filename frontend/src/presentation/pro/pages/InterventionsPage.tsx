@@ -22,6 +22,7 @@ import { CloturerAvecAvis, DemanderRenforts, RenfortCard, RenfortDemande, Renfor
 import { useSuiviEnDirect } from "../suiviEnDirect";
 import { DemandeInterneDialog, DemandesATraiterPcf, DemandesInternesListe } from "../demandesPcf";
 import { useToast } from "../useToast";
+import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { Badge, Chips, Dl, Drawer, Empty, GraviteBadge, PageHead } from "../ui";
 
 type Filtre = "actives" | "toutes";
@@ -57,7 +58,7 @@ export default function InterventionsPage({ duPlan }: { duPlan?: (s: Signalement
       >
         <span className="op-row__main">
           <span className="op-row__ref">
-            {i.reference} · {t("ag.moduleN", { n: i.module.numero })}
+            {i.reference} · {t("ag.moduleN", { n: i.module.numero })} <BadgeExercice actif={i.signalement.exercice} />
           </span>
           <strong>
             {i.signalement.categorie_libelle} — {i.signalement.commune}
@@ -230,7 +231,9 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
         <div className="op-drawer__badges">
           <EtatInterventionBadge etat={i.etat} />
           {i.signalement.gravite && <GraviteBadge g={i.signalement.gravite} />}
+          <BadgeExercice actif={i.signalement.exercice} />
         </div>
+        <BandeauExercice actif={i.signalement.exercice} />
         {plan && (
           <p className="pro-banner tone-info is-compact">
             {t("esc.planActif", { plan: libellePlan(t, lang, plan) })}
@@ -323,7 +326,7 @@ function InterventionDrawer({ id, user, onClose }: { id: number; user: User; onC
         {mode === "agents" && (
           <section>
             <h3 className="op-h3">{t("itv.agentsDispo")}</h3>
-            <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} exclude={i.affectations.map((a) => a.agent.id)} />
+            <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} exclude={i.affectations.map((a) => a.agent.id)} exercice={!!i.signalement.exercice} />
           </section>
         )}
         {i.retour_commentaire && (

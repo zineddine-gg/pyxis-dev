@@ -21,15 +21,16 @@ export const surveillanceApi = {
   detail: (zoneId: number) => request<ZoneSurveillanceDetail>(`${base}/${zoneId}/surveillance`),
   /** Motif prédéfini et précision dictée ; `etat_actuel` : l'état affiché à l'écran (409 si la zone a changé entre-temps). */
   changer: (zoneId: number, etat: EtatSurveillance, motif_code: string, precision: string, etat_actuel: EtatSurveillance,
-    mesures: string[] = [], mesures_precision = "") =>
+    mesures: string[] = [], mesures_precision = "", fermeture_reelle = false) =>
     request<ZoneSurveillanceDetail>(`${base}/${zoneId}/surveillance`, {
       method: "POST",
-      json: { etat, motif_code, precision, etat_actuel, mesures, mesures_precision },
+      json: { etat, motif_code, precision, etat_actuel, mesures, mesures_precision, fermeture_reelle },
     }),
   /** Protection civile : demande d'interdiction au module 2 (zone surveillée). */
-  demanderInterdiction: (zoneId: number, motif_code: string, precision: string, etat_actuel: EtatSurveillance) =>
+  demanderInterdiction: (zoneId: number, motif_code: string, precision: string, etat_actuel: EtatSurveillance,
+    fermeture_reelle = false) =>
     request<ZoneSurveillanceDetail>(`${base}/${zoneId}/demande-interdiction`, {
-      method: "POST", json: { motif_code, precision, etat_actuel },
+      method: "POST", json: { motif_code, precision, etat_actuel, fermeture_reelle },
     }),
   /** Protection civile : demande de levée au module 2. */
   demanderLevee: (zoneId: number, motif_code: string, precision: string) =>

@@ -32,7 +32,13 @@ export function useEspacePlan(): EspacePlanValeur {
  *  l'espace du plan : l'adresse habituelle. Dans l'espace : la vue de l'espace qui montre cette page, pour ne pas en
  *  sortir sans le dire ; `null` si l'espace ne la montre pas (l'écran n'affiche alors pas de lien). */
 /** Ce qui rattache une alerte, une intervention ou une demande à un plan : son signalement (type et commune). */
-export type SignalementDuPlan = { type_code: string | null; commune_id: number | null };
+export type SignalementDuPlan = {
+  type_code: string | null;
+  commune_id: number | null;
+  /** Lot 1 : nature du signalement (exercice) et son exercice du programme. */
+  exercice?: boolean;
+  exercice_id?: number | null;
+};
 
 export type LienPro = (page: string, recherche?: string) => string | null;
 

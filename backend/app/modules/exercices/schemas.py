@@ -71,9 +71,21 @@ class ExerciceOut(BaseModel):
     # Art. 48 : rapport détaillé établi à la levée du plan déclenché en exercice (rapport de levée existant).
     rapport_id: int | None = None
     rapport_reference: str | None = None
+    # Lot 1 (18/12) : pilote (lance, envoie les signalements, termine) et fin de l'exercice.
+    lance_par: str | None = None
+    termine_le: datetime | None = None
+    termine_par: str | None = None
+    en_cours: bool = False
+    # Vrai pour le compte qui lit, s'il est le pilote de cet exercice (boutons de l'écran).
+    pilote: bool = False
+    # Relecture des lots 0-1 : fin (« terminee » par le pilote, « interrompue » par l'autorité) ; plan d'exercice levé
+    # (le jeu est fini, le pilote termine) ; l'autorité qui lit peut interrompre l'exercice (le réel passe d'abord).
+    fin: Literal["terminee", "interrompue"] | None = None
+    jeu_fini: bool = False
+    peut_interrompre: bool = False
 
     @classmethod
-    def of(cls, e: ExerciceProgramme) -> "ExerciceOut":
+    def of(cls, e: ExerciceProgramme, lecteur=None) -> "ExerciceOut":
         return cls(
             id=e.id,
             territoire_id=e.territoire_id,
@@ -89,7 +101,8 @@ class ExerciceOut(BaseModel):
             cree_le=e.cree_le,
             plan_id=e.plan_id,
             plan_reference=e.plan.reference if e.plan else None,
-            plan_actif=bool(e.plan and e.plan.actif),
+            # Relecture des lots 0-1 : un plan d'exercice actif parmi tous ceux de l'exercice (wilaya comprise).
+            plan_actif=_plan_actif(e),
             lance_le=e.lance_le,
             annule_le=e.annule_le,
             annule_par=e.annule_par.nom_complet if e.annule_par else None,
@@ -104,7 +117,88 @@ class ExerciceOut(BaseModel):
             avis_le=e.avis_le,
             arrete_le=e.arrete_le,
             arrete_par=e.arrete_par.nom_complet if e.arrete_par else None,
+            lance_par=e.lance_par.nom_complet if e.lance_par else None,
+            termine_le=e.termine_le,
+            termine_par=e.termine_par.nom_complet if e.termine_par else None,
+            en_cours=e.en_cours,
+            pilote=_pilote(e, lecteur),
+            fin=e.fin if e.fin in ("terminee", "interrompue") else None,
+            jeu_fini=_jeu_fini(e),
+            peut_interrompre=_peut_interrompre(e, lecteur),
             **_rapport(e),
+        )
+
+
+def _plan_actif(e: ExerciceProgramme) -> bool:
+    session = object_session(e)
+    if session is None:
+        return bool(e.plan and e.plan.actif)
+    from app.modules.exercices.service import plans_actifs_de_l_exercice
+
+    return bool(plans_actifs_de_l_exercice(session, e)) or bool(e.plan and e.plan.actif)
+
+
+def _jeu_fini(e: ExerciceProgramme) -> bool:
+    session = object_session(e)
+    if session is None or not e.en_cours:
+        return False
+    from app.modules.exercices.service import jeu_fini
+
+    return jeu_fini(session, e)
+
+
+def _peut_interrompre(e: ExerciceProgramme, lecteur) -> bool:
+    session = object_session(e)
+    if lecteur is None or session is None:
+        return False
+    from app.modules.exercices.service import ExerciceService
+
+    return ExerciceService(session).peut_interrompre(lecteur, e)
+
+
+def _pilote(e: ExerciceProgramme, lecteur) -> bool:
+    session = object_session(e)
+    if lecteur is None or session is None:
+        return False
+    from app.modules.exercices.service import ExerciceService
+
+    return ExerciceService(session).est_pilote(lecteur, e)
+
+
+class EtapeExerciceOut(BaseModel):
+    """Lot 1 : une ligne du journal horodaté de l'exercice (sans les détails : ils restent au journal)."""
+
+    date: datetime
+    action: str
+    objet_type: str
+    objet_id: int | None
+    acteur: str | None
+
+    @classmethod
+    def of(cls, j) -> "EtapeExerciceOut":
+        return cls(date=j.date, action=j.action, objet_type=j.objet_type, objet_id=j.objet_id,
+                   acteur=j.acteur.nom_complet if j.acteur else None)
+
+
+class SignalementExerciceOut(BaseModel):
+    """Lot 1 : un signalement envoyé par le pilote d'un exercice (suivi de son état)."""
+
+    id: int
+    reference: str
+    exercice_id: int | None
+    categorie: str
+    type_code: str | None
+    commune: str
+    statut: str
+    gravite: int | None
+    cree_le: datetime
+    decide_le: datetime | None
+
+    @classmethod
+    def of(cls, s) -> "SignalementExerciceOut":
+        return cls(
+            id=s.id, reference=s.reference, exercice_id=s.exercice_id, categorie=s.categorie, type_code=s.type_code,
+            commune=s.commune, statut=s.statut, gravite=s.gravite, cree_le=s.cree_le, decide_le=s.decide_le,
         )
 
 

@@ -53,6 +53,7 @@ export type AgentProche = {
   nom_complet: string;
   disponible: boolean;
   occupe: boolean;
+  occupe_reel?: boolean;
   distance_km: number | null;
   position_le: string | null;
 };

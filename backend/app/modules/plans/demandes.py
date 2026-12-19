@@ -86,8 +86,13 @@ class DemandeService:
         sans type : tout plan communal actif le couvre (comme avant)."""
         signalement = intervention.signalement
         commune = signalement.commune_ref
-        couvrant = self.plan_couvrant(commune.id, signalement.type_code) if commune is not None else None
-        if commune is None or (couvrant is not None and not couvrant.exercice):
+        # Lot 1 (18/12) : même nature de bout en bout. Un signalement d'exercice demande le plan d'EXERCICE (seul un
+        # plan d'exercice du même type le rend sans objet) ; un vrai signalement demande le vrai plan (un exercice en
+        # cours ne le bloque jamais).
+        exercice = bool(signalement.exercice)
+        couvrant = (self.plan_couvrant(commune.id, signalement.type_code, exercice=exercice)
+                    if commune is not None else None)
+        if commune is None or couvrant is not None:
             # Un plan communal de ce type est déjà actif : le module y est mobilisé, pas de nouvelle demande.
             return None
         existing = self.repo.pending(commune.id, signalement.id)
@@ -102,6 +107,7 @@ class DemandeService:
                 intervention_id=intervention.id,
                 signalement_id=signalement.id,
                 type_code=signalement.type_code,
+                exercice=exercice,
                 motif=motif,
             )
         )
@@ -112,7 +118,7 @@ class DemandeService:
             f"{auteur.nom_complet} ({auteur.role.libelle}) demande le déclenchement du plan ORSEC communal "
             f"({commune.nom}) : situation hors de contrôle (module {intervention.module.numero}, "
             f"{signalement.reference}). Motif : {motif}",
-            "demande", demande.id,
+            "demande", demande.id, exercice=exercice,
         )
         journaliser(
             self.db, auteur, "DEMANDE_CREEE", "demande", demande.id, origine="hors_controle",
@@ -120,11 +126,14 @@ class DemandeService:
         )
         return demande
 
-    def plan_couvrant(self, territoire_id: int, type_code: str | None) -> Plan | None:
-        """Plan actif de ce type sur ce territoire ; sans type, n'importe quel plan actif (le plus récent)."""
+    def plan_couvrant(self, territoire_id: int, type_code: str | None, exercice: bool | None = None) -> Plan | None:
+        """Plan actif de ce type sur ce territoire ; sans type, n'importe quel plan actif (le plus récent). Lot 1 :
+        `exercice` choisit la nature (réel ou exercice) ; sans elle, le plan réel passe avant l'exercice."""
         if type_code is not None:
-            return self.repo.actif_du_type(territoire_id, type_code)
+            return self.repo.actif_du_type(territoire_id, type_code, exercice=exercice)
         plans = self.repo.actifs_sur(territoire_id)
+        if exercice is not None:
+            plans = [p for p in plans if bool(p.exercice) == exercice]
         return plans[0] if plans else None
 
     def demander_niveau_superieur(self, auteur: User, motif: str, type_code: str | None = None) -> DemandeDeclenchement:
@@ -150,12 +159,16 @@ class DemandeService:
         type_ = self.plans.modules.get_type(type_code) if type_code else None
         if type_ is None:
             raise NotFoundError("Précisez le type de catastrophe.")
-        # Suite 2, tâche 14 : un exercice en cours au niveau supérieur ne bloque pas la demande du plan réel.
-        if self.repo.actif_du_type(cible.id, type_code, exercice=False) is not None:
-            raise ConflictError(f"Un plan « {type_.libelle.lower()} » est déjà actif sur {cible.nom}.")
-        if any(d.type_code in (None, type_code) for d in self.repo.pending(cible.id, any_signalement=True)):
-            raise ConflictError(f"Une demande « {type_.libelle.lower()} » est déjà en attente pour {cible.nom}.")
         propre = next((p for p in propres if p.type_code == type_code), None)
+        # Lot 1 (18/12) : même nature de bout en bout : depuis un plan d'exercice, la demande est d'exercice.
+        exercice = bool(propre and propre.exercice)
+        # Suite 2, tâche 14 : un exercice en cours au niveau supérieur ne bloque pas la demande du plan réel. Lot 1 : une
+        # demande d'exercice en attente ne bloque pas non plus une vraie demande (et inversement).
+        if self.repo.actif_du_type(cible.id, type_code, exercice=exercice) is not None:
+            raise ConflictError(f"Un plan « {type_.libelle.lower()} » est déjà actif sur {cible.nom}.")
+        if any(d.type_code in (None, type_code) and bool(d.exercice) == exercice
+               for d in self.repo.pending(cible.id, any_signalement=True)):
+            raise ConflictError(f"Une demande « {type_.libelle.lower()} » est déjà en attente pour {cible.nom}.")
         with atomic(self.db):
             demande = self.repo.add(
                 DemandeDeclenchement(
@@ -165,7 +178,7 @@ class DemandeService:
                     auteur_id=auteur.id,
                     au_nom_de_id=autorite.id,
                     type_code=type_code,
-                    exercice=bool(propre and propre.exercice),
+                    exercice=exercice,
                     motif=texte,
                 )
             )
@@ -195,6 +208,18 @@ class DemandeService:
             raise PermissionDeniedError("Cette demande relève d'une autre autorité.")
         if demande.etat != "en_attente":
             raise ConflictError("Cette demande a déjà été traitée.")
+        # Lot 0 (18/12, choix de l'application, décision du chef de projet) : les modules mobilisés sont ceux prévus
+        # pour le type de catastrophe de la demande ; l'autorité qui accepte ne peut pas changer ce type (ce qui
+        # changerait les modules). Une demande sans type garde le type choisi à l'acceptation.
+        if accepter and type_code and demande.type_code and type_code != demande.type_code:
+            raise ConflictError(
+                "Le type de catastrophe est celui de la demande : il ne peut pas être changé à l'acceptation."
+            )
+        if accepter:
+            # Relecture des lots 0-1 : une demande d'exercice dont l'exercice est terminé ne déclenche plus rien.
+            from app.modules.exercices.service import exiger_exercice_en_cours_pour_demande
+
+            exiger_exercice_en_cours_pour_demande(self.db, demande)
         plan = None
         with atomic(self.db):
             if accepter:

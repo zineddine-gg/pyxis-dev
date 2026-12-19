@@ -15,7 +15,8 @@ Décision de l'utilisateur (aucun texte ne règle ce point : choix de l'applicat
 - contrôle serveur : un module mobilisé en attente sur un plan réel qui couvre la commune (plan communal ou plan de
   wilaya) ne lance pas d'intervention, n'y ajoute pas d'agents et n'envoie pas d'agents sur une zone (avec plusieurs
   plans : son état sur le plan du type du signalement ou de la zone). Un exercice ne
-  bloque pas une intervention réelle (les interventions ne portent pas de marqueur d'exercice) ;
+  bloque pas une intervention réelle ; lot 1 (18/12) : une intervention d'exercice (signalement d'exercice) suit son
+  plan d'exercice, avec les mêmes règles ;
 - prévenus à chaque changement : l'autorité du plan (et son représentant), le PCO du module, le PCO de la Protection
   civile. Tout est journalisé (main courante, rapport).
 """
@@ -189,13 +190,14 @@ class EngagementService:
 
     def engager_par_renfort(
         self, module_id: int, commune: Territoire | None, pco: User, renfort_id: int, type_code: str | None = None,
+        exercice: bool = False,
     ) -> Plan | None:
         """Le module accepte un renfort validé : il est engagé sur le plan réel le plus proche qui le tient en attente
         (plan communal d'abord, sinon de wilaya). Renvoie ce plan (None si rien n'a changé).
 
         L1 : avec plusieurs plans sur le territoire, le plan du type de catastrophe du signalement passe en premier ;
         un plan d'un autre type ne sert que si aucun plan de ce type ne mobilise le module."""
-        plans = self.plans_couvrants(commune)
+        plans = self.plans_couvrants(commune, exercice=exercice)
         if type_code is not None:
             plans = sorted(plans, key=lambda p: p.type_code != type_code)
         for plan in plans:
@@ -211,17 +213,21 @@ class EngagementService:
 
     # ------------------------------------------------------------------ contrôle avant d'envoyer des agents
 
-    def plans_couvrants(self, territoire: Territoire | None) -> list[Plan]:
+    def plans_couvrants(self, territoire: Territoire | None, exercice: bool = False) -> list[Plan]:
         """Plans réels actifs du territoire et des territoires qui le contiennent, du plus proche au plus large. L1 :
-        plusieurs plans (de types différents) peuvent être actifs sur un même territoire : tous sont rendus."""
+        plusieurs plans (de types différents) peuvent être actifs sur un même territoire : tous sont rendus.
+        Lot 1 (18/12) : `exercice` = nature du signalement d'origine ; un objet d'exercice regarde les plans d'exercice
+        (même circuit qu'en vrai), un vrai objet les plans réels seulement (un exercice ne bloque jamais le réel)."""
         if territoire is None:
             return []
         plans = []
         for t in [territoire, *self.territoires.ancestors(territoire)]:
-            plans.extend(p for p in self.repo.actifs_sur(t.id) if not p.exercice)
+            plans.extend(p for p in self.repo.actifs_sur(t.id) if bool(p.exercice) == exercice)
         return plans
 
-    def exiger_engage(self, module_id: int | None, territoire: Territoire | None, type_code: str | None = None) -> None:
+    def exiger_engage(
+        self, module_id: int | None, territoire: Territoire | None, type_code: str | None = None, exercice: bool = False,
+    ) -> None:
         """Refus (409) si le module est mobilisé en attente sur un plan réel qui couvre ce territoire, sans y être
         engagé.
 
@@ -231,7 +237,8 @@ class EngagementService:
         type n'est pas connu), comme `engager_par_renfort`."""
         if module_id is None:
             return
-        lignes = [(p, mm) for p in self.plans_couvrants(territoire) if (mm := mobilisation_active(p, module_id))]
+        lignes = [(p, mm) for p in self.plans_couvrants(territoire, exercice=exercice)
+                  if (mm := mobilisation_active(p, module_id))]
         du_type = [(p, mm) for p, mm in lignes if type_code is not None and p.type_code == type_code]
         if du_type:
             lignes = du_type

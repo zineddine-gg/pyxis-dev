@@ -40,7 +40,8 @@ export function ControleIaEvacuations() {
   const [pending, setPending] = useState(false);
   const [info, setInfo] = useState<Info | null>(null);
 
-  const verifiables = (plans.data ?? []).filter((p) => peutVerifierIA(user, p));
+  // Relecture des lots 0-1 : pendant un exercice, l'IA qui aide est muette (le serveur refuse, 409) : plans réels seulement.
+  const verifiables = (plans.data ?? []).filter((p) => !p.exercice && peutVerifierIA(user, p));
   const choisi = verifiables.find((p) => p.id === planId) ?? (verifiables.length === 1 ? verifiables[0] : null);
   const peutDeclarer = verifiables.some((p) => peutDeclarerNonFaite(user, p));
   const liste = anomalies.data ?? [];

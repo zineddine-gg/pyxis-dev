@@ -102,7 +102,9 @@ def _cles(bornes: list[datetime], granularite: str) -> list[str]:
 
 def _conditions_signalement(db: Session, user, filtres: Filtres) -> list:
     """Conditions communes aux signalements (périmètre du compte + filtres de l'écran)."""
-    conditions = []
+    # Lot 1 (18/12, choix de l'application) : un signalement d'exercice (et son intervention) n'entre jamais dans les
+    # indicateurs du réel.
+    conditions = [Signalement.exercice.is_not(True)]
     perimetre = _perimetre(db, user)
     if perimetre is not None:
         conditions.append(Signalement.commune_id.in_(perimetre))
@@ -124,9 +126,10 @@ def _territoires_du_plan(db: Session, commune_id: int) -> set[int]:
     return {territoire.id} | {ancetre.id for ancetre in repo.ancestors(territoire)}
 
 
-def _conditions_plan(db: Session, user, filtres: Filtres) -> list:
-    """Conditions communes aux plans (périmètre du compte + filtres de l'écran)."""
-    conditions = []
+def _conditions_plan(db: Session, user, filtres: Filtres, reels: bool = False) -> list:
+    """Conditions communes aux plans (périmètre du compte + filtres de l'écran). Lot 1 (18/12, choix de
+    l'application) : `reels` écarte les plans d'exercice (ils n'entrent pas dans les indicateurs du réel)."""
+    conditions = [Plan.exercice.is_not(True)] if reels else []
     perimetre = _perimetre(db, user, concernes=True)
     if perimetre is not None:
         conditions.append(Plan.territoire_id.in_(perimetre))
@@ -226,7 +229,7 @@ def _modules_mobilises_actifs(
         .where(
             Plan.etat == "declenche",
             ModuleMobilise.libere_le.is_(None),
-            *_conditions_plan(db, user, filtres),
+            *_conditions_plan(db, user, filtres, reels=True),
         )
         .distinct()
     )
@@ -419,7 +422,7 @@ def series_mobilisation(
         .where(
             Plan.declenche_le >= debut,
             Plan.declenche_le <= fin,
-            *_conditions_plan(db, user, filtres),
+            *_conditions_plan(db, user, filtres, reels=True),
         )
     )
 

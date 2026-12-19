@@ -243,9 +243,14 @@ def r_agent_deja_occupe(db, plan, maintenant):
                                                  Participation.etat == "confirme")).all()
     if not ici:
         return []
-    ailleurs = set(db.scalars(select(Participation.agent_id).join(Plan, Participation.plan_id == Plan.id).where(
+    stmt = select(Participation.agent_id).join(Plan, Participation.plan_id == Plan.id).where(
         Participation.plan_id != plan.id, Participation.etat == "confirme", Plan.etat == "declenche",
-        Participation.agent_id.in_([p.agent_id for p in ici]))))
+        Participation.agent_id.in_([p.agent_id for p in ici]))
+    if not plan.exercice:
+        # Relecture des lots 0-1 (règle du 14/12) : un agent appelé en exercice reste appelable pour le réel ; sa
+        # participation à un exercice n'est pas une anomalie du plan réel.
+        stmt = stmt.where(Plan.exercice.is_(False))
+    ailleurs = set(db.scalars(stmt))
     constats = []
     for p in sorted(ici, key=lambda p: p.id):
         if p.agent_id in ailleurs:
@@ -266,7 +271,8 @@ def r_renfort_sans_reponse(db, plan, maintenant):
     territoires = _territoires(db, plan)
     demandes = db.scalars(select(DemandeAppui).join(Intervention, DemandeAppui.intervention_id == Intervention.id)
                           .join(Signalement, Intervention.signalement_id == Signalement.id)
-                          .where(Signalement.commune_id.in_(territoires), DemandeAppui.etat.in_(("a_valider", "envoyee")),
+                          .where(Signalement.commune_id.in_(territoires), Signalement.exercice.is_not(True),
+                                 DemandeAppui.etat.in_(("a_valider", "envoyee")),
                                  DemandeAppui.cree_le >= _aware(plan.declenche_le) - timedelta(hours=1))
                           .order_by(DemandeAppui.id)).all()
     constats = []
@@ -294,13 +300,14 @@ def r_signalements_groupes(db, plan, maintenant):
     territoires = _territoires(db, plan)
     recents = db.scalars(select(Signalement).where(
         Signalement.commune_id.in_(territoires), Signalement.latitude.is_not(None), Signalement.longitude.is_not(None),
+        Signalement.exercice.is_not(True),  # lot 1 : le conseiller ne lit que le réel
         Signalement.cree_le >= maintenant - timedelta(hours=heures)).order_by(Signalement.id)).all()
     if len(recents) < nombre:
         return []
     ouvertes = db.execute(select(Signalement.latitude, Signalement.longitude)
                           .join(Intervention, Intervention.signalement_id == Signalement.id)
                           .where(Intervention.fin.is_(None), Signalement.latitude.is_not(None),
-                                 Signalement.commune_id.in_(territoires))).all()
+                                 Signalement.exercice.is_not(True), Signalement.commune_id.in_(territoires))).all()
     deja: set[int] = set()
     constats = []
     for s in recents:

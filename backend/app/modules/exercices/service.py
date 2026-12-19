@@ -3,9 +3,12 @@
 Choix de l'application (L6, à valider) :
 - le titulaire de l'autorité du territoire (président de l'APC pour la commune, wali pour la wilaya) programme et
   annule ; le secrétaire général du territoire lit le programme ; le wali lit aussi celui des communes de sa wilaya ;
-- lancer un exercice déclenche le plan du territoire en exercice (`plans.exercice`, même circuit qu'un plan réel,
-  notifications préfixées « [EXERCICE] ») ; le lancement suit les règles du déclenchement (autorité ou son
-  représentant, un plan par type et par territoire) et n'est permis qu'à partir de la date prévue ;
+- lot 1 (18/12, demande du chef de projet : l'exercice se joue comme en vrai) : le PILOTE (réglage de
+  l'administrateur, le secrétaire général du territoire par défaut) lance l'exercice à partir de la date prévue, SANS
+  plan ; il envoie le signalement de départ (marqué exercice), qui suit le vrai circuit jusqu'au plan d'exercice
+  déclenché par l'autorité sur demande ; il termine l'exercice une fois le plan levé. Notifications préfixées
+  « [EXERCICE] » ; un vrai signalement ou un vrai plan du même type passe toujours avant (l'autorité est invitée à
+  arrêter l'exercice) ;
 - un rappel est envoyé une fois, `RAPPEL_JOURS` jours avant la date, à l'autorité et au secrétaire général ;
 - correction du 11/12 (art. 47 : programme établi « en concertation avec la protection civile ») : l'exercice
   programmé est soumis au PCF du module 1 (Protection civile) du territoire, qui donne un avis (favorable, ou
@@ -20,6 +23,7 @@ Choix de l'application (L6, à valider) :
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,16 +35,19 @@ from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
 from app.modules.designations import horloge
 from app.modules.exercices.models import (
-    AVIS_PC, MOTIFS_ANNULATION, PRECISION_MAX, RAPPEL_JOURS, ExerciceProgramme,
+    AVIS_PC, MOTIFS_ANNULATION, OUVERT_RAPPEL_HEURES, PILOTE_PAR_DEFAUT, PILOTES_EXERCICE, PRECISION_MAX, RAPPEL_JOURS,
+    ExerciceProgramme,
 )
 from app.modules.journal.service import journaliser
 from app.modules.notifications.service import Evenement, notifier
 from app.modules.organismes.repository import ModuleRepository
-from app.modules.plans.destinataires import autorites_crise, est_autorite
-from app.modules.plans.service import PlanService
+from app.modules.plans.destinataires import autorites_crise, conduit_crise, est_autorite
 from app.modules.territoires.models import Territoire
 from app.modules.territoires.repository import TerritoireRepository
 
+
+if TYPE_CHECKING:
+    from app.modules.signalements.models import Signalement
 
 # Protection civile : module 1 du référentiel (fiche 06).
 MODULE_SECOURS = 1
@@ -317,31 +324,256 @@ class ExerciceService:
         self.db.refresh(exercice)
         return exercice
 
+    # ------------------------------------------------------------------ pilote (lot 1)
+
+    def reglage_pilote(self) -> str:
+        """Lot 1 (18/12, choix de l'application) : réglage de l'administrateur ; secrétaire général par défaut."""
+        from app.modules.plans.repository import PlanRepository
+
+        valeur = getattr(PlanRepository(self.db).parametres(), "pilote_exercice", None) or PILOTE_PAR_DEFAUT
+        return valeur if valeur in PILOTES_EXERCICE else PILOTE_PAR_DEFAUT
+
+    def est_pilote(self, user: User, exercice: ExerciceProgramme) -> bool:
+        """Le pilote d'un exercice : selon le réglage, le secrétaire général du territoire de l'exercice, ou son autorité
+        (président de l'APC, wali ; pas son représentant). Jamais un compte d'un autre territoire."""
+        territoire = exercice.territoire
+        if user.territoire_id != territoire.id:
+            return False
+        if self.reglage_pilote() == "autorite":
+            return user.role_code in (RoleCode.PRESIDENT_APC, RoleCode.WALI) and est_autorite(user, territoire)
+        return user.role_code == RoleCode.SECRETAIRE_GENERAL
+
+    def _exiger_pilote(self, exercice: ExerciceProgramme, user: User) -> None:
+        if not self.est_pilote(user, exercice):
+            if self.reglage_pilote() == "autorite":
+                raise PermissionDeniedError(
+                    "Seul le pilote de l'exercice (l'autorité du territoire) peut faire cette action."
+                )
+            raise PermissionDeniedError(
+                "Seul le pilote de l'exercice (le secrétaire général du territoire) peut faire cette action."
+            )
+
+    def pilotes(self, exercice: ExerciceProgramme) -> list[User]:
+        territoire = exercice.territoire
+        if self.reglage_pilote() == "autorite":
+            return [u for u in autorites_crise(self.db, territoire) if self.est_pilote(u, exercice)]
+        return self._sg(territoire)
+
+    def peut_interrompre(self, user: User, exercice: ExerciceProgramme) -> bool:
+        """Relecture des lots 0-1 (règle du 14/12, choix de l'application) : l'autorité du territoire de l'exercice (et
+        son représentant en cours) peut interrompre un exercice lancé pour laisser passer le réel."""
+        return exercice.en_cours and conduit_crise(user, exercice.territoire, self.db)
+
+    def _autre_exercice_du_type(self, exercice: ExerciceProgramme, commune: Territoire | None = None) -> bool:
+        """Relecture des lots 0-1 (choix de l'application) : un seul exercice d'un type à la fois sur des territoires
+        qui se recoupent. Vrai si un autre exercice programmé du même type est en cours, ou si un plan d'exercice du
+        même type qui ne vient pas de cet exercice (plan d'exercice déclenché directement, autre exercice) est actif
+        sur la commune visée (ou le territoire de l'exercice), un territoire qui la contient ou qu'elle contient."""
+        from app.modules.plans.models import Plan
+
+        base = commune or exercice.territoire
+        ids = territoires_recoupes(self.db, base) | territoires_recoupes(self.db, exercice.territoire)
+        autres = self.db.scalars(select(ExerciceProgramme).where(
+            ExerciceProgramme.id != exercice.id, ExerciceProgramme.type_code == exercice.type_code,
+            ExerciceProgramme.territoire_id.in_(ids), ExerciceProgramme.statut == "lance",
+            ExerciceProgramme.termine_le.is_(None),
+        )).first()
+        if autres is not None:
+            return True
+        plan = self.db.scalars(select(Plan).where(
+            Plan.etat == "declenche", Plan.exercice.is_(True), Plan.type_code == exercice.type_code,
+            Plan.territoire_id.in_(ids),
+            (Plan.exercice_id.is_(None)) | (Plan.exercice_id != exercice.id),
+        )).first()
+        return plan is not None
+
     # ------------------------------------------------------------------ lancement
 
     def lancer(self, exercice_id: int, user: User, gravite: str | None = None) -> ExerciceProgramme:
-        """Déclenche le plan du territoire en exercice (mêmes droits et règles que le déclenchement : l'autorité ou son
-        représentant en cours, un plan actif par type et par territoire)."""
+        """Lot 1 (18/12, choix de l'application, demande du chef de projet : « l'exercice se passe comme en vrai ») :
+        le pilote lance l'exercice SANS déclencher de plan. Il envoie ensuite le signalement de départ
+        (`creer_signalement`) ; le plan d'exercice ne vient que du vrai circuit : la Protection civile confirme, le PCO
+        puis le PCF demandent le plan (« hors de contrôle »), l'autorité accepte la demande. `gravite` n'est plus lu :
+        la gravité du plan vient de la demande (comme en vrai)."""
         exercice = self._du_territoire(exercice_id, user)
         territoire = exercice.territoire
+        self._exiger_pilote(exercice, user)
         if exercice.statut != "prevu":
             raise ConflictError("Cet exercice est déjà lancé ou annulé.")
         if exercice.arrete_le is None:
             raise ConflictError("Arrêtez d'abord l'exercice, après l'avis de la Protection civile (art. 47).")
         if exercice.date_prevue > horloge.aujourdhui(self.db):
             raise BusinessRuleError(f"L'exercice se lance à partir du {_jour(exercice.date_prevue)}.")
+        if self._autre_exercice_du_type(exercice):
+            raise ConflictError(MESSAGE_AUTRE_EXERCICE)
         with atomic(self.db):
-            plan = PlanService(self.db).declencher(
-                user, exercice.type_code,
-                f"Exercice programmé du {_jour(exercice.date_prevue)} (décret 19-59, art. 47).",
-                exercice=True, territoire=territoire, gravite=gravite,
-            )
             exercice.statut = "lance"
-            exercice.plan_id = plan.id
             exercice.lance_le = _now()
+            exercice.lance_par_id = user.id
             self.db.flush()
+            # Les joueurs apprennent seulement que l'exercice a commencé (rien du scénario) : l'autorité, le SG et le
+            # PCF de la Protection civile du territoire.
+            notifier(
+                self.db,
+                [*autorites_crise(self.db, territoire), *self._sg(territoire), *self._pcf_du_territoire(territoire)],
+                Evenement.EXERCICE_LANCE,
+                f"Exercice {exercice.type_ref.libelle.lower()} lancé sur {territoire.nom} : les signalements de "
+                "l'exercice arrivent comme de vrais signalements, marqués « EXERCICE ».",
+                "exercice", exercice.id, exercice=True,
+            )
             journaliser(self.db, user, "EXERCICE_LANCE", "exercice", exercice.id, territoire=territoire.nom,
-                        plan=plan.id, type=exercice.type_code, exercice=True)
+                        type=exercice.type_code, exercice=True, exercice_id=exercice.id)
+        self.db.refresh(exercice)
+        return exercice
+
+    # ------------------------------------------------------------------ signalement de départ (lot 1)
+
+    def creer_signalement(self, exercice_id: int, user: User, data) -> "Signalement":
+        """Le pilote envoie un signalement d'exercice (le signalement de départ, ou un suivant). Il est routé à la
+        Protection civile comme un vrai signalement et suit le vrai circuit ; il est marqué exercice de bout en bout.
+
+        Contrôles (choix de l'application) : exercice lancé et pas terminé ; commune du territoire de l'exercice ; type
+        de l'exercice ; refusé si un plan réel du même type est actif sur la commune (le réel passe d'abord, comme
+        pour l'alerte d'exercice du L3)."""
+        from app.core.config import get_settings
+        from app.modules.signalements.referentiels import type_of
+        from app.modules.signalements.service import SignalementService
+        from app.modules.signalements.storage import PhotoStorage
+
+        exercice = self._du_territoire(exercice_id, user)
+        self._exiger_pilote(exercice, user)
+        if exercice.statut != "lance":
+            raise ConflictError("Lancez d'abord l'exercice.")
+        if not exercice.en_cours:
+            raise ConflictError("Cet exercice est terminé : il ne reçoit plus de signalement.")
+        if jeu_fini(self.db, exercice):
+            raise ConflictError("Le plan d'exercice est levé : le jeu est fini, terminez l'exercice.")
+        if type_of(data.categorie) != exercice.type_code:
+            raise BusinessRuleError("Le signalement de l'exercice doit être du type de catastrophe de l'exercice.")
+        territoire = exercice.territoire
+        communes = {territoire.id} | self.territoires.descendant_ids(territoire)
+        if data.commune_id is None or data.commune_id not in communes:
+            raise BusinessRuleError("Choisissez une commune du territoire de l'exercice.")
+        from app.modules.plans.repository import PlanRepository
+
+        repo = PlanRepository(self.db)
+        commune = self.territoires.get(data.commune_id)
+        for t in [commune, *self.territoires.ancestors(commune)] if commune is not None else []:
+            if repo.actif_du_type(t.id, exercice.type_code, exercice=False) is not None:
+                raise ConflictError(
+                    "Un plan réel de ce type est en cours sur ce territoire : le réel passe d'abord, l'exercice ne "
+                    "reçoit plus de signalement."
+                )
+        if self._autre_exercice_du_type(exercice, commune):
+            raise ConflictError(MESSAGE_AUTRE_EXERCICE)
+        if (data.latitude is None or data.longitude is None) and commune is not None \
+                and commune.latitude is not None and commune.longitude is not None:
+            # Relecture des lots 0-1 (choix de l'application) : sans point choisi, le signalement d'exercice prend le
+            # centre de la commune (position approximative, annoncée à l'écran) : périmètre de sécurité, agents proches
+            # et mini-carte fonctionnent comme pour un vrai signalement.
+            from app.modules.signalements.referentiels import SourcePosition
+
+            data = data.model_copy(update={"latitude": commune.latitude, "longitude": commune.longitude,
+                                           "source_position": SourcePosition.MANUELLE})
+        settings = get_settings()
+        service = SignalementService(self.db, PhotoStorage(settings.upload_dir, settings.max_photo_mb))
+        return service.create(user, data, exercice_id=exercice.id)
+
+    def signalements(self, exercice_id: int, user: User) -> list["Signalement"]:
+        """Signalements envoyés pour cet exercice (pilote seulement)."""
+        from app.modules.signalements.models import Signalement
+
+        exercice = self._du_territoire(exercice_id, user)
+        self._exiger_pilote(exercice, user)
+        return list(self.db.scalars(
+            select(Signalement).where(Signalement.exercice_id == exercice.id).order_by(Signalement.id)
+        ))
+
+    def chronologie(self, exercice_id: int, user: User) -> list:
+        """Lot 1 : journal horodaté de l'exercice (pilote seulement ; base de la note du lot 4, aucune note ici)."""
+        exercice = self._du_territoire(exercice_id, user)
+        self._exiger_pilote(exercice, user)
+        return journal_de_l_exercice(self.db, exercice)
+
+    # ------------------------------------------------------------------ fin de l'exercice (lot 1)
+
+    def terminer(self, exercice_id: int, user: User) -> ExerciceProgramme:
+        """Le pilote termine l'exercice. Ses plans d'exercice, s'ils ont été déclenchés, doivent d'abord être levés par
+        l'autorité (rapport de l'art. 48)."""
+        exercice = self._du_territoire(exercice_id, user)
+        self._exiger_pilote(exercice, user)
+        return self._clore(exercice, user, "terminee")
+
+    def interrompre(self, exercice_id: int, user: User) -> ExerciceProgramme:
+        """Relecture des lots 0-1 (règle du 14/12 : le réel passe d'abord ; choix de l'application) : l'autorité du
+        territoire de l'exercice (ou son représentant en cours), invitée à arrêter l'exercice, l'interrompt elle-même.
+        Un plan d'exercice encore actif se lève d'abord (comme pour le pilote : rapport de l'art. 48)."""
+        exercice = self._du_territoire(exercice_id, user)
+        if not conduit_crise(user, exercice.territoire, self.db):
+            raise PermissionDeniedError("Seule l'autorité du territoire de l'exercice l'interrompt.")
+        return self._clore(exercice, user, "interrompue")
+
+    def _clore(self, exercice: ExerciceProgramme, user: User, fin: str) -> ExerciceProgramme:
+        """Fin de l'exercice (choix de l'application) : plus rien de l'exercice ne reste en cours. Refusé tant qu'un plan
+        portant cet exercice est actif. Les signalements d'exercice encore ouverts sont clos et leurs interventions
+        terminées ; les demandes de déclenchement de cet exercice encore en attente sont refusées (« exercice
+        terminé ») : elles ne sont plus relancées et ne peuvent plus être acceptées."""
+        from app.modules.interventions.models import ACTIVES, Intervention
+        from app.modules.signalements.models import Signalement
+        from app.modules.signalements.referentiels import Statut
+
+        if exercice.statut != "lance" or exercice.termine_le is not None:
+            raise ConflictError("Seul un exercice lancé, pas encore terminé, se termine.")
+        if plans_actifs_de_l_exercice(self.db, exercice):
+            raise ConflictError("Le plan d'exercice est encore actif : l'autorité le lève d'abord (rapport, art. 48).")
+        maintenant = _now()
+        with atomic(self.db):
+            demandes = demandes_en_attente_de_l_exercice(self.db, exercice)
+            for demande in demandes:
+                demande.etat = "refusee"
+                demande.motif_refus = MOTIF_DEMANDE_EXERCICE_TERMINE
+                demande.traitee_le = maintenant
+                demande.traitee_par_id = user.id
+            ouverts = list(self.db.scalars(select(Signalement).where(
+                Signalement.exercice_id == exercice.id,
+                Signalement.statut.not_in((Statut.REJETE, Statut.CLOS)),
+            )))
+            interventions = list(self.db.scalars(select(Intervention).where(
+                Intervention.signalement_id.in_([s.id for s in ouverts] or [0]), Intervention.etat.in_(ACTIVES),
+            )))
+            for intervention in interventions:
+                intervention.etat = "terminee"
+                intervention.fin = maintenant
+                for affectation in intervention.affectations:
+                    if affectation.etat != "termine":
+                        affectation.etat = "termine"
+                        affectation.etat_le = maintenant
+            for signalement in ouverts:
+                signalement.statut = Statut.CLOS
+            exercice.termine_le = maintenant
+            exercice.termine_par_id = user.id
+            exercice.fin = fin
+            self.db.flush()
+            territoire = exercice.territoire
+            message = (
+                f"Exercice {exercice.type_ref.libelle.lower()} sur {territoire.nom} terminé par le pilote."
+                if fin == "terminee" else
+                f"Exercice {exercice.type_ref.libelle.lower()} sur {territoire.nom} interrompu par l'autorité : le "
+                "réel passe d'abord."
+            )
+            notifier(
+                self.db,
+                [*autorites_crise(self.db, territoire), *self._sg(territoire), *self._pcf_du_territoire(territoire),
+                 *self.pilotes(exercice), *[d.auteur for d in demandes if d.auteur is not None]],
+                Evenement.EXERCICE_TERMINE, message, "exercice", exercice.id, exercice=True,
+            )
+            journaliser(
+                self.db, user, "EXERCICE_TERMINE" if fin == "terminee" else "EXERCICE_INTERROMPU", "exercice",
+                exercice.id, territoire=territoire.nom, fin=fin,
+                signalements_clos=[s.id for s in ouverts], interventions_terminees=[i.id for i in interventions],
+                demandes_refusees=[d.id for d in demandes], plan=exercice.plan_id, exercice=True,
+                exercice_id=exercice.id,
+            )
         self.db.refresh(exercice)
         return exercice
 
@@ -384,4 +616,208 @@ class ExerciceService:
             for exercice in list(candidats):
                 if self._rappeler(exercice, aujourdhui):
                     envoyes.append(exercice)
+            envoyes += self._rappeler_ouverts()
         return envoyes
+
+    def _rappeler_ouverts(self) -> list[ExerciceProgramme]:
+        """Relecture des lots 0-1 (choix de l'application) : un exercice lancé depuis plus de `OUVERT_RAPPEL_HEURES`
+        heures sans être terminé est rappelé une fois au pilote et à l'autorité. C'est un contrôle, pas une aide de
+        l'IA : il remplace la règle « exercice resté ouvert » du conseiller, muet pendant l'exercice."""
+        limite = _now() - timedelta(hours=OUVERT_RAPPEL_HEURES)
+        rappeles = []
+        candidats = self.db.scalars(select(ExerciceProgramme).where(
+            ExerciceProgramme.statut == "lance", ExerciceProgramme.termine_le.is_(None),
+            ExerciceProgramme.ouvert_rappel_le.is_(None), ExerciceProgramme.lance_le.is_not(None),
+        ))
+        for exercice in list(candidats):
+            lance = exercice.lance_le if exercice.lance_le.tzinfo else exercice.lance_le.replace(tzinfo=UTC)
+            if lance > limite:
+                continue
+            territoire = exercice.territoire
+            heures = int((_now() - lance).total_seconds() // 3600)
+            notifier(
+                self.db, [*self.pilotes(exercice), *autorites_crise(self.db, territoire)], Evenement.EXERCICE_RAPPEL,
+                f"Exercice {exercice.type_ref.libelle.lower()} sur {territoire.nom} ouvert depuis {heures} h : "
+                "levez son plan d'exercice puis terminez-le.",
+                "exercice", exercice.id, exercice=True,
+            )
+            journaliser(self.db, None, "EXERCICE_OUVERT_RAPPEL", "exercice", exercice.id, heures=heures,
+                        exercice=True, exercice_id=exercice.id)
+            exercice.ouvert_rappel_le = _now()
+            rappeles.append(exercice)
+        self.db.flush()
+        return rappeles
+
+
+# ---------------------------------------------------------------------- liens avec le vrai circuit (lot 1)
+
+
+MESSAGE_AUTRE_EXERCICE = (
+    "Un autre exercice de ce type est en cours sur ce territoire (exercice programmé ou plan d'exercice) : "
+    "terminez-le d'abord."
+)
+MOTIF_DEMANDE_EXERCICE_TERMINE = "Exercice terminé : la demande de l'exercice est close."
+
+
+def territoires_recoupes(db: Session, territoire: Territoire) -> set[int]:
+    """Le territoire, ceux qui le contiennent et ceux qu'il contient."""
+    repo = TerritoireRepository(db)
+    return {territoire.id} | {a.id for a in repo.ancestors(territoire)} | set(repo.descendant_ids(territoire))
+
+
+def plans_de_l_exercice(db: Session, exercice: ExerciceProgramme) -> list:
+    """Tous les plans d'exercice qui portent cet exercice du programme (plan communal, plan de wilaya demandé au
+    niveau supérieur…)."""
+    from app.modules.plans.models import Plan
+
+    return list(db.scalars(select(Plan).where(Plan.exercice_id == exercice.id).order_by(Plan.id)))
+
+
+def plans_actifs_de_l_exercice(db: Session, exercice: ExerciceProgramme) -> list:
+    return [p for p in plans_de_l_exercice(db, exercice) if p.actif]
+
+
+def jeu_fini(db: Session, exercice: ExerciceProgramme) -> bool:
+    """Un plan d'exercice a été déclenché pour cet exercice et tous ses plans sont levés : le pilote n'envoie plus de
+    signalement, il termine l'exercice."""
+    plans = plans_de_l_exercice(db, exercice)
+    return bool(plans) and not any(p.actif for p in plans)
+
+
+def demandes_en_attente_de_l_exercice(db: Session, exercice: ExerciceProgramme) -> list:
+    from app.modules.plans.models import DemandeDeclenchement
+    from app.modules.plans.perimetre import exercice_id_de_demande
+
+    demandes = db.scalars(select(DemandeDeclenchement).where(
+        DemandeDeclenchement.etat == "en_attente", DemandeDeclenchement.exercice.is_(True),
+    ).order_by(DemandeDeclenchement.id))
+    return [d for d in demandes if exercice_id_de_demande(db, d) == exercice.id]
+
+
+def exiger_exercice_en_cours_pour_demande(db: Session, demande) -> None:
+    """Relecture des lots 0-1 : une demande d'exercice dont l'exercice est terminé ne déclenche plus de plan (409)."""
+    from app.modules.plans.perimetre import exercice_id_de_demande
+
+    if not demande.exercice:
+        return
+    exercice_id = exercice_id_de_demande(db, demande)
+    exercice = db.get(ExerciceProgramme, exercice_id) if exercice_id is not None else None
+    if exercice is not None and not exercice.en_cours:
+        raise ConflictError("L'exercice de cette demande est terminé : elle ne déclenche plus de plan.")
+
+
+def rattacher_plan(db: Session, plan, demande) -> None:
+    """Lot 1 : un plan d'exercice déclenché sur une demande d'exercice reprend l'exercice du programme (signalement
+    d'origine, ou plan d'exercice du territoire demandeur pour une demande du niveau supérieur). Le premier plan devient
+    le plan de l'exercice programmé (console, rapport de l'art. 48)."""
+    from app.modules.plans.perimetre import exercice_id_de_demande
+
+    if not plan.exercice or demande is None:
+        return
+    exercice_id = exercice_id_de_demande(db, demande)
+    if exercice_id is None:
+        return
+    exercice = db.get(ExerciceProgramme, exercice_id)
+    # Relecture des lots 0-1 : garde-fou, le plan d'exercice a le type de l'exercice programmé (le type d'un
+    # signalement d'exercice ne change pas : signalements/service.py).
+    if exercice is None or exercice.type_code != plan.type_code:
+        return
+    plan.exercice_id = exercice_id
+    if exercice.plan_id is None:
+        exercice.plan_id = plan.id
+    db.flush()
+
+
+def journal_de_l_exercice(db: Session, exercice: ExerciceProgramme) -> list:
+    """Lot 1 (18/12) : toutes les lignes du journal qui portent cet exercice du programme (`details.exercice_id`),
+    dans l'ordre des heures : lancement, signalements, confirmation, interventions, renforts, demande « hors de
+    contrôle », déclenchement, points de situation, évacuation, levée, fin. Le filtre sur le JSON est fait ici (même
+    code pour SQLite et PostgreSQL). Aucune note n'est calculée (lot 4)."""
+    from app.modules.journal.models import Journal
+
+    depuis = exercice.lance_le or exercice.cree_le
+    # Relecture des lots 0-1 : filtre fait en base (SQLite json_extract, PostgreSQL ->>), plus de lecture du journal
+    # entier en mémoire ; vérifié encore ici.
+    stmt = select(Journal).where(Journal.details["exercice_id"].as_integer() == exercice.id)
+    if depuis is not None:
+        stmt = stmt.where(Journal.date >= depuis - timedelta(minutes=1))
+    lignes = db.scalars(stmt.order_by(Journal.date, Journal.id))
+    return [j for j in lignes if isinstance(j.details, dict) and j.details.get("exercice_id") == exercice.id]
+
+
+def exercices_en_cours_du_type(
+    db: Session, commune: Territoire, type_code: str | None, descendants: bool = False,
+) -> list[ExerciceProgramme]:
+    """Exercices lancés, pas terminés, de ce type, sur la commune ou un territoire qui la contient (et, avec
+    `descendants`, un territoire qu'elle contient : plan réel de wilaya, exercice communal)."""
+    if type_code is None:
+        return []
+    territoires = TerritoireRepository(db)
+    ids = territoires_recoupes(db, commune) if descendants else (
+        {commune.id} | {a.id for a in territoires.ancestors(commune)})
+    candidats = db.scalars(select(ExerciceProgramme).where(
+        ExerciceProgramme.territoire_id.in_(ids), ExerciceProgramme.type_code == type_code,
+        ExerciceProgramme.statut == "lance", ExerciceProgramme.termine_le.is_(None),
+    ))
+    return [e for e in candidats if e.en_cours]
+
+
+def inviter_a_arreter_pour_signalement(db: Session, signalement, par: User | None) -> list[ExerciceProgramme]:
+    """Lot 1 (règle du 14/12 : le réel passe avant l'exercice) : un VRAI signalement d'un type confirmé par la
+    Protection civile alors qu'un exercice du même type est en cours sur sa commune (ou un territoire qui la contient)
+    suit son circuit normal, rien ne le bloque ; l'autorité de l'exercice (et son représentant en cours) est invitée à
+    arrêter l'exercice. Choix de l'application : l'invitation part à la confirmation (une fausse alerte rejetée ne
+    dérange pas l'exercice), une fois par signalement et par exercice."""
+    if signalement.exercice or signalement.commune_ref is None:
+        return []
+    exercices = exercices_en_cours_du_type(db, signalement.commune_ref, signalement.type_code)
+    for exercice in exercices:
+        territoire = exercice.territoire
+        # Relecture des lots 0-1 : l'autorité (qui peut interrompre) ET le pilote (qui peut terminer) sont prévenus.
+        notifier(
+            db, _invites(db, exercice), Evenement.EXERCICE_A_ARRETER,
+            f"Vrai signalement {signalement.reference} confirmé ({exercice.type_ref.libelle.lower()}, "
+            f"{signalement.commune}) pendant l'exercice du même type sur {territoire.nom} : le réel passe d'abord, "
+            "arrêtez l'exercice.",
+            "exercice", exercice.id, exercice=True,
+        )
+        journaliser(
+            db, par, "EXERCICE_A_ARRETER", "exercice", exercice.id, signalement_reel=signalement.id,
+            type=exercice.type_code, territoire=territoire.nom, plan=exercice.plan_id, exercice=True,
+            exercice_id=exercice.id,
+        )
+    return exercices
+
+
+def _invites(db: Session, exercice: ExerciceProgramme) -> list[User]:
+    vus: dict[int, User] = {}
+    for u in [*autorites_crise(db, exercice.territoire), *ExerciceService(db).pilotes(exercice)]:
+        vus.setdefault(u.id, u)
+    return list(vus.values())
+
+
+def inviter_a_arreter_pour_plan(db: Session, plan, par: User | None, deja_plan_id: int | None = None) -> list:
+    """Relecture des lots 0-1 (règle du 14/12) : un VRAI plan est déclenché (demande acceptée ou déclenchement direct
+    par l'autorité) alors qu'un exercice programmé du même type est en cours sur son territoire, un territoire qui le
+    contient ou qu'il contient, même si cet exercice n'a pas encore de plan. Le réel n'est pas bloqué ; l'autorité et le
+    pilote de l'exercice sont invités à l'arrêter (une fois par plan réel et par exercice). `deja_plan_id` : plan
+    d'exercice déjà signalé par `PlanService._inviter_a_lever_exercice` (pas d'invitation en double)."""
+    if plan.exercice:
+        return []
+    exercices = [
+        e for e in exercices_en_cours_du_type(db, plan.territoire, plan.type_code, descendants=True)
+        if deja_plan_id is None or e.plan_id != deja_plan_id
+    ]
+    for exercice in exercices:
+        territoire = exercice.territoire
+        notifier(
+            db, _invites(db, exercice), Evenement.EXERCICE_A_ARRETER,
+            f"{plan.libelle} déclenché ({exercice.type_ref.libelle.lower()}) pendant l'exercice du même type sur "
+            f"{territoire.nom} : le réel passe d'abord, arrêtez l'exercice.",
+            "exercice", exercice.id, exercice=True,
+        )
+        journaliser(
+            db, par, "EXERCICE_A_ARRETER", "exercice", exercice.id, plan_reel=plan.id, type=exercice.type_code,
+            territoire=territoire.nom, exercice=True, exercice_id=exercice.id,
+        )
+    return exercices

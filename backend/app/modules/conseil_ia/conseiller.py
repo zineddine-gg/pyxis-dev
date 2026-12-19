@@ -197,6 +197,13 @@ def creer(db: Session, user: User, cas: str, plan_id: int | None = None, plan_or
     else:
         dossier = _dossier_plan(db, user, plan_id, cas)
         exercice = dossier.exercice
+        # Lot 1 (18/12) : pendant un exercice (plan d'exercice non levé), le conseiller est muet (409). La relecture
+        # « après exercice » et les conseils « après la levée » restent possibles une fois l'exercice levé.
+        from app.modules.exercices.ia_muette import refuser_pendant_exercice
+        from app.modules.plans.models import Plan
+
+        plan_du_conseil = db.get(Plan, plan_id) if plan_id is not None else None
+        refuser_pendant_exercice(exercice and plan_du_conseil is not None and plan_du_conseil.actif)
     with atomic(db):
         calcul = ConseilCalcul(plan_id=plan_id if cas != "plan_orsec" else None, plan_orsec_id=plan_orsec_id, cas=cas,
                                langue="ar" if langue == "ar" else "fr", hypothese_code=hypothese_code,

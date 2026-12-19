@@ -41,6 +41,42 @@ export type Exercice = {
   /** Art. 48 : rapport de levée du plan déclenché en exercice (créé à la levée du plan). */
   rapport_id: number | null;
   rapport_reference: string | null;
+  /** Lot 1 (18/12) : le pilote (SG par défaut, réglage de l'administrateur) lance sans plan, envoie les signalements
+   *  de l'exercice, puis le termine ; `pilote` est vrai pour le compte qui lit s'il pilote cet exercice. */
+  lance_par?: string | null;
+  termine_le?: string | null;
+  termine_par?: string | null;
+  en_cours?: boolean;
+  pilote?: boolean;
+  /** Relecture des lots 0-1 : fin (pilote ou autorité), plan d'exercice levé (le pilote termine), l'autorité qui lit
+   *  peut interrompre l'exercice (le réel passe d'abord). */
+  fin?: "terminee" | "interrompue" | null;
+  jeu_fini?: boolean;
+  peut_interrompre?: boolean;
+};
+
+/** Lot 1 : signalement envoyé par le pilote d'un exercice (suivi de son état). */
+export type SignalementExercice = {
+  id: number;
+  reference: string;
+  exercice_id: number | null;
+  categorie: string;
+  type_code: string | null;
+  commune: string;
+  statut: string;
+  gravite: number | null;
+  cree_le: string;
+  decide_le: string | null;
+};
+
+/** Lot 1 : signalement de départ (mêmes champs que celui du citoyen : type prédéfini, dégâts prédéfinis, description
+ *  dictée, commune du territoire de l'exercice). */
+export type SignalementExerciceIn = {
+  categorie: string;
+  description: string;
+  commune_id: number;
+  nombre_personnes: number;
+  degats: string[];
 };
 
 export const MOTIFS_ANNULATION: MotifAnnulation[] = ["crise_reelle", "meteo", "moyens", "report", "autre"];

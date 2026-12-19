@@ -37,6 +37,8 @@ class CompteRenduOut(BaseModel):
     plan: str
     plan_reference: str
     plan_actif: bool
+    # Relecture des lots 0-1 : compte rendu d'un plan d'exercice (brouillon par l'IA coupé tant que le plan est actif).
+    plan_exercice: bool = False
     # urgence (phase d'urgence) | rehabilitation
     phase: str
     phase_libelle: str
@@ -62,7 +64,7 @@ class CompteRenduOut(BaseModel):
         return cls(
             redacteur_libelle_epoque=epoque,
             id=c.id, rapport_id=rapport.id if rapport else None, rapport=rapport.reference if rapport else None,
-            plan_id=c.plan_id, plan=c.plan.libelle, plan_reference=c.plan.reference, plan_actif=c.plan.actif,
+            plan_id=c.plan_id, plan=c.plan.libelle, plan_reference=c.plan.reference, plan_actif=c.plan.actif, plan_exercice=bool(c.plan.exercice),
             phase=c.phase, phase_libelle=PHASES_LIBELLE.get(c.phase, c.phase), module_numero=c.module.numero, module_nom=c.module.nom, redacteur=c.redacteur.nom_complet if c.redacteur else None,
             autorite=titre_autorite(c.module.numero, c.plan.niveau), etat=c.etat, actions=c.actions, ressources_humaines=c.ressources_humaines, moyens_materiels=c.moyens_materiels,
             bilan=c.bilan, difficultes=c.difficultes, remis_le=c.remis_le,

@@ -110,13 +110,17 @@ class AlerteRef(BaseModel):
     latitude: float | None
     longitude: float | None
     decide_le: datetime | None
+    # Lot 1 (18/12) : alerte d'exercice (marque « EXERCICE ») et son exercice du programme.
+    exercice: bool = False
+    exercice_id: int | None = None
 
     @classmethod
     def of(cls, s: Signalement) -> "AlerteRef":
         return cls(
             id=s.id, reference=s.reference, commune_id=s.commune_id, commune=s.commune, type_code=s.type_code,
             type_libelle=s.type_ref.libelle if s.type_ref else None, gravite=s.gravite, statut=s.statut,
-            latitude=s.latitude, longitude=s.longitude, decide_le=s.decide_le,
+            latitude=s.latitude, longitude=s.longitude, decide_le=s.decide_le, exercice=bool(s.exercice),
+            exercice_id=s.exercice_id,
         )
 
 

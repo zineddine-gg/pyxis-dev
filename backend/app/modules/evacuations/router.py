@@ -8,7 +8,7 @@ from app.core.database import get_db
 from app.core.traduction import traduire_ar
 from app.modules.auth.models import User
 from app.modules.evacuations.anomalies_ia import AnomalieEvacuationIAService
-from app.modules.evacuations.models import TYPES_EVACUATION_DECLENCHEMENT
+from app.modules.evacuations.models import TYPES_EVACUATION_DECLENCHEMENT, AnomalieEvacuationIA
 from app.modules.evacuations.schemas import (
     AnomalieEvacuationIAOut,
     AnomalieOut,
@@ -205,6 +205,26 @@ def plan_evacuation_anomalies(
 
 # ---------------------------------------------------------------------- IA3 : contrôle des évacuations par l'IA
 # (loi 24-04, art. 3). Simple signalement au PCF : l'IA propose, elle ne décide rien. Chemins à part de L3.
+# Lot 1 (18/12) : sur un plan d'exercice actif, l'IA d'aide est muette : le code de l'équipe IA n'est pas appelé
+# (409 pour les actions, liste vide pour la lecture). Les droits de lecture du plan passent d'abord (404 comme avant).
+
+
+def _ia_muette_sur_plan(service: AnomalieEvacuationIAService, plan_id: int, user: User) -> bool:
+    plan = service._plan_lisible(plan_id, user)
+    return bool(plan.exercice and plan.actif)
+
+
+def _plan_exercice_actif(db: Session, plan_id: int | None) -> bool:
+    from app.modules.plans.models import Plan
+
+    plan = db.get(Plan, plan_id) if plan_id is not None else None
+    return bool(plan is not None and plan.exercice and plan.actif)
+
+
+def _refuser_ia_sur_exercice(service: AnomalieEvacuationIAService, plan_id: int, user: User) -> None:
+    from app.modules.exercices.ia_muette import refuser_pendant_exercice
+
+    refuser_pendant_exercice(_ia_muette_sur_plan(service, plan_id, user))
 
 
 @plan_evacuations_router.get("/{plan_id}/anomalies-evacuation-ia", response_model=list[AnomalieEvacuationIAOut])
@@ -213,6 +233,8 @@ def list_plan_evacuation_anomalies_ia(
 ):
     """Signalements IA d'anomalies d'évacuation du plan (autorité et Protection civile ; liste vide sinon)."""
     service = AnomalieEvacuationIAService(db)
+    if _ia_muette_sur_plan(service, plan_id, user):
+        return []
     return [AnomalieEvacuationIAOut.of(a, service, user) for a in service.lister_plan(plan_id, user)]
 
 
@@ -225,6 +247,7 @@ def declare_evacuation_non_faite_ia(
 ):
     """La Protection civile déclare « évacuation non faite » ; l'IA signale l'anomalie au PCF (aucune action auto)."""
     service = AnomalieEvacuationIAService(db)
+    _refuser_ia_sur_exercice(service, plan_id, user)
     anomalie = service.declarer_non_faite(plan_id, user, data.motif_code, data.precision, data.risque_loi_24_04)
     return AnomalieEvacuationIAOut.of(anomalie, service, user)
 
@@ -238,6 +261,7 @@ def verify_plan_evacuation_anomaly_ia(
 ):
     """Contrôle IA (loi 24-04, art. 3) : détecte une évacuation manquante et la signale au PCF sans action auto."""
     service = AnomalieEvacuationIAService(db)
+    _refuser_ia_sur_exercice(service, plan_id, user)
     res = service.verifier_plan(plan_id, user, data.risque_loi_24_04 if data else None)
     return VerificationAnomalieIAOut(
         anomalie_detectee=res["anomalie_detectee"],
@@ -261,7 +285,9 @@ def list_evacuation_anomalies_ia(
 ):
     """Signalements IA d'anomalies d'évacuation sur les plans lisibles par le compte."""
     service = AnomalieEvacuationIAService(db)
-    return [AnomalieEvacuationIAOut.of(a, service, user) for a in service.lister(user, seulement_actives)]
+    # Lot 1 : rien d'un plan d'exercice actif (l'IA d'aide est muette pendant l'exercice).
+    return [AnomalieEvacuationIAOut.of(a, service, user) for a in service.lister(user, seulement_actives)
+            if not _plan_exercice_actif(db, a.plan_id)]
 
 
 @evacuations_ia_router.post("/{anomalie_id}/acquitter", response_model=AnomalieEvacuationIAOut)
@@ -270,4 +296,11 @@ def acknowledge_evacuation_anomaly_ia(
 ):
     """Le PCF concerné prend connaissance du signalement IA d'anomalie d'évacuation."""
     service = AnomalieEvacuationIAService(db)
+    anomalie = db.get(AnomalieEvacuationIA, anomalie_id)
+    if anomalie is not None and _plan_exercice_actif(db, anomalie.plan_id):
+        # Lot 1 : sur un plan d'exercice actif, l'IA d'aide est muette (409) ; les droits sont vus d'abord.
+        from app.modules.exercices.ia_muette import refuser_pendant_exercice
+
+        service._plan_lisible(anomalie.plan_id, user)
+        refuser_pendant_exercice(True)
     return AnomalieEvacuationIAOut.of(service.acquitter(anomalie_id, user), service, user)

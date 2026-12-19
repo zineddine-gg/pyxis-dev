@@ -147,8 +147,9 @@ def module_agents(
             commune=a.territoire.nom if a.territoire else None,
             disponible=bool(a.disponible),
             taches_en_cours=count,
+            taches_reelles=reelles,
         )
-        for a, count in InterventionService(db).agents_du_module(user, page.limit, page.offset)
+        for a, count, reelles in InterventionService(db).agents_du_module(user, page.limit, page.offset)
     ]
 
 

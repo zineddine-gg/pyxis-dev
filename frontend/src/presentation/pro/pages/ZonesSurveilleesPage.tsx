@@ -239,6 +239,10 @@ function ChangerEtat({ zone: z, onReload }: { zone: ZoneSurveillance; onReload: 
   const [motifCode, setMotifCode] = useState<string | null>(null);
   const [precision, setPrecision] = useState("");
   const [mesures, setMesures] = useState<string[]>([]);
+  // Relecture des lots 0-1 : pendant un exercice, une fermeture de cette vraie zone se confirme réelle.
+  const [reelle, setReelle] = useState(false);
+  const fermeture = etat === "interdite" || etat === "demande";
+  const confirmerReelle = fermeture && !!z.exercice_en_cours;
   const motifs = etat ? motifsDe(etat) : [];
   const choisirEtat = (valeur: ActionZone) => {
     setEtat(valeur);
@@ -271,19 +275,24 @@ function ChangerEtat({ zone: z, onReload }: { zone: ZoneSurveillance; onReload: 
       setErreur(t("zi.pro.errMeasures"));
       return;
     }
+    if (confirmerReelle && !reelle) {
+      setErreur(t("zs.reelleRequise"));
+      return;
+    }
     setPending(true);
     setErreur(null);
     setConflit(false);
     try {
       // L'état envoyé comme « actuel » est celui que l'écran affiche.
       if (etat === "demande") {
-        await surveillanceActions.demanderInterdiction(z.zone_id, motifCode, precision.trim(), z.etat);
+        await surveillanceActions.demanderInterdiction(z.zone_id, motifCode, precision.trim(), z.etat, confirmerReelle && reelle);
         notify(t("zs.banAskedOk"));
       } else if (etat === "levee") {
         await surveillanceActions.demanderLevee(z.zone_id, motifCode, precision.trim());
         notify(t("zs.liftAskedOk"));
       } else {
-        await surveillanceActions.changer(z.zone_id, etat, motifCode, precision.trim(), z.etat, mesures);
+        await surveillanceActions.changer(z.zone_id, etat, motifCode, precision.trim(), z.etat, mesures, "",
+          etat === "interdite" && confirmerReelle && reelle);
         notify(t("zs.changedOk", { etat: t(`zs.etat.${etat}`) }));
       }
     } catch (err) {
@@ -332,6 +341,15 @@ function ChangerEtat({ zone: z, onReload }: { zone: ZoneSurveillance; onReload: 
             ))}
           </div>
         </fieldset>
+      )}
+      {confirmerReelle && (
+        <div className="pro-banner tone-warning is-compact is-wide">
+          <p>{t("zs.reelleHint")}</p>
+          <label className="pro-check">
+            <input type="checkbox" checked={reelle} onChange={(ev) => setReelle(ev.target.checked)} />
+            {t("zs.reelle")}
+          </label>
+        </div>
       )}
       <Field
         label={t(motifCode === "autre" ? "zs.precisionAutre" : "zs.precision")}

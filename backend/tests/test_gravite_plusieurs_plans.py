@@ -227,7 +227,9 @@ def test_un_exercice_ne_prend_jamais_les_donnees_d_un_plan_reel(client, demo):
 
     with database.new_session() as db:
         plan_reel, plan_exercice = db.get(Plan, reel["id"]), db.get(Plan, exercice["id"])
-        assert plans_concurrents(db, plan_reel) == [] and condition_signalements(db, plan_reel) is None
+        # Lot 1 (18/12) : sans concurrent, le plan réel ne filtre que la nature (jamais un signalement d'exercice).
+        condition = str(condition_signalements(db, plan_reel))
+        assert plans_concurrents(db, plan_reel) == [] and "exercice" in condition and "type_code" not in condition
         assert plans_concurrents(db, plan_exercice) == []
 
 

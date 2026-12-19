@@ -12,6 +12,7 @@ from app.core.access.permissions import PERMISSIONS, ROLE_PERMISSIONS, Perm, Rol
 from app.modules.exercices.models import ExerciceProgramme
 from app.modules.exercices.service import ExerciceService
 from tests.conftest import auth, territoire_id
+from tests.exercice_circuit import plan_par_le_circuit
 from tests.levee import remettre_comptes_rendus
 from tests.oc10 import Scene
 
@@ -66,17 +67,23 @@ def test_exercice_programme_rappele_puis_lance_en_plan_d_exercice(client, demo, 
     assert client.post(f"{EX}/{ex['id']}/avis", headers=auth(demo("pcf.elkseur")), json={"avis": "favorable"}).status_code == 200
     assert client.post(f"{EX}/{ex['id']}/arreter", headers=auth(apc)).status_code == 200
 
-    # Lancement à partir de la date prévue seulement ; il déclenche le plan en exercice.
-    assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(apc), json={}).status_code == 422
+    # Lot 1 (18/12) : le pilote (SG par défaut) lance à partir de la date prévue seulement, SANS plan ; le plan
+    # d'exercice vient du vrai circuit, à partir du signalement de départ.
+    sg = demo("sg.elkseur")
+    assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(sg), json={}).status_code == 422
     jour(date(2026, 12, 1))
     assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(demo("wali")), json={}).status_code == 403
-    res = client.post(f"{EX}/{ex['id']}/lancer", headers=auth(apc), json={})
+    assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(apc), json={}).status_code == 403
+    res = client.post(f"{EX}/{ex['id']}/lancer", headers=auth(sg), json={})
     assert res.status_code == 200, res.text
     lance = res.json()
-    assert lance["statut"] == "lance" and lance["plan_id"] is not None and lance["plan_actif"]
+    assert lance["statut"] == "lance" and lance["plan_id"] is None and lance["en_cours"]
+    pid, _, _ = plan_par_le_circuit(client, demo, ex["id"], "C2")
+    lance = client.get(f"{EX}/{ex['id']}", headers=auth(apc)).json()
+    assert lance["plan_id"] == pid and lance["plan_actif"]
     plan = client.get(f"/api/plans/{lance['plan_id']}", headers=auth(apc)).json()
     assert plan["exercice"] is True and plan["type"]["code"] == "C2"
-    assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(apc), json={}).status_code == 409
+    assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(sg), json={}).status_code == 409
 
 
 def test_exercice_rappel_periodique_et_annulation(client, demo, jour):
@@ -97,7 +104,8 @@ def test_exercice_rappel_periodique_et_annulation(client, demo, jour):
     assert res.status_code == 200 and res.json()["statut"] == "annule"
     assert res.json()["motif_annulation_libelle"] == "Conditions météorologiques"
     assert client.post(url, headers=auth(wali), json={"motif": "meteo"}).status_code == 409
-    assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(wali), json={}).status_code == 409
+    # Lot 1 : le pilote d'un exercice de wilaya est le SG de la wilaya.
+    assert client.post(f"{EX}/{ex['id']}/lancer", headers=auth(demo("sg.wilaya")), json={}).status_code == 409
 
 
 def test_avis_de_la_protection_civile_puis_arret_et_rapport_de_l_exercice(client, demo, jour):
@@ -132,7 +140,7 @@ def test_avis_de_la_protection_civile_puis_arret_et_rapport_de_l_exercice(client
     # Ni arrêt sans avis, ni lancement sans arrêt (même le jour venu).
     assert client.post(f"{url}/arreter", headers=auth(apc)).status_code == 409
     jour(date(2026, 12, 1))
-    assert client.post(f"{url}/lancer", headers=auth(apc), json={}).status_code == 409
+    assert client.post(f"{url}/lancer", headers=auth(sg), json={}).status_code == 409
 
     res = client.post(f"{url}/avis", headers=auth(pcf_pc),
                       json={"avis": "reserves", "precision": "Prévoir la sécurité du site de l'exercice"})
@@ -154,10 +162,10 @@ def test_avis_de_la_protection_civile_puis_arret_et_rapport_de_l_exercice(client
     assert client.post(f"{url}/avis", headers=auth(pcf_pc), json=favorable).status_code == 409
     assert _notifs(client, sg, "EXERCICE_ARRETE") and _notifs(client, pcf_pc, "EXERCICE_ARRETE")
 
-    res = client.post(f"{url}/lancer", headers=auth(apc), json={})
+    res = client.post(f"{url}/lancer", headers=auth(sg), json={})
     assert res.status_code == 200, res.text
-    plan_id = res.json()["plan_id"]
     assert res.json()["rapport_id"] is None
+    plan_id, _, _ = plan_par_le_circuit(client, demo, ex["id"], "C2")
     assert client.post(f"{url}/avis", headers=auth(pcf_pc), json=favorable).status_code == 409
 
     # Art. 48 : à la levée du plan d'exercice, le rapport de levée est établi et relié à l'exercice programmé.
@@ -347,7 +355,7 @@ def test_relecture_avis_redemande_pour_un_ancien_exercice(client, demo, jour, ad
     assert client.post(f"{EX}/{ex_id}/arreter", headers=auth(apc)).status_code == 200
     assert client.post(url, headers=auth(apc)).status_code == 409
     jour(date(2026, 12, 3))
-    assert client.post(f"{EX}/{ex_id}/lancer", headers=auth(apc), json={}).status_code == 200
+    assert client.post(f"{EX}/{ex_id}/lancer", headers=auth(sg), json={}).status_code == 200
     assert client.post(url, headers=auth(apc)).status_code == 409
 
 

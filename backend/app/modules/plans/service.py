@@ -36,6 +36,7 @@ from app.modules.plans.historique import dernieres_participations, modules_affic
 from app.modules.rapports.service import RapportService
 from app.modules.signalements.referentiels import CATEGORIES
 from app.modules.plans.engagement import etat_initial
+from app.modules.plans.modules_prevus import modules_prevus_du_plan
 from app.modules.plans.models import (
     GRAVITES_PLAN, MOTIFS_GRAVITE, NIVEAU_LIBELLE, DemandeDeclenchement, MiseEnAlerte, ModuleMobilise, Participation,
     Plan,
@@ -179,6 +180,17 @@ class PlanService:
                 f"Un plan « {type_.libelle.lower()} » est déjà actif sur {territoire.nom} ({deja.reference}) : "
                 "un seul plan par type de catastrophe et par territoire."
             )
+        if exercice:
+            # Relecture des lots 0-1 (choix de l'application) : un plan d'exercice qui ne vient pas d'un exercice
+            # programmé en cours (déclenchement direct, laissé ouvert par décision du chef de projet) ne s'ajoute pas à
+            # un exercice programmé du même type en cours sur un territoire qui recoupe le sien : il bloquerait son
+            # circuit (demande « hors de contrôle » sans objet, signalement orphelin).
+            from app.modules.exercices.service import MESSAGE_AUTRE_EXERCICE, exercices_en_cours_du_type
+            from app.modules.plans.perimetre import exercice_id_de_demande
+
+            propre = exercice_id_de_demande(self.db, demande) if demande is not None else None
+            if any(e.id != propre for e in exercices_en_cours_du_type(self.db, territoire, type_.code, descendants=True)):
+                raise ConflictError(MESSAGE_AUTRE_EXERCICE)
         gravite, source_gravite = self._gravite_initiale(gravite, demande)
         if (evacuation_exigee and evacuation is None and type_.code in TYPES_EVACUATION_DECLENCHEMENT
                 and territoire.type != "national"):
@@ -207,11 +219,20 @@ class PlanService:
                     demande_origine_id=demande.id if demande else None,
                     # OC-10 : semestre ORSEC en cours (historique des plans déclenchés et de leurs bilans).
                     periode_id=horloge.periode_en_cours(self.db).id,
+                    # Lot 0 : modules du type figés pour les deux phases (voir Plan.modules_prevus).
+                    modules_prevus={
+                        etape: [m.numero for m in self.modules.modules_for(type_.code, etape)] for etape in PHASES
+                    },
                 )
             )
             self.db.refresh(plan)
+            # Lot 1 (18/12) : plan d'exercice né d'une demande d'exercice : il reprend l'exercice du programme (et ne
+            # reprend que ses signalements, plans/perimetre.py).
+            from app.modules.exercices.service import rattacher_plan
+
+            rattacher_plan(self.db, plan, demande)
             englobes = self._englober(plan)
-            mobilises = self._mobiliser(plan, self.modules.modules_for(type_.code, "urgence"))
+            mobilises = self._mobiliser(plan, self.modules_prevus(plan, "urgence"))
             self._notifier_declenchement(plan, mobilises)
             # L3 : l'alerte mise par l'autorité pour ce type est close par le plan.
             alertes_closes = AlerteAutoriteService(self.db).clore_par_plan(plan, autorite)
@@ -221,6 +242,14 @@ class PlanService:
             self._clore_demandes(plan, autorite, demande)
             if exercice_en_cours is not None:
                 self._inviter_a_lever_exercice(plan, exercice_en_cours, autorite)
+            # Relecture des lots 0-1 (règle du 14/12) : exercice programmé du même type en cours sur un territoire qui
+            # recoupe celui du plan réel, avec ou sans plan d'exercice : son autorité et son pilote sont invités à
+            # l'arrêter (le réel n'est jamais bloqué).
+            from app.modules.exercices.service import inviter_a_arreter_pour_plan
+
+            inviter_a_arreter_pour_plan(
+                self.db, plan, autorite, exercice_en_cours.id if exercice_en_cours is not None else None,
+            )
             journaliser(
                 self.db, autorite, "PLAN_DECLENCHE", "plan", plan.id,
                 niveau=plan.niveau, territoire=territoire.nom, type=type_.code, exercice=exercice,
@@ -244,6 +273,11 @@ class PlanService:
             )
         self.db.refresh(plan)
         return plan
+
+    def modules_prevus(self, plan: Plan, phase: str) -> list[Module]:
+        """Lot 0 (18/12) : modules prévus pour ce plan et cette phase, figés au déclenchement (`Plan.modules_prevus`).
+        Un ancien plan sans cette liste prend la table type → modules en vigueur (comme avant)."""
+        return modules_prevus_du_plan(self.db, plan, phase)
 
     def _inviter_a_lever_exercice(self, plan: Plan, exercice: Plan, autorite: User) -> None:
         """Suite 2, tâche 14 (décision de l'utilisateur) : le plan réel est déclenché alors qu'un exercice du même type
@@ -305,7 +339,7 @@ class PlanService:
             self.repo.add(ModuleMobilise(plan_id=plan.id, module_id=module.id, **etat_initial(module.numero)))
         territoire_ids = self.territoires.descendant_ids(plan.territoire)
         agents = agents_appelables(
-            self.db, {m.id for m in nouveaux}, territoire_ids, exclus=self.repo.mobilised_agent_ids()
+            self.db, {m.id for m in nouveaux}, territoire_ids, exclus=self.repo.mobilised_agent_ids(pour_exercice=plan.exercice)
         )
         for agent in agents:
             participation = self.repo.add(Participation(plan_id=plan.id, agent_id=agent.id, module_id=agent.module_id))
@@ -458,6 +492,9 @@ class PlanService:
                 continue
             if demande.type_code is not None and demande.type_code != plan.type_code:
                 continue
+            # Lot 1 (18/12) : un plan d'exercice ne satisfait pas une vraie demande, ni l'inverse.
+            if bool(demande.exercice) != bool(plan.exercice):
+                continue
             demande.etat = "acceptee"
             demande.traitee_le = _now()
             demande.traitee_par_id = autorite.id
@@ -563,7 +600,7 @@ class PlanService:
 
         Les plans englobés gardent leur phase : leurs autorités reçoivent une proposition et décident.
         """
-        attendus = self.modules.modules_for(plan.type_code, phase)
+        attendus = self.modules_prevus(plan, phase)
         attendus_ids = {m.id for m in attendus}
         liberes = [mm for mm in self.repo.active_modules(plan.id) if mm.module_id not in attendus_ids and not mm.supplementaire]
         agents_liberes = self._liberer(plan, {mm.module_id for mm in liberes})

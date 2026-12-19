@@ -40,7 +40,7 @@ from app.modules.moyens.models import Moyen
 from app.modules.moyens.repository import MoyenRepository
 from app.modules.notifications.service import Evenement, notifier
 from app.modules.plans.engagement import texte_motif
-from app.modules.risques.occupation import MESSAGE_OCCUPE, agents_occupes
+from app.modules.risques.occupation import MESSAGE_OCCUPE, agents_occupes, occupations
 from app.modules.territoires.models import Territoire
 from app.modules.territoires.scope import territoires_couverts
 
@@ -92,24 +92,27 @@ class RessourcesPcf:
     def territoires(self, pcf: User) -> set[int]:
         return territoires_couverts(self.db, pcf)
 
-    def agents(self, pcf: User) -> list[tuple[User, bool]]:
-        """(agent, occupé) : agents actifs du module sur le territoire du PCF ; occupé = déjà en mission."""
+    def agents(self, pcf: User) -> list[tuple[User, bool, bool]]:
+        """(agent, occupé, occupé pour le réel) : agents actifs du module sur le territoire du PCF ; occupé = déjà en
+        mission ; occupé pour le réel = déjà sur une mission réelle (une tâche d'exercice ne compte pas)."""
         if pcf.module_id is None:
             return []
         agents = self.users.active({RoleCode.AGENT_MODULE}, {pcf.module_id}, self.territoires(pcf))
-        occupes = agents_occupes(self.db, {a.id for a in agents})
-        return [(a, a.id in occupes) for a in agents]
+        toutes, reelles = occupations(self.db, {a.id for a in agents})
+        return [(a, a.id in toutes, a.id in reelles) for a in agents]
 
     def moyens(self, module_id: int, territoire_ids: set[int]) -> list[Moyen]:
         return MoyenRepository(self.db).list(territoire_ids, module_id)
 
-    def choisir_agents(self, pcf: User, agent_ids: list[int], deja: set[int] | None = None) -> list[User]:
+    def choisir_agents(
+        self, pcf: User, agent_ids: list[int], deja: set[int] | None = None, exercice: bool = True,
+    ) -> list[User]:
         """Agents choisis par leur nom : du module et du territoire du PCF, disponibles, sans autre mission ouverte
         (zone ou intervention : un agent n'a qu'une mission à la fois). `deja` : agents déjà sur l'intervention."""
         deja = deja or set()
         ids = [i for i in dict.fromkeys(agent_ids) if i not in deja]
         territoires = self.territoires(pcf)
-        occupes = agents_occupes(self.db, set(ids))
+        occupes = agents_occupes(self.db, set(ids), pour_exercice=exercice)
         out = []
         for agent_id in ids:
             agent = self.users.get(agent_id)
@@ -285,7 +288,8 @@ class DemandeInterneService:
         intervention = demande.intervention
         interventions = InterventionService(self.db)
         interventions._exiger_engage(intervention.responsable, intervention.signalement)
-        agents = self.ressources.choisir_agents(pcf, agent_ids, {a.agent_id for a in intervention.affectations})
+        agents = self.ressources.choisir_agents(pcf, agent_ids, {a.agent_id for a in intervention.affectations},
+                                                exercice=bool(intervention.signalement.exercice))
         recenses = {m.id: m for m in self.ressources.moyens(pcf.module_id, self.ressources.territoires(pcf))}
         lignes = self.ressources.lignes(recenses, moyens, envoi=True)
         if not agents and not lignes:

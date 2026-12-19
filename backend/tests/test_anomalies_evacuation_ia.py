@@ -248,14 +248,21 @@ def test_separee_des_anomalies_signalees_a_la_main(client, demo, db):
 
 
 def test_exercice_et_textes_arabes(client, demo):
+    # Lot 1 (18/12, décision du chef de projet) : pendant un exercice, l'IA d'aide est muette : le contrôle de l'IA
+    # n'est pas appelé sur un plan d'exercice (409), rien n'est signalé, la liste reste vide.
     pid = _creer_plan(client, demo, "C2", exercice=True)
-    res = _verifier(client, demo(PCF_PC), pid).json()
-    assert res["raison"].startswith("[EXERCICE] ") and res["raison_ar"].startswith("[تمرين] رُصد إخلاء ناقص")
+    res = _verifier(client, demo(PCF_PC), pid)
+    assert res.status_code == 409 and res.json()["detail_ar"]
+    assert _notifs(client, demo(APC), "ANOMALIE_EVACUATION_IA") == []
+    assert client.get(f"/api/plans/{pid}/anomalies-evacuation-ia", headers=auth(demo(APC))).json() == []
+    reel = _creer_plan(client, demo, "C2")
+    res = _verifier(client, demo(PCF_PC), reel).json()
+    assert res["raison_ar"].startswith("رُصد إخلاء ناقص")
     assert "رقم 3 (الفيضانات)" in res["raison_ar"] and "الاستعجال" in res["raison_ar"]
     assert res["recommandation_humaine_ar"] and res["mention_gouvernance_ar"]
     [note] = _notifs(client, demo(APC), "ANOMALIE_EVACUATION_IA")
-    assert note["message"].count("[EXERCICE]") == 1
-    assert note["message_ar"].startswith("[تمرين] [تنبيه الذكاء الاصطناعي] رُصد إخلاء ناقص")
+    assert "[EXERCICE]" not in note["message"]
+    assert note["message_ar"].startswith("[تنبيه الذكاء الاصطناعي] رُصد إخلاء ناقص")
     for type_code, precision in (("C4", ""), ("C5", "Pont coupé."), ("C8", "Accès fermé."), ("C7", "")):
         plan = _creer_plan(client, demo, type_code)
         ano = client.post(f"/api/plans/{plan}/anomalies-evacuation-ia/non-faite", headers=auth(demo(PC)),

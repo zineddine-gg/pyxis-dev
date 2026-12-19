@@ -1,6 +1,9 @@
 // L6 : accès à l'API du programme des exercices (décret 19-59, art. 47) et des bulletins de veille (art. 21).
 
-import type { AvisPc, Bulletin, BulletinIn, ChoixVeille, Exercice, MotifAnnulation, MotifLeveeVeille } from "../domain/exercices";
+import type {
+  AvisPc, Bulletin, BulletinIn, ChoixVeille, Exercice, MotifAnnulation, MotifLeveeVeille, SignalementExercice,
+  SignalementExerciceIn,
+} from "../domain/exercices";
 import { request } from "./http";
 
 export const exercicesApi = {
@@ -17,8 +20,15 @@ export const exercicesApi = {
   relancerAvis: (id: number) => request<Exercice>(`/api/exercices/${id}/avis/relancer`, { method: "POST", json: {} }),
   /** L'autorité arrête l'exercice au programme, après l'avis de la Protection civile. */
   arreter: (id: number) => request<Exercice>(`/api/exercices/${id}/arreter`, { method: "POST", json: {} }),
-  /** Déclenche le plan du type prévu, en exercice, à partir de la date prévue (exercice arrêté). */
+  /** Lot 1 : le pilote lance l'exercice (sans plan) à partir de la date prévue (exercice arrêté). */
   lancer: (id: number) => request<Exercice>(`/api/exercices/${id}/lancer`, { method: "POST", json: {} }),
+  /** Lot 1 : le pilote envoie un signalement d'exercice, routé à la Protection civile comme un vrai. */
+  signaler: (id: number, data: SignalementExerciceIn) =>
+    request<SignalementExercice>(`/api/exercices/${id}/signalements`, { method: "POST", json: data }),
+  signalements: (id: number) => request<SignalementExercice[]>(`/api/exercices/${id}/signalements`),
+  /** Lot 1 : le pilote termine l'exercice (après la levée du plan d'exercice). */
+  terminer: (id: number) => request<Exercice>(`/api/exercices/${id}/terminer`, { method: "POST", json: {} }),
+  interrompre: (id: number) => request<Exercice>(`/api/exercices/${id}/interrompre`, { method: "POST", json: {} }),
 };
 
 export const veilleApi = {

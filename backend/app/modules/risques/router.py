@@ -20,6 +20,7 @@ from app.core.access.permissions import Perm
 from app.core.database import get_db
 from app.modules.auth.models import User
 from app.modules.risques.commune import risques_de_la_commune
+from app.modules.risques.exercice_zone import exercice_en_cours_sur_zone
 from app.modules.risques.interdiction import InterdictionService, zones_publiques
 from app.modules.risques.missions import LIMITE_MISSIONS, MissionZoneService, libelle_mission
 from app.modules.risques.models import (
@@ -169,6 +170,8 @@ class EtatIn(BaseModel):
     # Module 2 qui ferme l'accès de lui-même (état « interdite ») : ses mesures, obligatoires.
     mesures: list[str] = Field(default_factory=list, max_length=12)
     mesures_precision: str = Field(default="", max_length=PRECISION_CHARGE_MAX)
+    # Relecture des lots 0-1 : pendant un exercice, fermeture (« interdite ») confirmée réelle.
+    fermeture_reelle: bool = False
 
 
 class DemandeInterdictionIn(BaseModel):
@@ -177,6 +180,8 @@ class DemandeInterdictionIn(BaseModel):
     motif_code: MotifEtatCode
     precision: str = Field(default="", max_length=PRECISION_ETAT_MAX)
     etat_actuel: EtatSurveillance
+    # Relecture des lots 0-1 : pendant un exercice, demande confirmée réelle.
+    fermeture_reelle: bool = False
 
 
 class DemandeLeveeIn(BaseModel):
@@ -244,6 +249,9 @@ class SurveillanceOut(BaseModel):
     peut_interdire: bool
     interdiction_demandee: bool
     levee_demandee: bool
+    # Relecture des lots 0-1 : un exercice est en cours sur un territoire qui recoupe celui de la zone (l'écran demande
+    # alors de confirmer qu'une fermeture est réelle).
+    exercice_en_cours: bool = False
 
     @classmethod
     def champs(cls, z: ZoneRisque, user: User, surveillance: SurveillanceZoneService, types: dict[str, str]) -> dict:
@@ -262,6 +270,7 @@ class SurveillanceOut(BaseModel):
             peut_suivre_missions=surveillance.peut_suivre_missions(user, z),
             peut_interdire=surveillance.peut_interdire(user, z),
             interdiction_demandee=demandee, levee_demandee=levee,
+            exercice_en_cours=exercice_en_cours_sur_zone(surveillance.db, z),
         )
 
     @classmethod
@@ -652,7 +661,7 @@ def change_surveillance(
     """Protection civile : normale ↔ surveillée. Module 2 : ferme l'accès (interdite, avec ses mesures) et le rouvre."""
     surveillance = SurveillanceZoneService(db)
     zone = surveillance.changer_etat(zone_id, user, data.etat, data.motif_code, data.precision, data.etat_actuel,
-                                     list(data.mesures), data.mesures_precision or None)
+                                     list(data.mesures), data.mesures_precision or None, data.fermeture_reelle)
     return _detail(zone, user, SurveillanceZoneService(db))
 
 
@@ -661,7 +670,8 @@ def ask_forbidden(
     zone_id: int, data: DemandeInterdictionIn, db: Session = Depends(get_db), user: User = Depends(_lecture)
 ) -> SurveillanceDetailOut:
     """La Protection civile demande l'interdiction d'accès : la zone reste surveillée, le module 2 ferme l'accès."""
-    InterdictionService(db).demander(zone_id, user, data.motif_code, data.precision or None, data.etat_actuel)
+    InterdictionService(db).demander(zone_id, user, data.motif_code, data.precision or None, data.etat_actuel,
+                                     data.fermeture_reelle)
     surveillance = SurveillanceZoneService(db)
     return _detail(surveillance.zone_lisible(zone_id, user), user, surveillance)
 

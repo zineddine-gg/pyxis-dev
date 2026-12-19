@@ -98,6 +98,8 @@ def cause_probable(db: Session, signalement: Signalement, analyse: dict) -> dict
         select(Signalement).where(
             Signalement.id != signalement.id,
             Signalement.statut != Statut.REJETE,
+            # Lot 1 : un signalement d'exercice n'aide jamais à analyser un vrai signalement.
+            Signalement.exercice.is_not(True),
             Signalement.cree_le >= quand - delai,
             Signalement.cree_le <= quand + delai,
         )

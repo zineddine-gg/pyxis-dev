@@ -44,7 +44,9 @@ d'une zone, ni qui le pose. Ce circuit est donc un choix de l'OC-12, à justifie
   PCO des territoires concernés reçoivent alors la notification propre à cette charge, et non celle du changement
   d'état.
 
-Pas d'exercice : ni les zones ni les signalements ne portent de marqueur d'exercice (il n'existe que sur les plans).
+Pas d'exercice pour les zones : elles appartiennent au référentiel réel (carte publique). Lot 1 (18/12) : un
+signalement d'exercice porte son marqueur (`Signalement.exercice`) ; l'alerte « zone surveillée » qu'il déclenche est
+marquée « [EXERCICE] » comme lui.
 Ce fichier n'importe pas le service des signalements : il est importé par lui (confirmation).
 """
 
@@ -396,7 +398,10 @@ class SurveillanceZoneService:
         visibles = self.visibles(user)
         if not visibles:
             return []
-        stmt = self._candidats(zone).where(Signalement.id.in_(visibles))
+        # Relecture des lots 0-1 (choix de l'application) : une zone du référentiel est réelle (carte publique, citoyens
+        # prévenus) ; les signalements d'exercice ne comptent ni dans sa liste ni dans ses nombres, pour qu'une alerte
+        # simulée ne fasse jamais passer une vraie zone « en alerte ».
+        stmt = self._candidats(zone).where(Signalement.id.in_(visibles), Signalement.exercice.is_not(True))
         if statut:
             stmt = stmt.where(Signalement.statut == statut)
         rows = self.db.scalars(stmt.order_by(Signalement.cree_le.desc(), Signalement.id.desc()))
@@ -418,7 +423,7 @@ class SurveillanceZoneService:
 
     def changer_etat(
         self, zone_id: int, user: User, etat: str, motif_code: str, precision: str | None, etat_actuel: str,
-        mesures: list[str] | None = None, mesures_precision: str | None = None,
+        mesures: list[str] | None = None, mesures_precision: str | None = None, fermeture_reelle: bool = False,
     ) -> ZoneRisque:
         """`motif_code` : motif prédéfini permis pour le nouvel état ; `precision` : précision dictée (obligatoire pour
         « autre »). `etat_actuel` : l'état que l'écran affichait, obligatoire (409 s'il a changé entre-temps) : un écran
@@ -447,6 +452,11 @@ class SurveillanceZoneService:
             )
         if etat == ancien:
             raise ConflictError(f"La zone est déjà « {ETATS_SURVEILLANCE[etat]} ».")
+        if etat == ETAT_INTERDITE:
+            # Relecture des lots 0-1 : pendant un exercice, fermeture d'une vraie zone confirmée réelle (409 sinon).
+            from app.modules.risques.exercice_zone import exiger_fermeture_reelle
+
+            exiger_fermeture_reelle(self.db, zone, fermeture_reelle)
         if not m2:
             if etat == ETAT_INTERDITE:
                 raise BusinessRuleError(

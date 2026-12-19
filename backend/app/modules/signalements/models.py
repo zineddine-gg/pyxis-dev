@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -14,6 +14,17 @@ from app.modules.territoires.models import Territoire
 
 def _now() -> datetime:
     return datetime.now(UTC)
+
+
+# Lot 1 (18/12, choix de l'application) : origine d'un signalement, liste fermée. « capteur » et « drone » sont
+# prévus pour le lot 7 (aucune route ne les crée encore).
+SOURCES_SIGNALEMENT: dict[str, str] = {
+    "citoyen": "Citoyen",
+    "agent": "Agent de terrain",
+    "exercice": "Exercice",
+    "capteur": "Capteur",
+    "drone": "Drone",
+}
 
 
 class Signalement(Base):
@@ -50,6 +61,16 @@ class Signalement(Base):
     # Suite 4, tâche 27 (loi 18-07, art. 9 e) : texte, adresse et photo effacés, position arrondie, à la fin de la
     # durée de conservation ou à la demande d'effacement de son auteur.
     anonymise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Lot 1 (18/12, choix de l'application) : un signalement d'exercice est marqué explicitement, jamais déduit. Il
+    # est créé par le pilote d'un exercice lancé (`exercices/service.py`) et suit le vrai circuit (Protection civile,
+    # PCO, PCF, « hors de contrôle », autorité, plan d'exercice). Un signalement de citoyen n'est JAMAIS un exercice.
+    exercice: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    # Exercice du programme annuel (L6, `exercices_programmes.id`) ; pas de clé étrangère déclarée (la table est créée
+    # par un autre module) : le lien est contrôlé par le service.
+    exercice_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    # Origine du signalement (liste fermée, SOURCES_SIGNALEMENT) : citoyen, agent, exercice ; capteur et drone plus
+    # tard (lot 7).
+    source: Mapped[str] = mapped_column(String(12), default="citoyen")
 
     auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
     decide_par: Mapped[User | None] = relationship(foreign_keys=[decide_par_id], lazy="joined")

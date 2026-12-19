@@ -31,8 +31,9 @@ situation des autres modules : comme pour la route des points de situation (D37)
 plus strict compatible avec l'OC. De même, hors autorité, une ligne n'est montrée que si la route d'origine la donne
 au compte (`_droits_des_routes`) : évacuations (D28), comptes rendus en retard (D43), agents sans réponse (D43). Tout autre compte : 403 (404 hors de son territoire). Lecture seule.
 
-Ni les signalements ni les interventions ne portent de marqueur d'exercice : la main courante d'un exercice reprend
-donc les événements réels du territoire pendant l'exercice ; la réponse dit si le plan est un exercice.
+Lot 1 (18/12) : la nature du signalement est explicite. La main courante d'un plan d'exercice ne reprend que les
+signalements de son exercice programmé (et leurs interventions) ; celle d'un plan réel n'en reprend jamais
+(plans/perimetre.py, `condition_signalements`). La réponse dit si le plan est un exercice.
 """
 
 from __future__ import annotations

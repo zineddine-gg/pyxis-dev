@@ -372,6 +372,8 @@ export type CompteRendu = {
   plan: string;
   plan_reference: string;
   plan_actif: boolean;
+  /** Relecture des lots 0-1 : plan d'exercice (brouillon par l'IA coupé tant qu'il est actif). */
+  plan_exercice?: boolean;
   /** urgence (phase d'urgence) | rehabilitation */
   phase: string;
   phase_libelle: string;

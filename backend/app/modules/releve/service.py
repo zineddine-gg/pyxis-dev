@@ -29,8 +29,8 @@ from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError,
 from app.modules.auth.models import User
 from app.modules.journal.service import journaliser
 from app.modules.organismes.models import Module
-from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.models import Plan
+from app.modules.plans.modules_prevus import numeros_prevus
 from app.modules.plans.points_situation import PointSituationService
 from app.modules.releve.models import SuiviReleve
 from app.modules.releve.referentiel import COMMENTAIRE_MAX, ETATS, MESURES
@@ -50,7 +50,7 @@ class ReleveService:
     def __init__(self, db: Session):
         self.db = db
         self.points = PointSituationService(db)
-        self._releve_par_type: dict[str, set[int]] = {}
+        self._releve_par_type: dict[int, set[int]] = {}
 
     # ------------------------------------------------------------------ données
 
@@ -66,11 +66,11 @@ class ReleveService:
         return {mm.module.numero for mm in plan.modules if mm.libere_le is None or not actifs}
 
     def _numeros_releve(self, plan: Plan) -> set[int]:
-        """Modules de la table du relèvement pour le type du plan (OC-11, ModuleParType)."""
-        if plan.type_code not in self._releve_par_type:
-            self._releve_par_type[plan.type_code] = {
-                m.numero for m in ModuleRepository(self.db).modules_for(plan.type_code, "rehabilitation")}
-        return self._releve_par_type[plan.type_code]
+        """Modules de la table du relèvement pour le type du plan (OC-11, ModuleParType). Lot 0 (18/12) : la liste
+        figée au déclenchement du plan d'abord (`Plan.modules_prevus`), la table seulement pour un ancien plan."""
+        if plan.id not in self._releve_par_type:
+            self._releve_par_type[plan.id] = set(numeros_prevus(self.db, plan, "rehabilitation"))
+        return self._releve_par_type[plan.id]
 
     def _situation(self, plan: Plan, numero: int) -> tuple[bool, bool]:
         """(suivable, peut_avancer) d'un module chargé d'une mesure sur ce plan.

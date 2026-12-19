@@ -42,6 +42,7 @@ from app.modules.journal.service import journaliser
 from app.modules.moyens.models import Moyen
 from app.modules.organismes.models import Module, Organisme
 from app.modules.plans.models import Plan
+from app.modules.exercices.ia_muette import refuser_pendant_exercice
 from app.modules.plans.perimetre import marqueur_exercice_objet
 from app.modules.proposition_ia import modele
 from app.modules.proposition_ia import referentiel as ref
@@ -110,8 +111,8 @@ class PropositionService:
         """Agents qu'il pourrait envoyer à la main : son module, sa commune, disponibles, sans autre mission. Les plus
         proches d'abord (position de moins de 30 minutes, sur un plan déclenché du même genre : exercice ou réel)."""
         candidats = [
-            a for a, missions in self.interventions.agents_du_module(user)
-            if missions == 0 and a.disponible and a.territoire_id == user.territoire_id
+            a for a, toutes, reelles in self.interventions.agents_du_module(user)
+            if (toutes if exercice else reelles) == 0 and a.disponible and a.territoire_id == user.territoire_id
         ]
         positions: dict[int, PositionSuivi] = {}
         if candidats and signalement.latitude is not None and signalement.longitude is not None:
@@ -336,6 +337,8 @@ class PropositionService:
             # Mêmes règles que le lancement à la main : un module en alerte part quand la Protection civile le demande.
             self.interventions._exiger_depart(signalement, user)
         exercice = marqueur_exercice_objet(self.db, "signalement", signalement.id)
+        # Lot 1 (18/12) : pendant un exercice, l'IA d'aide est muette : pas de proposition de moyens (409).
+        refuser_pendant_exercice(exercice)
         libres = self.agents_libres(user, signalement, exercice)
         modules = self._modules_renfort(user, signalement)
         moyens = self._moyens_par_module(signalement, modules)
@@ -398,6 +401,7 @@ class PropositionService:
             raise ConflictError("Cette proposition ne contient rien à envoyer : demandez-en une nouvelle.")
         if proposition.exercice != marqueur_exercice_objet(self.db, "signalement", signalement.id):
             raise ConflictError("La situation a changé (exercice ou réel) : demandez une nouvelle proposition.")
+        refuser_pendant_exercice(proposition.exercice)
         agents = list(dict.fromkeys(choix.agents))
         taches = self._taches_choisies(user, choix.taches)
         renforts = list(choix.renforts)

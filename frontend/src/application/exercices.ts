@@ -1,7 +1,7 @@
 // L6 : cas d'usage du programme des exercices et des bulletins de veille. Chaque action prévient les écrans ouverts.
 
 import { exercicesApi, veilleApi } from "../data/exercicesApi";
-import type { AvisPc, BulletinIn, MotifAnnulation, MotifLeveeVeille } from "../domain/exercices";
+import type { AvisPc, BulletinIn, MotifAnnulation, MotifLeveeVeille, SignalementExerciceIn } from "../domain/exercices";
 import { announce, useLiveAsync } from "./live";
 
 export const useExercices = (annee?: number) => useLiveAsync(() => exercicesApi.liste(annee), [annee]);
@@ -13,7 +13,14 @@ export const exerciceActions = {
   avis: (id: number, avis: AvisPc, precision: string) => exercicesApi.avis(id, avis, precision).then(announce),
   arreter: (id: number) => exercicesApi.arreter(id).then(announce),
   relancerAvis: (id: number) => exercicesApi.relancerAvis(id).then(announce),
+  signaler: (id: number, data: SignalementExerciceIn) => exercicesApi.signaler(id, data).then(announce),
+  terminer: (id: number) => exercicesApi.terminer(id).then(announce),
+  interrompre: (id: number) => exercicesApi.interrompre(id).then(announce),
 };
+
+/** Lot 1 : signalements envoyés par le pilote (lecture seulement s'il pilote l'exercice). */
+export const useSignalementsExercice = (id: number | null) =>
+  useLiveAsync(() => (id ? exercicesApi.signalements(id) : Promise.resolve([])), [id]);
 
 export const useBulletins = (enCours = false) => useLiveAsync(() => veilleApi.liste(enCours), [enCours]);
 export const useChoixVeille = (actif: boolean) =>

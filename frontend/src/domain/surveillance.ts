@@ -84,6 +84,8 @@ export type ZoneSurveillance = {
   interdiction_demandee: boolean;
   /** Levée demandée par la Protection civile au module 2. */
   levee_demandee: boolean;
+  /** Relecture des lots 0-1 : exercice en cours sur le territoire (une fermeture doit être confirmée réelle). */
+  exercice_en_cours?: boolean;
 };
 
 /** Motifs d'une demande de levée (zone rouverte). */

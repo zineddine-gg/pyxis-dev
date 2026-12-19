@@ -27,6 +27,7 @@ import { MesMissionsZone } from "../missionsZone";
 import { MissionsAgent } from "../renforts";
 import { useToast } from "../useToast";
 import { Badge, Empty, GraviteBadge, PageHead } from "../ui";
+import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { BandeauHorsLigne, EnvoisEnAttente, NumerosUtiles } from "../HorsLigne";
 import PhrasesRapides from "../../components/PhrasesRapides";
 import TexteDictable from "../../components/TexteDictable";
@@ -163,6 +164,7 @@ export function TacheDuMoment() {
       <div className="orsec-card__head">
         <span className="op-row__ref">{t.intervention_reference}</span>
         <Badge tone="info">{tr(`dom.etatAffectation.${t.etat}`)}</Badge>
+        <BadgeExercice actif={s.exercice} />
       </div>
       <h2 className="orsec-card__title">
         {s.categorie_libelle} — {s.commune}
@@ -218,8 +220,10 @@ function TacheCard({ tache: t }: { tache: TacheVue }) {
           <Badge tone={done ? "success" : "info"}>{tr(`dom.etatAffectation.${t.etat}`)}</Badge>
           {t.enAttente.length > 0 && <Badge tone="warning">{tr("ag.attenteEnvoi")}</Badge>}
           <EtatInterventionBadge etat={t.intervention_etat} />
+          <BadgeExercice actif={s.exercice} />
         </span>
       </div>
+      <BandeauExercice actif={s.exercice} />
       <h3 className="orsec-card__title">
         {s.categorie_libelle} — {s.commune}
       </h3>

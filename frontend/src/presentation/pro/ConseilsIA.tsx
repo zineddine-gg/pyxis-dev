@@ -36,7 +36,22 @@ type Props = {
   exercice?: boolean;
 };
 
-export function ConseilsIA({ planId, planOrsecId, cas, exercice = false }: Props) {
+/** Lot 1 (18/12, décision du chef de projet) : pendant un exercice (plan d'exercice non levé), l'IA d'aide est muette ;
+ *  le serveur refuse aussi (409). Seuls les retours après la levée (« après la levée », « après l'exercice ») restent. */
+export function ConseilsIA(props: Props) {
+  const { t } = useI18n();
+  const apresCoup = props.cas.some((c) => c === "apres_levee" || c === "apres_exercice");
+  if (props.exercice && !apresCoup) {
+    return (
+      <p className="pro-banner tone-info is-compact" role="status">
+        {t("lot1.ia.muette")}
+      </p>
+    );
+  }
+  return <ConseilsIAActif {...props} />;
+}
+
+function ConseilsIAActif({ planId, planOrsecId, cas, exercice = false }: Props) {
   const { t, lang } = useI18n();
   const [choix, setChoix] = useState<ChoixConseils | null>(null);
   const [calcul, setCalcul] = useState<CalculConseil | null>(null);

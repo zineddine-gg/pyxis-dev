@@ -1,8 +1,11 @@
 // L6 (EQ02-455) : programme annuel des exercices (décret 19-59, art. 47).
 // - L'autorité du territoire (président de l'APC, wali) programme un exercice : date et type de risque en puces ;
 //   le serveur rappelle l'exercice 7 jours avant (choix de l'application) à l'autorité et au secrétaire général.
-// - À partir de la date prévue, l'autorité lance l'exercice : le plan du type prévu est déclenché en exercice
-//   (marqueur « [EXERCICE] » partout). Elle peut aussi l'annuler avec un motif en puces et une précision dictée.
+// - Lot 1 (18/12) : à partir de la date prévue, le PILOTE (secrétaire général par défaut, réglage de l'administrateur)
+//   lance l'exercice SANS plan, puis envoie le signalement de départ (type de l'exercice, commune du territoire,
+//   dégâts en puces, description en phrases prêtes et dictée). Il suit le vrai circuit jusqu'au plan d'exercice
+//   déclenché par l'autorité sur demande (marqueur « [EXERCICE] » partout). Le pilote termine l'exercice après la
+//   levée du plan. L'autorité peut annuler avec un motif en puces et une précision dictée.
 // - Le secrétaire général et le wali (communes de sa wilaya) lisent le programme.
 // - Correction du 11/12 (art. 47 : programme établi « en concertation avec les services de la protection civile ») :
 //   le PCF du module 1 du territoire donne son avis (favorable, ou avec réserves en puces + dictée) ; l'autorité
@@ -12,7 +15,10 @@
 
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { exerciceActions, useExercices } from "../../../application/exercices";
+import { exerciceActions, useExercices, useSignalementsExercice } from "../../../application/exercices";
+import { useReferentiel } from "../../../application/orsec";
+import { useAsync } from "../../../application/useAsync";
+import { referentielApi } from "../../../data/orsecApi";
 import { useI18n } from "../../../application/i18n";
 import { useAuth } from "../../../application/auth/useAuth";
 import { errorMessage } from "../../../application/useAsync";
@@ -236,14 +242,30 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
         </div>
       )}
       {avis && avisable && prevu && !arrete && <DonnerAvis e={e} onDone={() => setAvis(false)} />}
+      {e.pilote && prevu && arrete && (
+        <div className="pro-form__actions">
+          <button type="button" className={btn(space, "primary", true)} disabled={pending || !jourVenu} onClick={lancer}
+            title={jourVenu ? undefined : t("ex.notYet")}>
+            {t("ex.launch")}
+          </button>
+          <p className="pro-sub">{t("lot1.ex.launchLead")}</p>
+        </div>
+      )}
+      {e.statut === "lance" && e.lance_le && (
+        <p className="pro-sub">
+          {e.lance_par && t("lot1.ex.lancePar", { nom: e.lance_par, date: formatDateTime(e.lance_le, lang) })}{" "}
+          {e.en_cours && <Badge tone="warning">{t("lot1.ex.enCours")}</Badge>}
+          {e.termine_le && t(e.fin === "interrompue" ? "lot1.ex.interrompu" : "lot1.ex.termine",
+            { date: formatDateTime(e.termine_le, lang), nom: e.termine_par ?? "—" })}
+        </p>
+      )}
+      {/* Relecture des lots 0-1 : le bloc du pilote reste jusqu'à la fin de l'exercice (le bouton « Terminer » est
+          utilisable une fois le plan d'exercice levé) ; l'autorité peut interrompre l'exercice (le réel d'abord). */}
+      {e.pilote && e.statut === "lance" && e.en_cours && <PiloteExercice e={e} />}
+      {e.peut_interrompre && <InterrompreExercice e={e} />}
       {gerable && prevu && (
         <div className="pro-form__actions">
-          {arrete ? (
-            <button type="button" className={btn(space, "primary", true)} disabled={pending || !jourVenu} onClick={lancer}
-              title={jourVenu ? undefined : t("ex.notYet")}>
-              {t("ex.launch")}
-            </button>
-          ) : (
+          {arrete ? null : (
             <button type="button" className={btn(space, "primary", true)} disabled={pending || !e.avis_pc} onClick={arreter}
               title={e.avis_pc ? undefined : t("ex.attendreAvis")}>
               {t("ex.arreter")}
@@ -355,6 +377,186 @@ function Annuler({ e, onDone }: { e: Exercice; onDone: () => void }) {
       {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
       <div className="pro-form__actions">
         <button type="submit" className={btn(space, "danger")} disabled={pending || !motif}>{t("ex.cancelDo")}</button>
+      </div>
+    </form>
+  );
+}
+
+
+/** Lot 1 (18/12) : le pilote envoie les signalements de l'exercice (ils suivent le vrai circuit) et le termine. */
+function PiloteExercice({ e }: { e: Exercice }) {
+  const { t, tc } = useI18n();
+  const space = useSpace();
+  const { notify, fail } = useToast();
+  const envoyes = useSignalementsExercice(e.id);
+  const [ouvert, setOuvert] = useState(false);
+  const [pending, setPending] = useState(false);
+
+  async function terminer() {
+    if (!window.confirm(t("lot1.ex.terminerConfirm"))) return;
+    setPending(true);
+    try {
+      await exerciceActions.terminer(e.id);
+      notify(t("lot1.ex.termineOk"));
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="pro-form">
+      <p className="pro-sub"><Badge tone="info">{t("lot1.ex.pilote")}</Badge> {t("lot1.ex.signalerLead")}</p>
+      <h4 className="op-h3">{t("lot1.ex.envoyes")}</h4>
+      {envoyes.data?.length ? (
+        <ul className="pro-list">
+          {envoyes.data.map((s) => (
+            <li key={s.id}>
+              {t("lot1.ex.ligne", { ref: s.reference, commune: tc(s.commune), statut: t(`statut.${s.statut}`) })}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="pro-sub">{t("lot1.ex.aucun")}</p>
+      )}
+      {e.jeu_fini && <p className="pro-banner tone-info is-compact">{t("lot1.ex.jeuFini")}</p>}
+      <div className="pro-form__actions">
+        {!e.jeu_fini && (
+          <button type="button" className={btn(space, ouvert ? "soft" : "primary", true)} onClick={() => setOuvert((v) => !v)}>
+            {t("lot1.ex.signaler")}
+          </button>
+        )}
+        <button type="button" className={btn(space, "soft", true)} disabled={pending || e.plan_actif} onClick={terminer}
+          title={e.plan_actif ? t("lot1.ex.terminerAttendre") : undefined}>
+          {t("lot1.ex.terminer")}
+        </button>
+      </div>
+      {e.plan_actif && <p className="pro-sub">{t("lot1.ex.terminerAttendre")}</p>}
+      {ouvert && !e.jeu_fini && <SignalerExercice e={e} onDone={() => { setOuvert(false); envoyes.reload?.(); }} />}
+    </div>
+  );
+}
+
+/** Relecture des lots 0-1 (règle du 14/12, choix de l'application) : l'autorité, invitée à arrêter l'exercice parce
+ *  que le réel passe d'abord, l'interrompt (son plan d'exercice, s'il est actif, se lève d'abord). */
+function InterrompreExercice({ e }: { e: Exercice }) {
+  const { t } = useI18n();
+  const space = useSpace();
+  const { notify, fail } = useToast();
+  const [pending, setPending] = useState(false);
+
+  async function interrompre() {
+    if (!window.confirm(t("lot1.ex.interrompreConfirm"))) return;
+    setPending(true);
+    try {
+      await exerciceActions.interrompre(e.id);
+      notify(t("lot1.ex.interrompuOk"));
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="pro-form__actions">
+      <button type="button" className={btn(space, "danger", true)} disabled={pending || e.plan_actif} onClick={interrompre}
+        title={e.plan_actif ? t("lot1.ex.terminerAttendre") : undefined}>
+        {t("lot1.ex.interrompre")}
+      </button>
+      <p className="pro-sub">{t(e.plan_actif ? "lot1.ex.terminerAttendre" : "lot1.ex.interrompreLead")}</p>
+    </div>
+  );
+}
+
+const DEGATS_SIGNALEMENT = ["cultures", "betail", "batiments_agricoles", "materiel", "irrigation"] as const;
+const DESCRIPTION_MIN = 10;
+const DESCRIPTION_MAX = 2000;
+
+/** Formulaire du signalement d'exercice : mêmes champs que celui du citoyen, en choix prédéfinis et dictée. */
+function SignalerExercice({ e, onDone }: { e: Exercice; onDone: () => void }) {
+  const { t, tc } = useI18n();
+  const space = useSpace();
+  const { notify } = useToast();
+  const referentiel = useReferentiel();
+  const communes = useAsync(
+    () => (e.territoire_niveau === "commune"
+      ? Promise.resolve([{ id: e.territoire_id, nom: e.territoire_nom }])
+      : referentielApi.territoires("commune", e.territoire_id)),
+    [e.territoire_id, e.territoire_niveau],
+  );
+  const evenements = referentiel.data?.types.find((x) => x.code === e.type_code)?.evenements ?? [];
+  const [categorie, setCategorie] = useState("");
+  const [commune, setCommune] = useState<string>(e.territoire_niveau === "commune" ? String(e.territoire_id) : "");
+  const [personnes, setPersonnes] = useState("0");
+  const [degats, setDegats] = useState<string[]>([]);
+  const [description, setDescription] = useState("");
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(ev: FormEvent) {
+    ev.preventDefault();
+    if (!categorie || !commune) return;
+    if (description.trim().length < DESCRIPTION_MIN) {
+      setErreur(t("lot1.ex.descriptionMin"));
+      return;
+    }
+    setPending(true);
+    setErreur(null);
+    try {
+      const s = await exerciceActions.signaler(e.id, {
+        categorie, commune_id: Number(commune), nombre_personnes: Math.max(0, Number(personnes) || 0), degats,
+        description: description.trim(),
+      });
+      notify(t("lot1.ex.envoye", { ref: s.reference }));
+      onDone();
+    } catch (err) {
+      setErreur(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="pro-form" onSubmit={submit} noValidate>
+      <Field label={t("lot1.ex.evenement")} wide>
+        <Chips<string> label={t("lot1.ex.evenement")} value={categorie} onChange={setCategorie}
+          options={evenements.map((x) => ({ value: x.code, label: tc(x.libelle) }))} />
+      </Field>
+      <Field label={t("lot1.ex.commune")}>
+        <select className="pro-input" value={commune} onChange={(ev) => setCommune(ev.target.value)}>
+          <option value="">—</option>
+          {(communes.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>{tc(c.nom)}</option>
+          ))}
+        </select>
+      </Field>
+      <p className="pro-sub is-wide">{t("lot1.ex.position")}</p>
+      <Field label={t("lot1.ex.personnes")}>
+        <input className="pro-input" type="number" min={0} max={100000} value={personnes}
+          onChange={(ev) => setPersonnes(ev.target.value)} />
+      </Field>
+      <Field label={t("lot1.ex.degats")} wide>
+        <div className="rc-chips">
+          {DEGATS_SIGNALEMENT.map((d) => (
+            <label key={d} className="pro-check">
+              <input type="checkbox" checked={degats.includes(d)}
+                onChange={(ev) => setDegats((v) => (ev.target.checked ? [...v, d] : v.filter((x) => x !== d)))} />
+              {t(`degat.${d}`)}
+            </label>
+          ))}
+        </div>
+      </Field>
+      <Field label={t("lot1.ex.description")} wide>
+        <PhrasesRapides groupe="signalementExercice" value={description} onChange={setDescription} maxLength={DESCRIPTION_MAX} />
+        <TexteDictable rows={3} maxLength={DESCRIPTION_MAX} value={description} onChange={setDescription} />
+      </Field>
+      {erreur && <p className="pro-banner tone-danger is-compact is-wide" role="alert">{erreur}</p>}
+      <div className="pro-form__actions">
+        <button type="submit" className={btn(space, "primary")} disabled={pending || !categorie || !commune}>
+          {t("lot1.ex.envoyer")}
+        </button>
       </div>
     </form>
   );

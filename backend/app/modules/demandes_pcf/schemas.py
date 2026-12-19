@@ -65,6 +65,8 @@ class AgentChoixOut(BaseModel):
     commune: str | None
     disponible: bool
     occupe: bool
+    # Relecture des lots 0-1 : déjà sur une mission RÉELLE (seul compteur regardé pour un renfort réel).
+    occupe_reel: bool = False
 
 
 class RessourcesPcfOut(BaseModel):

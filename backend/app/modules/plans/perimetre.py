@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import ColumnElement, false, or_, select
+from sqlalchemy import ColumnElement, and_, false, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
@@ -70,23 +70,29 @@ def crises_reelles_pendant(db: Session, plan: Plan) -> list[Plan]:
     return _plans_qui_recoupent(db, plan, reels=True, autre_type=False)
 
 
-def condition_signalements(db: Session, plan: Plan) -> ColumnElement[bool] | None:
-    """Condition sur Signalement pour ne garder que ceux du plan ; None : aucun plan concurrent, tout le territoire."""
+def condition_signalements(db: Session, plan: Plan) -> ColumnElement[bool]:
+    """Condition sur Signalement pour ne garder que ceux du plan.
+
+    Lot 1 (18/12, choix de l'application) : la nature du signalement est explicite (`Signalement.exercice`). Un plan
+    d'exercice ne reprend que les signalements de SON exercice programmé (`Plan.exercice_id`) ; un plan d'exercice
+    déclenché sans signalement (route directe) n'en reprend aucun. Un plan réel ne reprend jamais un signalement
+    d'exercice. Les signalements des citoyens sont toujours réels."""
     if plan.exercice:
-        # Suite 1 : les signalements d'une crise réelle en cours ne vont jamais à un exercice. Suite 2, tâche 14
-        # (décision de l'utilisateur) : un exercice ne prend jamais de signalement réel, même sans crise réelle en cours
-        # (les signalements viennent des citoyens : ils sont toujours réels).
-        return false()
+        # Suite 1 et suite 2, tâche 14 : un exercice ne prend jamais de signalement réel.
+        if plan.exercice_id is None:
+            return false()
+        return and_(Signalement.exercice.is_(True), Signalement.exercice_id == plan.exercice_id)
+    reel = or_(Signalement.exercice.is_(False), Signalement.exercice.is_(None))
     concurrents = plans_concurrents(db, plan)
     if not concurrents:
-        return None
+        return reel
     cle = (_aware(plan.declenche_le), plan.id)
     plus_ancien = all(cle <= (_aware(p.declenche_le), p.id) for p in concurrents)
     condition = Signalement.type_code == plan.type_code
     if plus_ancien:
         autres_types = {p.type_code for p in concurrents}
         condition = or_(condition, Signalement.type_code.is_(None), Signalement.type_code.not_in(autres_types))
-    return condition
+    return and_(reel, condition)
 
 
 def exercice_seul_sur(db: Session, territoire_id: int | None) -> bool:
@@ -104,29 +110,113 @@ def exercice_seul_sur(db: Session, territoire_id: int | None) -> bool:
     return bool(plans) and all(p.exercice for p in plans)
 
 
-def marqueur_exercice_objet(db: Session, objet_type: str | None, objet_id: int | None) -> bool:
-    """Marqueur d'exercice d'un signalement ou d'une intervention (et de ses relances) : voir `exercice_seul_sur`.
-
-    Suite 3, tâche 18 (décision de l'utilisateur du 14/12, sécurité) : un signalement fait par un citoyen n'est JAMAIS
-    marqué exercice, même si le seul plan actif du territoire est un exercice. Un vrai signalement arrive toujours comme
-    réel, avec son intervention et ses relances. Le marqueur reste sur ce qui appartient au plan d'exercice (objet
-    « plan » : voir `journaliser` et `notifier`). Aujourd'hui seuls les citoyens créent des signalements
-    (permission `signalement:creer`), donc aucun signalement ni intervention n'est marqué."""
-    if objet_id is None or objet_type not in ("signalement", "intervention"):
-        return False
+def signalement_de_objet(db: Session, objet_type: str | None, objet_id: int | None) -> Signalement | None:
+    """Signalement d'origine d'un objet du circuit d'alerte : signalement, intervention, affectation d'un agent, demande
+    de renfort, demande de déclenchement (née d'un signalement)."""
+    if objet_id is None:
+        return None
+    if objet_type == "signalement":
+        return db.get(Signalement, objet_id)
     if objet_type == "intervention":
         from app.modules.interventions.models import Intervention
 
         intervention = db.get(Intervention, objet_id)
-        signalement = intervention.signalement if intervention is not None else None
-    else:
-        signalement = db.get(Signalement, objet_id)
-    if signalement is None or signalement.auteur is None or signalement.auteur.role_code == RoleCode.CITOYEN:
+        return intervention.signalement if intervention is not None else None
+    if objet_type == "affectation":
+        from app.modules.interventions.models import AffectationAgent
+
+        affectation = db.get(AffectationAgent, objet_id)
+        return affectation.intervention.signalement if affectation is not None else None
+    if objet_type == "renfort":
+        from app.modules.interventions.models import DemandeAppui
+
+        appui = db.get(DemandeAppui, objet_id)
+        return appui.intervention.signalement if appui is not None else None
+    if objet_type == "mission":
+        # Relecture des lots 0-1 : mission d'un renfort (« faite », etc.), rattachée à son signalement par le renfort.
+        from app.modules.interventions.models import MissionRenfort
+
+        mission = db.get(MissionRenfort, objet_id)
+        return mission.appui.intervention.signalement if mission is not None else None
+    if objet_type == "demande":
+        from app.modules.plans.models import DemandeDeclenchement
+
+        demande = db.get(DemandeDeclenchement, objet_id)
+        if demande is None:
+            return None
+        if demande.signalement_id is not None:
+            return db.get(Signalement, demande.signalement_id)
+        return demande.intervention.signalement if demande.intervention is not None else None
+    return None
+
+
+OBJETS_DU_CIRCUIT = ("signalement", "intervention", "affectation", "renfort", "mission", "demande")
+
+
+def marqueur_exercice_objet(db: Session, objet_type: str | None, objet_id: int | None) -> bool:
+    """Marqueur d'exercice d'un objet du circuit d'alerte (signalement, intervention, affectation, renfort, demande de
+    déclenchement).
+
+    Lot 1 (18/12, choix de l'application) : la nature vient du signalement d'origine (`Signalement.exercice`), posée à
+    sa création par le pilote de l'exercice ; elle n'est jamais déduite des plans du territoire. Un signalement de
+    citoyen n'est JAMAIS un exercice (décision du 14/12, sécurité) : un vrai signalement arrive toujours comme réel.
+    Une demande de déclenchement porte sa propre nature (`DemandeDeclenchement.exercice`)."""
+    if objet_id is None or objet_type not in OBJETS_DU_CIRCUIT:
         return False
-    return exercice_seul_sur(db, signalement.commune_id)
+    if objet_type == "demande":
+        from app.modules.plans.models import DemandeDeclenchement
+
+        demande = db.get(DemandeDeclenchement, objet_id)
+        return bool(demande is not None and demande.exercice)
+    signalement = signalement_de_objet(db, objet_type, objet_id)
+    if signalement is None or not signalement.exercice:
+        return False
+    # Défense en profondeur : un compte citoyen ne crée jamais de signalement d'exercice.
+    return not (signalement.auteur is not None and signalement.auteur.role_code == RoleCode.CITOYEN)
+
+
+def exercice_id_objet(db: Session, objet_type: str | None, objet_id: int | None, plan_id: object = None) -> int | None:
+    """Lot 1 : exercice du programme annuel (`exercices_programmes.id`) d'un objet d'exercice, pour le journal horodaté
+    de l'exercice (base de la note du lot 4). Plan : `Plan.exercice_id` ; objet du circuit : le signalement d'origine ;
+    autre objet qui nomme son plan (`plan=`) : celui du plan."""
+    if objet_type == "exercice" and isinstance(objet_id, int):
+        return objet_id
+    pid = objet_id if objet_type == "plan" else plan_id
+    if isinstance(pid, int) and (objet_type == "plan" or objet_type not in OBJETS_DU_CIRCUIT):
+        plan = db.get(Plan, pid)
+        return plan.exercice_id if plan is not None else None
+    if objet_type == "demande" and isinstance(objet_id, int):
+        from app.modules.plans.models import DemandeDeclenchement
+
+        demande = db.get(DemandeDeclenchement, objet_id)
+        if demande is not None and demande.signalement_id is None and demande.intervention_id is None:
+            return exercice_id_de_demande(db, demande)
+    signalement = signalement_de_objet(db, objet_type, objet_id)
+    return signalement.exercice_id if signalement is not None else None
+
+
+def exercice_id_de_demande(db: Session, demande) -> int | None:
+    """Exercice du programme d'une demande de déclenchement d'exercice : celui de son signalement, sinon (demande du
+    niveau supérieur faite depuis un plan d'exercice) celui du plan d'exercice du même type du territoire demandeur."""
+    if not demande.exercice:
+        return None
+    signalement = None
+    if demande.signalement_id is not None:
+        signalement = db.get(Signalement, demande.signalement_id)
+    elif demande.intervention is not None:
+        signalement = demande.intervention.signalement
+    if signalement is not None:
+        return signalement.exercice_id
+    demandeur = demande.au_nom_de or demande.auteur
+    if demandeur is None or demandeur.territoire_id is None or demande.type_code is None:
+        return None
+    from app.modules.plans.repository import PlanRepository
+
+    propre = PlanRepository(db).actif_du_type(demandeur.territoire_id, demande.type_code, exercice=True)
+    return propre.exercice_id if propre is not None else None
 
 
 __all__ = [
-    "condition_signalements", "crises_reelles_pendant", "exercice_seul_sur", "marqueur_exercice_objet",
-    "plans_concurrents",
+    "condition_signalements", "crises_reelles_pendant", "exercice_id_de_demande", "exercice_id_objet",
+    "exercice_seul_sur", "marqueur_exercice_objet", "plans_concurrents", "signalement_de_objet",
 ]

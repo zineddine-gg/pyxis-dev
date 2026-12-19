@@ -73,6 +73,9 @@ class SignalementResume(BaseModel):
     gravite: int | None
     gravite_libelle: str | None
     statut: str
+    # Lot 1 (18/12) : signalement d'exercice (bandeau « EXERCICE », IA d'aide cachée) et son exercice du programme.
+    exercice: bool = False
+    exercice_id: int | None = None
 
     @classmethod
     def of(cls, s) -> "SignalementResume":
@@ -91,6 +94,8 @@ class SignalementResume(BaseModel):
             gravite=s.gravite,
             gravite_libelle=GRAVITES.get(s.gravite) if s.gravite else None,
             statut=s.statut,
+            exercice=bool(s.exercice),
+            exercice_id=s.exercice_id,
         )
 
 
@@ -430,3 +435,5 @@ class AgentModuleOut(BaseModel):
     commune: str | None
     disponible: bool
     taches_en_cours: int
+    # Relecture des lots 0-1 : missions RÉELLES seulement (une tâche d'exercice ne rend pas l'agent occupé pour le réel).
+    taches_reelles: int = 0

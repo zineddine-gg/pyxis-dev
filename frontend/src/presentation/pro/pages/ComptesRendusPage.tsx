@@ -206,14 +206,17 @@ function CompteRenduPopup({ compte, onClose }: { compte: CompteRendu; onClose: (
       // La croix du tiroir ferme déjà : le pied ne garde que Enregistrer et Remettre.
       footer={edit && (
         <div className={`${space}-actions`}>
-          <button
-            type="button"
-            className={btn(space, "soft")}
-            disabled={pending || aiPending}
-            onClick={() => void genererBrouillonIa()}
-          >
-            {aiPending ? t("s3.cr.aiGenerating") : t("s3.cr.aiDraft")}
-          </button>
+          {/* Relecture des lots 0-1 : pendant un exercice, l'IA qui aide est muette (le joueur rédige seul). */}
+          {!(compte.plan_exercice && compte.plan_actif) && (
+            <button
+              type="button"
+              className={btn(space, "soft")}
+              disabled={pending || aiPending}
+              onClick={() => void genererBrouillonIa()}
+            >
+              {aiPending ? t("s3.cr.aiGenerating") : t("s3.cr.aiDraft")}
+            </button>
+          )}
           <button type="button" className={btn(space)} disabled={pending || aiPending} onClick={() => void envoyer(false)}>{t("s3.save")}</button>
           <button type="button" className={btn(space, "primary")} disabled={pending || aiPending} onClick={() => void envoyer(true)}>{t("s3.cr.handIn")}</button>
         </div>
