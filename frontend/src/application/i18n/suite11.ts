@@ -119,6 +119,9 @@ export const S11_FR: Record<string, string> = {
   "s11.tsit.urgence.hors_controle": "Hors de contrôle",
   "s11.tsit.urgence.renfort": "Renfort sans réponse depuis plus de 30 min",
   "s11.tsit.urgence.point": "Point de situation en retard",
+  // Tâche 89 : point de situation pré-rempli.
+  "s11.point.prerempli": "Rempli avec votre dernier point du {date}. Changez ce qui a bougé : les chiffres restent modifiables.",
+  "s11.point.renvoyer": "Rien de changé, renvoyer",
 };
 
 export const S11_AR: Record<string, string> = {
@@ -231,4 +234,6 @@ export const S11_AR: Record<string, string> = {
   "s11.tsit.urgence.hors_controle": "خارج السيطرة",
   "s11.tsit.urgence.renfort": "تعزيز دون رد منذ أكثر من 30 دقيقة",
   "s11.tsit.urgence.point": "نقطة الوضع متأخرة",
+  "s11.point.prerempli": "مملوء بآخر نقطة أرسلتموها في {date}. غيّروا ما تبدّل: الأرقام تبقى قابلة للتعديل.",
+  "s11.point.renvoyer": "لا تغيير، إعادة الإرسال",
 };

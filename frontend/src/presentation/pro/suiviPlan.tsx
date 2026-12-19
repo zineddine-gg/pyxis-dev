@@ -389,14 +389,39 @@ function PointsVue({ plan }: { plan: Plan }) {
 
 const VIDE: Record<Chiffre, string> = { deces: "", blesses: "", disparus: "", sinistres: "", heberges: "" };
 
+/** Suite 11, tâche 89 (P2 de la revue IHM) : valeurs du dernier point du même module (et du même territoire), pour
+ *  pré-remplir le formulaire. Les moyens qui ne sont plus recensés ou plus disponibles sont laissés de côté, la quantité
+ *  est bornée à celle recensée ; les besoins visent seulement des modules encore proposés. */
+function depuisDernierPoint(dernier: PointSituation, moyensRecenses: MoyenRecense[], modules: { numero: number }[]) {
+  const chiffres = Object.fromEntries(CHIFFRES.map((c) => [c, String(dernier[c])])) as Record<Chiffre, string>;
+  const moyens = new Map<number, string>();
+  for (const m of dernier.moyens) {
+    const recense = moyensRecenses.find((r) => r.id === m.moyen_id);
+    if (recense && recense.etat !== "indisponible" && moyens.size < MOYENS_POINT_MAX)
+      moyens.set(recense.id, String(Math.min(m.quantite, recense.quantite)));
+  }
+  const besoins: BesoinModuleIn[] = dernier.besoins_modules
+    .filter((b) => modules.some((m) => m.numero === b.module_numero))
+    .map((b) => ({ module_numero: b.module_numero, missions: b.missions.map((x) => x.code), precision: b.precision }));
+  return { chiffres, moyens, precisionMoyens: dernier.moyens_engages, besoins };
+}
+
 /** Le PCO envoie un point de situation : cinq chiffres (≥ 0), moyens engagés choisis dans l'inventaire de son module
  *  (avec la quantité), besoins choisis parmi les missions prédéfinies des autres modules ; précisions dictées ; jamais
- *  de nom de personne. */
+ *  de nom de personne. Suite 11, tâche 89 : pré-rempli avec le dernier point du même module (les chiffres restent
+ *  modifiables), avec « Rien de changé, renvoyer » ; un point renvoyé est un nouveau point, daté de son envoi. */
 function PointDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const space = useSpace();
   const { notify } = useToast();
+  const { user } = useAuth();
   const options = useOptionsPoint(plan.id);
+  const points = usePointsSituation(plan.id);
+  const dernier =
+    points.data?.find((p) => p.module_numero === user?.module_numero && p.territoire.id === user?.territoire_id) ??
+    points.data?.find((p) => p.module_numero === user?.module_numero) ??
+    null;
+  const [prerempli, setPrerempli] = useState<ReturnType<typeof depuisDernierPoint> | null>(null);
   const [chiffres, setChiffres] = useState<Record<Chiffre, string>>(VIDE);
   // Moyen choisi → quantité saisie (texte, validé à l'envoi).
   const [moyens, setMoyens] = useState<Map<number, string>>(new Map());
@@ -405,6 +430,19 @@ function PointDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const o = options.data;
+  // Pré-remplissage, une seule fois, quand le dernier point et les listes sont arrivés.
+  if (o && dernier && prerempli === null) {
+    const valeurs = depuisDernierPoint(dernier, o.moyens, o.modules);
+    setPrerempli(valeurs);
+    setChiffres(valeurs.chiffres);
+    setMoyens(valeurs.moyens);
+    setPrecisionMoyens(valeurs.precisionMoyens);
+    setBesoins(valeurs.besoins);
+  }
+  const inchange =
+    prerempli !== null &&
+    JSON.stringify([chiffres, [...moyens], precisionMoyens, besoins]) ===
+      JSON.stringify([prerempli.chiffres, [...prerempli.moyens], prerempli.precisionMoyens, prerempli.besoins]);
 
   function basculerMoyen(m: MoyenRecense) {
     setMoyens((avant) => {
@@ -470,6 +508,12 @@ function PointDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
       footer={
         <div className={`${space}-actions`}>
           <button type="button" className={btn(space)} onClick={onClose}>{t("s3.cancel")}</button>
+          {/* Suite 11, tâche 89 : renvoie le point tel qu'il a été pré-rempli (un nouveau point, daté de maintenant). */}
+          {prerempli && (
+            <button type="submit" form="point-situation-form" className={btn(space, "soft")} disabled={pending || !o || !inchange}>
+              {t("s11.point.renvoyer")}
+            </button>
+          )}
           <button type="submit" form="point-situation-form" className={btn(space, "primary")} disabled={pending || !o}>
             {pending ? t("sp.sending") : t("sp.sendShort")}
           </button>
@@ -478,6 +522,11 @@ function PointDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
     >
       <form id="point-situation-form" className="pro-form" onSubmit={submit} noValidate>
         <p className="pro-callout is-wide">{t("sp.form.privacy")}</p>
+        {prerempli && dernier && (
+          <p className="pro-callout tone-info is-wide" role="status">
+            {t("s11.point.prerempli", { date: formatDateTime(dernier.cree_le, lang) })}
+          </p>
+        )}
         {CHIFFRES.map((c) => (
           <Field key={c} label={t(`sp.chiffre.${c}`)}>
             <input
