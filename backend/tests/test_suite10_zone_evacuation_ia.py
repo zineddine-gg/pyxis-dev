@@ -119,8 +119,8 @@ def test_proposition_par_les_regles_quand_l_ia_est_eteinte(client, demo, db):
     assert (p["latitude"], p["longitude"]) == (LAT, LNG) and p["centre_source"] == "signalement"
     assert p["thinkhazard"]["niveau"] == "HIG" and p["thinkhazard"]["citation"] == "ThinkHazard (GFDRR), données 2020"
     assert "élevé" in p["raison"] and "ThinkHazard (GFDRR)" in p["raison"] and p["raison_ar"]
-    # Données qui manquent dites : relief et contour de la forêt (absents des cartes ONS), zone à risque du type.
-    assert {"relief", "foret", "zone_referentiel"} <= set(p["donnees_manquantes"])
+    # Données qui manquent dites : relief et contour de la forêt (absents des cartes ONS).
+    assert {"relief", "foret"} <= set(p["donnees_manquantes"])
     # Cartes ONS d'El Kseur lues autour du lieu.
     assert p["faits_ons"]["couvert"] is True and isinstance(p["faits_ons"]["constructions"], int)
     assert p["au_declenchement"] is True
@@ -134,14 +134,15 @@ def test_zone_a_risque_saisie_qui_contient_le_lieu_est_proposee_telle_quelle(cli
     did = _demande(client, demo)
     with database.new_session() as db:
         el_kseur = db.scalars(select(Territoire).where(Territoire.nom == "El Kseur", Territoire.type == "commune")).one()
+        # Plus petite que toute zone du référentiel qui contiendrait le lieu : c'est elle qui est proposée.
         zone = ZoneRisque(territoire_id=el_kseur.id, type_code="C4", libelle="Zone d'essai C4", niveau="eleve",
-                          latitude=LAT, longitude=LNG, rayon_m=900)
+                          latitude=LAT, longitude=LNG, rayon_m=60)
         db.add(zone)
         db.commit()
         zid = zone.id
     p = _proposer(client, demo(WALI), did)
-    assert p["mode"] == "zone" and p["zone_id"] == zid and p["rayon_m"] == 900
-    assert "Zone d'essai C4" in p["raison"] and "zone_referentiel" not in p["donnees_manquantes"]
+    assert p["mode"] == "zone" and p["zone_id"] == zid and p["rayon_m"] == 60
+    assert "Zone d'essai C4" in p["raison"]
 
 
 def test_sans_lieu_du_signalement_le_centre_est_celui_du_territoire_et_c_est_dit(client, demo):
@@ -168,7 +169,7 @@ def test_droits_et_exercice(client, demo):
         _proposer(client, demo(compte), did, attendu=403)
     _proposer(client, demo(WALI), 999_999, attendu=404)
     # Exercice : l'IA d'aide est muette (lot 1) ; l'autorité trace elle-même.
-    exercice = _demande(client, demo, exercice=True)
+    exercice = _demande(client, demo, type_code="C2", exercice=True)
     res = client.get(f"/api/zone-evacuation/demandes/{exercice}", headers=auth(demo(WALI)))
     assert res.status_code == 409 and "Exercice" in res.json()["detail"]
     # Demande déjà traitée.
@@ -186,7 +187,7 @@ def test_proposition_de_l_ia_relue_et_faits_sans_donnee_personnelle(client, demo
         "mode": "cercle", "latitude": LAT + 0.002, "longitude": LNG, "rayon_m": 1800,
         "raison": "Feu de forêt, risque élevé à Béjaïa : le cercle couvre le versant au-dessus du signalement.",
         "raison_ar": "حريق غابة، خطر مرتفع في بجاية.",
-        "lieux_cites": ["El Kseur"], "donnees_manquantes": ["contour du massif forestier"],
+        "lieux_cites": ["Béjaïa"], "donnees_manquantes": ["contour du massif forestier"],
     }
     did = _demande(client, demo)
     p = _proposer(client, demo(WALI), did)
