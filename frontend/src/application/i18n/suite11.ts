@@ -122,6 +122,12 @@ export const S11_FR: Record<string, string> = {
   // Tâche 89 : point de situation pré-rempli.
   "s11.point.prerempli": "Rempli avec votre dernier point du {date}. Changez ce qui a bougé : les chiffres restent modifiables.",
   "s11.point.renvoyer": "Rien de changé, renvoyer",
+  // Tâche 89a : chargement à la demande.
+  "s11.carte.chargement": "Chargement de la carte…",
+  "s11.page.chargement": "Chargement…",
+  "s11.carte.sansReseau": "La carte ne peut pas s'afficher sans réseau.",
+  "s11.page.sansReseau": "Cette page n'a pas encore été ouverte avec le réseau : elle ne s'affiche pas hors ligne.",
+  "s11.reessayer": "Réessayer",
 };
 
 export const S11_AR: Record<string, string> = {
@@ -236,4 +242,9 @@ export const S11_AR: Record<string, string> = {
   "s11.tsit.urgence.point": "نقطة الوضع متأخرة",
   "s11.point.prerempli": "مملوء بآخر نقطة أرسلتموها في {date}. غيّروا ما تبدّل: الأرقام تبقى قابلة للتعديل.",
   "s11.point.renvoyer": "لا تغيير، إعادة الإرسال",
+  "s11.carte.chargement": "جارٍ تحميل الخريطة…",
+  "s11.page.chargement": "جارٍ التحميل…",
+  "s11.carte.sansReseau": "لا يمكن عرض الخريطة دون شبكة.",
+  "s11.page.sansReseau": "لم تُفتح هذه الصفحة بعد مع الشبكة: لا تُعرض دون اتصال.",
+  "s11.reessayer": "إعادة المحاولة",
 };

@@ -129,3 +129,38 @@
   padding: 8px 10px;
   font-size: 0.86rem;
 }
+
+/* Suite 11, tâche 89a : cadre d'attente d'une carte ou d'une page chargée à la demande. */
+.carte-chargement,
+.page-chargement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted, #667085);
+  font-size: 0.95rem;
+}
+.carte-chargement {
+  width: 100%;
+  border-radius: 12px;
+  background: var(--surface-2, #f2f4f7);
+}
+.page-chargement {
+  min-height: 40vh;
+}
+.carte-chargement[role="alert"],
+.page-chargement[role="alert"] {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+}
+.chargement-reessayer {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

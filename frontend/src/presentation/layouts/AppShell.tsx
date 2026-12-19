@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import logo from "../assets/Logo CADM.png";
 import AssistantPage from "../pages/citizen/AssistantPage";
@@ -7,6 +7,7 @@ import CadmIaLogo from "../components/CadmIaLogo";
 import ConnectionStatus from "../components/ConnectionStatus";
 import LanguageToggle from "../components/LanguageToggle";
 import ThemeToggle from "../components/ThemeToggle";
+import { PageEnChargement, SansReseau } from "../components/aLaDemande";
 import { useI18n } from "../../application/i18n";
 
 export type ShellNavItem = {
@@ -387,7 +388,12 @@ function AppShell({
 
       <div className="app-main">
         {banner}
-        <Outlet />
+        {/* Suite 11, tâche 89a : une page d'un autre espace se charge ici sans effacer le menu. */}
+        <SansReseau>
+          <Suspense fallback={<PageEnChargement />}>
+            <Outlet />
+          </Suspense>
+        </SansReseau>
         {/* Tâche 61 : pages légales en bas de chaque écran des espaces citoyen, professionnel et administrateur. */}
         <LiensLegaux />
       </div>

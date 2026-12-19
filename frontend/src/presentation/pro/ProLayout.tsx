@@ -29,6 +29,7 @@ import { BandeauSuivi } from "./suiviGps";
 import { SpaceContext } from "./space";
 import { ToastProvider } from "./toast";
 import { useDeconnexion } from "./useDeconnexion";
+import { prechargerEspaces } from "../espaces/charger";
 import "../admin/admin.css";
 import "./resp-crise.css";
 import "./pro.css";
@@ -73,6 +74,9 @@ function ProShell({ user }: { user: User }) {
   // Semestre et mode démonstration : sous-section « Horloge (démo) ».
   const cycle = useEtatCycle(user).data;
   const admin = user.role_code === "admin";
+  // Suite 11, tâche 89a : hors ligne (BF22), les autres pages et les cartes de l'espace sont chargées en arrière-plan,
+  // une fois l'écran affiché, pour que le service worker les garde.
+  useEffect(() => prechargerEspaces(admin ? ["admin", "cartePro"] : ["cartePro", "carteOutils", "miniCarte"]), [admin]);
 
   // OC-10 : à la bascule du semestre, le serveur change les rôles. Une session déjà ouverte relit son profil (retour
   // sur la fenêtre, toutes les 30 s, nouveau semestre connu) ; les gardes redirigent alors d'elles-mêmes (page

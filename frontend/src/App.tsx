@@ -1,7 +1,7 @@
 // Styles de la coque en premier, comme dans le front de l'équipe : les pages peuvent ensuite les préciser.
 import "./presentation/styles/App.css";
 import "./presentation/styles/cadm.css";
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { useI18n } from "./application/i18n";
 import {
@@ -23,80 +23,89 @@ import {
   SUBMIT_REPORT_PATH,
 } from "./config";
 import { RequireAuth, RequirePermission } from "./presentation/layouts/guards";
-import CitizenLayout from "./presentation/layouts/CitizenLayout";
-import { ConditionsPage, ConfidentialitePage, CookiesPage, MentionsLegalesPage } from "./presentation/legal/PagesLegales";
-// La landing est écrite en JSX sans déclarations de types.
-// @ts-expect-error No declaration file is available for this JSX module.
-import Landing from "./presentation/landing/Landing";
-import AccessDeniedPage from "./presentation/pages/auth/AccessDeniedPage";
-import AdminLoginPage from "./presentation/pages/auth/AdminLoginPage";
-import CompteEnAttentePage from "./presentation/pages/auth/CompteEnAttentePage";
-import ForgotPasswordPage from "./presentation/pages/auth/ForgotPasswordPage";
-import LoginPage from "./presentation/pages/auth/LoginPage";
-import RegisterPage from "./presentation/pages/auth/RegisterPage";
-import RespLoginPage from "./presentation/pages/auth/RespLoginPage";
-import AlertsPage from "./presentation/pages/citizen/AlertsPage";
-import ConsignesPage from "./presentation/pages/citizen/ConsignesPage";
-import ContactsPage from "./presentation/pages/citizen/ContactsPage";
-import EventsPage from "./presentation/pages/citizen/EventsPage";
-import HomePage from "./presentation/pages/citizen/HomePage";
-import MesDonneesPage from "./presentation/pages/citizen/MesDonneesPage";
-import SheltersPage from "./presentation/pages/citizen/SheltersPage";
-import MySignalementsPage from "./presentation/pages/signalements/MySignalementsPage";
-import ReportFormPage from "./presentation/pages/signalements/ReportFormPage";
+import { PageEnChargement, SansReseau } from "./presentation/components/aLaDemande";
+import { CHARGER } from "./presentation/espaces/charger";
 import { PRO_ROUTES } from "./presentation/pro/menu";
-import AccountsPage, { NouveauComptePage } from "./presentation/pro/pages/AccountsPage";
-import {
-  CommuneAjoutPage,
-  HistoriquePage,
-  ModulesPage,
-  OrganismeAjoutPage,
-  ParametresPage,
-  TerritoiresPage,
-  TypesPage,
-  VoisinagePage,
-} from "./presentation/pro/pages/AdminPages";
-import { AgentsModulePage, AppelsPage, TachesPage } from "./presentation/pro/pages/AgentPages";
-import AlertesModulePage from "./presentation/pro/pages/AlertesModulePage";
-import CommissionPage from "./presentation/pro/pages/CommissionPage";
-import ComptesRendusPage from "./presentation/pro/pages/ComptesRendusPage";
-import ConsultationPlanPage from "./presentation/pro/pages/ConsultationPlanPage";
-import ScenariosExercicePage from "./presentation/pro/pages/ScenariosExercicePage";
-import CoordinationSecuritePage from "./presentation/pro/pages/CoordinationSecuritePage";
-import EchangesInformationPage from "./presentation/pro/pages/EchangesInformationPage";
-import EvacuationsPage from "./presentation/pro/pages/EvacuationsPage";
-import PointsSuperieursPage from "./presentation/pro/pages/PointsSuperieursPage";
-import DemandesComptesPage from "./presentation/pro/pages/DemandesComptesPage";
-import DesignationsPage from "./presentation/pro/pages/DesignationsPage";
-import DemandesPage from "./presentation/pro/pages/DemandesPage";
-import DonneesPersonnellesPage from "./presentation/pro/pages/DonneesPersonnellesPage";
-import FicheModulePage from "./presentation/pro/pages/FicheModulePage";
-import ProHomePage from "./presentation/pro/pages/HomePage";
-import InterventionsPage from "./presentation/pro/pages/InterventionsPage";
-import KpiPage from "./presentation/pro/pages/KpiPage";
-import MonEquipePage from "./presentation/pro/pages/MonEquipePage";
-import MoyensPage from "./presentation/pro/pages/MoyensPage";
-import PlanConsolePage from "./presentation/pro/pages/PlanConsolePage";
-// Suite 10, tâche 71 : onglets « Plans réels » et « Plans d'exercice » de la partie « Plan ORSEC ».
-import PlansListePage from "./presentation/pro/pages/PlansListePage";
-import ProfilPage from "./presentation/pro/pages/ProfilPage";
-import RapportsPage from "./presentation/pro/pages/RapportsPage";
-import RedactionPage from "./presentation/pro/pages/RedactionPage";
-import SemestresPage, { HorlogePage, RetardsPage } from "./presentation/pro/pages/SemestresPages";
-import SituationPage from "./presentation/pro/pages/SituationPage";
-import TableauSituationPage from "./presentation/pro/pages/TableauSituationPage";
-import ZonesRisquePage from "./presentation/pro/pages/ZonesRisquePage";
-import ZonesSurveilleesPage from "./presentation/pro/pages/ZonesSurveilleesPage";
-import ExercicesPage from "./presentation/pro/pages/ExercicesPage";
-import NotesExercicePage from "./presentation/pro/pages/NotesExercicePage";
-import VeillePage from "./presentation/pro/pages/VeillePage";
-// L6, partie soumise à un ordre de changement (module 7) : une ligne ici et une dans PRO_PAGES à retirer si refusé.
-import HebergementPage from "./presentation/pro/pages/HebergementPage";
-import ZonesInterditesPage from "./presentation/pro/pages/ZonesInterditesPage";
-import InondationPage from "./presentation/pro/pages/InondationPage";
-import ProLayout from "./presentation/pro/ProLayout";
-// Allègement du 17/12 : espace d'un plan actif (onglets du plan à la place du menu).
-import EspacePlanPage from "./presentation/pro/pages/EspacePlanPage";
+
+// Suite 11, tâche 89a : chargement plus léger. Chaque espace (accueil, citoyen, pro, administrateur) est un fichier
+// chargé la première fois qu'on y entre ; les cartes, à part, quand un écran les affiche.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const page = <K extends string>(charger: () => Promise<Record<K, ComponentType<any>>>, nom: K) =>
+  lazy(() => charger().then((m) => ({ default: m[nom] })));
+const CitizenLayout = page(CHARGER.citoyen, "CitizenLayout");
+const ConditionsPage = page(CHARGER.landing, "ConditionsPage");
+const ConfidentialitePage = page(CHARGER.landing, "ConfidentialitePage");
+const CookiesPage = page(CHARGER.landing, "CookiesPage");
+const MentionsLegalesPage = page(CHARGER.landing, "MentionsLegalesPage");
+const Landing = page(CHARGER.landing, "Landing");
+const AccessDeniedPage = page(CHARGER.landing, "AccessDeniedPage");
+const AdminLoginPage = page(CHARGER.landing, "AdminLoginPage");
+const CompteEnAttentePage = page(CHARGER.landing, "CompteEnAttentePage");
+const ForgotPasswordPage = page(CHARGER.landing, "ForgotPasswordPage");
+const LoginPage = page(CHARGER.landing, "LoginPage");
+const RegisterPage = page(CHARGER.landing, "RegisterPage");
+const RespLoginPage = page(CHARGER.landing, "RespLoginPage");
+const AlertsPage = page(CHARGER.citoyen, "AlertsPage");
+const ConsignesPage = page(CHARGER.citoyen, "ConsignesPage");
+const ContactsPage = page(CHARGER.citoyen, "ContactsPage");
+const EventsPage = page(CHARGER.citoyen, "EventsPage");
+const HomePage = page(CHARGER.citoyen, "HomePage");
+const MesDonneesPage = page(CHARGER.citoyen, "MesDonneesPage");
+const SheltersPage = page(CHARGER.citoyen, "SheltersPage");
+const MySignalementsPage = page(CHARGER.citoyen, "MySignalementsPage");
+const ReportFormPage = page(CHARGER.citoyen, "ReportFormPage");
+const AccountsPage = page(CHARGER.admin, "AccountsPage");
+const NouveauComptePage = page(CHARGER.admin, "NouveauComptePage");
+const CommuneAjoutPage = page(CHARGER.admin, "CommuneAjoutPage");
+const HistoriquePage = page(CHARGER.admin, "HistoriquePage");
+const ModulesPage = page(CHARGER.admin, "ModulesPage");
+const OrganismeAjoutPage = page(CHARGER.admin, "OrganismeAjoutPage");
+const ParametresPage = page(CHARGER.admin, "ParametresPage");
+const TerritoiresPage = page(CHARGER.admin, "TerritoiresPage");
+const TypesPage = page(CHARGER.admin, "TypesPage");
+const VoisinagePage = page(CHARGER.admin, "VoisinagePage");
+const AgentsModulePage = page(CHARGER.pro, "AgentsModulePage");
+const AppelsPage = page(CHARGER.pro, "AppelsPage");
+const TachesPage = page(CHARGER.pro, "TachesPage");
+const AlertesModulePage = page(CHARGER.pro, "AlertesModulePage");
+const CommissionPage = page(CHARGER.pro, "CommissionPage");
+const ComptesRendusPage = page(CHARGER.pro, "ComptesRendusPage");
+const ConsultationPlanPage = page(CHARGER.pro, "ConsultationPlanPage");
+const ScenariosExercicePage = page(CHARGER.pro, "ScenariosExercicePage");
+const CoordinationSecuritePage = page(CHARGER.pro, "CoordinationSecuritePage");
+const EchangesInformationPage = page(CHARGER.pro, "EchangesInformationPage");
+const EvacuationsPage = page(CHARGER.pro, "EvacuationsPage");
+const PointsSuperieursPage = page(CHARGER.pro, "PointsSuperieursPage");
+const DemandesComptesPage = page(CHARGER.admin, "DemandesComptesPage");
+const DesignationsPage = page(CHARGER.pro, "DesignationsPage");
+const DemandesPage = page(CHARGER.pro, "DemandesPage");
+const DonneesPersonnellesPage = page(CHARGER.admin, "DonneesPersonnellesPage");
+const FicheModulePage = page(CHARGER.pro, "FicheModulePage");
+const ProHomePage = page(CHARGER.pro, "ProHomePage");
+const InterventionsPage = page(CHARGER.pro, "InterventionsPage");
+const KpiPage = page(CHARGER.pro, "KpiPage");
+const MonEquipePage = page(CHARGER.pro, "MonEquipePage");
+const MoyensPage = page(CHARGER.pro, "MoyensPage");
+const PlanConsolePage = page(CHARGER.pro, "PlanConsolePage");
+const PlansListePage = page(CHARGER.pro, "PlansListePage");
+const ProfilPage = page(CHARGER.pro, "ProfilPage");
+const RapportsPage = page(CHARGER.pro, "RapportsPage");
+const RedactionPage = page(CHARGER.pro, "RedactionPage");
+const SemestresPage = page(CHARGER.pro, "SemestresPage");
+const HorlogePage = page(CHARGER.pro, "HorlogePage");
+const RetardsPage = page(CHARGER.pro, "RetardsPage");
+const SituationPage = page(CHARGER.pro, "SituationPage");
+const TableauSituationPage = page(CHARGER.pro, "TableauSituationPage");
+const ZonesRisquePage = page(CHARGER.pro, "ZonesRisquePage");
+const ZonesSurveilleesPage = page(CHARGER.pro, "ZonesSurveilleesPage");
+const ExercicesPage = page(CHARGER.pro, "ExercicesPage");
+const NotesExercicePage = page(CHARGER.pro, "NotesExercicePage");
+const VeillePage = page(CHARGER.pro, "VeillePage");
+const HebergementPage = page(CHARGER.pro, "HebergementPage");
+const ZonesInterditesPage = page(CHARGER.pro, "ZonesInterditesPage");
+const InondationPage = page(CHARGER.pro, "InondationPage");
+const ProLayout = page(CHARGER.pro, "ProLayout");
+const EspacePlanPage = page(CHARGER.pro, "EspacePlanPage");
 
 // Pages de l'espace pro (OC-04) ; la permission exigée est celle de l'entrée de menu correspondante.
 const PRO_PAGES: Record<string, ReactNode> = {
@@ -161,6 +170,8 @@ function App() {
   const { t } = useI18n();
 
   return (
+    <SansReseau>
+    <Suspense fallback={<PageEnChargement />}>
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path={LOGIN_PATH} element={<LoginPage />} />
@@ -248,6 +259,8 @@ function App() {
         <Route path="*" element={<h1>{t("nav.notFound")}</h1>} />
       </Route>
     </Routes>
+    </Suspense>
+    </SansReseau>
   );
 }
 
