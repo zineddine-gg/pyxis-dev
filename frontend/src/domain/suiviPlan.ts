@@ -18,6 +18,9 @@ export type OngletSuivi =
   | "main-courante"
   | "messages-pcf"
   | "decisions-pcf"
+  // Suite 9, tâche 66 : préparation des modules mobilisés, demandes de la Protection civile à un module.
+  | "preparation"
+  | "demandes-pc"
   | "retards"
   | "agents"
   | "superieur";
@@ -30,6 +33,8 @@ export const ONGLETS_SUIVI: OngletSuivi[] = [
   "main-courante",
   "messages-pcf",
   "decisions-pcf",
+  "preparation",
+  "demandes-pc",
   "retards",
   "agents",
   "superieur",
@@ -214,6 +219,8 @@ export const CATEGORIES_MAIN_COURANTE = [
   "decision",
   // Suite 2, tâche 14 : suivi en direct (début du suivi d'un compte ; traces lues par l'autorité seulement)
   "suivi",
+  // Suite 9, tâche 66 : demandes de la Protection civile (un module ne lit que les lignes de son module)
+  "demande_pc",
 ] as const;
 export type CategorieMainCourante = (typeof CATEGORIES_MAIN_COURANTE)[number];
 

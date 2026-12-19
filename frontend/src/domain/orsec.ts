@@ -492,6 +492,9 @@ export type Plan = {
   peut_lire_messages_pcf?: boolean;
   /** Suite, tâche 8 : le compte lit le registre des décisions des PCF (même règle que le serveur). */
   peut_lire_decisions_pcf?: boolean;
+  /** Suite 9, tâche 66 : onglets « Préparation des modules » et « Demandes de la PC » (le serveur dit qui les lit). */
+  peut_lire_preparation?: boolean;
+  peut_lire_demandes_pc?: boolean;
   /** Contrôle de la levée : comptes rendus attendus des deux phases, avec leur état. */
   comptes_rendus: CompteRenduAttendu[];
   /** Vrai une fois remis tous les comptes rendus (plan en relèvement) ; sinon `levee_raison` dit ce qui manque. */
@@ -834,5 +837,8 @@ export const EVENEMENTS_BIP = [
   "DECISION_PCF", // PCF d'un module concerné : décision d'un autre PCF du plan (suite, tâche 8)
   "EXERCICE_A_ARRETER", // autorité : plan réel déclenché pendant un exercice du même type (suite 2, tâche 14)
   "TRACES_SUIVI_TELECHARGEES", // président de l'APC : traces du suivi de son plan téléchargées par le wali (suite 2)
+  "DEMANDE_ACTION_PC", // PCF d'un module : la Protection civile lui demande une action de la liste (suite 9, tâche 66)
+  "DEMANDE_ACTION_PC_REPONSE", // Protection civile (ou module) : suite d'une demande de la PC (suite 9, tâche 66)
+  "MODULE_PAS_PRET", // PCF de la Protection civile : un module mobilisé se déclare pas prêt (suite 9, tâche 66)
 ];
 

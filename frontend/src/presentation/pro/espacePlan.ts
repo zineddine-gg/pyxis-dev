@@ -41,6 +41,8 @@ export type VueEspace =
   | "superieur"
   | "messages-pcf"
   | "decisions-pcf"
+  | "preparation"
+  | "demandes-pc"
   | "retards"
   | "agents-sans-reponse"
   | "comptes-rendus"
@@ -135,6 +137,8 @@ const VUES: Record<ModeEspace, Partial<Record<OngletEspace, VueEspace[]>>> = {
       "superieur",
       "messages-pcf",
       "decisions-pcf",
+      "preparation",
+      "demandes-pc",
       "retards",
     ],
     communication: ["communication"],
@@ -144,7 +148,7 @@ const VUES: Record<ModeEspace, Partial<Record<OngletEspace, VueEspace[]>>> = {
     situation: ["carte", "tableau", "bilan", "modules", "conduite", "zones-surveillees", "zones-interdites", "bilan-feux"],
     remontees: ["interventions", "points", "evacuations", "comptes-rendus", "retards", "agents-sans-reponse", "main-courante", "superieur"],
     equipe: ["agents", "suppleants", "moyens", "envoyer", "hebergement"],
-    messages: ["messages-pcf", "decisions-pcf", "consignes"],
+    messages: ["messages-pcf", "decisions-pcf", "preparation", "demandes-pc", "consignes"],
   },
   pco: {
     // La carte porte la tente du PCO (installer, rejoindre, déplacer) et le suivi en direct de ses agents.
@@ -162,7 +166,7 @@ const VUES: Record<ModeEspace, Partial<Record<OngletEspace, VueEspace[]>>> = {
       "bilan-feux",
     ],
     equipe: ["agents", "demander", "agents-sans-reponse", "moyens", "hebergement"],
-    coordination: ["coordination", "messages-pcf", "decisions-pcf"],
+    coordination: ["coordination", "messages-pcf", "decisions-pcf", "preparation", "demandes-pc"],
     point: ["points"],
   },
 };
@@ -190,6 +194,10 @@ function vueOuverte(user: User, plan: Plan, vue: VueEspace): boolean {
       return !!plan.peut_lire_messages_pcf;
     case "decisions-pcf":
       return !!plan.peut_lire_decisions_pcf;
+    case "preparation":
+      return !!plan.peut_lire_preparation;
+    case "demandes-pc":
+      return !!plan.peut_lire_demandes_pc;
     case "retards":
       return litLesRetards(user);
     case "agents-sans-reponse":

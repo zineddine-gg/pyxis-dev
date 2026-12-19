@@ -56,6 +56,7 @@ import {
 import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
 import { FilMessagesPcf, RegistreDecisionsPcf } from "./demandesPcf";
+import { DemandesPcPanneau, PreparationModules } from "./demandesPc";
 import { EvacuationsPlanVue } from "./evacuations";
 import { PointsSuperieursPlanVue } from "./pointsSuperieurs";
 import { AgentsSansReponseVue, ComptesRendusRetardVue } from "./rappelsPlan";
@@ -96,7 +97,9 @@ export function SuiviPlan({ plan, initial, seulement }: { plan: Plan; initial?: 
       (o !== "superieur" || superieur) &&
       // L4 : fil des PCF du plan, seulement si le serveur dit que ce compte le lit (PCF compétents, autorité).
       (o !== "messages-pcf" || !!plan.peut_lire_messages_pcf) &&
-      (o !== "decisions-pcf" || !!plan.peut_lire_decisions_pcf),
+      (o !== "decisions-pcf" || !!plan.peut_lire_decisions_pcf) &&
+      (o !== "preparation" || !!plan.peut_lire_preparation) &&
+      (o !== "demandes-pc" || !!plan.peut_lire_demandes_pc),
   );
   const [onglet, setOnglet] = useState<OngletSuivi>(
     initial && disponibles.includes(initial) ? initial : disponibles[0],
@@ -123,6 +126,8 @@ export function SuiviPlan({ plan, initial, seulement }: { plan: Plan; initial?: 
         {onglet === "main-courante" && <MainCouranteVue plan={plan} />}
         {onglet === "messages-pcf" && <FilMessagesPcf plan={plan} />}
         {onglet === "decisions-pcf" && <RegistreDecisionsPcf plan={plan} />}
+        {onglet === "preparation" && <PreparationModules plan={plan} />}
+        {onglet === "demandes-pc" && <DemandesPcPanneau plan={plan} />}
         {onglet === "retards" && <ComptesRendusRetardVue plan={plan} />}
         {onglet === "agents" && <AgentsSansReponseVue plan={plan} />}
         {onglet === "superieur" && <PointsSuperieursPlanVue plan={plan} />}

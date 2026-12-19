@@ -119,6 +119,16 @@ ROUTES_TOUT_COMPTE = {
     # Décisions et messages du PCF, relèvement.
     ("GET", "/api/plans/{plan_id}/decisions-pcf"): "acteurs du plan",
     ("POST", "/api/plans/{plan_id}/decisions-pcf"): "directeur (PCF) du plan",
+    # Suite 9, tâche 66 : préparation des modules et demandes de la Protection civile (droits dans le service).
+    ("GET", "/api/plans/{plan_id}/preparation"): "autorité, Protection civile et PCF des modules mobilisés",
+    ("POST", "/api/plans/{plan_id}/preparation"): "PCF d'un module mobilisé",
+    ("GET", "/api/plans/{plan_id}/demandes-pc"): "autorité, Protection civile et modules mobilisés",
+    ("POST", "/api/plans/{plan_id}/demandes-pc"): "PCO ou PCF de la Protection civile du plan",
+    ("POST", "/api/demandes-pc/{demande_id}/transmettre"): "PCF de la Protection civile",
+    ("POST", "/api/demandes-pc/{demande_id}/refuser"): "PCF de la Protection civile",
+    ("POST", "/api/demandes-pc/{demande_id}/engager"): "PCF du module demandé",
+    ("POST", "/api/demandes-pc/{demande_id}/compte-rendu"): "PCF du module demandé",
+    ("POST", "/api/demandes-pc/{demande_id}/annuler"): "Protection civile du plan",
     ("GET", "/api/plans/{plan_id}/messages-pcf"): "acteurs du plan",
     ("POST", "/api/plans/{plan_id}/messages-pcf"): "acteurs du plan",
     ("GET", "/api/plans/{plan_id}/releve"): "acteurs du plan",

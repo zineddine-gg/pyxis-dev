@@ -226,6 +226,12 @@ class Evenement(StrEnum):
     # exercice terminé par le pilote. L'autorité, le SG et le PCF de la Protection civile du territoire sont prévenus.
     EXERCICE_LANCE = "EXERCICE_LANCE"
     EXERCICE_TERMINE = "EXERCICE_TERMINE"
+    # Suite 9, tâche 66 : demande précise de la Protection civile à un module (à transmettre par le PCF de la PC, ou à
+    # exécuter par le PCF du module), réponse (transmise, refusée, agents engagés, faite, impossible, annulée), module
+    # qui se déclare « pas prêt » (PCF de la Protection civile prévenu).
+    DEMANDE_ACTION_PC = "DEMANDE_ACTION_PC"
+    DEMANDE_ACTION_PC_REPONSE = "DEMANDE_ACTION_PC_REPONSE"
+    MODULE_PAS_PRET = "MODULE_PAS_PRET"
 
 
 EVENEMENTS_DE_PLAN = {

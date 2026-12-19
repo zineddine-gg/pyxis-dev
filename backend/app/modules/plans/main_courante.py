@@ -79,6 +79,8 @@ CATEGORIES = {
     "decision": "Décisions des PCF",
     # Suite 2, tâche 14 (décision de l'utilisateur du 14/12) : suivi en direct (tâche 13)
     "suivi": "Suivi en direct",
+    # Suite 9, tâche 66 : préparation des modules et demandes précises de la Protection civile
+    "demande_pc": "Demandes de la Protection civile",
 }
 
 # Actions de la main courante : catégorie et titre court. Le titre est aussi l'« action » de la chronologie du rapport
@@ -163,6 +165,16 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "SUIVI_DEBUT": ("suivi", "Suivi en direct commencé"),
     "SUIVI_TRACES_TELECHARGEES": ("suivi", "Traces du suivi téléchargées"),
     "SUIVI_TRACES_SUPPRIMEES": ("suivi", "Traces du suivi supprimées"),
+    # Suite 9, tâche 66 : préparation d'un module (état et motif choisis dans la liste) et demandes de la Protection
+    # civile (module, action du référentiel, motif ; jamais la précision dictée ni le nom d'un agent)
+    "PREPARATION_DECLAREE": ("module", "Préparation d'un module déclarée"),
+    "DEMANDE_PC_CREEE": ("demande_pc", "Action demandée par la Protection civile"),
+    "DEMANDE_PC_TRANSMISE": ("demande_pc", "Demande transmise au module par le PCF de la Protection civile"),
+    "DEMANDE_PC_REFUSEE": ("demande_pc", "Demande non transmise par le PCF de la Protection civile"),
+    "DEMANDE_PC_ENGAGEE": ("demande_pc", "Agents engagés par le module pour la demande"),
+    "DEMANDE_PC_FAITE": ("demande_pc", "Action demandée faite"),
+    "DEMANDE_PC_IMPOSSIBLE": ("demande_pc", "Action demandée impossible"),
+    "DEMANDE_PC_ANNULEE": ("demande_pc", "Demande annulée par la Protection civile"),
 }
 # Reprises par la chronologie du rapport de levée seulement (comme avant l'OC-13) : la demande d'origine, antérieure au
 # déclenchement, et les réponses des agents à leur appel (une ligne par agent, trop nombreuses pour la main courante).
@@ -201,6 +213,10 @@ _ACTIONS_DECISIONS = ("DECISION_PCF",)
 # - suivi en direct (suite 2, tâche 14) : les traces (téléchargement, suppression) suivent la route /traces, réservée à
 #   l'autorité ; le début du suivi d'un compte suit la carte du suivi : un PCF ou un PCO ne lit que ceux de son module.
 ACTIONS_SUIVI = tuple(code for code, (cat, _) in ACTIONS.items() if cat == "suivi")
+# - suite 9, tâche 66 : la préparation d'un module (route /preparation : autorité, Protection civile, PCF du module) et
+#   les demandes de la Protection civile (route /demandes-pc : un autre module ne lit que celles faites à son module).
+_ACTIONS_PREPARATION = ("PREPARATION_DECLAREE",)
+_ACTIONS_DEMANDES_PC = tuple(code for code, (cat, _) in ACTIONS.items() if cat == "demande_pc")
 _ACTIONS_SUIVI_TRACES = ("SUIVI_TRACES_TELECHARGEES", "SUIVI_TRACES_SUPPRIMEES")
 
 _PHASE_NOM = {"urgence": "phase d'urgence", "evaluation": "phase d'évaluation et de contrôle",
@@ -324,9 +340,26 @@ class MainCouranteService:
             stmt = stmt.where(or_(Journal.action.not_in(_ACTIONS_DECISIONS),
                                   Journal.details["decision"].as_integer().in_(lisibles_d)))
         numero = user.module.numero if user.module is not None else None
+        stmt = self._droits_demandes_pc(stmt, plan, user, numero)
         stmt = stmt.where(Journal.action.not_in(_ACTIONS_SUIVI_TRACES))
         stmt = stmt.where(or_(Journal.action != "SUIVI_DEBUT", Journal.details["module"].as_integer() == numero))
         return stmt.where(or_(Journal.action.not_in(_ACTIONS_APPELS), Journal.details["module"].as_integer() == numero))
+
+    def _droits_demandes_pc(self, stmt: Select, plan: Plan, user: User, numero: int | None) -> Select:
+        """Suite 9, tâche 66 : hors autorité et Protection civile, la préparation et les demandes de la PC d'un autre
+        module ne sont pas montrées (mêmes règles que les routes /preparation et /demandes-pc)."""
+        from app.modules.demandes_pc.service import DemandePcService, PreparationService
+
+        demandes = DemandePcService(self.db)
+        if demandes.acces.protection_civile(user, plan):
+            return stmt
+        if not PreparationService(self.db).peut_lire(user, plan):
+            stmt = stmt.where(Journal.action.not_in(_ACTIONS_PREPARATION))
+        else:
+            stmt = stmt.where(or_(Journal.action.not_in(_ACTIONS_PREPARATION),
+                                  Journal.details["module"].as_integer() == numero))
+        return stmt.where(or_(Journal.action.not_in(_ACTIONS_DEMANDES_PC),
+                              Journal.details["module"].as_integer() == numero))
 
     # ------------------------------------------------------------------ source commune (rapport de levée)
 
@@ -524,6 +557,11 @@ class MainCouranteService:
             e.libelle = libelle_main_courante(e.action, d)
         elif e.action in ACTIONS_SUIVI:
             self._suivi(e, d)
+        elif e.action in _ACTIONS_PREPARATION + _ACTIONS_DEMANDES_PC:
+            from app.modules.demandes_pc.service import libelle_main_courante as libelle_demande_pc
+
+            e.module = self._module(d.get("module"))
+            e.libelle = libelle_demande_pc(e.action, d)
         elif e.action == "MESSAGE_PCF":
             from app.modules.demandes_pcf.models import PHRASES_MESSAGE_PCF
 
