@@ -67,8 +67,10 @@ from app.modules.evacuations.models import (
     MOTIFS_REFUS,
     MOTIFS_TRAITEMENT_ANOMALIE,
     NATURES_ANOMALIE,
+    ORIGINES_ZONE,
     PRECISION_MAX,
     PROPOSEE,
+    RAISON_ZONE_MAX,
     RAYON_MAX,
     RAYON_MIN,
     REFUSEE,
@@ -392,6 +394,19 @@ class EvacuationService:
             raise BusinessRuleError("Consigne inconnue : choisissez-la dans la liste.")
         return codes
 
+    def _origine_zone(self, donnees: dict, plan: Plan) -> tuple[str, str]:
+        """Suite 10, tâche 70 : origine de la zone et raison de la proposition. Pendant un exercice, l'IA d'aide est
+        muette (lot 1) : une zone « proposée par l'IA » y est refusée. Sans proposition, pas de raison gardée."""
+        origine = str(donnees.get("zone_origine") or "")
+        if origine and origine not in ORIGINES_ZONE:
+            raise BusinessRuleError("Origine de la zone inconnue.")
+        if plan.exercice and origine.startswith("ia_"):
+            raise BusinessRuleError("Exercice : la proposition de zone par l'IA est coupée ; tracez la zone vous-même.")
+        raison = (donnees.get("zone_raison") or "").strip() if origine and origine != "manuelle" else ""
+        if len(raison) > RAISON_ZONE_MAX:
+            raise BusinessRuleError(f"La raison de la proposition ne doit pas dépasser {RAISON_ZONE_MAX} caractères.")
+        return origine, raison
+
     def _texte(self, valeur: str | None) -> str:
         texte = (valeur or "").strip()
         if len(texte) > PRECISION_MAX:
@@ -525,12 +540,14 @@ class EvacuationService:
         consignes = self._consignes(donnees.get("consignes"))
         consigne_precision = self._texte(donnees.get("consigne_precision"))
         modules = self._modules(donnees.get("modules"), plan)
+        origine, raison = self._origine_zone(donnees, plan)
         maintenant = _now()
         with atomic(self.db):
             evacuation = Evacuation(
                 plan_id=plan.id, exercice=plan.exercice, motif_code=motif, precision=precision, consignes=consignes,
                 consigne_precision=consigne_precision, modules=modules, cree_le=maintenant, etat=DECIDEE,
-                decidee_par_id=user.id, decidee_le=maintenant, au_declenchement=au_declenchement, **emprise,
+                decidee_par_id=user.id, decidee_le=maintenant, au_declenchement=au_declenchement,
+                zone_origine=origine, zone_raison=raison, **emprise,
             )
             self.db.add(evacuation)
             self.db.flush()
@@ -538,7 +555,7 @@ class EvacuationService:
             dest = self._transmettre(evacuation, user)
             journaliser(self.db, user, "EVACUATION_DECIDEE", "plan", plan.id, evacuation=evacuation.id,
                         motif=motif, modules=modules, directe=True, au_declenchement=au_declenchement,
-                        destinataires=len(dest), exercice=plan.exercice, **au_nom_de_plan(user, plan, self.db))
+                        zone_origine=origine or None, destinataires=len(dest), exercice=plan.exercice, **au_nom_de_plan(user, plan, self.db))
             self._informer_titulaire(user, evacuation, "décidée")
         self.db.refresh(evacuation)
         return evacuation

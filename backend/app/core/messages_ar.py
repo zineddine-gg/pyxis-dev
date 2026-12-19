@@ -1504,5 +1504,11 @@ MESSAGES_AR: dict[str, str] = {
     "Un plan réel de ce type est en cours : le réel passe d'abord.": "مخطط حقيقي من هذا النوع جارٍ: الحقيقي أولا.",
     # Suite 10, tâche 74 : description facultative avec une photo (décision 6).
     "Décrivez ce qui se passe (10 caractères au moins), ou joignez une photo.": "صِفوا ما يحدث (10 أحرف على الأقل)، أو أرفقوا صورة.",
+    # Suite 10, tâche 70 : zone d'évacuation proposée par l'IA.
+    "Origine de la zone inconnue.": "مصدر المنطقة غير معروف.",
+    "Exercice : la proposition de zone par l'IA est coupée ; tracez la zone vous-même.": "تمرين: اقتراح المنطقة من الذكاء الاصطناعي متوقف؛ ارسموا المنطقة بأنفسكم.",
+    "La raison de la proposition ne doit pas dépasser {0} caractères.": "يجب ألا يتجاوز سبب الاقتراح {0} حرفا.",
+    "Réponse ThinkHazard inattendue : une liste est attendue.": "رد ThinkHazard غير متوقع: المنتظر قائمة.",
+    "Réponse ThinkHazard sans aucun aléa connu.": "رد ThinkHazard دون أي خطر معروف.",
 }
 # fmt: on

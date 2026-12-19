@@ -1,0 +1,24 @@
+{
+  "source": "ThinkHazard (GFDRR)",
+  "licence": "CC-BY 3.0 IGO",
+  "url": "https://thinkhazard.org/fr/report/37883-algeria-bejaia-bejaia",
+  "url_json": "https://thinkhazard.org/en/report/37883.json",
+  "division_code": 37883,
+  "division": "Béjaïa (Algérie)",
+  "wilaya_code": "06",
+  "annee_donnees": 2020,
+  "recupere_le": "2026-12-19",
+  "niveaux": {
+    "FL": "MED",
+    "UF": "LOW",
+    "CF": null,
+    "EQ": "MED",
+    "LS": "HIG",
+    "TS": "LOW",
+    "VA": null,
+    "CY": null,
+    "DG": "MED",
+    "EH": "MED",
+    "WF": "HIG"
+  }
+}

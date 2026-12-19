@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.modules.evacuations.models import PRECISION_MAX, RAYON_MAX, RAYON_MIN
+from app.modules.evacuations.models import PRECISION_MAX, RAISON_ZONE_MAX, RAYON_MAX, RAYON_MIN
 
 MotifEvacuation = Literal[
     "montee_eaux", "front_feu", "effondrement", "fuite_gaz", "glissement_terrain", "repliques", "autre"
@@ -13,6 +13,11 @@ MotifEvacuation = Literal[
 ConsigneEvacuation = Literal[
     "point_regroupement", "itineraire", "vulnerables_dabord", "couper_gaz_electricite", "hebergement_provisoire",
     "transport_sans_vehicule", "recensement",
+]
+# Suite 10, tâche 70 : la zone vient-elle de la proposition (IA ou règles), gardée, modifiée ou refusée, ou d'un tracé à
+# la main ? Valeurs de models.ORIGINES_ZONE.
+OrigineZone = Literal[
+    "ia_gardee", "ia_modifiee", "ia_refusee", "regles_gardee", "regles_modifiee", "regles_refusee", "manuelle"
 ]
 
 
@@ -34,3 +39,6 @@ class EvacuationIn(BaseModel):
     consigne_precision: str = Field(default="", max_length=PRECISION_MAX)
     # Modules à prévenir (vide : liste par défaut) ; le module 1 est toujours ajouté.
     modules: list[int] = Field(default_factory=list, max_length=13)
+    # Suite 10, tâche 70 : origine de la zone et raison écrite de la proposition (recopiée pour la traçabilité).
+    zone_origine: OrigineZone | None = None
+    zone_raison: str = Field(default="", max_length=RAISON_ZONE_MAX)

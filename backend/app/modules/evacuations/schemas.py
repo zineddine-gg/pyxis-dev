@@ -162,6 +162,10 @@ class EvacuationOut(BaseModel):
     cree_le: datetime
     # L3 : décidée dans le formulaire de déclenchement ; anomalies signalées par la Protection civile.
     au_declenchement: bool = False
+    # Suite 10, tâche 70 : origine de la zone (proposition de l'IA ou des règles, gardée ou modifiée, ou tracé à la
+    # main) et raison écrite de la proposition. Vide : évacuation d'avant la tâche 70.
+    zone_origine: str = ""
+    zone_raison: str = ""
     anomalies: list[AnomalieOut] = []
     anomalies_ouvertes: int = 0
     # Droits du compte qui lit (le serveur les vérifie de nouveau à chaque action).
@@ -200,6 +204,7 @@ class EvacuationOut(BaseModel):
             levee_par=ActeurOut.of(e.levee_par), levee_le=e.levee_le, levee_motif_code=e.levee_motif_code,
             levee_precision=e.levee_precision or "", cree_le=e.cree_le,
             au_declenchement=bool(e.au_declenchement),
+            zone_origine=e.zone_origine or "", zone_raison=e.zone_raison or "",
             anomalies=[AnomalieOut.of(a, service, user) for a in anomalies],
             anomalies_ouvertes=sum(1 for a in anomalies if a.ouverte),
             peut_decider=decideur and e.etat == "proposee",

@@ -14,6 +14,7 @@ import type {
   MotifTraitementAnomalie,
   OptionsDeclenchement,
   OptionsEvacuation,
+  PropositionZone,
   SignalementAnomalieIn,
   VerificationAnomalieIA,
 } from "../domain/evacuation";
@@ -40,6 +41,10 @@ export const evacuationsApi = {
   /** L3 : listes du formulaire de déclenchement (territoire de l'autorité, type choisi). */
   optionsDeclenchement: (typeCode: string) =>
     request<OptionsDeclenchement>("/api/plans/evacuation-au-declenchement/options", { query: { type_code: typeCode } }),
+  /** Suite 10, tâche 70 : zone proposée (IA ou règles) pour l'acceptation d'une demande, pendant un plan, ou au
+   * déclenchement direct. 409 pendant un exercice (IA d'aide muette). */
+  propositionZoneDemande: (demandeId: number) => request<PropositionZone>(`/api/zone-evacuation/demandes/${demandeId}`),
+  propositionZonePlan: (planId: number) => request<PropositionZone>(`/api/zone-evacuation/plans/${planId}`),
   signaler: (id: number, data: SignalementAnomalieIn) =>
     request<AnomalieEvacuation>(`${base}/${id}/anomalies`, { method: "POST", json: data }),
   traiter: (anomalieId: number, motif_code: MotifTraitementAnomalie, precision: string) =>

@@ -25,6 +25,8 @@ from app.modules.designations.bascule import CycleService
 from app.modules.designations.router import designations_router, horloge_router, periodes_router
 from app.modules.cachets.router import router as cachets_router
 from app.modules.proposition_ia.router import router as proposition_moyens_router
+# Suite 10, tâche 70 : zone d'évacuation proposée par l'IA (ou les règles), décidée par l'autorité.
+from app.modules.zone_evacuation_ia.router import router as zone_evacuation_router
 from app.modules.delegations.router import router as delegations_router
 from app.modules.postes_commandement.router import plan_postes_router, postes_router
 from app.modules.suivi_gps.router import plan_suivi_router, suivi_router
@@ -266,6 +268,8 @@ def create_app() -> FastAPI:
         analyses_photo_router,
         # Accusés des SMS renvoyés par le téléphone (ZSMS), signés : pas de compte CADM.
         sms_router,
+        # Suite 10, tâche 70 : zone d'évacuation proposée (lecture seule ; la décision reste à l'autorité).
+        zone_evacuation_router,
     ):
         app.include_router(router)
 

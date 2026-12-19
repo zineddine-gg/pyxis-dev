@@ -218,6 +218,9 @@ function AccepterAvecEvacuation({ demande: d, gravite, onClose }: { demande: Dem
         <FormulaireEvacuation
           listes={options.data}
           niveau={d.niveau}
+          // Suite 10, tâche 70 : l'IA (ou les règles) pré-remplit la zone ; coupée pendant un exercice (lot 1).
+          proposition={d.exercice ? null : { demande: d.id }}
+          exercice={!!d.exercice}
           titre={t("l3.trig.evacuationTitle")}
           libelleEnvoi={t("l3.dem.submit")}
           enAttente={t("l3.trig.pending")}

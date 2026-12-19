@@ -76,6 +76,9 @@ MODULES_PAR_DEFAUT = (1, 2, 7, 12)
 MODULE_SANTE = 3
 
 PRECISION_MAX = 1000
+# Suite 10, tâche 70 : origine de la zone d'évacuation (zone_origine) et longueur maximale de la raison recopiée.
+ORIGINES_ZONE = ("ia_gardee", "ia_modifiee", "ia_refusee", "regles_gardee", "regles_modifiee", "regles_refusee", "manuelle")
+RAISON_ZONE_MAX = 2000
 RAYON_MIN, RAYON_MAX = 50, 20_000
 
 # L3 (11/12, EQ02-452) : types de catastrophe dont l'évacuation est décidée AU DÉCLENCHEMENT du plan (décision de
@@ -153,6 +156,11 @@ class Evacuation(Base):
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     # L3 : décidée par l'autorité dans le formulaire de déclenchement du plan (types de TYPES_EVACUATION_DECLENCHEMENT).
     au_declenchement: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Suite 10, tâche 70 : d'où vient la zone (proposition de l'IA ou des règles, gardée ou modifiée par l'autorité, ou
+    # tracée à la main) et la raison écrite de la proposition, recopiée telle que l'autorité l'a vue. Vide : saisie
+    # d'avant la tâche 70. L'autorité décide toujours seule (choix de l'application, OC-15).
+    zone_origine: Mapped[str] = mapped_column(String(20), default="")
+    zone_raison: Mapped[str] = mapped_column(Text, default="")
 
     plan: Mapped[Plan] = relationship(lazy="joined")
     territoire: Mapped[Territoire] = relationship(lazy="joined")

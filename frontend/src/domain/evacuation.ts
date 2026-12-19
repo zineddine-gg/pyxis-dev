@@ -136,6 +136,9 @@ export type Evacuation = {
   accuse: boolean;
   /** L3 : décidée dans le formulaire de déclenchement du plan. */
   au_declenchement: boolean;
+  /** Suite 10, tâche 70 : origine de la zone (vide : avant la tâche 70) et raison écrite de la proposition. */
+  zone_origine?: OrigineZone | "";
+  zone_raison?: string;
   anomalies: AnomalieEvacuation[];
   anomalies_ouvertes: number;
   peut_signaler: boolean;
@@ -203,6 +206,42 @@ export type EvacuationIn = {
   consignes: ConsigneEvacuation[];
   consigne_precision: string;
   modules: number[];
+  /** Suite 10, tâche 70 : d'où vient la zone, et raison écrite de la proposition (recopiée pour la traçabilité). */
+  zone_origine?: OrigineZone | null;
+  zone_raison?: string;
+};
+
+/** Suite 10, tâche 70 : la zone vient de la proposition (IA ou règles), gardée, modifiée ou refusée, ou d'un tracé. */
+export type OrigineZone =
+  | "ia_gardee"
+  | "ia_modifiee"
+  | "ia_refusee"
+  | "regles_gardee"
+  | "regles_modifiee"
+  | "regles_refusee"
+  | "manuelle";
+
+/** Suite 10, tâche 70 : zone proposée par l'IA (ou les règles), que l'autorité garde, modifie ou refuse. */
+export type PropositionZone = {
+  origine: "ia" | "regles";
+  echec: string | null;
+  type_code: string;
+  au_declenchement: boolean;
+  mode: "zone" | "cercle";
+  zone_id: number | null;
+  zone_libelle: string;
+  latitude: number | null;
+  longitude: number | null;
+  rayon_m: number | null;
+  raison: string;
+  raison_ar: string | null;
+  lieux_cites: string[];
+  centre_source: "signalement" | "territoire" | "aucun";
+  thinkhazard: { niveau: "VLO" | "LOW" | "MED" | "HIG" | null; aleas: Record<string, string>; citation: string; division: string; recupere_le: string | null } | null;
+  faits_ons: { couvert: boolean; cours_eau_m?: number | null; constructions?: number; equipements?: Record<string, number> };
+  donnees_manquantes: string[];
+  donnees_manquantes_ia: string[];
+  regles_rayon_m: number;
 };
 
 export type DecisionIn = {
