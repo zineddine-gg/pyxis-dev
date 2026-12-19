@@ -28,7 +28,7 @@ import TexteTraduisible from "../components/TexteTraduisible";
 import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { ErreurChargement } from "./suiviPlan";
-import { Badge, Drawer, Empty, Field, ProMap, type Tone } from "./ui";
+import { Badge, Drawer, Empty, Field, ProMap, RaisonBouton, type Tone } from "./ui";
 import { useToast } from "./useToast";
 import { COULEUR_ETAT, empriseDeMission, TONE_ETAT, type Emprise } from "./zonesSurveillance";
 import "./suivi.css";
@@ -383,6 +383,7 @@ function MissionAgentCard({ mission: m }: { mission: MissionZone }) {
               {t("zs.my.finish")}
             </button>
           </div>
+          <RaisonBouton texte={!peutFinir ? t("zs.my.finishHint") : !constat ? t("zs.my.errorConstat") : null} />
         </>
       )}
     </li>

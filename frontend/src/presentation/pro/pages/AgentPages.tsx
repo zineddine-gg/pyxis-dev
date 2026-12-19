@@ -26,7 +26,7 @@ import { EtatInterventionBadge } from "../orsecBits";
 import { MesMissionsZone } from "../missionsZone";
 import { MissionsAgent } from "../renforts";
 import { useToast } from "../useToast";
-import { Badge, Empty, GraviteBadge, PageHead } from "../ui";
+import { Badge, Empty, GraviteBadge, PageHead, RaisonBouton } from "../ui";
 import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { BandeauHorsLigne, EnvoisEnAttente, NumerosUtiles } from "../HorsLigne";
 import PhrasesRapides from "../../components/PhrasesRapides";
@@ -284,6 +284,7 @@ function TacheCard({ tache: t }: { tache: TacheVue }) {
               {tr("ag.envoyerCr")}
             </button>
           </div>
+          <RaisonBouton texte={next && sansCompteRendu ? tr("ag.crDabord") : null} />
         </>
       )}
       {t.alerte && (

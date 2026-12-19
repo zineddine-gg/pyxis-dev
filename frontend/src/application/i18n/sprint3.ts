@@ -196,6 +196,8 @@ export const S3_FR: Record<string, string> = {
   "s3.red.noReports": "Aucun rapport de levée ou d'exercice rattaché pour l'instant (art. 48).",
   "s3.red.exercise": "exercice",
   "s3.red.submitHint": "Toutes les fiches doivent être validées.",
+  // Suite 10, tâche 73 : raison écrite sous le bouton (elle n'était que dans une infobulle, parfois vide).
+  "s3.red.submitEchecs": "Des contrôles ne sont pas satisfaits : corrigez-les d'abord (liste des contrôles).",
   "s3.red.checksKo": "{n} point(s) à corriger",
   "s3.red.agentsCount": "{n} agent(s)",
   "s3.red.otherVersions": "Autres versions ({n})",
@@ -698,6 +700,7 @@ export const S3_AR: Record<string, string> = {
   "s3.red.noReports": "لا يوجد بعد تقرير رفع أو تمرين مرفق (المادة 48).",
   "s3.red.exercise": "تمرين",
   "s3.red.submitHint": "يجب المصادقة على جميع البطاقات.",
+  "s3.red.submitEchecs": "بعض الضوابط غير مستوفاة: صحّحوها أولا (قائمة الضوابط).",
   "s3.red.checksKo": "{n} نقطة للتصحيح",
   "s3.red.agentsCount": "{n} عون",
   "s3.red.otherVersions": "نسخ أخرى ({n})",

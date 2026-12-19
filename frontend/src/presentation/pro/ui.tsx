@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Circle, CircleMarker, MapContainer, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import CouchesOns from "../components/CouchesOns";
 import FondDeCarte from "../components/FondDeCarte";
@@ -456,14 +456,34 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className={`${space}-empty`}>{children}</p>;
 }
 
+/** Suite 10, tâche 73 (revue IHM, P1) : un champ qui ne contient que des boutons de choix (Chips : gravité, motif…) ne
+ *  doit pas choisir la première option quand on touche son libellé ou son aide (comportement d'un <label> en HTML). Le
+ *  clic sur le texte du libellé est alors sans effet ; les boutons gardent leur nom (aria-label du groupe). */
+function clicLibelleSansEffet(e: MouseEvent<HTMLLabelElement>) {
+  const cible = e.target as HTMLElement;
+  if (cible.closest("button, a, input, select, textarea")) return;
+  if (!e.currentTarget.querySelector("input, select, textarea")) e.preventDefault();
+}
+
 export function Field({ label, children, hint, wide = false }: { label: string; children: ReactNode; hint?: string; wide?: boolean }) {
   const space = useSpace();
   return (
-    <label className={`${space}-field${wide ? " is-wide" : ""}`}>
+    <label className={`${space}-field${wide ? " is-wide" : ""}`} onClick={clicLibelleSansEffet}>
       <span className={`${space}-field__label`}>{label}</span>
       {children}
       {hint && <span className={`${space}-field__hint`}>{hint}</span>}
     </label>
+  );
+}
+
+/** Suite 10, tâche 73 (revue IHM, P1) : pourquoi un bouton est indisponible, écrit SOUS le bouton (une infobulle ne
+ *  se voit pas au doigt). Rien si `texte` est vide. */
+export function RaisonBouton({ texte }: { texte?: string | null }) {
+  if (!texte) return null;
+  return (
+    <p className="pro-raison-bouton" role="note">
+      {texte}
+    </p>
   );
 }
 

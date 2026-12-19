@@ -1971,6 +1971,48 @@ input[type="range"] {
   from { transform: translateY(12px); opacity: 0; }
 }
 
+/* Suite 10, tâche 73 : une erreur reste jusqu'à ce qu'on la ferme ; sa pastille est rouge (elle était verte), et sa
+   croix se touche au doigt (36 px). */
+.pro-toasts > div {
+  display: grid;
+  gap: 8px;
+}
+
+.pro-toast.is-error {
+  pointer-events: auto;
+}
+
+.pro-toast.is-error > span {
+  background: #f97066;
+  color: #2b0a07;
+}
+
+.pro-toast__fermer {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-inline-start: auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Raison d'un bouton indisponible, écrite sous le bouton. */
+.pro-raison-bouton {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.pro-toast__fermer:hover,
+.pro-toast__fermer:focus-visible {
+  background: rgb(255 255 255 / 12%);
+}
+
 /* ---------- Agriculteur ---------- */
 
 .pro-hero {

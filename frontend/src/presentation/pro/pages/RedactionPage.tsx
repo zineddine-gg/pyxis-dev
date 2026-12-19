@@ -26,7 +26,7 @@ import { libellePeriode } from "../designationsLibelles";
 import { ReasonDialog } from "../dialogs";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
-import { Badge, Drawer, Empty, Field, Meter, PageHead, Panel, Stepper, type Tone } from "../ui";
+import { Badge, Drawer, Empty, Field, Meter, PageHead, Panel, RaisonBouton, Stepper, type Tone } from "../ui";
 import { FicheVue } from "./FicheModulePage";
 import { ETAT_FICHE_TONE } from "../etatsRedaction";
 import { ConseilsIA } from "../ConseilsIA";
@@ -394,6 +394,9 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
                 title={validees < total ? t("s3.red.submitHint") : blocageCommission ?? undefined} onClick={() => void soumettre()}>
                 {t("s3.red.submit")}
               </button>
+              <RaisonBouton
+                texte={validees < total ? t("s3.red.submitHint") : echecs.length > 0 ? t("s3.red.submitEchecs") : blocageCommission}
+              />
             </>
           )}
           {p.peut_viser && (

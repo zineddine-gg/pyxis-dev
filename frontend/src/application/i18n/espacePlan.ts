@@ -92,6 +92,8 @@ export const EP_FR: Record<string, string> = {
   "sit.fiche.enAlerte": "Territoire en alerte",
   "sit.fiche.aCauseDe": "À cause de : {plans}",
   "pc.surLaCarte": "Les postes ouverts sont sur la carte ci-dessus.",
+  // Suite 10, tâche 73 : messages d'erreur à fermer, raison d'un bouton indisponible.
+  "toast.fermer": "Fermer le message",
 
   // Console de l'autorité hors plan (ancienne adresse /pro/plans).
   "ep.console.aucun": "Aucun plan ORSEC en cours sur votre territoire.",
@@ -187,6 +189,7 @@ export const EP_AR: Record<string, string> = {
   "sit.fiche.enAlerte": "إقليم في حالة إنذار",
   "sit.fiche.aCauseDe": "بسبب: {plans}",
   "pc.surLaCarte": "المراكز المفتوحة على الخريطة أعلاه.",
+  "toast.fermer": "إغلاق الرسالة",
 
   "ep.console.aucun": "لا يوجد مخطط ORSEC جارٍ في إقليمكم.",
   "ep.console.comment": "يُفعَّل المخطط انطلاقًا من طلب وارد (شاشة الطلبات)؛ ويُطلق التمرين من شاشة التمارين.",
