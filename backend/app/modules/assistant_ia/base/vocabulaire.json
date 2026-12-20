@@ -917,7 +917,7 @@
     "البلدية"
   ],
   "secours_citoyen": {
-    "_lisez_moi": "Suite 12, tâche 93 : mots qui disent un danger ou une demande d'aide (choix de l'application). Un compte citoyen qui les emploie reçoit les numéros d'urgence, les consignes et les abris (base/secours.py), jamais un refus.",
+    "_lisez_moi": "Suite 12, tâche 93 : mots qui disent un danger ou une demande d'aide (choix de l'application). Un compte citoyen qui les emploie reçoit les numéros d'urgence, les consignes et les abris (base/secours.py), jamais un refus. Compte professionnel (20/12) : les secours passent avant tout s'il demande de l'aide (« detresse ») ou ce qu'il faut faire (« que_faire »), sauf s'il cite les textes (« textes »).",
     "feu": [
       "feu",
       "feux",
@@ -1003,6 +1003,34 @@
       "ملجا",
       "ملاجي",
       "نلجا"
+    ],
+    "que_faire": [
+      "que faire",
+      "quoi faire",
+      "faire quoi",
+      "je fais quoi",
+      "que dois je faire",
+      "comment faire",
+      "comment se proteger",
+      "comment me proteger",
+      "gestes",
+      "consignes",
+      "ماذا افعل",
+      "ماذا نفعل",
+      "واش نديرو",
+      "واش ندير",
+      "كيفاش نديرو"
+    ],
+    "textes": [
+      "loi",
+      "article",
+      "decret",
+      "que dit",
+      "selon les textes",
+      "reglementation",
+      "قانون",
+      "ماده",
+      "مرسوم"
     ]
   }
 }

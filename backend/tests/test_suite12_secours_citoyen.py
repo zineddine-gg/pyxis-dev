@@ -113,12 +113,27 @@ def test_afficher_a_nouveau_et_suite_sur_une_autre_commune(demo, db):
 
 
 def test_les_comptes_professionnels_gardent_leur_chemin(demo, db):
-    # Questions de procédure : toujours vers les textes ; données : toujours lues avec leurs droits.
-    assert demander(db, "pcf.elkseur", "que faire en cas de séisme") is None
+    # Questions sur les textes : toujours vers les textes ; données : toujours lues avec leurs droits.
+    assert demander(db, "pcf.elkseur", "que dit la loi en cas de séisme") is None
     assert "Pas accessible" in demander(db, "admin@test.dz", "plans en cours").reponse
     # Un refus sur une demande d'aide devient les numéros d'urgence.
     r = demander(db, "admin@test.dz", "feu de forêt : moyens disponibles ?")
     assert r.reponse not in REFUS and "tel:14" in _boutons(r)
+
+
+
+@pytest.mark.parametrize("question", [
+    "que faire en cas de séisme",
+    "il y a un feu je fais quoi",
+    "au secours il y a une inondation",
+    "il y a un feu de forêt je vais où",
+    "حريق ماذا أفعل",
+])
+def test_les_comptes_professionnels_recoivent_aussi_les_secours(demo, db, question):
+    # Décision du 20/12 : un pro qui demande de l'aide ou ce qu'il faut faire reçoit les secours, comme le citoyen.
+    for compte in ("pcf.elkseur", "admin@test.dz"):
+        r = demander(db, compte, question)
+        assert r is not None and r.reponse not in REFUS and "tel:14" in _boutons(r), (compte, question)
 
 
 def test_detection():

@@ -191,7 +191,8 @@ PHRASES: list[tuple[str, str, str | list[str], str]] = [
     (PCF, EK, "comment déclencher un plan ORSEC", "doc"),
     (CIT, EK, ["Qui déclenche le plan ORSEC communal ?", "Et pour la wilaya ?"], "doc"),
     (PCF, EK, "qui décide de lever le plan", "doc"),
-    (PCF, EK, "que faire en cas de séisme", "doc"),
+    (PCF, EK, "que faire en cas de séisme", "texte:Appelez tout de suite la Protection civile"),  # décision du 20/12
+    (PCF, EK, "que dit la loi en cas de séisme", "doc"),
     (PCF, EK, "c'est quoi un PCF", "doc"),
     (PCF, EK, "pourquoi le module 2 est mobilisé", "choix:Je cherche dans les données de l'application ou dans les textes"),
     (PCF, EK, "quel est le rôle du module 1", "choix:Je cherche dans les données de l'application ou dans les textes"),

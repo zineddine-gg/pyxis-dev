@@ -218,9 +218,10 @@ def _question_cible(db: Session, ctx: Contexte, s: dict, langue: str) -> tuple[d
 def traiter(db: Session, ctx: Contexte, texte: str, choix_id: str | None, etat: dict | None, langue: str,
             communes: dict) -> Sortie:
     """Suite 12, tâche 93 : une demande d'aide (« il y a un feu », « je vais où ») d'un compte du public passe avant
-    tout et reçoit numéros, consignes et abris ; pour un autre compte, elle remplace seulement un refus."""
+    tout et reçoit numéros, consignes et abris ; un compte professionnel aussi (20/12) s'il demande de l'aide ou ce
+    qu'il faut faire sans citer les textes ; sinon, pour lui, elle remplace seulement un refus."""
     danger = secours.detecter(texte) if not choix_id else None
-    if danger is not None and ctx.role in lecteurs.ROLES_PUBLIC:
+    if danger is not None and (ctx.role in lecteurs.ROLES_PUBLIC or secours.pour_tout_compte(danger)):
         a = analyser(texte, communes)
         lieux = [c for c in a.communes if c not in a.communes_exclues] or (
             [a.doute_commune[1]] if a.doute_commune else [])

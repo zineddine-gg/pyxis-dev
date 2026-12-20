@@ -44,6 +44,8 @@ class Danger:
     risque: str | None  # code du type de catastrophe (C1, C2, C4) ou None
     feu: bool
     detresse: bool
+    que_faire: bool = False  # « que faire », « je fais quoi », « ماذا أفعل »
+    textes: bool = False  # la question cite les textes (« loi », « article », « que dit »)
 
 
 @lru_cache(maxsize=1)
@@ -79,7 +81,14 @@ def detecter(texte: str) -> Danger | None:
     detresse = _present(jetons, lex["detresse"])
     if not (feu or risque or detresse):
         return None
-    return Danger(risque=risque, feu=feu, detresse=detresse)
+    return Danger(risque=risque, feu=feu, detresse=detresse, que_faire=_present(jetons, lex["que_faire"]),
+                  textes=_present(jetons, lex["textes"]))
+
+
+def pour_tout_compte(danger: Danger) -> bool:
+    """Un compte professionnel reçoit aussi les secours d'abord (décision du 20/12) quand il demande de l'aide ou ce
+    qu'il faut faire, sauf s'il cite les textes (« que dit la loi sur les séismes » reste une question de textes)."""
+    return not danger.textes and (danger.detresse or danger.que_faire)
 
 
 # ---------------------------------------------------------------------------------------------- pièces de la réponse
