@@ -1,0 +1,166 @@
+# Synonymes bilingues utilisés pour enrichir les mesures et élargir les questions.
+# Les termes sont volontairement en arabe et en français : le corpus ORSEC est
+# bilingue et les utilisateurs emploient indifféremment l'une ou l'autre langue.
+mesure:
+  fr: mesure
+  ar: مقياس
+  terms:
+    - mesure
+    - module
+    - مقياس
+    - المقياس
+    - مقاييس
+    - المقاييس
+    - بطاقة
+    - البطاقة
+
+responsable:
+  fr: responsable
+  ar: مسؤول
+  terms:
+    - responsable
+    - chef de mesure
+    - مسؤول
+    - المسؤول
+    - مسؤول المقياس
+    - مسؤولي
+
+suppleant:
+  fr: suppléant
+  ar: مستخلف
+  terms:
+    - suppléant
+    - suppleant
+    - adjoint
+    - مستخلف
+    - المستخلف
+    - مستخلف مسؤول المقياس
+    - نواب
+
+travaux_publics:
+  fr: travaux publics
+  ar: الأشغال العمومية
+  terms:
+    - travaux publics
+    - الأشغال العمومية
+    - الاشغال العمومية
+    - فرع الأشغال العمومية
+    - فرع الاشغال العمومية
+    - الأشغال
+
+sante:
+  fr: santé
+  ar: الصحة
+  terms:
+    - santé
+    - sante
+    - santé publique
+    - prise en charge médicale
+    - prise en charge médicale et psychologique
+    - الصحة
+    - الصحة العمومية
+    - التكفل الطبي
+    - التكفل الطبي و النفسي
+    - التكفل الطبي والنفسي
+    - التكفل الطبي و النفسي للمنكوبين ونظافة الأمكنة
+    - التكفل الطبي والنفسي للمنكوبين ونظافة الأمكنة
+    - مديرية الصحة
+    - النظافة العمومية
+
+securite:
+  fr: sécurité et ordre public
+  ar: الأمن و النظام العام
+  terms:
+    - sécurité
+    - securite
+    - ordre public
+    - الأمن و النظام العام
+    - الامن والنظام العام
+    - الأمن
+    - الدرك
+    - الشرطة
+
+protection_civile:
+  fr: protection civile
+  ar: الحماية المدنية
+  terms:
+    - protection civile
+    - الحماية المدنية
+    - النجدة و الإنقاذ
+    - النجدة والانقاذ
+    - الحماية
+
+transport:
+  fr: transport
+  ar: النقل
+  terms:
+    - transport
+    - النقل
+    - حضيرة النقل
+    - حظيرة النقل
+    - النقل و المواصلات
+
+communication:
+  fr: communication
+  ar: الاتصال و الإعلام
+  terms:
+    - communication
+    - الاتصال و الإعلام
+    - الاتصال والاعلام
+    - الإعلام
+    - اتصالات الجزائر
+
+energie:
+  fr: énergie
+  ar: الطاقة
+  terms:
+    - énergie
+    - energie
+    - الطاقة
+    - سونلغاز
+    - الكهرباء
+
+eau:
+  fr: eau et assainissement
+  ar: الماء و التطهير
+  terms:
+    - eau
+    - assainissement
+    - eau et assainissement
+    - الماء
+    - المياه
+    - الماء و التطهير
+    - الماء والتطهير
+    - الجزائرية للمياه
+    - الموارد المائية
+
+hebergement:
+  fr: hébergement
+  ar: الإسكان المؤقت
+  terms:
+    - hébergement
+    - hebergement
+    - الإسكان المؤقت
+    - الاسكان المؤقت
+    - السكن
+    - الإيواء
+
+logistique:
+  fr: logistique
+  ar: اللوجستيك
+  terms:
+    - logistique
+    - اللوجستيك
+    - القاعدة اللوجيستية
+    - الإمدادات
+    - التموين
+
+agriculture:
+  fr: agriculture
+  ar: الفلاحة
+  terms:
+    - agriculture
+    - الفلاحة
+    - الفرع الفلاحي
+    - المصالح الفلاحية
+    - الخسائر الفلاحية

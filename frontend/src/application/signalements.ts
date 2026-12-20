@@ -1,8 +1,10 @@
 // Cas d'usage des signalements : création et suivi par le citoyen, alertes de module, confirmation ou rejet.
 
 import { useEffect, useState } from "react";
+import { analysePhotoApi } from "../data/analysePhotoApi";
 import { signalementsApi } from "../data/signalementsApi";
-import type { Gravite, NouveauSignalement, Signalement, Statut } from "../domain/signalement";
+import type { AnalysePhoto } from "../domain/analysePhoto";
+import type { Gravite, NouveauSignalement, Signalement, Statut, Suggestion } from "../domain/signalement";
 import { announce, useLiveAsync } from "./live";
 import { useAsync } from "./useAsync";
 
@@ -21,7 +23,33 @@ export function useAlertesModule(statut?: Statut) {
 
 /** Type et gravité suggérés pour un signalement à vérifier (demandés une seule fois, rien n'est enregistré). */
 export function useSuggestion(s: Signalement) {
-  return useAsync(() => signalementsApi.suggerer(s), [s.id]);
+  // 19/12 : avec une photo, la description est facultative. Sans texte (moins de 5 caractères), la suggestion vient
+  // de l'analyse de la photo par l'IA, si elle est terminée (sinon aucune suggestion, jamais d'appel en 422).
+  return useAsync(
+    () =>
+      (s.description ?? "").trim().length >= 5
+        ? signalementsApi.suggerer(s)
+        : analysePhotoApi.lire(s.id).then((a) => suggestionDepuisPhoto(s, a)).catch(() => null),
+    [s.id],
+  );
+}
+
+/** Choix de l'application (19/12) : type = celui que la photo propose (sinon le type déclaré s'il concorde) ;
+ * gravité = critique si des personnes sont en danger, grave si dégâts importants ou passage coupé, modérée si dégâts
+ * légers ou passage gêné, sinon faible. Simple suggestion : rien n'est choisi d'office, le PCO décide. */
+function suggestionDepuisPhoto(s: Signalement, a: AnalysePhoto | null): Suggestion | null {
+  const r = a?.etat === "terminee" ? a.resultat : null;
+  if (!r || r.hors_sujet || r.qualite === "inexploitable" || !r.elements.length) return null;
+  const accord = a?.croisement?.type.accord === "accord";
+  const categorie = a?.types_proposes?.[0] ?? (accord ? s.categorie : null);
+  if (!categorie) return null;
+  const gravite: Gravite =
+    r.personnes_en_danger === "oui" ? 4
+    : r.degats_visibles === "importants" || r.passage === "coupe" ? 3
+    : r.degats_visibles === "legers" || r.passage === "gene" ? 2
+    : 1;
+  const forte = r.elements.some((e) => e.confiance === "forte");
+  return { categorie, gravite, confiance: forte ? 0.8 : 0.6, explication: "photo" };
 }
 
 /** URL locale de la photo (le fichier est protégé : il passe par l'API avec le jeton). */

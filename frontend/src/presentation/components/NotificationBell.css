@@ -55,7 +55,7 @@
   top: calc(100% + 8px);
   inset-inline-end: 0;
   z-index: 1200;
-  width: min(380px, calc(100vw - 24px));
+  width: min(520px, calc(100vw - 24px)); /* 20/12 : 380 -> 520 px */
   max-height: min(520px, 70vh);
   display: flex;
   flex-direction: column;
@@ -203,7 +203,7 @@
     top: calc(100% + 8px);
     transform: translateX(-50%);
     width: calc(100vw - 24px);
-    max-width: 380px;
+    max-width: 520px;
     max-height: min(520px, calc(100dvh - var(--app-header-h) - 16px));
   }
 }
@@ -275,7 +275,7 @@
   display: grid;
   justify-items: center;
   gap: 12px;
-  width: min(460px, 100%);
+  width: min(720px, 100%); /* 20/12 : 460 -> 720 px */
   padding: 28px 24px 22px;
   border: 2px solid #ef4444;
   border-radius: 22px;

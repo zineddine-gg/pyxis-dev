@@ -1,8 +1,8 @@
 // Accueil de l'espace pro, comme celui du front de l'équipe : un bandeau et un bouton par écran du rôle.
 // L'agent y trouve aussi son interrupteur de disponibilité. Les listes et le détail restent dans chaque page.
 // Allègement du 17/12 : les boutons sont ceux du menu hors plan (boutons simples et boutons à onglets) ; un plan actif
-// s'affiche en tête avec « Entrer » (espace du plan) ; plus de bouton « Plan ORSEC » libre (un plan se déclenche depuis
-// une demande reçue).
+// s'affiche en tête avec « Entrer » (espace du plan). 20/12 : le P/APC et le wali ont de nouveau un bouton « Déclencher
+// un plan » (fenêtre en 3 étapes, declencherPlan.tsx) ; le circuit par demande reste.
 
 import { useState } from "react";
 import { Link } from "react-router";
@@ -16,6 +16,7 @@ import { jjmmaaaa, type EtatCycle } from "../../../domain/designations";
 import { fonctionDe } from "../autorite";
 import { libelleDesignation, libellePeriode } from "../designationsLibelles";
 import { MenuBadge } from "../badges";
+import { BoutonDeclencherPlan } from "../declencherPlan";
 import { decideCommeAutorite, modeEspace, plansSansMonModule } from "../espacePlan";
 import { LignePlan } from "../espacePlanContexte";
 import { useEspacePlan } from "../espacePlanEtat";
@@ -286,6 +287,9 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      {/* 20/12 : le P/APC ou le wali (ou son représentant) peut déclencher un plan seul, sans demande. */}
+      <BoutonDeclencherPlan />
 
       {user.role_code === "agent_module" && <TacheDuMoment />}
       {user.role_code === "agent_module" && <AvailabilitySwitch user={user} />}

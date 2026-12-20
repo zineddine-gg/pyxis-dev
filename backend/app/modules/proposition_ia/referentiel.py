@@ -31,6 +31,14 @@ _MISSIONS_AR: dict[int, list[str]] = {
 }
 
 
+def tache_utile(tache: dict, type_code: str | None) -> bool:
+    """19/12 : la lutte contre l'incendie n'est proposée que pour un feu de forêt (C4) ou un risque industriel (C5) ;
+    elle était proposée aussi pour une inondation (choix de l'application)."""
+    if "incendie" in tache["fr"].lower():
+        return type_code in ("C4", "C5")
+    return True
+
+
 def taches_du_module(numero: int) -> list[dict]:
     """Tâches du module : code, texte français, texte arabe."""
     francais = MISSIONS_TYPE.get(numero, [])

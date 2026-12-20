@@ -2717,11 +2717,11 @@
 /* ---------- Modales ---------- */
 
 .ad-modal {
-  width: min(760px, 100%);
+  width: min(1100px, 100%); /* 20/12 : 760 -> 1100 px */
 }
 
 .ad-modal--wide {
-  width: min(1040px, 100%);
+  width: min(1300px, 100%); /* 20/12 : 1040 -> 1300 px */
 }
 
 .ad-modal__form {

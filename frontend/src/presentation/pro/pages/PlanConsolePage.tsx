@@ -43,6 +43,7 @@ import { EffectifsTable } from "../orsecBits";
 import { useToast } from "../useToast";
 import { Badge, Chips, Dl, Drawer, Empty, Field, PageHead, RaisonBouton, type Tone } from "../ui";
 import { ConseilsIA } from "../ConseilsIA";
+import { BoutonDeclencherPlan } from "../declencherPlan";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { useConfirmer } from "../useConfirmer";
 
@@ -87,6 +88,8 @@ export default function PlanConsolePage() {
         lead={t("pc.lead")}
         leadPlus={t("pc.leadPlus")}
       />
+      {/* 20/12 : le P/APC ou le wali (ou son représentant) peut déclencher un plan seul, sans demande. */}
+      <BoutonDeclencherPlan />
 
       {actifs.error && <p className="pro-banner tone-danger is-compact">{actifs.error}</p>}
       {actifs.data && enCours.length > 0 && (

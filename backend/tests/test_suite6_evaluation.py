@@ -43,10 +43,10 @@ def test_situations_de_la_mesure_n_utilisent_que_des_actions_du_serveur():
 def test_ci_surveille_suite6_et_fichiers_du_conseiller_suivis():
     ci = yaml.safe_load((RACINE / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
     assert "suite6-*" in ci.get("on", ci.get(True))["push"]["branches"]
-    ignore = (RACINE / ".gitignore").read_text(encoding="utf-8")
-    for ligne in ("!ai-service/app/conseil/", "!ai-service/app/api/conseil.py", "!ai-service/tests/test_conseil.py",
-                  "!ai-service/tests/test_conseil_eval.py", "!ai-service/eval/conseil/"):
-        assert ligne in ignore.splitlines(), ligne
+    # 20/12 : tout le service IA est suivi (déploiement complet) ; seuls ses résultats et données restent ignorés.
+    ignore = (RACINE / ".gitignore").read_text(encoding="utf-8").splitlines()
+    for ligne in ("ai-service/eval/data/", "ai-service/eval/results/", "ai-service/eval/conseil/resultats/"):
+        assert ligne in ignore, ligne
     for fichier in ("app/conseil/service.py", "app/api/conseil.py", "tests/test_conseil.py",
                     "eval/conseil/evaluer_conseil.py"):
         assert (RACINE / "ai-service" / fichier).is_file(), fichier

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.git/
+.env
+vector_db/
+corpus/
+tests/
+docker-compose.override.yml

@@ -16,7 +16,7 @@
 .modal {
   display: flex;
   flex-direction: column;
-  width: min(960px, 100%);
+  width: min(1200px, 100%); /* 20/12 : 960 -> 1200 px */
   min-width: 0;
   max-width: 100%;
   margin: auto;

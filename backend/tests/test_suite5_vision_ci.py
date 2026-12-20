@@ -41,33 +41,27 @@ def _fichiers_suivis_ai() -> set[str]:
 
 
 def test_module_de_vision_seulement_des_fichiers_nouveaux():
-    """Le reste du service IA n'est pas dans ce dépôt : aucun fichier qui pourrait écraser un fichier existant du
-    service (app/__init__.py, app/api/__init__.py, main.py, requirements.txt, tests/conftest.py)."""
+    """20/12 (déploiement) : tout le service d'IA est désormais suivi ; on vérifie que la vision et le conseiller y
+    sont, et qu'aucune donnée d'évaluation de l'équipe (vrais noms et numéros) ni résultat de mesure n'y est."""
     fichiers = _fichiers_suivis_ai()
+    if not fichiers:
+        pytest.skip("service d'IA pas encore ajouté à git sur ce poste")
     assert "app/api/vision.py" in fichiers and "tests/test_vision.py" in fichiers
-    # Suite 6 (tâches 42 et 45) : le conseiller suit la même règle, dans ses propres dossiers.
-    attendus_prefixes = ("app/vision/", "eval/vision/", "app/conseil/", "eval/conseil/")
-    autorises = {
-        "app/api/vision.py",
-        "app/api/conseil.py",
-        "requirements-vision.txt",
-        "tests/test_vision.py",
-        "tests/test_vision_eval.py",
-        "tests/test_conseil.py",
-        "tests/test_conseil_eval.py",
-    }
     for f in fichiers:
-        assert f in autorises or f.startswith(attendus_prefixes), f
+        assert not f.startswith(("eval/data/", "eval/results/", "eval/conseil/resultats/", "uploads/")), f
+        assert f != ".env", f
 
 
 def test_gitignore_garde_le_reste_du_service_ia_hors_du_depot():
+    """20/12 (déploiement) : le service d'IA entier est suivi ; seules ses données réelles restent hors du dépôt."""
     for chemin, suivi in [
-        ("ai-service/app/main.py", False),
-        ("ai-service/app/__init__.py", False),
-        ("ai-service/app/api/__init__.py", False),
-        ("ai-service/app/rag/index.py", False),
-        ("ai-service/requirements.txt", False),
-        ("ai-service/tests/conftest.py", False),
+        ("ai-service/app/main.py", True),
+        ("ai-service/app/__init__.py", True),
+        ("ai-service/requirements.txt", True),
+        ("ai-service/tests/conftest.py", True),
+        ("ai-service/eval/data/questions_benchmark.json", False),
+        ("ai-service/eval/results/v0.7.json", False),
+        ("ai-service/.env", False),
         ("ai-service/app/vision/schema.py", True),
         ("ai-service/eval/vision/evaluer.py", True),
         ("ai-service/eval/vision/preparer_medic.py", True),

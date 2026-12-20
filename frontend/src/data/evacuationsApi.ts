@@ -45,6 +45,9 @@ export const evacuationsApi = {
    * déclenchement direct. 409 pendant un exercice (IA d'aide muette). */
   propositionZoneDemande: (demandeId: number) => request<PropositionZone>(`/api/zone-evacuation/demandes/${demandeId}`),
   propositionZonePlan: (planId: number) => request<PropositionZone>(`/api/zone-evacuation/plans/${planId}`),
+  /** 20/12 : déclenchement direct par le P/APC ou le wali (sans demande) : zone autour du centre du territoire. */
+  propositionZoneDeclenchement: (typeCode: string) =>
+    request<PropositionZone>("/api/zone-evacuation/declenchement", { query: { type_code: typeCode } }),
   signaler: (id: number, data: SignalementAnomalieIn) =>
     request<AnomalieEvacuation>(`${base}/${id}/anomalies`, { method: "POST", json: data }),
   traiter: (anomalieId: number, motif_code: MotifTraitementAnomalie, precision: string) =>

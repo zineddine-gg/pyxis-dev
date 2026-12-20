@@ -187,7 +187,8 @@ class PropositionService:
             "photo": self._photo(signalement),
             "mon_module": user.module.numero if user.module else None,
             "agents_libres": len(libres),
-            "taches_possibles": [{"code": t["code"], "texte": t["fr"]} for t in ref.taches_du_module(user.module.numero)],
+            "taches_possibles": [{"code": t["code"], "texte": t["fr"]} for t in ref.taches_du_module(user.module.numero)
+                                 if ref.tache_utile(t, signalement.type_code)],
             "renfort_possible": bool(modules),
             "modules_possibles": [m.numero for m in modules],
             "moyens_disponibles": [
@@ -302,10 +303,8 @@ class PropositionService:
         brut: dict = {}
         if gravite and libres:
             brut["agents"] = min(ref.AGENTS_PAR_GRAVITE.get(gravite, 1), len(libres))
-        brut["taches"] = [
-            {"code": t["code"], "priorite": 1 if rang == 0 else 2}
-            for rang, t in enumerate(ref.taches_du_module(user.module.numero))
-        ]
+        taches = [t for t in ref.taches_du_module(user.module.numero) if ref.tache_utile(t, signalement.type_code)]
+        brut["taches"] = [{"code": t["code"], "priorite": 1 if rang == 0 else 2} for rang, t in enumerate(taches)]
         if gravite >= ref.GRAVITE_RENFORTS:
             brut["renforts"] = [
                 {"module": m.numero, "agents": ref.AGENTS_RENFORT_PAR_GRAVITE.get(gravite, 2), "moyens": []}

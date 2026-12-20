@@ -1,0 +1,31 @@
+# 20/12 : service d'IA de CADM (ai-service : assistant, analyse des photos, conseiller, proposition de moyens,
+# zone d'évacuation, scénarios d'exercice, brouillons de rapports) sur le serveur de la faculté, SANS Docker.
+# Installation (DEPLOIEMENT_DEMAIN.md, étape 6) :
+#   sudo cp deploiement/cadm-ia.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now cadm-ia
+#   journalctl -u cadm-ia -f
+# Réglages : /opt/cadm/ai-service/.env (copié de ai-service/.env.serveur.example ; aucun secret dans git).
+# N'écoute que sur 127.0.0.1:8004 : seule l'API CADM (8091) l'appelle (AI_SERVICE_URL=http://127.0.0.1:8004).
+[Unit]
+Description=CADM - service d'IA (uvicorn, Ollama, pgvector)
+After=network-online.target postgresql.service ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cadm
+Group=cadm
+WorkingDirectory=/opt/cadm/ai-service
+EnvironmentFile=/opt/cadm/ai-service/.env
+# Un seul processus : les appels au modèle passent un par un (LLM_CONCURRENCY), la carte est partagée.
+ExecStart=/opt/cadm/ai-service/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8004 --workers 1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/cadm/ai-service/uploads
+
+[Install]
+WantedBy=multi-user.target

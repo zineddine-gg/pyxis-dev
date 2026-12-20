@@ -8,6 +8,7 @@ import { useI18n } from "../../../application/i18n";
 import { useRafraichissement } from "../../../application/live";
 import { usePlans, usePlansActifs } from "../../../application/orsec";
 import { ongletSuivi } from "../../../domain/suiviPlan";
+import { BoutonDeclencherPlan } from "../declencherPlan";
 import { plansDeLEspace } from "../espacePlan";
 import { LignePlan } from "../espacePlanContexte";
 import { Empty, PageHead } from "../ui";
@@ -37,6 +38,8 @@ export default function PlansListePage({ exercice }: { exercice: boolean }) {
   return (
     <div className="rc-page">
       <PageHead title={t(`pr.titre.${cle}`)} lead={t(`pr.lead.${cle}`)} />
+      {/* 20/12 : « Plans réels » : le P/APC ou le wali (ou son représentant) peut déclencher un plan seul. */}
+      {!exercice && <BoutonDeclencherPlan />}
 
       <section className="op-section">
         <h2 className="op-h2">{t("pr.enCours")}</h2>

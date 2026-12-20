@@ -121,7 +121,7 @@ def test_proposition_par_les_regles_quand_l_ia_est_eteinte(client, demo, db):
     assert p["mode"] == "cercle" and p["rayon_m"] == 3000
     assert (p["latitude"], p["longitude"]) == (LAT, LNG) and p["centre_source"] == "signalement"
     assert p["thinkhazard"]["niveau"] == "HIG" and p["thinkhazard"]["citation"] == "ThinkHazard (GFDRR), données 2020"
-    assert "élevé" in p["raison"] and "ThinkHazard (GFDRR)" in p["raison"] and p["raison_ar"]
+    assert "élevé" in p["raison"] and "ThinkHazard" not in p["raison"] and p["raison_ar"]  # source retirée (décision du 19/12)
     # Données qui manquent dites : relief et contour de la forêt (absents des cartes ONS).
     assert {"relief", "foret"} <= set(p["donnees_manquantes"])
     # Cartes ONS d'El Kseur lues autour du lieu.

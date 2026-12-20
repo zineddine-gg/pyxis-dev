@@ -263,7 +263,7 @@ class ZoneEvacuationService:
         nom_ar = NOMS_TYPES.get(type_code, (type_code, type_code))[1]
         wilaya = _wilaya_nom(territoire)
         if niveau:
-            phrases = [f"{nom_ar}، خطر {NIVEAUX_AR[niveau]} في {wilaya} ({thinkhazard.citation()})."]
+            phrases = [f"{nom_ar}، خطر {NIVEAUX_AR[niveau]} في {wilaya}."]
         else:
             phrases = [f"{nom_ar}: مستوى الخطر غير معروف."]
         if proposition.get("mode") == "zone":
@@ -291,9 +291,8 @@ class ZoneEvacuationService:
         fr: list[str] = []
         ar: list[str] = []
         if niveau:
-            fr.append(f"{nom_fr.capitalize()}, risque {thinkhazard.LIBELLES_NIVEAU[niveau]} à {wilaya} "
-                      f"({thinkhazard.citation()}).")
-            ar.append(f"{nom_ar}، خطر {NIVEAUX_AR[niveau]} في {wilaya} ({thinkhazard.citation()}).")
+            fr.append(f"{nom_fr.capitalize()}, risque {thinkhazard.LIBELLES_NIVEAU[niveau]} à {wilaya}.")
+            ar.append(f"{nom_ar}، خطر {NIVEAUX_AR[niveau]} في {wilaya}.")
         else:
             fr.append(f"{nom_fr.capitalize()} : niveau du risque inconnu, rayon de base du type.")
             ar.append(f"{nom_ar}: مستوى الخطر غير معروف، نصف القطر الأساسي لهذا النوع.")

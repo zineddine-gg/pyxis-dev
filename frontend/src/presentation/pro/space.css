@@ -21,7 +21,7 @@
 :root[dir="rtl"] .rc-drawer {
   position: relative;
   inset: auto;
-  width: min(720px, 100%);
+  width: min(1100px, 100%); /* 20/12 : 720 -> 1100 px (fenêtres plus larges, comme resp-crise.css) */
   max-height: calc(100dvh - 48px);
   border: 1px solid var(--color-border);
   border-radius: 20px;
@@ -90,65 +90,6 @@
 }
 
 /* ------------------------------------------------------------------ sprint 3 */
-
-/* Champ dictable : la zone de texte et, dessous, le bouton micro. */
-.dictable {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.dictable > textarea {
-  width: 100%;
-}
-.dictable__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.dictable__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.dictable__btn:disabled {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-  opacity: 0.75;
-}
-.dictable__btn.is-recording {
-  border-color: var(--color-danger);
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-  animation: dictable-pulse 1.2s ease-in-out infinite;
-}
-@keyframes dictable-pulse {
-  50% {
-    box-shadow: 0 0 0 4px var(--color-danger-bg);
-  }
-}
-.dictable__langue {
-  min-width: 2.6em;
-  justify-content: center;
-  font-weight: 700;
-}
-.dictable__error {
-  color: var(--color-danger);
-  font-size: 0.8rem;
-}
-/* Dictée en direct : « En écoute… » pendant qu'on parle. */
-.dictable__etat {
-  color: var(--color-text-muted);
-  font-size: 0.8rem;
-}
 
 /* Rapport de levée et rapport général */
 .s3-rapport h3 {

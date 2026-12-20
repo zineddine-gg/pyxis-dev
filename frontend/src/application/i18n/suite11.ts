@@ -6,7 +6,7 @@
 export const S11_FR: Record<string, string> = {
   // Tâche 82 : zone proposée par les règles (rayons réglables, ThinkHazard pour toute la wilaya).
   "s11.zone.rayonAConfirmer": "Rayon proposé par l'application, à confirmer : {rayon} m",
-  "s11.zone.niveauWilaya": "Niveau pour toute la zone de {division} (ThinkHazard ne donne pas de niveau plus précis).",
+  "s11.zone.niveauWilaya": "Niveau pour toute la zone de {division}.",
   "s11.zone.set.title": "Zone d'évacuation proposée par les règles",
   "s11.zone.set.lead": "Rayon de base du cercle, en mètres, quand le service d'IA ne répond pas. Le niveau du risque l'agrandit ou le réduit ; la zone ne dépasse jamais 20 km. Valeurs par défaut : choix de l'application.",
   "s11.zone.set.hint": "Choix de l'application ; par défaut : {defaut} m.",
@@ -138,7 +138,7 @@ export const S11_FR: Record<string, string> = {
 
 export const S11_AR: Record<string, string> = {
   "s11.zone.rayonAConfirmer": "نصف قطر يقترحه التطبيق، يجب تأكيده: {rayon} م",
-  "s11.zone.niveauWilaya": "المستوى لكل منطقة {division} (ThinkHazard لا يعطي مستوى أدق).",
+  "s11.zone.niveauWilaya": "المستوى لكل منطقة {division}.",
   "s11.zone.set.title": "منطقة الإخلاء التي تقترحها القواعد",
   "s11.zone.set.lead": "نصف القطر الأساسي للدائرة، بالأمتار، عندما لا تجيب خدمة الذكاء الاصطناعي. مستوى الخطر يكبّره أو يصغّره؛ ولا تتجاوز المنطقة 20 كلم أبدا. القيم الافتراضية: اختيار التطبيق.",
   "s11.zone.set.hint": "اختيار التطبيق؛ القيمة الافتراضية: {defaut} م.",

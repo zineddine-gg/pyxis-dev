@@ -292,7 +292,7 @@ function SuggestionPco({
           ? t("s2a.al.sug.identique")
           : t("s2a.al.sug.reprendre", { type: libelle ?? data.categorie, g: graviteMinuscule(t, data.gravite) })}
       </button>
-      <p className="pro-sources">{t("s2a.al.sug.aide")}</p>
+      <p className="pro-sources">{t(data.explication === "photo" ? "s2a.al.sug.aidePhoto" : "s2a.al.sug.aide")}</p>
     </section>
   );
 }

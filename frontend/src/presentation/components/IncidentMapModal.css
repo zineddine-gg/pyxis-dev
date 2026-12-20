@@ -3,7 +3,7 @@
    ========================================================= */
 
 .modal.modal--map {
-  width: min(1180px, 100%);
+  width: min(1400px, 100%); /* 20/12 : 1180 -> 1400 px */
   max-height: min(88vh, 880px);
   max-height: min(88dvh, 880px);
 }

@@ -3,7 +3,7 @@
 
 .rc-drawer.rc-drawer--large,
 :root[dir="rtl"] .rc-drawer.rc-drawer--large {
-  width: min(1120px, 100%);
+  width: min(1400px, 100%); /* 20/12 : 1120 -> 1400 px (fenêtres plus larges) */
 }
 
 .fd-fenetre {

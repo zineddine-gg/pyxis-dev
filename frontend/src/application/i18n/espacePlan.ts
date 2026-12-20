@@ -97,7 +97,7 @@ export const EP_FR: Record<string, string> = {
 
   // Console de l'autorité hors plan (ancienne adresse /pro/plans).
   "ep.console.aucun": "Aucun plan ORSEC en cours sur votre territoire.",
-  "ep.console.comment": "Un plan se déclenche depuis une demande reçue (écran Demandes) ; un exercice se lance depuis Exercices.",
+  "ep.console.comment": "Un plan se déclenche avec le bouton « Déclencher un plan » ou depuis une demande reçue (écran Demandes) ; un exercice se lance depuis Exercices.",
   "ep.console.enCours": "Plans en cours",
   "ep.console.demandes": "Demandes",
   "ep.console.exercices": "Exercices",
@@ -192,7 +192,7 @@ export const EP_AR: Record<string, string> = {
   "toast.fermer": "إغلاق الرسالة",
 
   "ep.console.aucun": "لا يوجد مخطط ORSEC جارٍ في إقليمكم.",
-  "ep.console.comment": "يُفعَّل المخطط انطلاقًا من طلب وارد (شاشة الطلبات)؛ ويُطلق التمرين من شاشة التمارين.",
+  "ep.console.comment": "يُفعَّل المخطط بزر « تفعيل مخطط » أو انطلاقًا من طلب وارد (شاشة الطلبات)؛ ويُطلق التمرين من شاشة التمارين.",
   "ep.console.enCours": "المخططات الجارية",
   "ep.console.demandes": "الطلبات",
   "ep.console.exercices": "التمارين",

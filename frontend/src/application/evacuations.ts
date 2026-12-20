@@ -41,16 +41,40 @@ export const useOptionsDeclenchement = (typeCode: string, actif: boolean) =>
 
 /** Suite 10, tâche 70 : zone proposée (IA ou règles) ; `source` absent : rien n'est demandé. Une fois, sans
  * rafraîchissement : la proposition ne doit pas changer sous les yeux de l'autorité. */
-export const usePropositionZone = (source: { demande: number } | { plan: number } | null) =>
-  useAsync(
+export type SourceZone = { demande: number } | { plan: number } | { declenchement: string };
+
+export function usePropositionZone(source: SourceZone | null) {
+  const cle = cleSource(source);
+  const etat = useAsync(
     () =>
-      source === null
+      (source === null
         ? Promise.resolve(null)
         : "demande" in source
           ? evacuationsApi.propositionZoneDemande(source.demande)
-          : evacuationsApi.propositionZonePlan(source.plan),
-    [source && ("demande" in source ? `d${source.demande}` : `p${source.plan}`)],
+          : "plan" in source
+            ? evacuationsApi.propositionZonePlan(source.plan)
+            : evacuationsApi.propositionZoneDeclenchement(source.declenchement)
+      ).then((proposition) => ({ cle, proposition })),
+    [cle],
   );
+  // 20/12 : quand la source change (autre type au déclenchement direct), l'ancienne proposition n'est jamais rendue,
+  // même un instant : elle placerait la zone de l'ancien type.
+  const aJour = etat.data !== undefined && etat.data.cle === cle;
+  return {
+    data: aJour ? etat.data!.proposition : undefined,
+    error: aJour || !etat.loading ? etat.error : null,
+    loading: etat.loading || !aJour,
+    reload: etat.reload,
+  };
+}
+
+/** Clé de la source : la proposition est redemandée seulement quand la source change (autre demande, autre type…). */
+export function cleSource(source: SourceZone | null): string | null {
+  if (source === null) return null;
+  if ("demande" in source) return `d${source.demande}`;
+  if ("plan" in source) return `p${source.plan}`;
+  return `t${source.declenchement}`;
+}
 
 /** L3 : « évacuations non faites » encore ouvertes sur ce plan (badge de la console de l'autorité). */
 export const useAnomaliesOuvertes = (planId: number) =>

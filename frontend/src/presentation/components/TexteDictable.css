@@ -1,0 +1,61 @@
+/* Champ dictable (dictée) : chargé avec le composant, dans tous les espaces (citoyen, pro, admin).
+   Déplacé de pro/space.css le 19/12 : depuis le chargement par espace (suite 11, tâche 89a), space.css n'était
+   plus chargé dans l'espace citoyen et les boutons « Dicter » y apparaissaient sans style. */
+/* Champ dictable : la zone de texte et, dessous, le bouton micro. */
+.dictable {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.dictable > textarea {
+  width: 100%;
+}
+.dictable__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dictable__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.dictable__btn:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+.dictable__btn.is-recording {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+  animation: dictable-pulse 1.2s ease-in-out infinite;
+}
+@keyframes dictable-pulse {
+  50% {
+    box-shadow: 0 0 0 4px var(--color-danger-bg);
+  }
+}
+.dictable__langue {
+  min-width: 2.6em;
+  justify-content: center;
+  font-weight: 700;
+}
+.dictable__error {
+  color: var(--color-danger);
+  font-size: 0.8rem;
+}
+/* Dictée en direct : « En écoute… » pendant qu'on parle. */
+.dictable__etat {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}

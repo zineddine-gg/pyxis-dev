@@ -3,9 +3,11 @@
 // pendant le plan (étapes ② et ③ seulement). Règles inchangées : l'autorité seule décide ; la zone est proposée par
 // l'IA ou par les règles (coupée en exercice) et reste à confirmer ; aucune gravité ni aucun motif choisis d'avance.
 // Règle du 19/12 : les modules ne se choisissent jamais ; tous les modules mobilisés sont prévenus (lecture seule).
+// 20/12 : sert aussi au déclenchement direct par le P/APC ou le wali (sans demande) : le type se choisit à l'étape ①
+// (aucun pré-choisi), le motif y est obligatoire, et la zone est proposée autour du centre du territoire.
 
 import { useState, type ReactNode } from "react";
-import { usePropositionZone } from "../../application/evacuations";
+import { cleSource, usePropositionZone, type SourceZone } from "../../application/evacuations";
 import { useI18n } from "../../application/i18n";
 import { errorMessage } from "../../application/useAsync";
 import {
@@ -32,6 +34,7 @@ import PhrasesRapides from "../components/PhrasesRapides";
 import TexteDictable from "../components/TexteDictable";
 import { MAP_COLORS } from "../couleurs";
 import { Chips, Drawer, Field, Legend, ProMap, RaisonBouton, type MapPoint, type MapZone } from "./ui";
+import { useSpace } from "./space";
 import { useToast } from "./useToast";
 import "./fenetreDecision.css";
 
@@ -43,7 +46,7 @@ const RAYON_SANS_PROPOSITION = "500";
 
 /* ---------------------------------------------------------------- saisie de la zone (étape ②) */
 
-function useSaisieZone(listes: ListesEvacuation | null, source: { demande: number } | { plan: number } | null) {
+function useSaisieZone(listes: ListesEvacuation | null, source: SourceZone | null) {
   const propose = usePropositionZone(source);
   const p = propose.data ?? null;
   const zones = listes?.zones ?? [];
@@ -57,6 +60,23 @@ function useSaisieZone(listes: ListesEvacuation | null, source: { demande: numbe
   const [precision, setPrecision] = useState("");
   const [consignes, setConsignes] = useState<ConsigneEvacuation[]>([]);
   const [consignePrecision, setConsignePrecision] = useState("");
+  // 20/12 : autre type choisi au déclenchement direct : la zone saisie pour l'ancien type est oubliée, et la
+  // proposition du nouveau type sera placée à son arrivée.
+  const cle = cleSource(source);
+  const [cleVue, setCleVue] = useState(cle);
+  if (cle !== cleVue) {
+    setCleVue(cle);
+    setEtat("attente");
+    setMode(zones.length > 0 ? "referentiel" : "cercle");
+    setZoneId(null);
+    setCentre(null);
+    setRayon(RAYON_SANS_PROPOSITION);
+    setCommuneId(null);
+    setMotif("");
+    setPrecision("");
+    setConsignes([]);
+    setConsignePrecision("");
+  }
 
   function appliquer(z: PropositionZone) {
     if (z.mode === "zone" && z.zone_id !== null && zones.some((o) => o.id === z.zone_id)) {
@@ -159,7 +179,7 @@ function ResumeProposition({ p }: { p: PropositionZone }) {
             {t("zp.niveau", { niveau: t(`zp.niveau.${p.thinkhazard.niveau}`) })}
             {aleas && ` (${aleas})`}
             <small className="fd-petit">
-              {p.thinkhazard.citation} · {t("s11.zone.niveauWilaya", { division: p.thinkhazard.division })}
+              {t("s11.zone.niveauWilaya", { division: p.thinkhazard.division })}
             </small>
           </li>
         )}
@@ -378,6 +398,39 @@ export function ModulesPrevenus({ modules, evacuation = true }: { modules: Pick<
 
 /* ---------------------------------------------------------------- fenêtre */
 
+/** Motif du déclenchement direct : 5 caractères au moins, comme le serveur (`exiger_motif`). */
+export const MOTIF_MIN = 5;
+
+export type ChoixType = {
+  options: { code: string; libelle: string; dejaActif: boolean }[];
+  value: string;
+  onChange: (code: string) => void;
+};
+
+/** Types de catastrophe en pastilles ; un type déjà actif (plan réel en cours sur le territoire) est grisé. */
+function PastillesTypes({ choix }: { choix: ChoixType }) {
+  const { t } = useI18n();
+  const space = useSpace();
+  return (
+    <div className={`${space}-tabs fd-types`} role="group" aria-label={t("dps.type")}>
+      {choix.options.map((o) => (
+        <button
+          key={o.code}
+          type="button"
+          className={`${space}-tab${o.code === choix.value ? " is-active" : ""}`}
+          aria-pressed={o.code === choix.value}
+          disabled={o.dejaActif}
+          title={o.dejaActif ? t("dps.dejaActif") : undefined}
+          onClick={() => choix.onChange(o.code)}
+        >
+          {o.code} · {o.libelle}
+          {o.dejaActif && <small> ({t("dps.dejaActifCourt")})</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 type FenetreProps = {
   titre: string;
   onClose: () => void;
@@ -388,17 +441,21 @@ type FenetreProps = {
   listesErreur?: string | null;
   niveau: string;
   exercice: boolean;
-  /** Proposition de zone : demande acceptée ou plan ; null en exercice (IA d'aide muette, lot 1). */
-  source: { demande: number } | { plan: number } | null;
-  /** Étape ① (gravité et motif du déclenchement) : seulement pour accepter une demande. */
+  /** Proposition de zone : demande acceptée, plan ou type du déclenchement direct ; null en exercice (IA d'aide
+   * muette, lot 1). */
+  source: SourceZone | null;
+  /** Étape ① (gravité et motif du déclenchement) : pour accepter une demande, ou déclencher directement (sans
+   * demande : `motifDemande` vide, motif alors obligatoire). */
   declenchement?: { typeLibelle: string; territoire: string; motifDemande: string } | null;
+  /** 20/12 : déclenchement direct : le type se choisit à l'étape ① (aucun pré-choisi ; types déjà actifs grisés). */
+  choixType?: ChoixType | null;
   /** Étape ② : évacuation à décider (obligatoire au déclenchement pour C1, C2, C4, C5, C6, C9, et pendant le plan). */
   avecEvacuation: boolean;
   /** Envoie la décision ; renvoie le message à afficher. Une erreur reste affichée sous le bouton. */
   onEnvoyer: (donnees: { gravite?: GravitePlan; motif: string; evacuation: EvacuationIn | null }) => Promise<string>;
 };
 
-export function FenetreDecision({ titre, onClose, avant, listes, listesErreur, niveau, exercice, source, declenchement = null, avecEvacuation, onEnvoyer }: FenetreProps) {
+export function FenetreDecision({ titre, onClose, avant, listes, listesErreur, niveau, exercice, source, declenchement = null, choixType = null, avecEvacuation, onEnvoyer }: FenetreProps) {
   const { t, lang } = useI18n();
   const { notify } = useToast();
   const etapes: Etape[] = [...(declenchement ? (["plan"] as Etape[]) : []), ...(avecEvacuation ? (["zone"] as Etape[]) : []), "prevenus"];
@@ -411,7 +468,11 @@ export function FenetreDecision({ titre, onClose, avant, listes, listesErreur, n
 
   // Ce qui manque, par étape : la raison est écrite sous le bouton et l'étape est mise en évidence.
   const manques: Partial<Record<Etape, { cle: string; vars?: Record<string, string | number> }>> = {};
-  if (declenchement && !gravite) manques.plan = { cle: "s11.fd.manque.gravite" };
+  // Sans demande (déclenchement direct), le motif du plan n'a rien à reprendre : il est obligatoire.
+  const sansDemande = !!declenchement && !declenchement.motifDemande;
+  if (choixType && !choixType.value) manques.plan = { cle: "dps.manque.type" };
+  else if (declenchement && !gravite) manques.plan = { cle: "s11.fd.manque.gravite" };
+  else if (sansDemande && motif.trim().length < MOTIF_MIN) manques.plan = { cle: "dps.manque.motif", vars: { n: MOTIF_MIN } };
   if (avecEvacuation) {
     const m = listes ? s.manque() : { cle: "s11.fd.manque.options" };
     if (m) manques.zone = m;
@@ -490,11 +551,16 @@ export function FenetreDecision({ titre, onClose, avant, listes, listesErreur, n
 
         {etape === "plan" && declenchement && (
           <div className="fd-etape">
+            {choixType && (
+              <Field label={t("dps.type")} hint={t("dps.typeHint")} wide>
+                <PastillesTypes choix={choixType} />
+              </Field>
+            )}
             {avecEvacuation && <p className="pro-callout tone-info">{t("s11.fd.zoneObligatoire")}</p>}
             <Field label={t("s11.fd.gravite")} hint={t("s11.fd.graviteHint")} wide>
               <Chips<GravitePlan | ""> label={t("s11.fd.gravite")} value={gravite} onChange={setGravite} options={GRAVITES_PLAN.map((g) => ({ value: g, label: t(`grav.${g}`) }))} />
             </Field>
-            <Field label={t("s11.fd.motif")} hint={t("s11.fd.motifHint", { m: declenchement.motifDemande })} wide>
+            <Field label={t("s11.fd.motif")} hint={sansDemande ? t("dps.motifHint", { n: MOTIF_MIN }) : t("s11.fd.motifHint", { m: declenchement.motifDemande })} wide>
               <PhrasesRapides groupe="declenchement" value={motif} onChange={setMotif} maxLength={1000} />
               <TexteDictable rows={2} maxLength={1000} value={motif} onChange={setMotif} />
             </Field>
@@ -507,7 +573,11 @@ export function FenetreDecision({ titre, onClose, avant, listes, listesErreur, n
 
         {etape === "prevenus" && (
           <div className="fd-etape">
-            <ModulesPrevenus modules={modules} evacuation={avecEvacuation} />
+            {choixType && !choixType.value ? (
+              <p className="pro-sub">{t("dps.prevenus.choisirType")}</p>
+            ) : (
+              <ModulesPrevenus modules={modules} evacuation={avecEvacuation} />
+            )}
             <section className="fd-recap" aria-label={t("s11.fd.recap.titre")}>
               <strong>{t("s11.fd.recap.titre")}</strong>
               <dl className="rc-facts">
@@ -518,9 +588,13 @@ export function FenetreDecision({ titre, onClose, avant, listes, listesErreur, n
                     <dt>{t("s11.fd.recap.territoire")}</dt>
                     <dd>{declenchement.territoire}</dd>
                     <dt>{t("s11.fd.recap.gravite")}</dt>
-                    <dd className={manques.plan ? "fd-vide" : undefined}>{gravite ? t(`grav.${gravite}`) : "—"}</dd>
+                    <dd className={!gravite ? "fd-vide" : undefined}>{gravite ? t(`grav.${gravite}`) : "—"}</dd>
                     <dt>{t("s11.fd.recap.motifPlan")}</dt>
-                    <dd>{motif.trim() || `${declenchement.motifDemande} (${t("s11.fd.recap.motifRepris")})`}</dd>
+                    {sansDemande ? (
+                      <dd className={motif.trim().length < MOTIF_MIN ? "fd-vide" : undefined}>{motif.trim() || "—"}</dd>
+                    ) : (
+                      <dd>{motif.trim() || `${declenchement.motifDemande} (${t("s11.fd.recap.motifRepris")})`}</dd>
+                    )}
                   </>
                 )}
                 {avecEvacuation && (

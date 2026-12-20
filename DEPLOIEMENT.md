@@ -19,7 +19,7 @@ dans `CORS_ORIGINS`.
 
 ## Dépôt et branche
 
-`zineddine-gg/pyxis-dev`, branche livrée : `suite10-80-integration` (ou la branche indiquée le jour même).
+`zineddine-gg/pyxis-dev`, branche livrée : `deploiement-2112` (tout allumé ; ordre des étapes : `DEPLOIEMENT_DEMAIN.md`).
 
 ## Dépendances
 

@@ -23,6 +23,7 @@ import { errorMessage } from "../../application/useAsync";
 import { finDuTexte, regrouper } from "../../data/decoupe";
 import { assembler, microDisponible, ouvrirMicro, type Enregistreur, type MorceauDicte } from "../../data/micro";
 import { dicteeApi } from "../../data/sprint3Api";
+import "./TexteDictable.css";
 
 type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange"> & {
   value: string;

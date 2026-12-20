@@ -28,8 +28,12 @@ def test_le_correctif_donne_la_regle_et_les_deux_budgets():
     assert "n'est pas dans le dépôt" in texte
 
 
-def test_les_fichiers_de_l_equipe_ia_ne_sont_pas_dans_le_depot():
-    assert not (RACINE / "ai-service" / "app" / "llm").exists()
+def test_les_donnees_du_service_ia_ne_sont_pas_dans_le_depot():
+    # 20/12 : le service IA de l'équipe est dans le dépôt (déploiement complet) ; ses données d'évaluation
+    # (vrais noms et numéros) et ses dépôts de fichiers restent ignorés par git.
+    ignore = (RACINE / ".gitignore").read_text(encoding="utf-8").splitlines()
+    for ligne in ("ai-service/eval/data/", "ai-service/eval/results/", "ai-service/uploads/", "ai-service/.env"):
+        assert ligne in ignore, ligne
 
 
 def test_meme_liste_de_mots_dans_le_correctif_et_le_script():
