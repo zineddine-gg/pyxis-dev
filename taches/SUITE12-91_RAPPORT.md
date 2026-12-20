@@ -32,8 +32,9 @@ de l'agent). Cette tâche les complète pour que l'appli s'installe proprement s
   Android et iPhone, service worker sans API, textes FR/AR, conditions du bandeau).
 - `test_pages_legales.py` : nouvelle clé ajoutée à `STOCKAGE_DECRIT` ; la vérification des clés « cadm-… » rejouée
   à part : conforme. Le fichier complet n'a pas été lancé ici (dépendances du serveur non installées).
-- `installation.ts` et `suite12Pwa.ts` vérifiés par `tsc` en mode strict. **Pas encore fait** : `tsc -b`, `oxlint` et
-  `vite build` sur tout l'écran (il faut d'abord `npm ci` dans `frontend`).
+- Écran, après `npm ci` (accord de Zineddine) : `tsc -b --noEmit` sans erreur ; `oxlint` : les 2 avertissements déjà
+  présents d'`AssistantPage` ; `vite build` réussi (icônes, manifeste et `sw.js` copiés dans `dist/`).
+- `vite preview` : manifeste servi en `application/manifest+json`, `sw.js` et les nouvelles icônes répondent 200.
 
 ## HTTPS : ce que ça implique pour le serveur de la fac
 Les navigateurs n'installent une appli web (et n'activent le hors ligne) qu'en **HTTPS**, ou sur `localhost`.
@@ -57,4 +58,4 @@ treated as secure », y mettre `http://ADRESSE:8090`, relancer Chrome. Réglage 
    seulement sur l'accueil ?
 3. Icônes « maskable » et Apple faites à partir du logo : à regarder sur un vrai téléphone.
 4. Firefox sur Android n'envoie pas l'événement d'installation : pas de bandeau, mais « Installer » reste dans son menu.
-5. Pas vu dans un navigateur, en français ni en arabe : à regarder sur la démonstration.
+5. Pas vu dans un navigateur, en français ni en arabe, ni installé sur un vrai téléphone : à regarder sur la démonstration.
