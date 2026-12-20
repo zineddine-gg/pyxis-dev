@@ -1,0 +1,71 @@
+# Headscale 0.29.8 sans Docker ni administrateur (station de la fac). DOMAINE et CHEMIN : remplacés par la fiche.
+# Rien ne passe par Tailscale : pas de carte DERP de Tailscale, relais intégré, journaux des appareils coupés.
+
+server_url: https://headscale.DOMAINE
+listen_addr: 127.0.0.1:8085
+metrics_listen_addr: 127.0.0.1:9095
+grpc_listen_addr: 127.0.0.1:50443
+grpc_allow_insecure: false
+
+noise:
+  private_key_path: CHEMIN/noise_private.key
+
+prefixes:
+  v4: 100.64.0.0/10
+  v6: fd7a:115c:a1e0::/48
+  allocation: sequential
+
+derp:
+  server:
+    # Relais intégré : quand le téléphone et le serveur ne se joignent pas en direct, le trafic
+    # (chiffré de bout en bout) passe par le serveur de la fac, jamais par Tailscale.
+    enabled: true
+    region_id: 999
+    region_code: "fac"
+    region_name: "Relais CADM de la fac"
+    stun_listen_addr: "0.0.0.0:3478"
+    private_key_path: CHEMIN/derp_server_private.key
+    automatically_add_embedded_derp_region: true
+    # Adresse IP publique de la fac (facultatif, conseillé) :
+    ipv4: 41.111.207.117
+  # Carte DERP publique de Tailscale retirée :
+  urls: []
+  paths: []
+  auto_update_enabled: false
+  update_frequency: 24h
+
+ephemeral_node_inactivity_timeout: 30m
+
+database:
+  type: sqlite
+  sqlite:
+    path: CHEMIN/db.sqlite
+    write_ahead_log: true
+
+# Le certificat HTTPS est géré par Caddy : aucun réglage TLS ici.
+
+log:
+  level: info
+  format: text
+
+policy:
+  mode: file
+  path: ""
+
+dns:
+  # On joint les appareils par leur adresse 100.64.x.x : pas de DNS du réseau privé,
+  # et le DNS habituel du téléphone n'est pas remplacé.
+  magic_dns: false
+  base_domain: cadm.internal
+  override_local_dns: false
+  nameservers:
+    global: []
+
+unix_socket: CHEMIN/headscale.sock
+unix_socket_permission: "0770"
+
+# Les appareils n'envoient pas leurs journaux à Tailscale.
+logtail:
+  enabled: false
+
+randomize_client_port: false
