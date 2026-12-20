@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.modules.assistant_ia.base import lecteurs
+from app.modules.assistant_ia.base import lecteurs, secours
 from app.modules.assistant_ia.base.analyse import Analyse, analyser
 from app.modules.assistant_ia.base.droits import ROLES_CHAINE, Contexte, portee, voit_des_personnes
 from app.modules.assistant_ia.base.normalisation import mots, normaliser, proche
@@ -29,7 +29,7 @@ LECTEUR_DE_FAMILLE = {
     "plan": "plan", "plan_semestre": "plan_semestre", "bilan": "bilan", "signalements": "signalements",
     "renforts": "renforts", "zones": "zones", "evacuations": "evacuations", "hebergement": "hebergement",
     "postes": "postes", "exercices": "exercices", "veille": "veille", "decisions": "decisions",
-    "chiffres": "chiffres", "ou": "ou", "moi": "moi", "urgence": "urgence",
+    "chiffres": "chiffres", "ou": "ou", "moi": "moi", "urgence": "urgence", "secours": "secours",
 }
 ORDRE_INFOS = ("taches", "moyens", "interventions", "numeros", "personnes")
 LECTEUR_DE_INFO = {"taches": "taches", "moyens": "moyens", "interventions": "interventions",
@@ -217,6 +217,24 @@ def _question_cible(db: Session, ctx: Contexte, s: dict, langue: str) -> tuple[d
 # ---------------------------------------------------------------------------------------------- traitement d'un tour
 def traiter(db: Session, ctx: Contexte, texte: str, choix_id: str | None, etat: dict | None, langue: str,
             communes: dict) -> Sortie:
+    """Suite 12, tâche 93 : une demande d'aide (« il y a un feu », « je vais où ») d'un compte du public passe avant
+    tout et reçoit numéros, consignes et abris ; pour un autre compte, elle remplace seulement un refus."""
+    danger = secours.detecter(texte) if not choix_id else None
+    if danger is not None and ctx.role in lecteurs.ROLES_PUBLIC:
+        a = analyser(texte, communes)
+        lieux = [c for c in a.communes if c not in a.communes_exclues] or (
+            [a.doute_commune[1]] if a.doute_commune else [])
+        reponse = secours.repondre(db, ctx, danger, lieux, langue)
+        return Sortie(reponse, {"sujet": reponse.requete["sujet"], "precisions": 0, "question": texte})
+    sortie = _traiter(db, ctx, texte, choix_id, etat, langue, communes)
+    if danger is not None and sortie.reponse is not None and sortie.reponse.refuse:
+        reponse = secours.repondre(db, ctx, danger, [], langue)
+        return Sortie(reponse, {"sujet": reponse.requete["sujet"], "precisions": 0, "question": texte})
+    return sortie
+
+
+def _traiter(db: Session, ctx: Contexte, texte: str, choix_id: str | None, etat: dict | None, langue: str,
+             communes: dict) -> Sortie:
     etat = dict(etat or {})
     attente = etat.get("attente") or None
     sujet_prec = etat.get("sujet")

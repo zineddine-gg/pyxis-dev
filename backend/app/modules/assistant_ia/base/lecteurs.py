@@ -65,6 +65,8 @@ CLE_ROLE = {
 }
 ORDRE_ROLE = {RoleCode.DIRECTEUR_MODULE.value: 0, RoleCode.RESPONSABLE_MODULE.value: 1, RoleCode.AGENT_MODULE.value: 2,
               RoleCode.PRESIDENT_APC.value: 3, RoleCode.SECRETAIRE_GENERAL.value: 4, RoleCode.WALI.value: 5}
+# Suite 12, tâche 93 : comptes du public (même liste que base/secours.py).
+ROLES_PUBLIC = {RoleCode.CITOYEN.value, RoleCode.SANS_ROLE.value}
 ROLES_AUTORITE = {RoleCode.PRESIDENT_APC.value, RoleCode.SECRETAIRE_GENERAL.value, RoleCode.WALI.value}
 
 # Numéros d'urgence déjà affichés par l'application (frontend, page citoyenne « Numéros utiles », ContactsPage.tsx).
@@ -561,6 +563,11 @@ def lire_hebergement(db: Session, ctx: Contexte, sujet: dict, langue: str) -> Re
     from app.modules.hebergement.models import OccupationSite
     from app.modules.hebergement.service import HebergementService
 
+    if ctx.role in ROLES_PUBLIC:
+        # Suite 12, tâche 93 : le public reçoit les abris du plan de la Protection civile, pas un refus.
+        from app.modules.assistant_ia.base.secours import lire_abris
+
+        return lire_abris(db, ctx, sujet, langue)
     if not ctx.operationnel or not ctx.a("hebergement:lire"):
         return pas_accessible(langue)
     sites = _appel(lambda: HebergementService(db).lister(ctx.user))
@@ -748,6 +755,15 @@ LECTEURS: dict[str, Callable[[Session, Contexte, dict, str], Reponse]] = {
     "moi": lire_moi,
     "urgence": lire_urgence,
 }
+
+
+def _lire_secours(db: Session, ctx: Contexte, sujet: dict, langue: str) -> Reponse:
+    from app.modules.assistant_ia.base.secours import lire_secours
+
+    return lire_secours(db, ctx, sujet, langue)
+
+
+LECTEURS["secours"] = _lire_secours
 
 
 def lire(db: Session, ctx: Contexte, lecteur: str, sujet: dict, langue: str) -> Reponse:

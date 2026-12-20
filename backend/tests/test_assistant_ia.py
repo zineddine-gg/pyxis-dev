@@ -51,7 +51,9 @@ def test_assistant_orsec_reponse_avec_passages_et_sources(client, demo):
         res = client.post(
             "/api/assistant/ask",
             headers=auth(citoyen_token),
-            json={"question": "Que faire en cas de crue soudaine ?"},
+            # Suite 12, tâche 93 : « que faire en cas de crue » reçoit désormais numéros, consignes et abris (base/secours.py) ;
+            # une question sur les textes suit toujours le chemin du service d'IA.
+            json={"question": "Qui déclenche le plan ORSEC communal ?"},
         )
         assert res.status_code == 200
         data = res.json()

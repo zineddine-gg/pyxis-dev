@@ -189,6 +189,34 @@ TEXTES: dict[str, tuple[str, str]] = {
     "u_3303": ("Sonelgaz", "سونلغاز"),
     "u_1111": ("Enfance en danger", "الطفولة في خطر"),
     "u_1026": ("Violences faites aux femmes", "العنف ضد المرأة"),
+    # ------------------------------------------------------------------ suite 12, tâche 93 : secours du citoyen
+    "sc_appel": ("En danger ? Appelez tout de suite la Protection civile : 14 ou 10 21 (gratuits).",
+                 "في خطر؟ اتصلوا فورا بالحماية المدنية: 14 أو 1021 (مجانا)."),
+    "sc_appel_titre": ("Appeler les secours", "الاتصال بالنجدة"),
+    "sc_appel_detail_titre": ("Au téléphone", "في الهاتف"),
+    "sc_appel_detail": ("Donnez l'adresse exacte et ce qui se passe.", "أعطوا العنوان بدقة وما يحدث."),
+    "sc_appeler_n": ("Appeler le {n}", "اتصال بـ {n}"),
+    "sc_feu_foret": ("Départ de feu de forêt : vous pouvez aussi le signaler au 10 70 (forêts).",
+                     "اندلاع حريق غابة: يمكنكم أيضا الإبلاغ عنه على الرقم 1070 (الغابات)."),
+    "sc_gestes": ("Que faire ({type}) :", "ماذا أفعل ({type}):"),
+    "sc_plan": ("Plan ORSEC déclenché sur {commune} : {type}. Suivez les consignes des secours et des autorités.",
+                "مخطط ORSEC مفعل في {commune}: {type}. اتبعوا تعليمات النجدة والسلطات."),
+    "sc_evacuation": ("Si les secours demandent d'évacuer, partez tout de suite et allez au lieu qu'ils indiquent.",
+                      "إذا طلبت النجدة الإخلاء، غادروا فورا واتجهوا إلى المكان الذي تحدده."),
+    "sc_abris_titre": ("Sites d'hébergement d'urgence prévus à {commune}", "مواقع الإيواء الاستعجالي المقررة في {commune}"),
+    "sc_abris_ailleurs": ("Pas de site prévu à {commune}. Le plus proche : {proche}.",
+                          "لا يوجد موقع مقرر في {commune}. الأقرب: {proche}."),
+    "sc_abris_source": ("Source : plan d'intervention « Inondation » 2024-2025 de la Protection civile de Béjaïa. "
+                        "Ces sites ouvrent sur décision des autorités : allez où les secours vous disent d'aller.",
+                        "المصدر: مخطط التدخل « الفيضانات » 2024-2025 للحماية المدنية لولاية بجاية. "
+                        "تفتح هذه المواقع بقرار من السلطات: اتجهوا إلى حيث تطلب منكم النجدة."),
+    "sc_abris_sans_commune": ("Pour les abris près de vous, ouvrez « Abris et ressources » ou dites-moi votre commune.",
+                              "لمعرفة الملاجئ القريبة منكم، افتحوا « الملاجئ والموارد » أو أخبروني ببلديتكم."),
+    "sc_secours_proches": ("Secours à {commune} : {liste}.", "النجدة في {commune}: {liste}."),
+    "sc_col_site": ("Site", "الموقع"),
+    "sc_lien_abris": ("Abris et ressources", "الملاجئ والموارد"),
+    "sc_lien_consignes": ("Consignes", "التعليمات"),
+    "sc_lien_signaler": ("Signaler", "الإبلاغ"),
 }
 
 ETATS: dict[str, tuple[str, str]] = {
