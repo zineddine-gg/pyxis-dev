@@ -1,16 +1,25 @@
 {
+  "id": "/",
   "name": "CADM — Gestion de crise",
   "short_name": "CADM",
-  "description": "Plateforme de gestion des catastrophes : tâches et appels des agents de module, consultables sans réseau.",
+  "description": "Alertes, consignes et signalements pour les citoyens ; tâches et appels des agents de module, consultables sans réseau.",
   "lang": "fr",
-  "start_url": "/pro",
+  "dir": "auto",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#b3261e",
   "icons": [
-    { "src": "/icons/cadm-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "/icons/cadm-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/icons/cadm-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/cadm-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/cadm-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/cadm-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Alertes", "url": "/alerts", "icons": [{ "src": "/icons/cadm-192.png", "sizes": "192x192" }] },
+    { "name": "Signaler", "url": "/signaler", "icons": [{ "src": "/icons/cadm-192.png", "sizes": "192x192" }] },
+    { "name": "Espace professionnel", "short_name": "Espace pro", "url": "/pro", "icons": [{ "src": "/icons/cadm-192.png", "sizes": "192x192" }] }
   ]
 }

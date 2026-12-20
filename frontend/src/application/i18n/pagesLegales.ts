@@ -104,7 +104,7 @@ export const LEG_FR: Record<string, string> = {
     "Quelques éléments restent dans le stockage de votre navigateur, sur votre appareil. Seul le jeton de connexion est envoyé, au serveur de CADM, avec chaque demande.",
   "leg.k.jeton":
     "Jeton de connexion : pour la durée de l'onglet, ou jusqu'à la déconnexion si vous cochez « Se souvenir de moi » ou « Rester connecté ».",
-  "leg.k.reglages": "Vos réglages : langue, thème clair ou sombre, menu replié, son des alertes, langue de la dictée.",
+  "leg.k.reglages": "Vos réglages : langue, thème clair ou sombre, menu replié, son des alertes, langue de la dictée, bandeau « Installer l'appli » fermé.",
   "leg.k.commune": "La commune choisie pour les consignes.",
   // Suite 11, tâche 86 : signalements faits sans réseau, gardés jusqu'à leur envoi.
   "leg.k.fileSignalements":
@@ -212,7 +212,7 @@ export const LEG_AR: Record<string, string> = {
   "leg.k.stock":
     "تبقى بعض العناصر في تخزين متصفحك، على جهازك. ولا يُرسل منها إلا رمز الدخول، إلى خادم CADM، مع كل طلب.",
   "leg.k.jeton": "رمز الدخول: طوال مدة علامة التبويب، أو حتى الخروج إذا اخترت « تذكرني » أو « البقاء متصلًا ».",
-  "leg.k.reglages": "إعداداتك: اللغة، المظهر الفاتح أو الداكن، القائمة المطوية، صوت الإنذارات، لغة الإملاء.",
+  "leg.k.reglages": "إعداداتك: اللغة، المظهر الفاتح أو الداكن، القائمة المطوية، صوت الإنذارات، لغة الإملاء، إغلاق شريط « ثبّت التطبيق ».",
   "leg.k.commune": "البلدية المختارة للتعليمات.",
   "leg.k.fileSignalements": "بلاغ أُنجز دون شبكة (مع صورته)، محفوظ في هذا الهاتف حتى إرساله، ثم يُمسح. ويُمسح أيضا عند الخروج من الحساب.",
   "leg.k.brouillon": "البلاغ الذي تكتبونه (دون الصورة)، حتى لا يضيع إذا انقطعت الشبكة. يُمسح فور الإرسال.",

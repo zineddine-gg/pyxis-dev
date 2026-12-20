@@ -12,6 +12,8 @@ import { applyTheme, getInitialTheme } from './application/theme'
 import { applyLanguage, getInitialLanguage } from './application/i18n'
 import I18nProvider from './application/i18n/provider'
 import { activerTableauxMobiles } from './presentation/tableauxMobiles'
+// Suite 12, tâche 91 : écoute « Installer l'application » du navigateur dès le départ (avant l'écran React).
+import './application/installation'
 
 applyTheme(getInitialTheme())
 applyLanguage(getInitialLanguage())

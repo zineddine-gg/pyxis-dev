@@ -24,6 +24,7 @@ import {
 } from "./config";
 import { RequireAuth, RequirePermission } from "./presentation/layouts/guards";
 import { PageEnChargement, SansReseau } from "./presentation/components/aLaDemande";
+import { BandeauInstallation } from "./presentation/components/BandeauInstallation";
 import { CHARGER } from "./presentation/espaces/charger";
 import { PRO_ROUTES } from "./presentation/pro/menu";
 
@@ -260,6 +261,8 @@ function App() {
       </Route>
     </Routes>
     </Suspense>
+    {/* Suite 12, tâche 91 : proposer d'installer l'appli sur le téléphone (PWA). */}
+    <BandeauInstallation />
     </SansReseau>
   );
 }

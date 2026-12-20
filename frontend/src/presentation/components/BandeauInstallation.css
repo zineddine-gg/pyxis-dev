@@ -1,0 +1,70 @@
+/* Suite 12, tâche 91 : bandeau « Installer l'appli ». En bas, au-dessus du contenu, sans le cacher sur grand écran. */
+.bandeau-installation {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border, #e2e8e2);
+  border-radius: 14px;
+  background: var(--color-surface, #fff);
+  color: var(--color-text, #111916);
+  box-shadow: var(--shadow-raised, 0 10px 30px rgb(0 0 0 / 20%));
+  font-size: 0.9rem;
+}
+.bandeau-installation img {
+  flex: none;
+  border-radius: 8px;
+}
+.bandeau-installation p {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.bandeau-installation p span {
+  color: var(--color-text-muted, #68746e);
+}
+.bandeau-installation__actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.bandeau-installation button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bandeau-installation__installer {
+  border: 0;
+  background: var(--color-brand, #b3261e);
+  color: var(--color-text-inverse, #fff);
+}
+.bandeau-installation__plus-tard {
+  border: 1px solid var(--color-border, #e2e8e2);
+  background: transparent;
+  color: inherit;
+}
+@media (max-width: 420px) {
+  .bandeau-installation {
+    flex-wrap: wrap;
+  }
+  .bandeau-installation__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+@media print {
+  .bandeau-installation {
+    display: none;
+  }
+}

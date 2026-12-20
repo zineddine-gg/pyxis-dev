@@ -194,6 +194,7 @@ STOCKAGE_DECRIT = {
     "cadm-admin-sidebar-collapsed": "leg.k.reglages",
     "cadm-alerte-son": "leg.k.reglages",
     "cadm-dictee-langue": "leg.k.reglages",
+    "cadm-installer-masque": "leg.k.reglages",  # suite 12, tâche 91 (bandeau « Installer l'appli »)
     "cadm-ma-commune": "leg.k.commune",
     "cadm-brouillon-signalement": "leg.k.brouillon",  # suite 10, tâche 74
     "cadm-signalements": "leg.k.fileSignalements",  # suite 11, tâche 86 (IndexedDB)
