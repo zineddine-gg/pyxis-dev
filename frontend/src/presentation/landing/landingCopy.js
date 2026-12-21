@@ -13,6 +13,7 @@ export const LANDING_COPY = {
     header: {
       home: "CADM, accueil",
       login: "Se connecter",
+      guide: "Guide",
       report: "Signaler un incident",
       reportShort: "Signaler",
     },
@@ -266,6 +267,7 @@ export const LANDING_COPY = {
     header: {
       home: "CADM، الصفحة الرئيسية",
       login: "تسجيل الدخول",
+      guide: "الدليل",
       report: "الإبلاغ عن حادث",
       reportShort: "إبلاغ",
     },

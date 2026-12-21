@@ -8,6 +8,7 @@ import { MY_REPORTS_PATH, SUBMIT_REPORT_PATH } from "../../../config";
 import MaCommune from "../../components/MaCommune";
 import SituationBanner from "../../components/SituationBanner";
 import BandeauZonesInterdites from "../../components/BandeauZonesInterdites";
+import LienGuide from "../../guide/LienGuide";
 
 const QUICK_LINKS: {
   key: string;
@@ -159,6 +160,9 @@ function HomePage() {
           </div>
         </details>
       </section>
+
+      {/* Suite 12, tâche 96 : le guide d'utilisation, partie du citoyen. */}
+      <LienGuide role="citoyen" />
 
       <MaCommune />
 

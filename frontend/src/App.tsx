@@ -12,6 +12,7 @@ import {
   CONDITIONS_PATH,
   CONFIDENTIALITE_PATH,
   COOKIES_PATH,
+  GUIDE_PATH,
   DASHBOARD_PATH,
   FORGOT_PASSWORD_PATH,
   LOGIN_PATH,
@@ -37,6 +38,7 @@ const CitizenLayout = page(CHARGER.citoyen, "CitizenLayout");
 const ConditionsPage = page(CHARGER.landing, "ConditionsPage");
 const ConfidentialitePage = page(CHARGER.landing, "ConfidentialitePage");
 const CookiesPage = page(CHARGER.landing, "CookiesPage");
+const GuidePage = page(CHARGER.landing, "GuidePage");
 const MentionsLegalesPage = page(CHARGER.landing, "MentionsLegalesPage");
 const Landing = page(CHARGER.landing, "Landing");
 const AccessDeniedPage = page(CHARGER.landing, "AccessDeniedPage");
@@ -188,6 +190,8 @@ function App() {
       <Route path={CONFIDENTIALITE_PATH} element={<ConfidentialitePage />} />
       <Route path={CONDITIONS_PATH} element={<ConditionsPage />} />
       <Route path={COOKIES_PATH} element={<CookiesPage />} />
+      {/* Suite 12, tâche 96 : guide d'utilisation, rôle par rôle (?role=pco ouvre la partie d'un rôle). */}
+      <Route path={GUIDE_PATH} element={<GuidePage />} />
       {/* Adresses du front de l'équipe : même compte, mêmes écrans. */}
       <Route path="/responsable/*" element={<Navigate to="/pro" replace />} />
       <Route path="/admin/*" element={<Navigate to="/pro" replace />} />

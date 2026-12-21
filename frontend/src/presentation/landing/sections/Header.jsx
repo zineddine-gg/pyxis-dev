@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { LOGIN_PATH } from "../../../config";
+import { GUIDE_PATH, LOGIN_PATH } from "../../../config";
 import { useRafScroll } from "../hooks";
 import { useLandingCopy } from "../landingCopy";
 import logo from "../../assets/Logo CADM.png";
@@ -20,6 +20,10 @@ export default function Header({ onRequestSubmit }) {
         </a>
         <div className="hr">
           <LanguageMenu />
+          {/* Suite 12, tâche 96 : guide d'utilisation, rôle par rôle. */}
+          <Link className="tx" to={GUIDE_PATH}>
+            {copy.header.guide}
+          </Link>
           <Link className="tx" to={LOGIN_PATH}>
             {copy.header.login}
           </Link>
