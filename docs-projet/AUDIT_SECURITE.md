@@ -153,3 +153,11 @@ l'application ; il n'est lisible qu'avec la permission correspondante.
 7. **Adresse IP** dans le journal d'accès : gardée (utile en cas d'abus) ; sa durée de conservation est à fixer.
 8. **HSTS** : désactivé par défaut ; à activer (`HSTS=true`) ou à poser sur le proxy HTTPS.
    **[Fait, suite 4, tâche 29]** Posé par le nginx du profil Docker « production » (`frontend/nginx.production.conf`).
+
+## 11. Suite 12, tâche 97 (21/12/2026) : site, mots de passe initiaux, station
+
+Deuxième audit après la remarque de l'enseignant (XSS). Détail, gravités et points à valider :
+`taches/SUITE12-97_RAPPORT.md`. Corrigé : CSP et refus d'encadrement sur les pages du site (`vite preview` et nginx),
+adresse réelle du visiteur transmise à l'API (limite des connexions), aucun texte avec une balise HTML accepté par
+l'API, mot de passe initial des agents avec un code tiré du secret du serveur, mots de passe de démo jamais compilés
+hors mode démo, cellules CSV sans formule. Tests : `backend/tests/test_suite12_securite.py`.

@@ -1,5 +1,5 @@
 // Administrateur : demandes des PCF pour créer les comptes de leurs agents sans compte (e-mail nomprenom@cadm.dz,
-// mot de passe initial nomprenom + année de création). Créer tous les comptes de la demande, ou refuser avec un motif.
+// mot de passe initial nomprenom + année + code secret, tâche 97). Créer tous les comptes de la demande, ou refuser avec un motif.
 
 import { useState } from "react";
 import { useSearchParams } from "react-router";

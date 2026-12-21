@@ -158,6 +158,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version="3.0.0", lifespan=lifespan)
+    # Suite 12, tâche 97 : aucun texte avec une balise HTML n'est accepté (posé avant CORS et en-têtes, qui l'entourent).
+    securite_http.installer_filtre_balises(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

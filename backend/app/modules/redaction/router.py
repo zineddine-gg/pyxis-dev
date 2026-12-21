@@ -28,7 +28,7 @@ from app.modules.redaction.commission import (
     texte_blocage,
 )
 from app.modules.redaction.export import plan_json, plan_pdf
-from app.modules.redaction.demandes_comptes import DemandesComptesService, mot_de_passe_initial
+from app.modules.redaction.demandes_comptes import DemandesComptesService, mot_de_passe_de_ligne
 from app.modules.redaction.revision import echeance_legale, prochain_rappel
 from app.modules.redaction.models import (
     ETATS_DEMANDE_COMPTES,
@@ -407,12 +407,12 @@ class PersonneACreer(BaseModel):
     compte_id: int | None = None
     annee: int | None = None
     ligne: int | None = None
-    # Donné pour les comptes créés (règle : nomprenom + année de création).
+    # Donné pour les comptes créés (règle : nomprenom + année de création + « - » + code secret, tâche 97).
     mot_de_passe_initial: str | None = None
 
     @classmethod
     def of(cls, l: dict) -> "PersonneACreer":
-        passe = mot_de_passe_initial(l["nom"], l["prenom"], l["annee"]) if l.get("statut") == "cree" and l.get("annee") else None
+        passe = mot_de_passe_de_ligne(l) if l.get("statut") == "cree" and l.get("annee") else None
         return cls(**{k: v for k, v in l.items() if k in cls.model_fields}, mot_de_passe_initial=passe)
 
 

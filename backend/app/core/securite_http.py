@@ -8,14 +8,17 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import re
 import threading
 import time
 from collections import defaultdict, deque
 
 from fastapi import FastAPI, Request
+from starlette.responses import JSONResponse
 
-from app.core.exceptions import DomainError
+from app.core.exceptions import DomainError, corps_erreur
 
 # Secrets d'exemple écrits dans le code, les fichiers .env.example ou la documentation : jamais acceptés.
 SECRETS_EXEMPLES = {
@@ -234,3 +237,66 @@ def installer_fichier_journal_acces(journal: logging.Logger) -> None:
     fichier.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
     fichier.cadm_acces = True  # type: ignore[attr-defined]
     journal.addHandler(fichier)
+
+
+# ---------------------------------------------------------------------- balises HTML dans les textes (suite 12, tâche 97)
+
+# Choix de l'application (tâche 97, audit XSS) : aucun texte envoyé à l'API ne peut contenir une balise HTML
+# (« <script », « <img », « </ », « <!-- »…) ni une adresse qui exécute du code (« javascript: », « vbscript: »,
+# « data:text/html »). Les écrans affichent déjà tout texte comme du texte (React) ; ce filtre empêche en plus
+# d'enregistrer du code actif qui serait relu ailleurs (PDF, CSV, SMS, autre logiciel, future page).
+# Un « < » suivi d'un chiffre, d'une espace ou d'un signe (« < 5 km », « <3 », « <- ») reste accepté.
+BALISE = re.compile(r"<\s*[a-zA-Z!/?]|\b(?:java|vb)script\s*:|data\s*:\s*text/html", re.IGNORECASE)
+# Champs jamais contrôlés : un mot de passe peut contenir n'importe quel caractère, il n'est jamais affiché.
+CHAMPS_LIBRES = {"mot_de_passe", "password", "actuel", "nouveau", "mot_de_passe_initial"}
+TYPES_FORMULAIRE = ("multipart/form-data", "application/x-www-form-urlencoded")
+MOTIF_BALISE = (
+    "Texte refusé : il contient du code (balise HTML ou adresse « javascript: »). Écrivez le texte sans « < » "
+    "suivi d'une lettre."
+)
+MOTIF_BALISE_AR = "نص مرفوض: يحتوي على شفرة (وسم HTML أو عنوان « javascript: »). اكتبوا النص دون « < » متبوعة بحرف."
+
+
+def contient_balise(valeur: object, cle: str | None = None) -> bool:
+    """Vrai si une chaîne de la valeur (dictionnaire, liste, texte) contient une balise ou une adresse active."""
+    if cle is not None and cle.lower() in CHAMPS_LIBRES:
+        return False
+    if isinstance(valeur, str):
+        return BALISE.search(valeur) is not None
+    if isinstance(valeur, dict):
+        return any(contient_balise(v, str(k)) or (isinstance(k, str) and BALISE.search(k)) for k, v in valeur.items())
+    if isinstance(valeur, list):
+        return any(contient_balise(v, cle) for v in valeur)
+    return False
+
+
+def installer_filtre_balises(app: FastAPI) -> None:
+    @app.middleware("http")
+    async def _balises(request: Request, call_next):
+        if request.method not in ("POST", "PUT", "PATCH") or not request.url.path.startswith("/api/"):
+            return await call_next(request)
+        type_ = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+        refus = False
+        if type_ == "application/json" or type_.endswith("+json"):
+            corps = await request.body()
+            if corps:
+                try:
+                    refus = contient_balise(json.loads(corps))
+                except ValueError:
+                    refus = False  # JSON illisible : la route répond elle-même (422)
+        elif type_ in TYPES_FORMULAIRE:
+            corps = await request.body()
+
+            async def rejouer():
+                return {"type": "http.request", "body": corps, "more_body": False}
+
+            try:
+                async with Request(request.scope, rejouer).form() as formulaire:
+                    refus = any(
+                        isinstance(v, str) and contient_balise(v, k) for k, v in formulaire.multi_items()
+                    )
+            except Exception:  # formulaire illisible : la route répond elle-même
+                refus = False
+        if refus:
+            return JSONResponse(corps_erreur(MOTIF_BALISE, MOTIF_BALISE_AR), status_code=422)
+        return await call_next(request)

@@ -40,6 +40,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
+from app.core.csv_sur import cellule
 from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, DomainError, PermissionDeniedError
 from app.modules.auth.models import User
@@ -385,8 +386,8 @@ class SuiviService:
             # 4.8511 comme une date, « avr.-11 », et la position est perdue). Le GPX garde les points et l'heure UTC.
             for p in positions:
                 quand = _aware(p.releve_le).astimezone(HEURE_LOCALE)
-                ecrit.writerow([plan.reference, "oui" if plan.exercice else "non", p.fonction,
-                                p.module.numero if p.module else "", p.compte.nom_complet,
+                ecrit.writerow([cellule(plan.reference), "oui" if plan.exercice else "non", cellule(p.fonction),
+                                p.module.numero if p.module else "", cellule(p.compte.nom_complet),
                                 quand.strftime("%d/%m/%Y"), quand.strftime("%H:%M:%S"),
                                 f"{p.latitude:.6f}".replace(".", ","), f"{p.longitude:.6f}".replace(".", ","),
                                 p.source,
