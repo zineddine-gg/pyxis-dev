@@ -1,41 +1,47 @@
-﻿# Orchestration du serveur local CADM (installation : docs-projet/INSTALLATION.md).
+﻿# Suite 12, tâche 94 : CADM entier par Docker, sur un poste neuf, en une commande (fiche : INSTALLATION_DOCKER.md).
 #
-# Par défaut : PostgreSQL (db), Redis, le serveur (backend) et les écrans (frontend).
-#   docker compose up -d --build
-# Profils facultatifs, désactivés par défaut :
-#   ia        assistant IA (ollama, ai-db, ai-service) : docker compose --profile ia up -d
-#   ia-outils outils ponctuels de l'IA (ingest, ollama-pull) : docker compose --profile ia-outils run --rm ingest
-#   outils    pgAdmin et sauvegarde/restauration : docker compose --profile outils run --rm sauvegarde sauvegarder
-#   production écrans construits servis par nginx avec HSTS (suite 4, tâche 29) :
-#             docker compose --profile production up -d --build db redis backend frontend-production
+#   cp .env.example .env        (remplir les lignes « À REMPLIR »)
+#   ./cadm-docker.sh            (ou : docker compose up -d --build)
+#
+# Démarré par défaut (COMPOSE_PROFILES=ia dans .env) :
+#   db           PostgreSQL 16 + pgvector : base « cadm » de l'application et base « cadm_ai » de l'IA
+#   redis        cache de l'assistant
+#   donnees      une seule fois : comptes, désignations, moyens et plans ORSEC en vigueur (base neuve seulement)
+#   backend      API (FastAPI), jamais ouverte sur le réseau : on passe par le site
+#   site         écrans construits servis par nginx, qui relaie /api au backend   -> http://ADRESSE:${CADM_PORT}
+#   ollama       modèles d'IA (carte NVIDIA si docker-compose.gpu.yml est ajouté, sinon processeur)
+#   modele-textes, modeles   téléchargement des modèles au premier démarrage (puis rien)
+#   ia-textes    une seule fois : indexation des textes officiels (loi 24-04, décret 19-59, loi 25-11)
+#   ai-service   service d'IA (assistant, photos, conseiller, moyens, zone d'évacuation, scénarios, rapports)
+#   dictee-modeles une seule fois : modèles de dictée (DICTEE_MODELES), facultatif
+# Sans IA (poste faible, CI) : COMPOSE_PROFILES= (vide) dans .env ; l'application marche, les règles prennent le relais.
+# Profils à la demande :
+#   outils   pgAdmin et sauvegarde/restauration : docker compose --profile outils run --rm sauvegarde sauvegarder
+#   dev      écrans en développement (rechargement à chaud) sur 5185 : docker compose --profile dev up -d frontend-dev
 services:
   db:
-    build:
-      context: .
-      dockerfile: Dockerfile.db
-    env_file: .env
+    # Une seule base PostgreSQL 16 avec pgvector (comme sur le serveur de la faculté) : pas de paquet à installer.
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cadm}
+      POSTGRES_USER: ${POSTGRES_USER:-cadm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+      AI_DB_NAME: ${AI_DB_NAME:-cadm_ai}
     volumes:
       - db_data:/var/lib/postgresql/data
-      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      # Au tout premier démarrage : crée la base de l'IA et ses extensions (vector, pg_trgm).
+      - ./deploiement/docker/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # $$ : la variable est évaluée par le shell du conteneur, pas par Compose.
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 20
+      retries: 30
     restart: unless-stopped
 
   redis:
     image: redis:7-alpine
-    # Broker : persistance AOF + volume, éviction désactivée (cf. architecture §13)
-    command:
-      - redis-server
-      - --appendonly
-      - "yes"
-      - --appendfsync
-      - everysec
-      - --maxmemory-policy
-      - noeviction
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis_data:/data
     healthcheck:
@@ -46,20 +52,33 @@ services:
     restart: unless-stopped
 
   backend:
-    build: ./backend
+    build: &backend_build
+      context: ./backend
+      args:
+        # Dictée vocale (faster-whisper) dans l'image ; false : image plus légère, dictée éteinte.
+        INSTALL_DICTEE: ${CADM_DICTEE:-true}
+    image: cadm-backend
     env_file: .env
-    environment:
-      # Le backend lit DATABASE_URL, pas les variables POSTGRES_* du conteneur db.
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:${POSTGRES_PORT:-5432}/${POSTGRES_DB}
+    environment: &backend_env
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cadm}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-cadm}
+      DATABASE_AUTO_CREATE: "false"
       JWT_SECRET: ${SECRET_KEY:?définir SECRET_KEY dans .env}
-      # Liste au format JSON attendu par pydantic-settings (pas une liste séparée par des virgules).
-      CORS_ORIGINS: '["http://localhost","http://127.0.0.1","http://localhost:5185","http://127.0.0.1:5185","http://localhost:${FRONTEND_PORT:-8080}","http://127.0.0.1:${FRONTEND_PORT:-8080}"]'
+      # Adresse(s) par lesquelles les navigateurs ouvrent le site, en liste JSON.
+      CORS_ORIGINS: ${CADM_ADRESSES:-["http://localhost:8090","http://127.0.0.1:8090"]}
+      # Seul nginx (site) parle au backend : l'adresse réelle du visiteur vient de X-Forwarded-For (limite des
+      # échecs de connexion par adresse, journal d'accès). Le backend n'est publié sur aucun port de la machine.
+      FORWARDED_ALLOW_IPS: "*"
+      REDIS_URL: redis://redis:6379/0
       REDIS_BROKER_URL: redis://redis:6379/0
       REDIS_CACHE_URL: redis://redis:6379/1
       UPLOAD_DIR: /app/uploads
-      MAX_PHOTO_MB: ${MAX_PHOTO_MB:-10}
+      JOURNAL_ACCES_DOSSIER: /app/journaux/acces
       AI_SERVICE_URL: http://ai-service:8000
-      # Suite 4, tâche 30 : processus uvicorn (1 par défaut) et connexions à la base par processus.
+      OLLAMA_HOST: http://ollama:11434
+      # Jamais de jeu de démonstration ni d'horloge avancée : les comptes viennent du service « donnees ».
+      SEED_DEMO_DATA: "false"
+      DEMO_HORLOGE: "false"
+      PLANIFICATEUR: asyncio
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
       DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
       DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
@@ -71,60 +90,64 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    ports:
-      - "8001:8000"
-      # - "8000:8000"
+      donnees:
+        condition: service_completed_successfully
     volumes:
-      - ./backend/app:/app/app
-      - ./backend/migrations:/app/migrations
       - uploads_data:/app/uploads
+      - journaux_data:/app/journaux
+      - modeles_dictee:/app/modeles
       - ./frontend/public/cartes:/app/cartes:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
       interval: 5s
       timeout: 5s
-      retries: 30
-      start_period: 15s
+      retries: 60
+      start_period: 20s
     restart: unless-stopped
 
-  frontend:
-    build: ./frontend
+  donnees:
+    # Une seule fois, sur une base neuve : comptes (wilaya de Béjaïa, commune d'El Kseur), désignations, moyens, puis
+    # plans ORSEC portés « en vigueur » (scripts/donnees_serveur.py et scripts/plan_serveur.py). Ensuite : ne fait rien.
+    build: *backend_build
+    image: cadm-backend
+    env_file: .env
     environment:
-      # Dans le réseau Compose, le backend est joignable par son nom de service.
-      API_PROXY_TARGET: http://backend:8000
-    volumes:
-      # Développement : le code du PC est monté dans le conteneur, Vite recharge à chaud.
-      # Le volume nommé garde les node_modules installés dans l'image (non écrasés par le montage).
-      - ./frontend:/app
-      - frontend_node_modules:/app/node_modules
+      <<: *backend_env
+    command: ["python", "scripts/premier_demarrage.py", "--csv", "/app/comptes/comptes_serveur.csv"]
     depends_on:
-      backend:
+      db:
         condition: service_healthy
+    volumes:
+      - uploads_data:/app/uploads
+      - journaux_data:/app/journaux
+      # Liste des comptes créés (adresse, rôle, module ; aucun mot de passe), lisible sur la machine.
+      - ./comptes:/app/comptes
+    restart: "no"
 
-    ports:
-      # 80 est souvent occupé par un nginx système : 8080 par défaut, surchargeable via FRONTEND_PORT.
-      - "${FRONTEND_PORT:-8080}:5185"
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5185').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 15s
-    restart: unless-stopped
+  dictee-modeles:
+    # Une seule fois : modèles de dictée DICTEE_MODELES (vide : aucun). Un échec n'arrête rien : la dictée reste éteinte.
+    build: *backend_build
+    image: cadm-backend
+    profiles: ["ia"]
+    environment:
+      DICTEE_MODELES: ${DICTEE_MODELES:-small}
+    entrypoint: ["sh", "/app/scripts/docker/modeles_dictee.sh"]
+    volumes:
+      - modeles_dictee:/app/modeles
+    restart: "no"
 
-  frontend-production:
-    # Suite 4, tâche 29 : écrans construits (npm run build) servis par nginx, avec HSTS (profil « production »).
-    # Démarrer sans le service « frontend » de développement :
-    #   docker compose --profile production up -d --build db redis backend frontend-production
-    profiles: ["production"]
+  site:
+    # Écrans construits une fois (npm run build) puis servis par nginx, qui relaie /api au backend.
     build:
       context: ./frontend
       dockerfile: Dockerfile.production
+    image: cadm-site
     depends_on:
       backend:
         condition: service_healthy
     ports:
-      - "${PRODUCTION_HTTP_PORT:-80}:80"
+      # 8090 : port de CADM sur le serveur de la faculté (5173, 8080, 8000, 3306 sont à l'équipe 01).
+      - "${CADM_PORT:-8090}:80"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
       interval: 10s
@@ -133,94 +156,105 @@ services:
     restart: unless-stopped
 
   ollama:
-    image: ollama/ollama
-    # Suite 3, tâche 22 : l'IA est facultative et désactivée par défaut (profil « ia »).
+    # Version fixée : qwen3-vl demande Ollama 0.12.7 au moins. Carte NVIDIA : ajouter docker-compose.gpu.yml.
+    image: ollama/ollama:${OLLAMA_VERSION:-0.13.5}
     profiles: ["ia"]
+    environment:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
       test: ["CMD", "ollama", "list"]
       interval: 10s
       timeout: 5s
-      retries: 10
+      retries: 30
     restart: unless-stopped
 
-  ai-db:
-    # Base vectorielle dédiée au service IA (pgvector), séparée de PostGIS.
-    image: pgvector/pgvector:pg16
+  modele-textes:
+    # Une seule fois : modèle de recherche dans les textes (bge-m3, ~1,2 Go), nécessaire à l'indexation.
+    # Échec (pas d'Internet) : message « ÉCHEC » et sortie normale, pour que le reste de CADM démarre quand même ;
+    # relancer ./cadm-docker.sh reprend le téléchargement.
+    image: ollama/ollama:${OLLAMA_VERSION:-0.13.5}
     profiles: ["ia"]
-    environment:
-      POSTGRES_DB: ${AI_DB_NAME:-cadm_ai}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - ai_db_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    restart: unless-stopped
-
-  ai-service:
-    build: ./ai-service
-    profiles: ["ia"]
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ai-db:5432/${AI_DB_NAME:-cadm_ai}
-      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
-      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
-      EMBED_DIM: ${EMBED_DIM:-1024}
-      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
-      CORPUS_DIR: /app/corpus
-    depends_on:
-      ai-db:
-        condition: service_healthy
-    ports:
-      # 8002 est déjà pris par un autre projet local : 8004 par défaut, surchargeable via AI_SERVICE_PORT.
-      - "${AI_SERVICE_PORT:-8004}:8000"
-    volumes:
-      - ./ai-service/app:/app/app
-      - ./doc-plan-ia:/app/corpus:ro
-      - ai_uploads_data:/app/uploads
-
-    restart: unless-stopped
-
-  # One-shot ingestion, run on demand: docker compose run --rm ingest
-  ingest:
-    build: ./ai-service
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@ai-db:5432/${AI_DB_NAME:-cadm_ai}
-      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama:11434}
-      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
-      EMBED_DIM: ${EMBED_DIM:-1024}
-      CORPUS_DIR: /app/corpus
-    command: ["python", "-m", "scripts.ingest"]
-    depends_on:
-      ai-db:
-        condition: service_healthy
-    volumes:
-      - ./ai-service/app:/app/app
-      - ./doc-plan-ia:/app/corpus:ro
-
-    healthcheck:
-      disable: true
-    profiles: ["ia-outils"]
-
-  # Pull the models inside the bundled Ollama container:
-  #   docker compose run --rm ollama-pull
-  ollama-pull:
-    image: ollama/ollama
     environment:
       OLLAMA_HOST: http://ollama:11434
       EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
-      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
-    entrypoint: ["/bin/sh", "-c", "ollama pull \"$$EMBED_MODEL\" && ollama pull \"$$LLM_MODEL\""]
+    entrypoint: ["sh", "-c", "ollama pull \"$$EMBED_MODEL\" || echo \"ÉCHEC : modèle $$EMBED_MODEL non téléchargé\""]
     depends_on:
       ollama:
         condition: service_healthy
-    profiles: ["ia-outils"]
+    restart: "no"
+
+  modeles:
+    # Une seule fois (puis vérification rapide) : modèles de texte et de vision. Long au premier démarrage (~15 Go avec
+    # les modèles du serveur) ; l'application marche pendant ce temps, l'IA répond dès qu'ils sont là.
+    image: ollama/ollama:${OLLAMA_VERSION:-0.13.5}
+    profiles: ["ia"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      MODELES: ${LLM_MODEL:-qwen2.5:7b} ${CONSEIL_MODEL:-qwen2.5:7b} ${VISION_MODEL:-qwen3-vl:4b-instruct}
+    entrypoint: ["sh", "-c", "for m in $$(echo $$MODELES | tr ' ' '\\n' | sort -u); do ollama pull \"$$m\" || echo \"ÉCHEC : modèle $$m non téléchargé\"; done"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  ia-textes:
+    # Une seule fois : indexation des textes officiels copiés dans l'image (ai-service/corpus). Base déjà remplie : rien.
+    # Pour tout réindexer : docker compose run --rm ia-textes python -m scripts.ingest
+    build: ./ai-service
+    image: cadm-ai-service
+    profiles: ["ia"]
+    env_file: .env
+    environment: &ia_env
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cadm}:${POSTGRES_PASSWORD}@db:5432/${AI_DB_NAME:-cadm_ai}
+      OLLAMA_HOST: http://ollama:11434
+      EMBED_MODEL: ${EMBED_MODEL:-bge-m3}
+      EMBED_DIM: ${EMBED_DIM:-1024}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      CONSEIL_MODEL: ${CONSEIL_MODEL:-qwen2.5:7b}
+      VISION_MODEL: ${VISION_MODEL:-qwen3-vl:4b-instruct}
+      CORPUS_DIR: /app/corpus
+      UPLOADS_DIR: /app/uploads
+    command: ["sh", "-c", "python -m scripts.ingest --si-vide || echo 'ÉCHEC : textes officiels non indexés (modèle de recherche absent ?)'"]
+    depends_on:
+      db:
+        condition: service_healthy
+      modele-textes:
+        condition: service_completed_successfully
+    restart: "no"
+
+  ai-service:
+    build: ./ai-service
+    image: cadm-ai-service
+    profiles: ["ia"]
+    env_file: .env
+    environment:
+      <<: *ia_env
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ai_uploads_data:/app/uploads
+    restart: unless-stopped
+
+  frontend-dev:
+    # Développement seulement : code du PC monté, Vite recharge à chaud (http://localhost:5185).
+    build: ./frontend
+    profiles: ["dev"]
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5185:5185"
+    restart: unless-stopped
 
   pgadmin:
     image: dpage/pgadmin4:latest
@@ -230,7 +264,6 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?définir PGADMIN_EMAIL dans .env}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?définir PGADMIN_PASSWORD dans .env}
     ports:
-      # 5051 est utilisé par une autre instance locale de pgAdmin.
       - "127.0.0.1:${PGADMIN_PORT:-5054}:80"
     depends_on:
       db:
@@ -261,9 +294,10 @@ services:
 
 volumes:
   db_data:
-  ai_db_data:
   redis_data:
   uploads_data:
+  journaux_data:
+  modeles_dictee:
   ai_uploads_data:
   frontend_node_modules:
   ollama_data:

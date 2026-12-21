@@ -1,0 +1,14 @@
+# Suite 12, tâche 94 : Ollama sur la carte NVIDIA (pilote NVIDIA + « NVIDIA Container Toolkit » installés sur la machine).
+# Ajouté tout seul par ./cadm-docker.sh quand la carte est vue par Docker ; à la main :
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
+# ou, une fois pour toutes, dans .env : COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml (Windows : « ; »).
+# Sans carte, ne pas l'ajouter : Ollama tourne alors sur le processeur (plus lent).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

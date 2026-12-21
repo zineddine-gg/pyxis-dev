@@ -14,9 +14,10 @@ COMPOSE = RACINE / "docker-compose.yml"
 ENV_EXEMPLE = RACINE / ".env.example"
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 
-SERVICES_PAR_DEFAUT = {"db", "redis", "backend", "frontend"}
-SERVICES_IA = {"ollama", "ai-db", "ai-service"}
-OUTILS_IA = {"ingest", "ollama-pull"}
+# Suite 12, tâche 94 : données de départ (donnees) et écrans construits (site) par défaut ; l'IA dans le profil « ia »,
+# allumé par .env (COMPOSE_PROFILES=ia) et éteint dans la CI.
+SERVICES_PAR_DEFAUT = {"db", "redis", "backend", "donnees", "site"}
+SERVICES_IA = {"ollama", "modele-textes", "modeles", "ia-textes", "ai-service", "dictee-modeles"}
 
 
 def _compose() -> dict:
@@ -44,12 +45,10 @@ def test_ia_en_profil_facultatif():
     services = _compose()["services"]
     for nom in SERVICES_IA:
         assert services[nom]["profiles"] == ["ia"], nom
-    for nom in OUTILS_IA:
-        assert services[nom]["profiles"] == ["ia-outils"], nom
     # Le serveur ne dépend pas de l'IA : il démarre sans elle.
     for nom in SERVICES_PAR_DEFAUT:
         dependances = set(services[nom].get("depends_on") or {})
-        assert not dependances & (SERVICES_IA | OUTILS_IA), nom
+        assert not dependances & SERVICES_IA, nom
 
 
 def test_service_de_sauvegarde():
@@ -59,9 +58,9 @@ def test_service_de_sauvegarde():
     assert service["environment"]["POSTGRES_HOST"] == "db"
     assert "uploads_data:/uploads" in service["volumes"]
     dockerfile = (RACINE / "Dockerfile.sauvegarde").read_text(encoding="utf-8")
-    # Même version majeure que le serveur PostgreSQL (Dockerfile.db : postgis 16).
+    # Même version majeure que le serveur PostgreSQL (suite 12, tâche 94 : image pgvector/pgvector:pg16).
     assert "postgres:16" in dockerfile
-    assert "postgis/postgis:16" in (RACINE / "Dockerfile.db").read_text(encoding="utf-8")
+    assert _compose()["services"]["db"]["image"] == "pgvector/pgvector:pg16"
     assert "backend/scripts/sauvegarde.py" in dockerfile
 
 

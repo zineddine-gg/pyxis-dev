@@ -21,8 +21,9 @@ def _service(compose: str, nom: str) -> str:
 
 def test_profil_production_ecrans_construits_servis_par_nginx():
     compose = _lire("docker-compose.yml")
-    prod = _service(compose, "frontend-production")
-    assert 'profiles: ["production"]' in prod and "dockerfile: Dockerfile.production" in prod
+    # Suite 12, tâche 94 : écrans construits servis par nginx par défaut (service « site », plus de profil).
+    prod = _service(compose, "site")
+    assert "profiles:" not in prod and "dockerfile: Dockerfile.production" in prod
     assert "condition: service_healthy" in prod
     # Redis et le serveur restent des services par défaut (aucun profil).
     for nom in ("redis", "backend", "db"):
@@ -39,7 +40,9 @@ def test_nginx_pose_hsts_et_relaie_l_api_sans_tampon():
     blocs = re.findall(r"location [^{]+\{([^}]*)\}", conf)
     assert hsts in conf.split("location")[0]
     assert all(hsts in bloc for bloc in blocs if "add_header" in bloc)
-    api = next(bloc for bloc in blocs if "proxy_pass http://backend:8000" in bloc)
+    # Suite 12, tâche 94 : adresse du backend dans une variable, relue par le DNS de Docker.
+    assert "set $backend http://backend:8000;" in conf and "resolver 127.0.0.11" in conf
+    api = next(bloc for bloc in blocs if "proxy_pass $backend;" in bloc)
     assert "proxy_buffering off;" in api
     assert "try_files $uri $uri/ /index.html;" in conf
 
@@ -55,7 +58,7 @@ def test_installation_sauvegarde_quotidienne_30_jours_copie_hors_machine():
 def test_installation_explique_jwt_secret_hsts_limites_et_metrics_token():
     doc = _lire("docs-projet/INSTALLATION.md")
     partie = doc[doc.index(". Production : écrans construits"):]
-    for attendu in ("--profile production up -d --build db redis backend frontend-production",
+    for attendu in ("c'est le service `site`",
                     "Strict-Transport-Security",
                     "est obligatoire", "version de jeton", "8 heures", "DICTEE_LIMITE_DEMANDES",
                     "TRADUCTION_LIMITE_DEMANDES", "METRICS_TOKEN", "429"):

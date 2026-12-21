@@ -83,3 +83,6 @@ ai-service/eval/vision/**/rapport.json
 
 # Sauvegardes de la base et des fichiers (suite 3, tâche 22)
 sauvegardes/
+
+# Suite 12, tâche 94 : liste des comptes créés au premier démarrage par Docker (sans mot de passe, mais personnelle)
+comptes/

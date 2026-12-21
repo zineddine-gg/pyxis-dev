@@ -4,6 +4,5 @@ __pycache__/
 .git/
 .env
 vector_db/
-corpus/
 tests/
 docker-compose.override.yml

@@ -4,68 +4,38 @@ Suite 3, tâche 22. Ce document décrit l'installation du serveur local (base Po
 facultatifs, la sauvegarde et la restauration. Les choix décrits ici sont des **choix de l'application** : aucun texte
 réglementaire n'impose une façon d'installer ou de sauvegarder le serveur.
 
-## 1. Ce qu'il faut sur la machine
+## 1 à 4. Installer et démarrer (suite 12, tâche 94)
 
-- Docker Engine avec le greffon `docker compose` (version 2).
-- `openssl` (ou tout autre moyen de tirer une clé au hasard).
-
-## 2. Préparer le fichier `.env`
-
-```bash
-cp .env.example .env
-openssl rand -hex 32     # à copier dans SECRET_KEY
-openssl rand -hex 16     # à copier dans POSTGRES_PASSWORD
-```
-
-Toutes les valeurs de `.env.example` sont **fausses** : elles montrent seulement le format. Remplacez au moins :
-
-| Variable | À mettre |
-|---|---|
-| `SECRET_KEY` | une clé d'au moins 32 octets tirée au hasard (signe les jetons de connexion) |
-| `POSTGRES_PASSWORD` | un mot de passe tiré au hasard |
-| `DEMO_PASSWORD`, `SEED_ADMIN_PASSWORD` | vos propres mots de passe ; sans `DEMO_PASSWORD`, aucun compte de démonstration n'est créé |
-| `PGADMIN_EMAIL`, `PGADMIN_PASSWORD` | seulement si vous utilisez pgAdmin (profil « outils ») |
-
-Le fichier `.env` reste sur la machine : il est ignoré par git et ne doit jamais être partagé.
-
-## 3. Démarrer les services par défaut
-
-```bash
-docker compose up -d --build --wait
-docker compose ps
-```
-
-Par défaut, quatre services démarrent :
+L'installation par Docker est décrite pas à pas dans **`INSTALLATION_DOCKER.md`** (à la racine du dépôt) : installer
+Docker, cloner, puis `./cadm-docker.sh`, qui prépare `.env` (clé des jetons et mot de passe de la base tirés au hasard,
+mots de passe de l'administrateur et des comptes fictifs demandés), construit les images et démarre tout.
 
 | Service | Rôle | Adresse sur la machine |
 |---|---|---|
-| `db` | PostgreSQL 16 avec PostGIS | non publiée (hôte `db` dans le réseau Compose) |
-| `redis` | cache et file de messages | non publiée |
-| `backend` | serveur (API FastAPI) | http://localhost:8001 (documentation : `/docs`, vivacité : `/api/health`) |
-| `frontend` | écrans (Vite) | http://localhost:8080 (port changeable avec `FRONTEND_PORT`) |
+| `db` | PostgreSQL 16 avec pgvector : bases `cadm` (application) et `cadm_ai` (IA) | non publiée |
+| `redis` | cache de l'assistant | non publiée |
+| `donnees` | une seule fois : comptes, désignations, moyens, plans ORSEC en vigueur | — |
+| `backend` | serveur (API FastAPI) | non publiée : on passe par le site |
+| `site` | écrans construits, servis par nginx, qui relaie `/api` | http://localhost:8090 (`CADM_PORT`) |
+| `ollama`, `modele-textes`, `modeles` | modèles d'IA, téléchargés au premier démarrage | non publiée |
+| `ia-textes`, `ai-service` | indexation des textes officiels, service d'IA | non publiée |
+| `dictee-modeles` | une seule fois : modèles de dictée (`DICTEE_MODELES`) | — |
 
-Vérification rapide :
-
-```bash
-curl -fsS http://localhost:8001/api/health
-curl -fsS http://localhost:8080/api/health    # les écrans relaient /api vers le serveur
-```
+Vérification rapide : `curl -fsS http://localhost:8090/api/health`.
 
 Au premier démarrage, le serveur crée les tables et les données de référence. Il n'y a pas d'Alembic : les colonnes
 ajoutées après coup sont créées au démarrage (`_ADDED_COLUMNS` dans `backend/app/core/database.py`), et les colonnes
 élargies sont agrandies (`_WIDENED_COLUMNS`, voir § 7).
 
-## 4. Profils facultatifs (désactivés par défaut)
+### Profils
 
 | Profil | Services | Commande |
 |---|---|---|
-| `ia` | `ollama`, `ai-db`, `ai-service` | `docker compose --profile ia up -d` |
-| `ia-outils` | `ingest`, `ollama-pull` (tâches ponctuelles) | `docker compose --profile ia-outils run --rm ingest` |
+| `ia` (dans `COMPOSE_PROFILES` de `.env`, allumé par défaut) | `ollama`, `modele-textes`, `modeles`, `ia-textes`, `ai-service`, `dictee-modeles` | `COMPOSE_PROFILES=` (vide) pour l'éteindre |
 | `outils` | `pgadmin`, `sauvegarde` | `docker compose --profile outils up -d pgadmin` |
-| `production` | `frontend-production` (écrans construits, nginx, HSTS) | voir § 11 |
+| `dev` | `frontend-dev` (Vite, rechargement à chaud, port 5185) | `docker compose --profile dev up -d frontend-dev` |
 
-L'IA n'est ni démarrée ni nécessaire par défaut : le serveur et les écrans fonctionnent sans elle. Ce lot ne modifie
-pas l'IA ; le dossier `ai-service/` attendu par le profil `ia` n'est pas dans ce dépôt (voir le rapport de la tâche).
+Sans l'IA, le serveur et les écrans fonctionnent : les règles prennent le relais (marquées « sans IA »).
 
 ## 5. Sauvegarder
 
@@ -211,19 +181,13 @@ est élargie au démarrage (`_WIDENED_COLUMNS`).
   contrat avec l'hébergeur, à faire par le responsable du traitement.
 ## 11. Production : écrans construits, HTTPS et secrets (suite 4, tâche 29)
 
-### Profil « production »
+### Écrans de production (service « site »)
 
-Le service `frontend` par défaut sert les écrans avec Vite, en mode développement. Pour un serveur en service, le
-profil `production` construit les écrans une fois (`npm run build`) et les sert avec nginx
-(`frontend/Dockerfile.production`, configuration `frontend/nginx.production.conf`) :
-
-```bash
-docker compose --profile production up -d --build db redis backend frontend-production
-```
-
-Nommez les services : sinon le `frontend` de développement démarre aussi. Redis reste démarré, comme par défaut.
-nginx publie le port 80 (changeable avec `PRODUCTION_HTTP_PORT`), transmet `/api` au serveur sans tampon (flux
-temps réel des notifications) et renvoie `index.html` pour les adresses des écrans.
+Depuis la suite 12, tâche 94, les écrans sont toujours construits une fois (`npm run build`) et servis par nginx
+(`frontend/Dockerfile.production`, configuration `frontend/nginx.production.conf`) : c'est le service `site`, démarré
+par défaut (`docker compose up -d --build`). L'ancien profil « production » (`--profile production up -d --build db
+redis backend frontend-production`) n'existe plus. nginx publie le port `CADM_PORT` (8090 par défaut), transmet `/api`
+au serveur sans tampon (flux temps réel des notifications) et renvoie `index.html` pour les adresses des écrans.
 
 ### HTTPS et HSTS
 

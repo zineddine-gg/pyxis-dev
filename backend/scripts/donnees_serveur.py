@@ -507,6 +507,9 @@ def ecrire_csv(engine, chemin: Path, admin_email: str) -> int:
 
 
 def dans_le_depot(chemin: Path) -> bool:
+    # Suite 12, tâche 94 : dans l'image Docker, le dossier au-dessus de backend/ est la racine « / », pas un dépôt git.
+    if not (DEPOT / ".git").exists():
+        return False
     try:
         chemin.resolve().relative_to(DEPOT.resolve())
         return True
