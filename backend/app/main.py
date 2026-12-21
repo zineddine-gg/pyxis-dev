@@ -162,6 +162,8 @@ def create_app() -> FastAPI:
     # Suite 12, tâche 95 : actions faites sans réseau par tous les comptes (sans doublon, refus gardé). Posé en premier :
     # les autres filtres (CORS, en-têtes de sécurité) s'appliquent aussi aux réponses rejouées.
     actions_differees.installer(app)
+    # Suite 12, tâche 97 : aucun texte avec une balise HTML n'est accepté (posé avant CORS et en-têtes, qui l'entourent).
+    securite_http.installer_filtre_balises(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

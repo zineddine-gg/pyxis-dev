@@ -324,7 +324,9 @@ def test_demande_de_comptes_designe_les_agents_au_nom_du_pcf(client, admin_token
     ok = client.post(f"/api/demandes-comptes/{demande}/traiter", headers=auth(admin_token), json={"creer": True})
     assert ok.status_code == 200, ok.text
     annee = datetime.now(UTC).year
-    jeton = login(client, "haddadamine@cadm.dz", f"haddadamine{annee}")
+    # Suite 12, tâche 97 : mot de passe initial donné par la réponse (nomprenom + année + code secret).
+    jeton = login(client, "haddadamine@cadm.dz", ok.json()["lignes"][0]["mot_de_passe_initial"])
+    assert ok.json()["lignes"][0]["mot_de_passe_initial"].startswith(f"haddadamine{annee}-")
     moi = client.get("/api/auth/me", headers=auth(jeton)).json()
     assert (moi["role_code"], moi["module_numero"], moi["territoire_nom"], moi["profil"]) == ("agent_module", 2, "Béjaïa", "agent")
     assert moi["disponible"] is True
@@ -569,7 +571,7 @@ def test_la_demande_de_comptes_designe_dans_le_module_et_le_semestre_de_la_fiche
     demande = envoi.json()["demande"]["id"]
     ok = client.post(f"/api/demandes-comptes/{demande}/traiter", headers=auth(admin_token), json={"creer": True})
     assert ok.status_code == 200, ok.text
-    jeton = login(client, "haddadamine@cadm.dz", f"haddadamine{datetime.now(UTC).year}")
+    jeton = login(client, "haddadamine@cadm.dz", ok.json()["lignes"][0]["mot_de_passe_initial"])  # tâche 97
     moi = client.get("/api/auth/me", headers=auth(jeton)).json()
     assert moi["role_code"] == "sans_role"
     assert designations(moi["id"]) == [(S1_2027, "agent_module", "prevue")]

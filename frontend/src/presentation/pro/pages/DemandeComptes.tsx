@@ -1,6 +1,6 @@
 // Agents sans compte : le PCF dresse la liste (à la main ou depuis un import CSV), la vérifie, la télécharge
 // et demande à l'administrateur de la wilaya de créer les comptes (nomprenom@cadm.dz, mot de passe initial
-// nomprenom + année de création). Suivi de ses demandes sous la fiche.
+// nomprenom + année + code secret, tâche 97). Suivi de ses demandes sous la fiche.
 
 import { useEffect, useState, type ReactNode } from "react";
 import { demandeComptesActions, useDemandesComptes } from "../../../application/sprint3";
