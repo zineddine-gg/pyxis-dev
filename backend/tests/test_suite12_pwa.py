@@ -73,7 +73,7 @@ def test_balises_android_et_iphone():
 
 def test_service_worker_garde_l_enveloppe_jamais_l_api():
     sw = _lire(PUBLIC / "sw.js")
-    assert 'const CACHE = "cadm-app-v2";' in sw
+    assert 'const CACHE = "cadm-app-v3";' in sw
     enveloppe = re.search(r"const ENVELOPPE = \[(.*?)\];", sw, re.S)
     assert enveloppe
     for url in re.findall(r'"([^"]+)"', enveloppe.group(1)):

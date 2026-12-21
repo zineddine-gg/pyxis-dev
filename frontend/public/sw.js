@@ -5,11 +5,12 @@
 
 // Suite 12, tâche 91 : v2 pour reprendre les nouvelles icônes (Android « maskable », iPhone). L'ancienne copie est
 // effacée à l'activation. Rien ne change pour l'API : jamais gardée ici, donc jamais une alerte périmée affichée.
-const CACHE = "cadm-app-v2";
+const CACHE = "cadm-app-v3";
 const ENVELOPPE = [
   "/",
   "/manifest.webmanifest",
-  "/favicon.svg",
+  "/favicon.png",
+  "/favicon.ico",
   "/icons/cadm-192.png",
   "/icons/cadm-512.png",
   "/icons/cadm-maskable-192.png",
