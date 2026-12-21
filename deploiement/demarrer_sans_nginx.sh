@@ -30,15 +30,16 @@ for p in "$FRONT_PORT" "$API_PORT"; do
   if port_pris "$p"; then echo "Le port $p est déjà pris (ss -tlnp). Choisissez-en un autre : FRONT_PORT=… API_PORT=…"; exit 1; fi
 done
 
+# setsid : API et site détachés de la connexion ssh (npx arrêtait le site à la fermeture d'un « ssh -t »).
 cd "$DEPOT/backend"
-nohup .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port "$API_PORT" --workers 2 \
-  --proxy-headers --forwarded-allow-ips 127.0.0.1 > "$JOURNAUX/api.log" 2>&1 &
+setsid nohup .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port "$API_PORT" --workers 2 \
+  --proxy-headers --forwarded-allow-ips 127.0.0.1 > "$JOURNAUX/api.log" 2>&1 < /dev/null &
 echo $! > "$JOURNAUX/api.pid"
 
 cd "$DEPOT/frontend"
 npm run build > "$JOURNAUX/build.log" 2>&1
-API_PROXY_TARGET="http://127.0.0.1:${API_PORT}" nohup npx vite preview --host 0.0.0.0 --port "$FRONT_PORT" --strictPort \
-  > "$JOURNAUX/ecran.log" 2>&1 &
+API_PROXY_TARGET="http://127.0.0.1:${API_PORT}" setsid nohup npx vite preview --host 0.0.0.0 --port "$FRONT_PORT" --strictPort \
+  > "$JOURNAUX/ecran.log" 2>&1 < /dev/null &
 echo $! > "$JOURNAUX/ecran.pid"
 
 sleep 4
