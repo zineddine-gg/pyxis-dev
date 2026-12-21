@@ -1520,5 +1520,11 @@ MESSAGES_AR: dict[str, str] = {
     # Suite 11, tâche 86 : signalement envoyé au retour du réseau.
     "Clé d'envoi du signalement invalide.": "مفتاح إرسال البلاغ غير صالح.",
     "Heure du signalement invalide.": "ساعة البلاغ غير صالحة.",
+    # Suite 12, tâche 95 : actions faites sans réseau par tous les comptes (app/modules/hors_ligne/differe.py).
+    "Décision non appliquée : elle a été prise sans réseau et n'est jamais envoyée plus tard, car la situation a pu changer. Si elle est toujours nécessaire, refaites-la maintenant.": 'لم يُطبَّق القرار: اتُّخذ دون شبكة ولا يُرسَل لاحقًا أبدًا، لأن الوضع قد يكون تغيّر. إذا كان لا يزال ضروريًا، أعيدوا اتخاذه الآن.',
+    'Refusé : action faite il y a plus de 48 heures. Refaites-la si elle est toujours nécessaire.': 'مرفوض: إجراء تمّ قبل أكثر من 48 ساعة. أعيدوه إذا كان لا يزال ضروريًا.',
+    "Heure de l'action invalide.": 'وقت الإجراء غير صالح.',
+    'Action en cours de traitement : elle sera renvoyée seule.': 'الإجراء قيد المعالجة: سيُعاد إرساله تلقائيًا.',
+    "Le serveur s'est arrêté pendant cette action : elle a peut-être été faite. Vérifiez à l'écran avant de la refaire.": 'توقّف الخادم أثناء هذا الإجراء: ربما تمّ. تحقّقوا على الشاشة قبل إعادته.',
 }
 # fmt: on

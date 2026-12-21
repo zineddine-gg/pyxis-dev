@@ -14,6 +14,7 @@ from app.core import database, memoire_modeles
 from app.core.config import get_settings
 from app.core import metrics, securite_http
 from app.core.exceptions import register_exception_handlers
+from app.modules.hors_ligne import differe as actions_differees
 from app.modules.assistant_ia import assistant_router
 from app.modules.assistant_ia.base.router import assistant_base_router
 from app.modules.conseil_ia.router import conseil_router
@@ -158,6 +159,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title=settings.app_name, version="3.0.0", lifespan=lifespan)
+    # Suite 12, tâche 95 : actions faites sans réseau par tous les comptes (sans doublon, refus gardé). Posé en premier :
+    # les autres filtres (CORS, en-têtes de sécurité) s'appliquent aussi aux réponses rejouées.
+    actions_differees.installer(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

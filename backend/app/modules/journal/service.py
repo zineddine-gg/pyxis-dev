@@ -7,6 +7,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.envoi_courant import ENVOI_COURANT
 from app.modules.auth.models import User
 from app.modules.journal.fonctions import fonction_a_recopier
 from app.modules.journal.models import Journal
@@ -75,6 +76,11 @@ def journaliser(
         exercice_id = exercice_id_objet(db, objet_type, objet_id, details.get("plan"))
         if exercice_id is not None:
             details["exercice_id"] = exercice_id
+    # Suite 12, tâche 95 : action faite sans réseau (tout compte) : heure réelle et identifiant de l'action.
+    envoi = ENVOI_COURANT.get()
+    if envoi:
+        for cle, valeur in envoi.items():
+            details.setdefault(cle, valeur)
     entry = Journal(
         acteur_id=acteur.id if acteur else None,
         action=action,

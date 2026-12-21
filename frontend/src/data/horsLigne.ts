@@ -1,8 +1,10 @@
-// Hors ligne (BF22) : ce que le téléphone de l'agent garde quand il ne joint plus le serveur.
-// - les dernières données reçues (tâches, appels, moyens, profil), avec leur heure ;
+// Hors ligne (BF22) : ce que le téléphone garde quand il ne joint plus le serveur.
+// - les dernières données reçues, avec leur heure ;
 // - la file des actions faites sans réseau, envoyées dans l'ordre au retour de la connexion.
 // Tout est rangé sous le préfixe « cadm-hl: » et rattaché à un seul compte : un autre compte ou la
 // déconnexion efface tout (D8).
+// Suite 12, tâche 95 : d'abord réservé à l'agent de module, le hors ligne vaut maintenant pour TOUS les comptes
+// (citoyen, PCO, PCF, P/APC, SG, wali…) : copie des réponses lues (`lectures`) et actions de suivi en file (`requete`).
 
 const PREFIXE = "cadm-hl:";
 const PROPRIETAIRE = `${PREFIXE}proprietaire`;
@@ -11,7 +13,7 @@ export const FILE_CHANGEE = "cadm:file-envois";
 
 export type Gardee<T> = { data: T; le: string };
 
-export type TypeEnvoi = "tache" | "mission" | "alerte" | "appel_confirmer" | "appel_decliner";
+export type TypeEnvoi = "tache" | "mission" | "alerte" | "appel_confirmer" | "appel_decliner" | "requete";
 
 export type Envoi = {
   /** Identifiant unique de l'action : le serveur ne l'applique qu'une fois. */
@@ -26,6 +28,9 @@ export type Envoi = {
   libelle: string;
   statut: "en_attente" | "refuse";
   motif?: string;
+  /** Suite 12, tâche 95 (type « requete », tous les comptes) : l'appel à refaire tel quel au retour du réseau. */
+  methode?: "POST" | "PUT" | "PATCH" | "DELETE";
+  chemin?: string;
 };
 
 function lire(cle: string): string | null {
@@ -110,6 +115,53 @@ export const fileEnvois = {
     fileEnvois.enregistrer(
       fileEnvois.lister().map((e) => (e.action_id === actionId ? { ...e, statut: "refuse" as const, motif } : e)),
     );
+  },
+};
+
+/* ------------------------------------------------------------------ lectures gardées (suite 12, tâche 95) */
+
+const LECTURE = `${PREFIXE}lecture:`;
+const INDEX_LECTURES = `${PREFIXE}lectures`;
+// Choix de l'application : une réponse de plus de 400 ko n'est pas gardée (le stockage du navigateur est d'environ
+// 5 Mo) ; au-delà de 3 Mo en tout, les lectures les plus anciennes sont effacées d'abord.
+const TAILLE_MAX_LECTURE = 400_000;
+const TAILLE_MAX_TOTALE = 3_000_000;
+
+type IndexLectures = Record<string, { le: string; taille: number }>;
+
+/** Dernière réponse de chaque lecture (GET) du compte, pour la montrer quand le serveur ne répond plus. */
+export const lectures = {
+  get<T>(cle: string): Gardee<T> | null {
+    return proprietaire() === null ? null : lireJson<Gardee<T>>(LECTURE + cle);
+  },
+  set(cle: string, data: unknown): void {
+    if (proprietaire() === null) return;
+    const le = new Date().toISOString();
+    let brut: string;
+    try {
+      brut = JSON.stringify({ data, le });
+    } catch {
+      return;
+    }
+    if (brut.length > TAILLE_MAX_LECTURE) return;
+    const index = lireJson<IndexLectures>(INDEX_LECTURES) ?? {};
+    index[cle] = { le, taille: brut.length };
+    // Les plus anciennes partent d'abord quand la place manque.
+    const ordre = Object.entries(index).sort((a, b) => a[1].le.localeCompare(b[1].le));
+    let total = ordre.reduce((n, [, v]) => n + v.taille, 0);
+    for (const [ancienne, v] of ordre) {
+      if (total <= TAILLE_MAX_TOTALE) break;
+      if (ancienne === cle) continue;
+      try {
+        localStorage.removeItem(LECTURE + ancienne);
+      } catch {
+        // Ignoré.
+      }
+      delete index[ancienne];
+      total -= v.taille;
+    }
+    ecrire(LECTURE + cle, brut);
+    ecrire(INDEX_LECTURES, JSON.stringify(index));
   },
 };
 

@@ -1,25 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { authApi } from "../../data/authApi";
-import { ApiError, tokenStore } from "../../data/http";
+import { ApiError, reseau, tokenStore } from "../../data/http";
 import { definirProprietaire, effacerDonneesHorsLigne, memoire, proprietaire } from "../../data/horsLigne";
 import type { RegisterInput, User } from "../../domain/auth";
-import { demarrerSynchronisation } from "../horsLigne";
+import { demarrerSynchronisation, prechargerCitoyen } from "../horsLigne";
 import { fileSignalements } from "../../data/fileSignalements";
 import { demarrerEnvoiSignalements } from "../fileSignalements";
 import { partagePosition } from "../interdictions";
 import { AuthContext, type AuthState } from "./useAuth";
 
 /**
- * Hors ligne (BF22, D8) : seul le compte d'un agent de module garde des données sur le téléphone, et seulement
- * les siennes ; un autre compte efface celles du précédent.
+ * Hors ligne (BF22, D8) : le compte connecté garde ses données sur le téléphone, et seulement les siennes ; un autre
+ * compte efface celles du précédent. Suite 12, tâche 95 : d'abord l'agent de module seul, maintenant tous les comptes.
  */
 function rattacher(user: User): void {
-  if (user.role_code === "agent_module") {
-    definirProprietaire(user.id);
-    memoire.set("profil", user);
-  } else if (proprietaire() !== null) {
-    effacerDonneesHorsLigne();
-  }
+  // Rôle changé (désignation, retrait) : les copies de l'ancien rôle ne restent pas sur le téléphone.
+  const avant = memoire.get<User>("profil");
+  if (avant && avant.data.id === user.id && avant.data.role_code !== user.role_code) effacerDonneesHorsLigne();
+  definirProprietaire(user.id);
+  memoire.set("profil", user);
 }
 
 // Session de l'utilisateur : le jeton est conservé, le profil est rechargé depuis l'API au démarrage.
@@ -44,7 +43,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(me);
       })
       .catch((err: unknown) => {
-        // Agent sans réseau : il retrouve son profil gardé et consulte ses données (BF22).
+        // Sans réseau : le compte retrouve son profil gardé et consulte ses données (BF22 ; tous les comptes, tâche 95).
         const gardee = memoire.get<User>("profil");
         if (err instanceof ApiError && err.status === 0 && gardee && gardee.data.id === proprietaire()) {
           if (alive) setUser(gardee.data);
@@ -93,12 +92,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const compteId = user?.id ?? null;
   useEffect(() => partagePosition.changerDeCompte(compteId), [compteId]);
 
-  // Envois en attente de l'agent : ils partent seuls au retour du réseau.
-  const agentId = user?.role_code === "agent_module" ? user.id : null;
-  useEffect(() => (agentId === null ? undefined : demarrerSynchronisation()), [agentId]);
+  // Envois en attente (tous les comptes depuis la suite 12, tâche 95) : ils partent seuls au retour du réseau.
+  const compteConnecte = user?.id ?? null;
+  useEffect(() => (compteConnecte === null ? undefined : demarrerSynchronisation()), [compteConnecte]);
   // Suite 11, tâche 86 : signalements du citoyen faits sans réseau, envoyés seuls au retour du réseau.
   const citoyenId = user?.role_code === "citoyen" ? user.id : null;
   useEffect(() => (citoyenId === null ? undefined : demarrerEnvoiSignalements(citoyenId)), [citoyenId]);
+  // Suite 12, tâche 95 : consignes, abris et zones du citoyen gardés sur l'appareil dès la connexion.
+  const communeCitoyen = user?.role_code === "citoyen" ? (user.territoire_id ?? null) : null;
+  useEffect(() => {
+    if (citoyenId !== null && reseau.joignable()) prechargerCitoyen(communeCitoyen);
+  }, [citoyenId, communeCitoyen]);
 
   // Profil relu pendant la session (bascule de semestre, désignation, numéros modifiés).
   // - Rôle ou compte changé : les données hors ligne suivent (un agent qui perd son rôle les efface, un compte qui

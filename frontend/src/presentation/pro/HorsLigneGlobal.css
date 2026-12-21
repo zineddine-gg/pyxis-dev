@@ -1,0 +1,116 @@
+/* Suite 12, tâche 95 : bandeau « Hors ligne » et envois en attente dans la coque commune (citoyen, pro, admin).
+   L'espace citoyen ne charge pas pro.css : les règles utiles sont reprises ici, limitées à `.hlg`. */
+
+.hlg {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hlg:empty {
+  display: none;
+}
+
+.hlg .pro-banner {
+  --tone: var(--color-warning);
+  --tone-bg: var(--color-warning-bg);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  border-inline-start: 4px solid var(--tone);
+  border-radius: 16px;
+  background: var(--tone-bg);
+  color: var(--color-text);
+  font-size: 0.86rem;
+}
+
+.hlg .pro-banner strong {
+  color: var(--tone);
+}
+
+.hlg .pro-banner span {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.hlg .hl-envois {
+  display: grid;
+  gap: 10px;
+}
+
+.hlg .hl-bloc {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--color-warning);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.hlg .hl-bloc.is-refus {
+  border-inline-start-color: var(--color-danger);
+}
+
+.hlg .hl-bloc.is-refus strong {
+  color: var(--color-danger);
+}
+
+.hlg .hl-bloc__tete,
+.hlg .hl-liste li,
+.hlg .hl-urgences {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.hlg .hl-bloc h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.hlg .hl-liste {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.hlg .hl-heure {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.hlg .hl-urgences {
+  justify-content: flex-start;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Boutons d'appel faciles au doigt (même règle que les écrans de l'agent). */
+.hlg .rc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.hlg .hl-appel {
+  min-height: 48px;
+  min-width: 96px;
+}

@@ -1,0 +1,56 @@
+/**
+ * Suite 12, tâche 95 : hors ligne pour tous les comptes (actions gardées, bandeau, numéros d'urgence), en français et
+ * en arabe.
+ */
+
+export const S12H_FR: Record<string, string> = {
+  "hlt.lu": "Marquer comme lu",
+  "hlt.message": "Message",
+  "hlt.disponibilite": "Changement de disponibilité",
+  "hlt.signalement": "Vérification d'un signalement",
+  "hlt.intervention": "Action sur une intervention",
+  "hlt.renfort": "Réponse à une demande de renfort",
+  "hlt.moyen": "Mise à jour d'un moyen",
+  "hlt.compteRendu": "Compte rendu",
+  "hlt.interdiction": "Prise en charge d'une zone interdite",
+  "hlt.pointSituation": "Point de situation",
+  "hlt.decisionPcf": "Décision du PCF",
+  "hlt.preparation": "État de préparation",
+  "hlt.demandePc": "Demande au poste de commandement",
+  "hlt.relance": "Relance des agents sans réponse",
+  "hlt.releve": "Mesure du relèvement",
+  "hlt.hebergement": "Occupation d'un site d'hébergement",
+  "hlt.evacuationSuivi": "Suivi d'une évacuation",
+  "hlt.axe": "État d'une route",
+  "hlt.rotation": "Départ ou arrivée d'une navette",
+  "hlt.demandePlan": "Demande de plan à l'autorité",
+  "hlt.refaire": "Refaites l'action si elle est toujours nécessaire, ou prévenez par téléphone.",
+  "hlt.urgences": "Numéros d'urgence (l'appel marche sans internet) :",
+  "hlt.decisions": "Les décisions (plan, évacuation, alerte, communiqué) attendent le réseau.",
+};
+
+export const S12H_AR: Record<string, string> = {
+  "hlt.lu": "تعليم كمقروء",
+  "hlt.message": "رسالة",
+  "hlt.disponibilite": "تغيير التوفّر",
+  "hlt.signalement": "التحقّق من بلاغ",
+  "hlt.intervention": "إجراء على تدخّل",
+  "hlt.renfort": "ردّ على طلب تعزيز",
+  "hlt.moyen": "تحديث وسيلة",
+  "hlt.compteRendu": "تقرير",
+  "hlt.interdiction": "التكفّل بمنطقة محظورة",
+  "hlt.pointSituation": "نقطة وضع",
+  "hlt.decisionPcf": "قرار PCF",
+  "hlt.preparation": "حالة التحضير",
+  "hlt.demandePc": "طلب إلى مركز القيادة",
+  "hlt.relance": "تذكير الأعوان الذين لم يردّوا",
+  "hlt.releve": "تدبير التعافي",
+  "hlt.hebergement": "شغل موقع إيواء",
+  "hlt.evacuationSuivi": "متابعة إجلاء",
+  "hlt.axe": "حالة طريق",
+  "hlt.rotation": "ذهاب أو وصول رحلة نقل",
+  "hlt.demandePlan": "طلب مخطط من السلطة",
+  "hlt.refaire": "أعيدوا الإجراء إذا كان لا يزال ضروريًا، أو أخطروا بالهاتف.",
+  "hlt.urgences": "أرقام الطوارئ (المكالمة تعمل دون إنترنت):",
+  "hlt.decisions": "القرارات (المخطط، الإجلاء، الإنذار، البلاغ) تنتظر الشبكة.",
+};

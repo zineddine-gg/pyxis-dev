@@ -1,7 +1,7 @@
 // Service worker de CADM (hors ligne, BF22) : garde l'application (pages, scripts, styles, images) pour la rouvrir
 // sans réseau. Toujours le réseau d'abord : en ligne, l'agent a la dernière version ; hors ligne, la copie gardée.
-// Les données de l'API ne passent jamais par ici : seules celles de l'agent sont gardées, par l'application,
-// et effacées à la déconnexion (D8).
+// Les données de l'API ne passent jamais par ici : elles sont gardées par l'application, pour le compte connecté
+// (tous les comptes depuis la suite 12, tâche 95), et effacées à la déconnexion ou au changement de compte (D8).
 
 // Suite 12, tâche 91 : v2 pour reprendre les nouvelles icônes (Android « maskable », iPhone). L'ancienne copie est
 // effacée à l'activation. Rien ne change pour l'API : jamais gardée ici, donc jamais une alerte périmée affichée.

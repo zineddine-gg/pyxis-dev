@@ -1,10 +1,10 @@
-// Hors ligne de l'agent (BF22, D5 et D6) : consultation des dernières données reçues, actions mises en file
+// Hors ligne (BF22, D5 et D6), d'abord pour l'agent, pour tous les comptes depuis la suite 12, tâche 95 : consultation des dernières données reçues, actions mises en file
 // sans réseau puis envoyées seules, dans l'ordre et avec leur heure réelle, au retour de la connexion.
 // Le serveur n'applique chaque action qu'une fois (identifiant unique) et refuse avec un motif celle qui n'est
 // plus possible (intervention close, plan levé) : le refus reste affiché à l'agent, rien n'est perdu en silence.
 
 import { useCallback, useEffect, useState, type DependencyList } from "react";
-import { ApiError, reseau, RESEAU_CHANGE } from "../data/http";
+import { ApiError, envoyerRequeteGardee, heureCopieGardee, reseau, RESEAU_CHANGE } from "../data/http";
 import {
   FILE_CHANGEE,
   fileEnvois,
@@ -14,7 +14,9 @@ import {
   type Envoi,
   type TypeEnvoi,
 } from "../data/horsLigne";
-import { agentApi } from "../data/orsecApi";
+import { interdictionsApi } from "../data/interdictionsApi";
+import { agentApi, plansApi } from "../data/orsecApi";
+import { outilsMetierApi } from "../data/outilsMetierApi";
 import type { Appel, EtatAffectation, EtatMission, NiveauAlerte, Tache } from "../domain/orsec";
 import { announce, useLiveAsync } from "./live";
 
@@ -47,13 +49,16 @@ export type GardeeState<T> = {
 };
 
 /**
- * Comme useLiveAsync, mais la dernière réponse est gardée sur le téléphone de l'agent : sans réseau, l'écran
- * affiche ces données avec leur heure au lieu d'une erreur. Hors du compte d'un agent, rien n'est gardé.
+ * Comme useLiveAsync, mais la dernière réponse est gardée sur le téléphone : sans réseau, l'écran affiche ces données
+ * avec leur heure au lieu d'une erreur. Sans compte connecté, rien n'est gardé.
  */
 export function useLiveGardee<T>(nom: string, load: () => Promise<T>, deps: DependencyList): GardeeState<T> {
   const state = useLiveAsync(async () => {
     try {
       const data = await load();
+      // Suite 12, tâche 95 : la lecture elle-même a pu venir de la copie de l'appareil (serveur injoignable).
+      const copie = heureCopieGardee(data);
+      if (copie) return { data, le: copie, horsLigne: true };
       const gardee = memoire.set(nom, data);
       return { data, le: gardee.le, horsLigne: false };
     } catch (err) {
@@ -101,16 +106,21 @@ function envoyerAuServeur(e: Envoi, direct: boolean): Promise<unknown> {
       return agentApi.confirmCall(e.cible, envoi);
     case "appel_decliner":
       return agentApi.declineCall(e.cible, envoi);
+    case "requete":
+      // Suite 12, tâche 95 : action de suivi d'un autre compte, renvoyée telle quelle avec son identifiant et ses heures.
+      return envoyerRequeteGardee(e);
   }
 }
 
 /**
  * Le serveur a répondu sans accepter l'action, et la renvoyer n'y changera rien (motif métier, ou erreur du serveur) :
- * elle est montrée à l'agent au lieu de bloquer la file. Réseau coupé (0), session expirée (401) ou délai (408) :
- * l'action reste en attente.
+ * elle est montrée au lieu de bloquer la file. Réseau coupé (0), session expirée (401), délai (408), action encore en
+ * cours de traitement (425), trop d'envois (429) ou serveur momentanément indisponible (503) : l'action reste en attente.
  */
+const A_REESSAYER = [401, 408, 425, 429, 503];
+
 function estUnRefus(err: unknown): err is ApiError {
-  return err instanceof ApiError && err.status >= 400 && err.status !== 401 && err.status !== 408;
+  return err instanceof ApiError && err.status >= 400 && !A_REESSAYER.includes(err.status);
 }
 
 // Envois directs partis et pas encore revenus : la synchronisation ne les double pas et respecte l'ordre.
@@ -151,8 +161,8 @@ export function synchroniser(): Promise<void> {
 const enAttente = () => fileEnvois.lister().filter((e) => e.statut === "en_attente");
 
 /**
- * Lance la synchronisation automatique (compte d'un agent) : au retour du réseau, et toutes les 10 secondes
- * tant qu'il reste des envois (le Wi-Fi peut revenir sans que le navigateur le signale).
+ * Lance la synchronisation automatique (tout compte connecté) : au retour du réseau, à chaque action mise en file, et
+ * toutes les 10 secondes tant qu'il reste des envois (le Wi-Fi peut revenir sans que le navigateur le signale).
  */
 export function demarrerSynchronisation(): () => void {
   const essayer = () => {
@@ -162,12 +172,14 @@ export function demarrerSynchronisation(): () => void {
   window.addEventListener("online", essayer);
   window.addEventListener("offline", perdu);
   window.addEventListener(RESEAU_CHANGE, essayer);
+  window.addEventListener(FILE_CHANGEE, essayer);
   const minuteur = window.setInterval(essayer, 10_000);
   essayer();
   return () => {
     window.removeEventListener("online", essayer);
     window.removeEventListener("offline", perdu);
     window.removeEventListener(RESEAU_CHANGE, essayer);
+    window.removeEventListener(FILE_CHANGEE, essayer);
     window.clearInterval(minuteur);
   };
 }
@@ -188,7 +200,7 @@ export async function executer(type: TypeEnvoi, cible: number, corps: Record<str
     statut: "en_attente",
   };
   if (proprietaire() === null) {
-    // Hors du compte d'un agent, rien n'est gardé sur l'appareil : envoi direct seulement.
+    // Sans compte rattaché, rien n'est gardé sur l'appareil : envoi direct seulement.
     await envoyerAuServeur(envoi, true);
     announce(null);
     return { differe: false };
@@ -272,4 +284,22 @@ export function appelsVus(appels: Appel[], envois: Envoi[]): AppelVue[] {
     const etat = dernier ? (dernier.type === "appel_confirmer" ? "confirme" : "indisponible") : a.etat;
     return { ...a, etat, enAttente: miens };
   });
+}
+
+/* ------------------------------------------------------------------ citoyen (suite 12, tâche 95) */
+
+/**
+ * Le citoyen garde de quoi se protéger sans réseau, même s'il n'a jamais ouvert ces écrans : consignes, abris ouverts
+ * (places libres), routes coupées, communiqués, zones interdites, situation publique et risques de sa commune. Lu à la
+ * connexion, en arrière-plan ; un échec ne change rien (la copie précédente reste).
+ */
+export function prechargerCitoyen(communeId: number | null | undefined): void {
+  const lectures: Promise<unknown>[] = [
+    interdictionsApi.consignes(),
+    interdictionsApi.publiques(),
+    outilsMetierApi.citoyen(),
+    plansApi.publique(),
+  ];
+  if (communeId) lectures.push(interdictionsApi.risquesCommune(communeId));
+  void Promise.allSettled(lectures);
 }

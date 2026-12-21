@@ -8,6 +8,7 @@ import ConnectionStatus from "../components/ConnectionStatus";
 import LanguageToggle from "../components/LanguageToggle";
 import ThemeToggle from "../components/ThemeToggle";
 import { PageEnChargement, SansReseau } from "../components/aLaDemande";
+import { HorsLigneGlobal } from "../pro/HorsLigne";
 import { useI18n } from "../../application/i18n";
 
 export type ShellNavItem = {
@@ -388,6 +389,8 @@ function AppShell({
 
       <div className="app-main">
         {banner}
+        {/* Suite 12, tâche 95 : hors ligne de tous les comptes (données gardées, envois en attente). */}
+        <HorsLigneGlobal />
         {/* Suite 11, tâche 89a : une page d'un autre espace se charge ici sans effacer le menu. */}
         <SansReseau>
           <Suspense fallback={<PageEnChargement />}>

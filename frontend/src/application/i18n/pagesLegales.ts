@@ -115,7 +115,7 @@ export const LEG_FR: Record<string, string> = {
     "Votre accord pour utiliser la position de l'appareil (zones interdites) : pour l'onglet sans compte, pour votre compte une fois connecté. Cette position n'est pas envoyée au serveur.",
   "leg.k.notif": "Le numéro de la dernière alerte déjà sonnée, pour ne pas la faire sonner deux fois.",
   "leg.k.agent":
-    "Pour les agents : les positions en attente d'envoi, effacées une fois envoyées, et les données gardées pour travailler sans réseau, effacées à la déconnexion.",
+    "Pour les agents : les positions en attente d'envoi, effacées une fois envoyées. Pour tous les comptes : les dernières données lues et les actions faites sans réseau, gardées pour travailler hors ligne, effacées à la déconnexion ou au changement de compte.",
   "leg.k.copie": "Une copie des pages de l'application, pour l'ouvrir sans réseau. Les données du serveur n'y sont jamais gardées.",
   "leg.k.autres.t": "Autres sites",
   "leg.k.effacer.t": "Comment les effacer",
@@ -220,7 +220,7 @@ export const LEG_AR: Record<string, string> = {
     "موافقتك على استعمال موقع الجهاز (المناطق المحظورة): لعلامة التبويب دون حساب، ولحسابك بعد الدخول. ولا يُرسل هذا الموقع إلى الخادم.",
   "leg.k.notif": "رقم آخر إنذار رنّ من قبل، حتى لا يرنّ مرتين.",
   "leg.k.agent":
-    "بالنسبة للأعوان: المواقع التي تنتظر الإرسال، وتُحذف بعد إرسالها، والمعطيات المحفوظة للعمل دون شبكة، وتُحذف عند الخروج.",
+    "بالنسبة للأعوان: المواقع التي تنتظر الإرسال، وتُحذف بعد إرسالها. بالنسبة لكل الحسابات: آخر المعطيات المقروءة والإجراءات المنجزة دون شبكة، محفوظة للعمل دون اتصال، وتُحذف عند الخروج أو عند تغيير الحساب.",
   "leg.k.copie": "نسخة من صفحات التطبيق لفتحه دون شبكة. لا تُحفظ فيها معطيات الخادم أبدًا.",
   "leg.k.autres.t": "مواقع أخرى",
   "leg.k.effacer.t": "كيف تمسحها",

@@ -1,6 +1,8 @@
 // Client HTTP de l'API : ajoute le jeton, décode le JSON et transforme les erreurs en ApiError.
 
 import { API_URL } from "../config";
+import { jamaisDifferee, lectureGardable, regleDifferable } from "./actionsHorsLigne";
+import { fileEnvois, lectures, nouvelIdentifiant, proprietaire, type Envoi } from "./horsLigne";
 import { sessionStore, storage } from "./storage";
 
 const TOKEN_KEY = "cadm-token";
@@ -27,6 +29,22 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Suite 12, tâche 95 : action faite sans réseau et gardée sur l'appareil ; elle partira seule au retour du réseau.
+ * Ce n'est pas un échec : l'écran l'affiche comme un message, et la liste des envois en attente la montre.
+ */
+export class ActionGardee extends ApiError {
+  readonly gardee = true;
+
+  constructor() {
+    super(
+      0,
+      "Pas de réseau : votre action est gardée sur l'appareil et partira seule au retour du réseau.",
+      "لا شبكة: حُفظ إجراؤكم في الجهاز وسيُرسل تلقائيًا عند عودة الشبكة.",
+    );
+  }
+}
+
 let onUnauthorized: (() => void) | null = null;
 
 // Le serveur local répond-il ? Le téléphone peut avoir du Wi-Fi sans joindre le serveur (hors ligne, BF22) :
@@ -37,13 +55,35 @@ let joignable = typeof navigator === "undefined" ? true : navigator.onLine;
 function marquerJoignable(valeur: boolean): void {
   if (valeur === joignable) return;
   joignable = valeur;
+  if (valeur) plusAncienneLecture = null;
   window.dispatchEvent(new Event(RESEAU_CHANGE));
+}
+
+// Suite 12, tâche 95 : heure de la plus ancienne donnée gardée affichée depuis la perte du réseau (bandeau).
+export const LECTURE_GARDEE = "cadm:lecture-gardee";
+let plusAncienneLecture: string | null = null;
+// Réponse servie depuis la copie de l'appareil -> heure de cette copie (lue par useLiveGardee).
+const GARDEES = new WeakMap<object, string>();
+
+function noterLectureGardee(data: unknown, le: string): void {
+  if (data !== null && typeof data === "object") GARDEES.set(data, le);
+  if (plusAncienneLecture === null || le < plusAncienneLecture) {
+    plusAncienneLecture = le;
+    window.dispatchEvent(new Event(LECTURE_GARDEE));
+  }
+}
+
+/** Heure de la copie quand `data` vient de la mémoire de l'appareil (serveur injoignable), sinon null. */
+export function heureCopieGardee(data: unknown): string | null {
+  return data !== null && typeof data === "object" ? GARDEES.get(data) ?? null : null;
 }
 
 export const reseau = {
   joignable: () => joignable,
   /** Le navigateur annonce la perte du réseau : inutile d'attendre l'échec d'un appel. */
   horsLigne: () => marquerJoignable(false),
+  /** Heure de la plus ancienne donnée gardée affichée depuis la perte du réseau. */
+  donneesDu: () => plusAncienneLecture,
 };
 
 export const tokenStore = {
@@ -75,6 +115,8 @@ type Options = {
   timeoutMs?: number;
   /** Permet d'annuler manuellement une requête en cours (ex. bouton Arrêter du chat). */
   signal?: AbortSignal;
+  /** En-têtes en plus (suite 12, tâche 95 : identifiant et heures d'une action faite sans réseau). */
+  entetes?: Record<string, string>;
 };
 
 function buildUrl(path: string, query?: Options["query"]): string {
@@ -86,8 +128,8 @@ function buildUrl(path: string, query?: Options["query"]): string {
   return `${API_URL}${path}${qs ? `?${qs}` : ""}`;
 }
 
-async function send(path: string, { method = "GET", json, form, query, timeoutMs, signal }: Options = {}): Promise<Response> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+async function send(path: string, { method = "GET", json, form, query, timeoutMs, signal, entetes }: Options = {}): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "application/json", ...entetes };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (json !== undefined) headers["Content-Type"] = "application/json";
@@ -143,9 +185,95 @@ async function send(path: string, { method = "GET", json, form, query, timeoutMs
   return response;
 }
 
-export async function request<T>(path: string, options?: Options): Promise<T> {
+async function lire<T>(path: string, options?: Options): Promise<T> {
   const response = await send(path, options);
   return (response.status === 204 ? undefined : await response.json()) as T;
+}
+
+function cleLecture(path: string, query?: Options["query"]): string {
+  return buildUrl(path, query).slice(API_URL.length);
+}
+
+/**
+ * Appel à l'API. Suite 12, tâche 95 (hors ligne pour tous les comptes) :
+ * - lecture (GET) : la dernière réponse est gardée sur l'appareil du compte connecté ; serveur injoignable, elle est
+ *   rendue à la place d'une erreur (le bandeau « Hors ligne » dit de quand elle date) ;
+ * - action de suivi (`actionsHorsLigne.ts`) : elle porte un identifiant unique ; sans réseau, elle est gardée dans la
+ *   file et part seule au retour du réseau (ActionGardee) ; le serveur ne l'applique qu'une fois ;
+ * - décision jamais différée : sans réseau, un message clair dit qu'elle doit être prise en ligne.
+ */
+export async function request<T>(path: string, options: Options = {}): Promise<T> {
+  const methode = options.method ?? "GET";
+  const connecte = proprietaire() !== null;
+  if (methode === "GET") {
+    const garder = connecte && lectureGardable(path);
+    const cle = cleLecture(path, options.query);
+    try {
+      const data = await lire<T>(path, options);
+      if (garder && data !== undefined) lectures.set(cle, data);
+      return data;
+    } catch (err) {
+      const gardee = garder && err instanceof ApiError && err.status === 0 ? lectures.get<T>(cle) : null;
+      if (!gardee) throw err;
+      noterLectureGardee(gardee.data, gardee.le);
+      return gardee.data;
+    }
+  }
+  const regle = connecte && !options.form && !options.entetes ? regleDifferable(methode, path) : null;
+  if (regle) return executerDifferable<T>(path, methode, options, regle.libelle);
+  try {
+    return await lire<T>(path, options);
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 0 && !options.form && jamaisDifferee(path)) {
+      throw new ApiError(
+        0,
+        "Pas de réseau : cette décision n'est pas gardée pour plus tard, elle se prend en ligne. En urgence, prévenez par téléphone.",
+        "لا شبكة: هذا القرار لا يُحفظ لوقت لاحق، بل يُتّخذ عبر الشبكة. في الاستعجال، أخطروا بالهاتف.",
+      );
+    }
+    throw err;
+  }
+}
+
+type Methode = NonNullable<Options["method"]>;
+
+async function executerDifferable<T>(path: string, methode: Methode, options: Options, libelle: string): Promise<T> {
+  const envoi: Envoi = {
+    action_id: nouvelIdentifiant(),
+    type: "requete",
+    cible: 0,
+    corps: options.json === undefined ? {} : { json: options.json },
+    fait_le: new Date().toISOString(),
+    libelle,
+    statut: "en_attente",
+    methode: methode as Envoi["methode"],
+    chemin: cleLecture(path, options.query),
+  };
+  // L'ordre des actions est gardé : rien ne passe devant une action déjà en attente.
+  if (!joignable || fileEnvois.lister().some((e) => e.statut === "en_attente")) {
+    fileEnvois.ajouter(envoi);
+    throw new ActionGardee();
+  }
+  try {
+    return await lire<T>(path, { ...options, entetes: { "X-Cadm-Action": envoi.action_id } });
+  } catch (err) {
+    // Réseau coupé pendant l'envoi : même identifiant, le serveur ne l'appliquera pas deux fois s'il l'a reçue.
+    if (err instanceof ApiError && (err.status === 0 || err.status === 425)) {
+      fileEnvois.ajouter(envoi);
+      throw new ActionGardee();
+    }
+    throw err;
+  }
+}
+
+/** Renvoie une action gardée (type « requete »), avec son identifiant et ses heures. */
+export async function envoyerRequeteGardee(e: Envoi): Promise<void> {
+  if (!e.methode || !e.chemin) throw new ApiError(422, "Action gardée illisible.", "إجراء محفوظ غير مقروء.");
+  await send(e.chemin, {
+    method: e.methode,
+    json: "json" in e.corps ? e.corps.json : undefined,
+    entetes: { "X-Cadm-Action": e.action_id, "X-Cadm-Fait-Le": e.fait_le, "X-Cadm-Envoye-Le": new Date().toISOString() },
+  });
 }
 
 export async function requestBlob(path: string): Promise<Blob> {
