@@ -22,6 +22,8 @@ ATTAQUES = [
     "<img src=x onerror=alert(1)>",
     "Bonjour <svg/onload=alert(1)>",
     "< script>alert(1)</ script>",
+    "<  img src=x onerror=alert(1)>",
+    "< /script>",
     "</textarea><b>gras</b>",
     "<!-- commentaire -->",
     "javascript:alert(1)",
@@ -35,6 +37,8 @@ TEXTES_NORMAUX = [
     "Route coupée -> déviation par Amizour",
     "ارتفاع المياه في الشارع الرئيسي",
     "Prix : 5 < 10 et 10 > 5",
+    "Niveau de l'eau < seuil d'alerte",
+    "منسوب المياه < عتبة الإنذار",
     "Article 3, alinéa 2 : le wali décide.",
 ]
 

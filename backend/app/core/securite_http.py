@@ -246,7 +246,13 @@ def installer_fichier_journal_acces(journal: logging.Logger) -> None:
 # « data:text/html »). Les écrans affichent déjà tout texte comme du texte (React) ; ce filtre empêche en plus
 # d'enregistrer du code actif qui serait relu ailleurs (PDF, CSV, SMS, autre logiciel, future page).
 # Un « < » suivi d'un chiffre, d'une espace ou d'un signe (« < 5 km », « <3 », « <- ») reste accepté.
-BALISE = re.compile(r"<\s*[a-zA-Z!/?]|\b(?:java|vb)script\s*:|data\s*:\s*text/html", re.IGNORECASE)
+# « niveau < seuil » aussi : un navigateur ne lit jamais « < » suivi d'une espace comme une balise. Par prudence, les
+# balises qui exécutent ou chargent du code restent refusées même écrites avec une espace (« < script> »).
+BALISE = re.compile(
+    r"<[a-zA-Z!/?]|<\s+(?:[!/?]|(?:script|img|svg|iframe|object|embed|video|audio|body|html|meta|link|style|form)\b)"
+    r"|\b(?:java|vb)script\s*:|data\s*:\s*text/html",
+    re.IGNORECASE,
+)
 # Champs jamais contrôlés : un mot de passe peut contenir n'importe quel caractère, il n'est jamais affiché.
 CHAMPS_LIBRES = {"mot_de_passe", "password", "actuel", "nouveau", "mot_de_passe_initial"}
 TYPES_FORMULAIRE = ("multipart/form-data", "application/x-www-form-urlencoded")
