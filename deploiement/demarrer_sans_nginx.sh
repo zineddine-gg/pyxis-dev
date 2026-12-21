@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Suite 10, tâche 82 : lancer CADM sur le serveur partagé de la faculté SANS nginx ni sudo (démonstration).
 # - API (uvicorn) sur 127.0.0.1:${API_PORT}, jamais ouverte sur le réseau ;
-# - écran (site compilé servi par « vite preview ») sur 0.0.0.0:${FRONT_PORT}, qui transmet /api à l'API.
+# - écran (site compilé servi par « vite preview ») sur ${FRONT_HOST}:${FRONT_PORT} (127.0.0.1 par défaut : seul Caddy le sert
+#   en HTTPS vers l'extérieur ; FRONT_HOST=0.0.0.0 pour l'ouvrir sur le réseau sans HTTPS), qui transmet /api à l'API.
 # Ports par défaut choisis pour ne pas gêner l'équipe 01 (5173, 8080, 8000) : 8090 et 8091.
 # Prérequis : backend/.venv installé, backend/.env rempli (voir DEPLOIEMENT.md), base créée et données chargées.
 # Usage : deploiement/demarrer_sans_nginx.sh            (lance les deux en arrière-plan, journaux dans ~/cadm-logs)
@@ -38,7 +39,7 @@ echo $! > "$JOURNAUX/api.pid"
 
 cd "$DEPOT/frontend"
 npm run build > "$JOURNAUX/build.log" 2>&1
-API_PROXY_TARGET="http://127.0.0.1:${API_PORT}" setsid nohup npx vite preview --host 0.0.0.0 --port "$FRONT_PORT" --strictPort \
+API_PROXY_TARGET="http://127.0.0.1:${API_PORT}" setsid nohup npx vite preview --host "${FRONT_HOST:-127.0.0.1}" --port "$FRONT_PORT" --strictPort \
   > "$JOURNAUX/ecran.log" 2>&1 < /dev/null &
 echo $! > "$JOURNAUX/ecran.pid"
 

@@ -7,7 +7,7 @@ Fiche courte pour l'équipe de l'infrastructure (suite 10, tâche 82). Le guide 
 
 | Service | Port | Écoute sur | Ouvert au réseau |
 |---|---|---|---|
-| Écran (site) | **8090** | 0.0.0.0 | oui |
+| Écran (site) | **8090** | 127.0.0.1 (Caddy le sert en HTTPS ; `FRONT_HOST=0.0.0.0` pour l'ouvrir en http) | non |
 | API (FastAPI, uvicorn) | **8091** | 127.0.0.1 | non (passe par l'écran) |
 | Service d'IA de l'équipe (à part) | 8004 | 127.0.0.1 | non |
 | PostgreSQL | 5432 (celui du serveur) | 127.0.0.1 | non |
@@ -80,8 +80,8 @@ Avec nginx et systemd (plus solide) : `deploiement/nginx-cadm.conf` (port 8090) 
 
 ## Le déploiement est réussi quand
 
-- `ss -tlnp` montre `0.0.0.0:8090` et `127.0.0.1:8091` ;
-- `curl http://ADRESSE_SERVEUR:8090/api/health` répond `{"status":"ok"}` depuis une autre machine ;
+- `ss -tlnp` montre `127.0.0.1:8090` et `127.0.0.1:8091` (le site passe par Caddy, en HTTPS) ;
+- `curl https://NOM_DU_SITE/api/health` répond `{"status":"ok"}` depuis une autre machine (et `http://ADRESSE_SERVEUR:8090` ne répond plus) ;
 - depuis un autre appareil du réseau : la page s'ouvre, l'administrateur se connecte, un PCO voit ses alertes, un
   citoyen s'inscrit et envoie un signalement ;
 - aucun `localhost` dans `CORS_ORIGINS` ; aucun mot de passe sur GitHub.
