@@ -1,8 +1,11 @@
 """Agents sans compte : le PCF obtient la liste (CSV) et demande à l'administrateur de créer les comptes.
-E-mail par défaut nomprenom@cadm.dz ; mot de passe initial : nomprenom suivi de l'année de création."""
+E-mail par défaut nomprenom@cadm.dz ; mot de passe initial : nomprenom, l'année de création, un tiret et un code de 6
+caractères tiré du secret du serveur (suite 12, tâche 97)."""
 
+import re
 from datetime import UTC, datetime
 
+from app.modules.redaction.demandes_comptes import mot_de_passe_initial
 from tests.conftest import auth, login
 
 AMINE = {"nom": "Haddad", "prenom": "Amine", "fonction": "Chef d'équipe", "categorie": "maitrise",
@@ -70,12 +73,18 @@ def test_pcf_requests_missing_accounts_and_the_admin_creates_them(client, demo, 
     annee = datetime.now(UTC).year
     lignes = ok.json()["lignes"]
     assert ok.json()["etat"] == "traitee" and all(l["statut"] == "cree" and l["compte_id"] for l in lignes)
-    assert [l["mot_de_passe_initial"] for l in lignes] == [f"haddadamine{annee}", f"aitalilila{annee}"]
-    moi = client.get("/api/auth/me", headers=auth(login(client, "haddadamine@cadm.dz", f"haddadamine{annee}"))).json()
+    # Tâche 97 : nomprenom + année + « - » + code de 6 caractères tiré du secret du serveur (pas devinable).
+    passes = [l["mot_de_passe_initial"] for l in lignes]
+    assert passes == [mot_de_passe_initial("Haddad", "Amine", annee, lignes[0]["email"]),
+                      mot_de_passe_initial("Aït Ali", "Lila", annee, lignes[1]["email"])]
+    assert all(re.fullmatch(rf"[a-z]+{annee}-[a-z2-7]{{6}}", p) for p in passes)
+    ancienne = client.post("/api/auth/login", json={"email": "haddadamine@cadm.dz", "mot_de_passe": f"haddadamine{annee}"})
+    assert ancienne.status_code == 401
+    moi = client.get("/api/auth/me", headers=auth(login(client, "haddadamine@cadm.dz", passes[0]))).json()
     assert (moi["role_code"], moi["module_numero"], moi["territoire_nom"], moi["telephone2"]) == ("agent_module", 2, "Béjaïa", "0770112233")
     assert moi["nom_complet"] == "Amine Haddad"
     assert "COMPTES_CREES" in _events(client, pcf)
-    assert f"haddadamine{annee}" in client.get(f"/api/demandes-comptes/{demande['id']}/csv", headers=auth(admin_token)).text
+    assert passes[0] in client.get(f"/api/demandes-comptes/{demande['id']}/csv", headers=auth(admin_token)).text
     assert client.post(traiter, headers=auth(admin_token), json={"creer": True}).status_code == 409
     # Les nouveaux comptes sont proposés au PCF ; on ne redemande pas une personne qui a déjà son compte.
     comptes = client.get(f"{url}/comptes", headers=auth(pcf)).json()

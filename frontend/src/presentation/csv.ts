@@ -2,7 +2,9 @@
 
 export function telechargerCsv(nom: string, lignes: (string | number | null | undefined)[][]): void {
   const cellule = (v: string | number | null | undefined) => {
-    const s = String(v ?? "");
+    // Suite 12, tâche 97 : un texte qui commence par = + - @ (tabulation, retour) serait lu comme une formule par
+    // Excel ou LibreOffice (injection de formule) ; une apostrophe devant le fait afficher tel quel.
+    const s = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v ?? "");
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const texte = `﻿${lignes.map((l) => l.map(cellule).join(";")).join("\n")}\n`;

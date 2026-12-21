@@ -16,7 +16,10 @@ Contrôles : nom et prénom (lettres), fonction, catégorie, deux numéros valid
 
 from __future__ import annotations
 
+import base64
 import csv
+import hashlib
+import hmac
 import io
 import re
 import unicodedata
@@ -26,6 +29,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import Perm, RoleCode
+from app.core.config import get_settings
+from app.core.csv_sur import cellule
 from app.core.database import atomic
 from app.core.exceptions import (
     BusinessRuleError,
@@ -63,8 +68,25 @@ def ascii_minuscule(texte: str) -> str:
     return re.sub(r"[^a-z0-9]", "", sans_accents.lower())
 
 
-def mot_de_passe_initial(nom: str, prenom: str, annee: int) -> str:
-    return f"{ascii_minuscule(nom)}{ascii_minuscule(prenom)}{annee}"
+def _code_secret(email: str, annee: int) -> str:
+    """6 caractères tirés du secret du serveur (HMAC-SHA256) : impossibles à deviner sans ce secret, mais retrouvés
+    à l'identique pour le fichier CSV, sans garder le mot de passe en clair."""
+    cle = get_settings().jwt_secret.encode()
+    brut = hmac.new(cle, f"cadm-mot-de-passe-initial|{email.strip().lower()}|{annee}".encode(), hashlib.sha256).digest()
+    return base64.b32encode(brut).decode()[:6].lower()
+
+
+def mot_de_passe_initial(nom: str, prenom: str, annee: int, email: str | None = None) -> str:
+    """Suite 12, tâche 97 (audit de sécurité) : « nomprenom + année » se devinait avec le seul nom de la personne
+    (et son e-mail, nomprenom@cadm.dz, aussi). Choix de l'application : on ajoute un tiret et un code de 6 caractères
+    tiré du secret du serveur (ex. haddadamine2026-k3x9qa). Sans e-mail : ancienne règle, pour les comptes déjà créés."""
+    base = f"{ascii_minuscule(nom)}{ascii_minuscule(prenom)}{annee}"
+    return f"{base}-{_code_secret(email, annee)}" if email else base
+
+
+def mot_de_passe_de_ligne(l: dict) -> str:
+    """Mot de passe initial d'une ligne créée : avec le code secret depuis la tâche 97 (`mdp_code`), sinon l'ancien."""
+    return mot_de_passe_initial(l["nom"], l["prenom"], l["annee"], l["email"] if l.get("mdp_code") else None)
 
 
 def _cle(nom: str, prenom: str) -> str:
@@ -247,9 +269,10 @@ class DemandesComptesService:
         ecrivain = csv.writer(sortie, delimiter=";", lineterminator="\n")
         ecrivain.writerow(ENTETES_CSV)
         for l in demande.lignes:
-            passe = mot_de_passe_initial(l["nom"], l["prenom"], l["annee"]) if l.get("statut") == "cree" and l.get("annee") else ""
-            ecrivain.writerow([l["nom"], l["prenom"], l["email"], passe, l["fonction"], l["categorie"], l["telephone"],
-                               l["telephone2"], l["commune"], demande.module.numero, l.get("statut", "")])
+            passe = mot_de_passe_de_ligne(l) if l.get("statut") == "cree" and l.get("annee") else ""
+            ecrivain.writerow([cellule(v) for v in (l["nom"], l["prenom"], l["email"], passe, l["fonction"], l["categorie"],
+                                                    l["telephone"], l["telephone2"], l["commune"], demande.module.numero,
+                                                    l.get("statut", ""))])
         return "﻿" + sortie.getvalue()
 
     # ------------------------------------------------------------------ traitement (administrateur)
@@ -297,7 +320,7 @@ class DemandesComptesService:
                         raise PermissionDeniedError("Commune hors de votre wilaya.")
                     compte = User(
                         nom_complet=f"{l['prenom']} {l['nom']}", email=l["email"], telephone=l["telephone"],
-                        telephone2=l["telephone2"], mot_de_passe_hash=hash_password(mot_de_passe_initial(l["nom"], l["prenom"], annee)),
+                        telephone2=l["telephone2"], mot_de_passe_hash=hash_password(mot_de_passe_initial(l["nom"], l["prenom"], annee, l["email"])),
                         role_code=RoleCode.SANS_ROLE, profil="agent", module_id=None, territoire_id=commune_id,
                         disponible=False, actif=True,
                     )
@@ -320,7 +343,7 @@ class DemandesComptesService:
                             continue
                     if not designe:
                         a_designer.append(compte.nom_complet)
-                    l.update(statut="cree", compte_id=compte.id, annee=annee)
+                    l.update(statut="cree", compte_id=compte.id, annee=annee, mdp_code=True)
                     creees.append(l)
                     lignes.append(l)
                 demande.etat = "traitee"
@@ -334,8 +357,9 @@ class DemandesComptesService:
             if creer:
                 notifier(self.db, [demande.demandeur], Evenement.COMPTES_CREES,
                          f"L'administrateur a créé {len(creees)} compte(s) : {', '.join(l['email'] for l in creees[:5])}"
-                         f"{'…' if len(creees) > 5 else ''}. Mot de passe initial : nom et prénom suivis de {annee} "
-                         f"(ex. {mot_de_passe_initial(creees[0]['nom'], creees[0]['prenom'], annee) if creees else ''}). "
+                         f"{'…' if len(creees) > 5 else ''}. Mot de passe initial : nom et prénom, {annee}, un tiret et un code "
+                         f"de 6 caractères propre à chaque compte (voir le fichier CSV de la demande), à changer à la "
+                         f"première connexion. "
                          f"Ajoutez-les à votre fiche avec « Choisir dans les comptes »."
                          + (f" Comptes restés sans rôle (vous n'êtes plus directeur de ce module) : {', '.join(a_designer)} "
                             f"— à désigner dans « Mon équipe »." if a_designer else ""), "demande_comptes", demande.id)

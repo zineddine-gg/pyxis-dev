@@ -9,8 +9,11 @@ import "./AuthExtras.css";
 // Absent ou autre valeur : la liste est cachée (serveur de la faculté). Les comptes et leurs mots de passe ne changent pas.
 export const MODE_DEMO = import.meta.env.VITE_MODE_DEMO === "true";
 
-const DEMO: string = import.meta.env.VITE_DEMO_PASSWORD ?? "";
-const ADMIN: string = import.meta.env.VITE_ADMIN_PASSWORD ?? "";
+// Suite 12, tâche 97 (audit de sécurité) : hors mode démo, les mots de passe ne sont pas lus du tout. Avant, s'ils
+// étaient dans frontend/.env.local au moment de « npm run build », ils se retrouvaient en clair dans le JavaScript
+// public, même liste cachée (le mot de passe administrateur compris).
+const DEMO: string = MODE_DEMO ? (import.meta.env.VITE_DEMO_PASSWORD ?? "") : "";
+const ADMIN: string = MODE_DEMO ? (import.meta.env.VITE_ADMIN_PASSWORD ?? "") : "";
 
 export type DemoSpace = "citizen" | "crisis" | "admin";
 
