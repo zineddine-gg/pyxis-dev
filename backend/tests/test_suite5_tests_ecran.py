@@ -117,14 +117,16 @@ def test_theme8_ia_eteinte_le_script_le_dit(api, monkeypatch):
 
 
 def test_images_d_essai_dessinees_valides_et_marquees():
-    images = _module("images_essai").IMAGES
+    module = _module("images_essai")
+    images = module.IMAGES
+    assert set(images) == set(module.MOTS)
     assert set(images) == {"feu", "inondation", "route", "rien", "consigne", "illisible"}
     for mot, dessin in images.items():
         donnees = dessin()
         image = Image.open(io.BytesIO(donnees))
         image.load()
-        assert image.format == "PNG" and image.size == (320, 240)
-        assert image.info.get("cadm-essai") == mot
+        assert image.format == "PNG" and image.size == (320 + module.MOTS.index(mot), 240)
+        assert not image.info  # aucun texte caché : le serveur le retirerait
 
 
 def test_faux_modele_vision_repond_comme_le_service(faux_serveur):

@@ -19,6 +19,8 @@ Branche `suite13-101-photos-sans-position`, partie de `main` (`0d01fb1`). `main`
   signalement complet par l'API, fichier relu sur le disque.
 - Lancés avec les 14 fichiers voisins : **240 réussis, 0 échec**. L'analyse des photos y est testée de bout en bout, avec le
   faux service d'IA des tests. Pas essayé avec le vrai modèle, absent d'ici.
+  Puis les tests de l'écran des photos (`test_suite5_tests_ecran.py`, `test_suite5_vision_ci.py` : 13 réussis) : le faux modèle
+  de vision reconnaissait ses dessins à un texte caché, que le serveur retire maintenant ; il les reconnaît à leur largeur.
 - L'image de test commune (`tests/conftest.py`) était abîmée sans que rien ne le voie : remplacée par une vraie.
 
 ## Points à valider
