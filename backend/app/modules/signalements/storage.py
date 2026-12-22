@@ -1,13 +1,16 @@
-"""Stockage des photos jointes aux signalements (dossier backend/uploads)."""
+"""Stockage des photos jointes aux signalements (dossier backend/uploads).
+
+Suite 13, tâche 101 : la photo est réécrite sans position GPS ni modèle de téléphone avant de toucher le disque
+(`app/core/photos.py`)."""
 
 import uuid
 from pathlib import Path
 from typing import BinaryIO
 
 from app.core.exceptions import BusinessRuleError
+from app.core.photos import nettoyer
 
 ALLOWED_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
-_CHUNK = 64 * 1024
 _SIGNATURE = 12
 
 
@@ -34,18 +37,16 @@ class PhotoStorage:
         if not signature_concorde(extension, debut):
             raise BusinessRuleError("Le contenu de la photo ne correspond pas à son format (JPEG, PNG ou WebP).")
 
+        contenu = debut + stream.read(self.max_bytes + 1 - len(debut))
+        if len(contenu) > self.max_bytes:
+            raise BusinessRuleError(f"Photo trop lourde (maximum {self.max_bytes // (1024 * 1024)} Mo).")
+        propre = nettoyer(contenu, extension)
+
         self.directory.mkdir(parents=True, exist_ok=True)
         name = f"{uuid.uuid4().hex}{extension}"
         target = self.directory / name
-        written = len(debut)
         try:
-            with target.open("wb") as out:
-                out.write(debut)
-                while chunk := stream.read(_CHUNK):
-                    written += len(chunk)
-                    if written > self.max_bytes:
-                        raise BusinessRuleError(f"Photo trop lourde (maximum {self.max_bytes // (1024 * 1024)} Mo).")
-                    out.write(chunk)
+            target.write_bytes(propre)
         except BaseException:
             target.unlink(missing_ok=True)
             raise

@@ -75,7 +75,7 @@ def test_photo_access_rules(client, demo):
     sid = create_signalement(
         client, alice, commune_id=str(commune_a), files={"photo": ("p.png", PNG, "image/png")}
     ).json()["id"]
-    assert client.get(f"/api/signalements/{sid}/photo", headers=auth(alice)).content == PNG
+    assert client.get(f"/api/signalements/{sid}/photo", headers=auth(alice)).content.startswith(PNG[:8])
     # Le responsable du module alerté voit la photo ; les autres non.
     assert client.get(f"/api/signalements/{sid}/photo", headers=auth(demo("resp.m1.a"))).status_code == 200
     assert client.get(f"/api/signalements/{sid}/photo", headers=auth(demo("resp.m2.a"))).status_code == 404

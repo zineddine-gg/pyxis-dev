@@ -1522,5 +1522,8 @@ MESSAGES_AR: dict[str, str] = {
     # Suite 11, tâche 86 : signalement envoyé au retour du réseau.
     "Clé d'envoi du signalement invalide.": "مفتاح إرسال البلاغ غير صالح.",
     "Heure du signalement invalide.": "ساعة البلاغ غير صالحة.",
+    # Suite 13, tâche 101 : photo réécrite sans position GPS ni modèle de téléphone.
+    "Photo illisible ou abîmée : reprenez-la, ou envoyez sans photo.": "صورة غير مقروءة أو تالفة: أعيدوا التقاطها، أو أرسلوا دون صورة.",
+    "Photo trop grande ({0} millions de pixels au plus).": "الصورة كبيرة جدا ({0} مليون بكسل على الأكثر).",
 }
 # fmt: on
