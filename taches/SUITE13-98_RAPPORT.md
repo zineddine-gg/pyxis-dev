@@ -29,7 +29,8 @@ niveau supérieur, export du plan) en profitent sans autre changement.
 - Nouveau : `tests/test_suite13_pdf_arabe.py` (15 tests). Le texte de chaque PDF est relu avec `tests/lire_pdf.py` ; tout
   « ? » ou carré vide est refusé.
 - Huit fichiers de tests lisaient les PDF en latin-1 : ils passent par le même lecteur, avec les mêmes vérifications.
-- Lancés : ces fichiers, plus les points supérieurs et les alertes : **146 réussis, 0 échec**. Une image de chaque document
+- Lancés : ces fichiers, plus les points supérieurs et les alertes : **146 réussis, 0 échec**. Puis `test_suite2_arabe.py`
+  (12 réussis), après un renommage dans `rapports/pdf.py` : ce test prenait un texte du PDF pour un message du serveur. Une image de chaque document
   a été regardée.
 
 ## Points à valider

@@ -36,9 +36,9 @@ def texte_pdf(texte: object) -> str:
 latin1 = texte_pdf
 
 
-def de_droite_a_gauche(texte: str) -> bool:
+def de_droite_a_gauche(phrase: str) -> bool:
     """Vrai si la première lettre du texte est arabe : c'est elle qui donne le sens de la ligne (règle Unicode)."""
-    for c in texte:
+    for c in phrase:
         sens = unicodedata.bidirectional(c)
         if sens in ("R", "AL"):
             return True
@@ -47,8 +47,8 @@ def de_droite_a_gauche(texte: str) -> bool:
     return False
 
 
-def _cote(texte: str) -> str:
-    return "R" if de_droite_a_gauche(texte) else "L"
+def _cote(phrase: str) -> str:
+    return "R" if de_droite_a_gauche(phrase) else "L"
 
 
 def _date(valeur: str | None) -> str:
@@ -71,9 +71,9 @@ def _duree(minutes: int | None) -> str:
 _GD, _DEBUT_DG, _FIN_DG = "\u200e", "\u2067", "\u2069"
 
 
-def _niveaux(texte: str) -> list[tuple[str, int]]:
+def _niveaux(phrase: str) -> list[tuple[str, int]]:
     """Chaque caractère et son niveau (algorithme Unicode) : 0 français, 1 arabe, 2 nombre à l'intérieur de l'arabe."""
-    lettres = BidiParagraph(texte, TextDirection.LTR, preserve_bn_chars=True).get_characters_with_embedding_level()
+    lettres = BidiParagraph(phrase, TextDirection.LTR, preserve_bn_chars=True).get_characters_with_embedding_level()
     return [(lettre.character, lettre.embedding_level) for lettre in lettres]
 
 
@@ -98,16 +98,16 @@ def _remettre_en_ordre(ligne: list[tuple[str, int]]) -> str:
     return "".join(sortie)
 
 
-def _nombre_dans_l_arabe(texte: str) -> bool:
+def _nombre_dans_l_arabe(phrase: str) -> bool:
     """Seul cas à remettre en ordre : une ligne arabe est déjà bien placée par fpdf2, nombres et français compris."""
-    return (not de_droite_a_gauche(texte) and any(unicodedata.bidirectional(c) in ("R", "AL") for c in texte)
-            and any(niveau >= 2 for _, niveau in _niveaux(texte)))
+    return (not de_droite_a_gauche(phrase) and any(unicodedata.bidirectional(c) in ("R", "AL") for c in phrase)
+            and any(niveau >= 2 for _, niveau in _niveaux(phrase)))
 
 
-def _lignes_en_ordre(texte: str, lignes: list[str]) -> str:
+def _lignes_en_ordre(phrase: str, lignes: list[str]) -> str:
     """Les lignes coupées par fpdf2, chacune remise en ordre. Les niveaux se calculent sur le texte entier : un morceau
     arabe peut continuer d'une ligne à l'autre."""
-    niveaux, place, sortie = _niveaux(texte), 0, []
+    niveaux, place, sortie = _niveaux(phrase), 0, []
     for ligne in lignes:
         lettres = []
         for lettre in ligne:
