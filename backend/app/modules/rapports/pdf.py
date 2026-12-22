@@ -1,19 +1,54 @@
-"""Mise en page PDF d'un rapport de levée (fpdf2, polices de base : texte ramené en latin-1)."""
+"""Mise en page des PDF du serveur (fpdf2) : rapport de levée, mise en alerte, point au niveau supérieur, export du plan.
+
+Suite 13, tâche 98 : l'arabe s'écrit comme le français. Une seule police libre couvre les deux écritures (DejaVu Sans,
+dossier « polices », licence à côté) ; uharfbuzz lie les lettres arabes et fpdf2 remet chaque ligne dans le bon sens,
+textes mêlant arabe, français et chiffres compris. Un texte qui commence en arabe est aligné à droite, partout
+(lignes, paragraphes, cases de tableau) : les documents n'ont rien à demander, tout se passe dans « _Pdf »."""
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import datetime
+from pathlib import Path
 
 from fpdf import FPDF
+from fpdf.bidi import BidiParagraph
+from fpdf.enums import TextDirection
+from fpdf.fonts import FontFace
 
-_REMPLACEMENTS = {"—": "-", "–": "-", "’": "'", "‘": "'", "“": '"', "”": '"', "…": "...", "œ": "oe", "Œ": "OE", "→": "->", " ": " "}
+POLICES = Path(__file__).with_name("polices")
+_FAMILLE = "DejaVu"
+# DejaVu Sans est plus large que l'ancienne police (Helvetica) : même encombrement avec un corps un peu plus petit.
+_ECHELLE = 0.88
+# Une case de tableau plus haute qu'une page ferait échouer tout le document : au-delà, le texte est coupé (« … »).
+_LIGNES_MAX_CASE = 35
 
 
-def latin1(texte: object) -> str:
+def texte_pdf(texte: object) -> str:
+    """Le texte tel qu'il est écrit, sans les caractères de commande invisibles (tabulation comprise)."""
     s = "" if texte is None else str(texte)
-    for a, b in _REMPLACEMENTS.items():
-        s = s.replace(a, b)
-    return s.encode("latin-1", "replace").decode("latin-1")
+    s = s.replace("\r\n", "\n").replace("\t", " ")
+    return "".join(c for c in s if c == "\n" or unicodedata.category(c) != "Cc")
+
+
+# Ancien nom (avant la tâche 98, le texte était ramené en latin-1 et l'arabe devenait « ? ») : gardé pour les documents
+# de « plans/ », qui l'importent.
+latin1 = texte_pdf
+
+
+def de_droite_a_gauche(texte: str) -> bool:
+    """Vrai si la première lettre du texte est arabe : c'est elle qui donne le sens de la ligne (règle Unicode)."""
+    for c in texte:
+        sens = unicodedata.bidirectional(c)
+        if sens in ("R", "AL"):
+            return True
+        if sens == "L":
+            return False
+    return False
+
+
+def _cote(texte: str) -> str:
+    return "R" if de_droite_a_gauche(texte) else "L"
 
 
 def _date(valeur: str | None) -> str:
@@ -32,13 +67,102 @@ def _duree(minutes: int | None) -> str:
     return f"{heures} h {reste:02d}" if heures else f"{reste} min"
 
 
+# Marques invisibles : « gauche à droite » ; début et fin d’un morceau isolé « droite à gauche ».
+_GD, _DEBUT_DG, _FIN_DG = "\u200e", "\u2067", "\u2069"
+
+
+def _niveaux(texte: str) -> list[tuple[str, int]]:
+    """Chaque caractère et son niveau (algorithme Unicode) : 0 français, 1 arabe, 2 nombre à l'intérieur de l'arabe."""
+    lettres = BidiParagraph(texte, TextDirection.LTR, preserve_bn_chars=True).get_characters_with_embedding_level()
+    return [(lettre.character, lettre.embedding_level) for lettre in lettres]
+
+
+def _remettre_en_ordre(ligne: list[tuple[str, int]]) -> str:
+    """Ligne française qui contient de l'arabe avec un nombre (« Accès par الطريق رقم 26 puis… ») : fpdf2 laisse le nombre
+    à droite de l'arabe, alors qu'il se lit à sa gauche. Les morceaux sont remis dans l'ordre où ils se voient (règle
+    L2), avec des marques invisibles pour qu'ils n'en bougent plus."""
+    morceaux: list[tuple[int, str]] = []
+    for lettre, niveau in ligne:
+        if morceaux and morceaux[-1][0] == niveau:
+            morceaux[-1] = (niveau, morceaux[-1][1] + lettre)
+        else:
+            morceaux.append((niveau, lettre))
+    sortie, arabe = [], []
+    for niveau, texte in [*morceaux, (0, "")]:
+        if niveau:
+            debut, fin = (_DEBUT_DG, _FIN_DG) if niveau % 2 else (_GD, _GD)
+            arabe.insert(0, f"{debut}{texte}{fin}")
+        else:
+            sortie += [*arabe, _GD if arabe else "", texte]
+            arabe = []
+    return "".join(sortie)
+
+
+def _nombre_dans_l_arabe(texte: str) -> bool:
+    """Seul cas à remettre en ordre : une ligne arabe est déjà bien placée par fpdf2, nombres et français compris."""
+    return (not de_droite_a_gauche(texte) and any(unicodedata.bidirectional(c) in ("R", "AL") for c in texte)
+            and any(niveau >= 2 for _, niveau in _niveaux(texte)))
+
+
+def _lignes_en_ordre(texte: str, lignes: list[str]) -> str:
+    """Les lignes coupées par fpdf2, chacune remise en ordre. Les niveaux se calculent sur le texte entier : un morceau
+    arabe peut continuer d'une ligne à l'autre."""
+    niveaux, place, sortie = _niveaux(texte), 0, []
+    for ligne in lignes:
+        lettres = []
+        for lettre in ligne:
+            while place < len(niveaux) and niveaux[place][0] != lettre:
+                place += 1  # espace retirée à la coupure
+            lettres.append((lettre, niveaux[place][1] if place < len(niveaux) else 0))
+            place += 1
+        sortie.append(_remettre_en_ordre(lettres))
+    return "\n".join(sortie)
+
+
 class _Pdf(FPDF):
     titre = ""
+    _mise_en_lignes = False
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.add_font(_FAMILLE, "", POLICES / "DejaVuSans.ttf")
+        self.add_font(_FAMILLE, "B", POLICES / "DejaVuSans-Bold.ttf")
+        self.set_text_shaping(True)
+
+    def set_font(self, family=None, style="", size=0) -> None:  # noqa: ANN001 (signature de fpdf2)
+        """La police du dépôt à la place de « Helvetica », demandée par les documents. fpdf2 rappelle cette fonction
+        lui-même (nouvelle page, tableau) avec la police déjà choisie : il n'y a alors rien à changer."""
+        if family and family.lower() != _FAMILLE.lower():
+            family, style, size = _FAMILLE, "B" if "B" in style else "", size * _ECHELLE
+        super().set_font(family, style, size)
+
+    def cell(self, w=None, h=None, text="", *args, **kwargs):  # noqa: ANN001, ANN002, ANN003, ANN201
+        """Une ligne : à droite si le texte est arabe ; sur plusieurs lignes si elle dépasse la largeur de la page."""
+        if w == 0 and not args and self.get_string_width(text) > self.epw - 2 * self.c_margin:
+            return self.multi_cell(w, h, text, **kwargs)
+        if text and "align" not in kwargs:
+            kwargs["align"] = _cote(text)
+        if text and _nombre_dans_l_arabe(text):
+            text = _remettre_en_ordre(_niveaux(text))
+        return super().cell(w, h, text, *args, **kwargs)
+
+    def multi_cell(self, w, h=None, text="", *args, **kwargs):  # noqa: ANN001, ANN002, ANN003, ANN201
+        if "align" not in kwargs:
+            kwargs["align"] = _cote(text)
+        # fpdf2 rappelle multi_cell pour calculer les lignes : ce second passage garde le texte tel quel.
+        if not self._mise_en_lignes and _nombre_dans_l_arabe(text):
+            self._mise_en_lignes = True
+            try:
+                lignes = super().multi_cell(w, h, text, dry_run=True, output="LINES")
+            finally:
+                self._mise_en_lignes = False
+            text = _lignes_en_ordre(text, lignes)
+        return super().multi_cell(w, h, text, *args, **kwargs)
 
     def header(self) -> None:
         self.set_font("Helvetica", "B", 9)
         self.set_text_color(120, 120, 120)
-        self.cell(0, 6, latin1("CADM - Plan ORSEC - " + self.titre), new_x="LMARGIN", new_y="NEXT")
+        self.cell(0, 6, texte_pdf("CADM - Plan ORSEC - " + self.titre), new_x="LMARGIN", new_y="NEXT")
         self.set_text_color(0, 0, 0)
         self.ln(2)
 
@@ -56,33 +180,51 @@ def _section(pdf: FPDF, titre: str) -> None:
     pdf.ln(3)
     pdf.set_font("Helvetica", "B", 12)
     pdf.set_fill_color(240, 236, 232)
-    pdf.cell(0, 8, latin1(titre), fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, texte_pdf(titre), fill=True, new_x="LMARGIN", new_y="NEXT")
     pdf.ln(1)
     pdf.set_font("Helvetica", "", 10)
 
 
 def _ligne(pdf: FPDF, libelle: str, valeur: object) -> None:
     pdf.set_font("Helvetica", "B", 10)
-    pdf.cell(55, 6, latin1(libelle))
+    libelle = texte_pdf(libelle)
+    if pdf.get_string_width(libelle) > 53 or "\n" in libelle:
+        # Libellé trop long pour sa colonne : sur sa propre ligne, la valeur en dessous (sinon les deux se chevauchent).
+        pdf.multi_cell(0, 6, libelle, new_x="LMARGIN", new_y="NEXT")
+        pdf.set_x(pdf.l_margin + 55)
+    else:
+        pdf.cell(55, 6, libelle)
     pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 6, latin1(valeur if valeur not in (None, "") else "-"), new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 6, texte_pdf(valeur if valeur not in (None, "") else "-"), new_x="LMARGIN", new_y="NEXT")
+
+
+def _case(pdf: FPDF, valeur: object, largeur: float) -> str:
+    texte = texte_pdf(valeur)
+    if len(texte) <= _LIGNES_MAX_CASE:
+        return texte
+    lignes = pdf.multi_cell(largeur, text=texte, dry_run=True, output="LINES")
+    if len(lignes) <= _LIGNES_MAX_CASE:
+        return texte
+    return " ".join(lignes[:_LIGNES_MAX_CASE]) + "…"
 
 
 def _tableau(pdf: FPDF, entetes: list[str], lignes: list[list[object]], largeurs: list[int]) -> None:
-    pdf.set_font("Helvetica", "B", 9)
-    for entete, largeur in zip(entetes, largeurs, strict=True):
-        pdf.cell(largeur, 7, latin1(entete), border=1)
-    pdf.ln()
+    """Tableau à bordures sur toute la largeur (« largeurs » donne les proportions) : retour à la ligne dans les cases,
+    arabe à droite, en-têtes répétés à chaque page."""
+    echelle = pdf.epw / sum(largeurs)
     pdf.set_font("Helvetica", "", 9)
-    for ligne in lignes:
-        for valeur, largeur in zip(ligne, largeurs, strict=True):
-            texte = latin1(valeur)
-            while pdf.get_string_width(texte) > largeur - 2 and len(texte) > 3:
-                texte = texte[:-4] + "..."
-            pdf.cell(largeur, 6, texte, border=1)
-        pdf.ln()
-    if not lignes:
-        pdf.cell(sum(largeurs), 6, "Aucun.", border=1, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_fill_color(255, 255, 255)  # sinon les cases prennent le fond du titre de la section
+    with pdf.table(
+        width=pdf.epw, col_widths=largeurs, align="LEFT", line_height=4.6, padding=(0.7, 0),
+        headings_style=FontFace(emphasis="BOLD", size_pt=7.2, fill_color=(247, 245, 243)), text_align="LEFT", v_align="TOP",
+    ) as tableau:
+        for ligne in [entetes, *lignes]:
+            rangee = tableau.row()
+            for valeur, largeur in zip(ligne, largeurs, strict=True):
+                texte = _case(pdf, valeur, largeur * echelle)
+                rangee.cell(texte, align=_cote(texte))
+        if not lignes:
+            tableau.row().cell("Aucun.", colspan=len(largeurs))
 
 
 def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[dict] | None = None) -> bytes:
@@ -96,9 +238,9 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
     pdf.add_page()
 
     pdf.set_font("Helvetica", "B", 16)
-    pdf.multi_cell(0, 9, latin1(f"{exercice}Rapport de levée - {plan.get('libelle', '')}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 9, texte_pdf(f"{exercice}Rapport de levée - {plan.get('libelle', '')}"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
-    pdf.cell(0, 6, latin1(f"Destinataire : {contenu.get('destinataire', '-')} (décret n° 19-59, art. 48)"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, texte_pdf(f"Destinataire : {contenu.get('destinataire', '-')} (décret n° 19-59, art. 48)"), new_x="LMARGIN", new_y="NEXT")
 
     _section(pdf, "1. Le plan")
     programme = contenu.get("exercice_programme")
@@ -138,7 +280,7 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
     _section(pdf, "3. Modules mobilisés et effectifs")
     pdf.cell(
         0, 6,
-        latin1(f"Agents appelés : {effectifs.get('appeles', 0)} - présents : {effectifs.get('confirmes', 0)} - "
+        texte_pdf(f"Agents appelés : {effectifs.get('appeles', 0)} - présents : {effectifs.get('confirmes', 0)} - "
                f"indisponibles : {effectifs.get('indisponibles', 0)}"),
         new_x="LMARGIN", new_y="NEXT",
     )
@@ -169,7 +311,7 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
     if englobes:
         pdf.ln(2)
         for p in englobes:
-            pdf.cell(0, 6, latin1(f"- {p['reference']} {p['libelle']} ({p['etat']})"), new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(0, 6, texte_pdf(f"- {p['reference']} {p['libelle']} ({p['etat']})"), new_x="LMARGIN", new_y="NEXT")
 
     _section(pdf, "6. Chronologie")
     _tableau(
@@ -307,14 +449,14 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
             if c.get("phase_libelle") and c["phase_libelle"] != phase_courante:
                 phase_courante = c["phase_libelle"]
                 pdf.set_font("Helvetica", "B", 11)
-                pdf.multi_cell(0, 7, latin1(f"Phase : {phase_courante}"), new_x="LMARGIN", new_y="NEXT")
+                pdf.multi_cell(0, 7, texte_pdf(f"Phase : {phase_courante}"), new_x="LMARGIN", new_y="NEXT")
             pdf.set_font("Helvetica", "B", 10)
             etat = "remis" if c["etat"] == "remis" else "en attente"
             # Le vrai titre du PCF accompagne son nom (sauf s'il le porte déjà, comme les comptes de démonstration).
             qui, titre = c.get("redacteur") or "sans PCF", c.get("autorite") or ""
             if titre and not qui.startswith(titre):
                 qui = f"{titre}, PCF : {qui}"
-            pdf.multi_cell(0, 6, latin1(f"Module {c['module_numero']} - {c['module_nom']} ({etat}, {qui})"),
+            pdf.multi_cell(0, 6, texte_pdf(f"Module {c['module_numero']} - {c['module_nom']} ({etat}, {qui})"),
                            new_x="LMARGIN", new_y="NEXT")
             pdf.set_font("Helvetica", "", 10)
             for libelle, cle in (("Actions menées", "actions"), ("Ressources humaines", "ressources_humaines"),

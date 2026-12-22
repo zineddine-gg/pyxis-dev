@@ -25,6 +25,7 @@ from app.modules.plans.points_situation import PointSituationService
 from app.modules.rapports.models import RapportLevee
 from app.modules.rapports.pdf import rapport_pdf
 from tests.conftest import auth, territoire_id
+from tests.lire_pdf import texte_continu
 from tests.exercice_circuit import plan_par_le_circuit
 
 APC, WALI, SG = "apc.elkseur", "wali", "sg.elkseur"
@@ -292,12 +293,12 @@ def test_crise_reelle_du_signalement_au_rapport_de_levee(client, demo, db):
     assert client.get(f"/api/rapports/{rapport_id}", headers=autre_apc).status_code in (403, 404)
     pdf = client.get(f"/api/rapports/{rapport_id}/pdf", headers=apc)
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
-    texte = rapport_pdf(contenu, compression=False)
+    texte = texte_continu(rapport_pdf(contenu, compression=False))
     # Le PDF a toutes les sections du rapport, y compris celles de L1 (points), L3 (anomalies), L4 et L5.
     for titre in ("1. Le plan", "2. Phases", "3. Modules mobilis", "4. Interventions et appuis",
                   "5. Territoires mis en alerte", "6. Chronologie", "Points de situation", "vacuations non faites",
-                  "quisitions \\(1\\)", "Mesures de rel"):
-        assert titre.encode() in texte, titre
+                  "quisitions (1)", "Mesures de rel"):
+        assert titre in texte, titre
     # Chaque étape est journalisée.
     for action in ("ALERTE_AUTORITE", "PLAN_DECLENCHE", "EVACUATION_DECIDEE", "RENFORT_ACCEPTE", "DEMANDE_INTERNE_SERVIE",
                    "PLAN_GRAVITE", "EVACUATION_NON_FAITE", "EVACUATION_ANOMALIE_TRAITEE", "REQUISITION_RESTITUEE",

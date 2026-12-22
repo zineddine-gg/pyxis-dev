@@ -18,6 +18,7 @@ from app.modules.territoires.repository import TerritoireRepository
 from tests.commission import tenir_commission
 from tests.conftest import EVAC_DECL, auth, evac_decl
 from tests.levee import remettre_comptes_rendus
+from tests.lire_pdf import texte_continu
 from tests.plan_orsec_l5 import approuver, viser
 
 # ---------------------------------------------------------------------- outils
@@ -126,8 +127,8 @@ def test_report_pdf_is_valid_and_complete(client, demo, db):
     assert res.status_code == 200 and res.headers["content-type"] == "application/pdf"
     assert res.content.startswith(b"%PDF") and len(res.content) > 1500
     assert f'RAP-{rid:04d}.pdf' in res.headers["content-disposition"]
-    brut = rapport_pdf(db.get(RapportLevee, rid).contenu, compression=False)
-    for titre in (b"Phases", b"Modules mobilis", b"effectifs", b"Chronologie", b"Feu ma"):
+    brut = texte_continu(rapport_pdf(db.get(RapportLevee, rid).contenu, compression=False))
+    for titre in ("Phases", "Modules mobilisés", "effectifs", "Chronologie", "Feu maî"):
         assert titre in brut, titre
 
 
@@ -454,8 +455,8 @@ def test_full_circuit_until_the_plan_is_in_force(client, demo, db):
     assert "Carrefour Amriou" not in zones  # commune de Béjaïa, pas El Kseur
     pdf = client.get(f"/api/plans-orsec/{plan['id']}/export.pdf", headers=auth(apc))
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
-    brut = plan_pdf(db.get(PlanOrsec, plan["id"]), compression=False)
-    assert b"Module 13" in brut and b"Zones " in brut and b"E-mail" in brut
+    brut = texte_continu(plan_pdf(db.get(PlanOrsec, plan["id"]), compression=False))
+    assert "Module 13" in brut and "Zones " in brut and "E-mail" in brut
     # Une nouvelle version peut être ouverte ; elle reprend la version en vigueur.
     v3 = client.post("/api/plans-orsec", headers=auth(sg), json={})
     assert v3.status_code == 201 and v3.json()["version"] == 3
@@ -677,8 +678,8 @@ def test_each_pcf_writes_a_module_report_and_the_general_report_is_assembled(cli
     assert "RAPPORT_GENERAL_COMPLET" in _events(client, demo("wali"))
     general = _rapport(client, demo("wali"), plan["id"])
     assert len(general["comptes_rendus"]) == len(crs) and all(c["etat"] == "remis" for c in general["comptes_rendus"])
-    brut = rapport_pdf(general["contenu"], compression=False, comptes_rendus=general["comptes_rendus"])
-    assert b"Comptes rendus des modules" in brut and b"40 familles" in brut
+    brut = texte_continu(rapport_pdf(general["contenu"], compression=False, comptes_rendus=general["comptes_rendus"]))
+    assert "Comptes rendus des modules" in brut and "40 familles" in brut
 
 
 def test_report_names_who_lifted_and_counts_the_origin_intervention(client, demo, db):

@@ -22,6 +22,7 @@ from app.modules.risques.models import ZoneRisque
 from app.modules.territoires.models import Territoire
 from tests.conftest import EVAC_DECL, PNG, auth
 from tests.levee import remettre_comptes_rendus
+from tests.lire_pdf import texte_continu
 from tests.plan_orsec_l5 import DELIBERATION, PDF, approuver, deposer_scan, viser
 
 
@@ -253,15 +254,14 @@ def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     assert releve["vie_normale"]["modules"][0]["etat"] == "en_cours"
     assert releve["vie_normale"]["modules"][0]["commentaire"] == "Trente familles relogées."
     assert {s["numero"]: s["etat"] for s in releve["services_essentiels"]["modules"]} == {8: "fait", 12: "non_commence"}
-    brut = rapport_pdf(contenu, compression=False)
-    assert b"Mesures de rel" in brut
+    assert "Mesures de relèvement" in texte_continu(rapport_pdf(contenu, compression=False))
     assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "fait"}).status_code == 409
     assert db.scalar(select(SuiviReleve).where(SuiviReleve.plan_id == pid, SuiviReleve.mesure == "vie_normale")).etat == "en_cours"
 
 
 def test_rapport_sans_releve_n_a_pas_la_section(client, demo, db):
     contenu = {"plan": {}, "phases": [], "modules": [], "chronologie": [], "releve": None}
-    assert b"Mesures de rel" not in rapport_pdf(contenu, compression=False)
+    assert "Mesures de relèvement" not in texte_continu(rapport_pdf(contenu, compression=False))
 
 
 # ---------------------------------------------------------------------- 5. risques de ma commune (citoyen)
