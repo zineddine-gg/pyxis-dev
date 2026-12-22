@@ -38,6 +38,7 @@ from app.modules.dictee import service as dictee_service
 from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
 from app.modules.evacuations.router import evacuations_ia_router, evacuations_router, plan_evacuations_router
+from app.modules.exercices.rapport_router import router as rapports_exercice_router
 from app.modules.exercices.router import router as exercices_router
 from app.modules.hebergement.router import router as hebergement_router
 from app.modules.outils_metier.router import router as outils_metier_router
@@ -252,6 +253,8 @@ def create_app() -> FastAPI:
         requisitions_router,
         # L6 (EQ02-455) : programme annuel des exercices (art. 47), cellule de veille (art. 21) et sites d'hébergement
         # provisoire du module 7 (art. 16 ; partie à faire passer par un OC : une ligne à retirer ici).
+        # Suite 13, tâche 102 : avant `exercices_router` (« /rapports » n'est pas un numéro d'exercice).
+        rapports_exercice_router,
         exercices_router,
         scenarios_exercice_router,
         veille_router,

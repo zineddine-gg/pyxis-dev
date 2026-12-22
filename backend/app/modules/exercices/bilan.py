@@ -190,6 +190,10 @@ class BilanService:
             if rapport is not None:
                 rapport.contenu = {**(rapport.contenu or {}), "bilan_exercice": bilan}
                 flag_modified(rapport, "contenu")
+        # Suite 13, tâche 102 : et au rapport de l'exercice lui-même (il existe même sans plan déclenché).
+        from app.modules.exercices.rapport import RapportExerciceService
+
+        RapportExerciceService(self.db).noter(exercice)
 
     def _notes_a_jour(self, exercice: ExerciceProgramme) -> list[ExerciceNote]:
         notes = self.notes(exercice)

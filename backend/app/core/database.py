@@ -379,6 +379,9 @@ _ADDED_COLUMNS = {
         "scenario_id": "INTEGER",
         "demarre_le": "TIMESTAMP WITH TIME ZONE",
         "ouvert_rappel_le": "TIMESTAMP WITH TIME ZONE",
+        # Suite 13, tâche 102 : motif de l'interruption et précision (rapport de l'exercice)
+        "motif_fin": "VARCHAR(20)",
+        "precision_fin": "VARCHAR(300) NOT NULL DEFAULT ''",
     },
     # Sprint 4 : rappel de révision (art. 46) et rapports rattachés au plan en vigueur (art. 48)
     # Sprint 6 (OC-10) : semestre ORSEC (S1, S2) du plan rédigé et du plan déclenché. Pas d'index sur ces colonnes

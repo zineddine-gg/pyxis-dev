@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useSearchParams } from "react-router";
+import { useRapportsExercice } from "../../../application/exercices";
 import { useI18n } from "../../../application/i18n";
 import { useRapport, useRapports } from "../../../application/sprint3";
 import { errorMessage } from "../../../application/useAsync";
@@ -12,6 +13,7 @@ import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDate, formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
 import { ConseilsIA } from "../ConseilsIA";
+import { FinExercice, RapportExercicePopup } from "../rapportExercice";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
 import { Badge, Drawer, Dl, Empty, PageHead, Panel } from "../ui";
@@ -55,7 +57,56 @@ export default function RapportsPage() {
         </Panel>
       )}
       {ouvert && <RapportPopup id={ouvert} onClose={() => setOuvert(null)} />}
+      <RapportsExercice demande={Number(params.get("exercice")) || null} />
     </div>
+  );
+}
+
+/** Suite 13, tâche 102 (décret 19-59, art. 48) : rapports des exercices finis, même sans plan déclenché. */
+function RapportsExercice({ demande }: { demande: number | null }) {
+  const { t, tc, lang } = useI18n();
+  const space = useSpace();
+  const rapports = useRapportsExercice();
+  const [ouvert, setOuvert] = useState<number | null>(demande);
+  // Rapport demandé par un lien (notification) : suivi au changement, pendant le rendu.
+  const [demandeVue, setDemandeVue] = useState(demande);
+  if (demande !== demandeVue) {
+    setDemandeVue(demande);
+    setOuvert(demande);
+  }
+  const rows = rapports.data ?? [];
+  return (
+    <>
+      {rapports.error && <p className="pro-banner tone-danger is-compact">{rapports.error}</p>}
+      {rows.length > 0 && (
+        <Panel title={t("s13.ex.rapports")} flush>
+          <p className="pro-sub">{t("s13.ex.rapportsAide")}</p>
+          <div className={`${space}-table-wrap`}>
+            <table className={`${space}-table`}>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.exercice_id}>
+                    <td><strong>{r.reference}</strong> · {t(`zr.type.${r.type_code}`)} · {tc(r.territoire)}</td>
+                    <td>
+                      <FinExercice fin={r.fin} />{" "}
+                      {r.a_transmettre && <Badge tone="warning">{t("s13.ex.aTransmettre")}</Badge>}
+                    </td>
+                    <td>{r.note !== null ? t("s13.ex.note", { note: r.note }) : t("s13.ex.sansNote")}</td>
+                    <td>{r.termine_le ? formatDateTime(r.termine_le, lang) : "—"}</td>
+                    <td>
+                      <button type="button" className={btn(space, "soft", true)} onClick={() => setOuvert(r.exercice_id)}>
+                        {t("s3.rap.open")}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+      {ouvert && <RapportExercicePopup exerciceId={ouvert} onClose={() => setOuvert(null)} />}
+    </>
   );
 }
 

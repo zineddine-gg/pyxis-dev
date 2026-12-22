@@ -35,7 +35,7 @@ from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
 from app.modules.designations import horloge
 from app.modules.exercices.models import (
-    AVIS_PC, MOTIFS_ANNULATION, OUVERT_RAPPEL_HEURES, PILOTE_PAR_DEFAUT, PILOTES_EXERCICE, PRECISION_MAX, RAPPEL_JOURS,
+    AVIS_PC, MOTIFS_ANNULATION, MOTIF_INTERRUPTION_PAR_DEFAUT, MOTIFS_INTERRUPTION, OUVERT_RAPPEL_HEURES, PILOTE_PAR_DEFAUT, PILOTES_EXERCICE, PRECISION_MAX, RAPPEL_JOURS,
     ExerciceProgramme,
 )
 from app.modules.journal.service import journaliser
@@ -504,16 +504,26 @@ class ExerciceService:
         self._exiger_pilote(exercice, user)
         return self._clore(exercice, user, "terminee")
 
-    def interrompre(self, exercice_id: int, user: User) -> ExerciceProgramme:
+    def interrompre(self, exercice_id: int, user: User, motif: str | None = None, precision: str = "") -> ExerciceProgramme:
         """Relecture des lots 0-1 (règle du 14/12 : le réel passe d'abord ; choix de l'application) : l'autorité du
         territoire de l'exercice (ou son représentant en cours), invitée à arrêter l'exercice, l'interrompt elle-même.
-        Un plan d'exercice encore actif se lève d'abord (comme pour le pilote : rapport de l'art. 48)."""
+        Un plan d'exercice encore actif se lève d'abord (comme pour le pilote : rapport de l'art. 48).
+        Suite 13, tâche 102 : le motif, choisi dans la liste (le réel d'abord par défaut), va au rapport de l'exercice."""
         exercice = self._du_territoire(exercice_id, user)
         if not conduit_crise(user, exercice.territoire, self.db):
             raise PermissionDeniedError("Seule l'autorité du territoire de l'exercice l'interrompt.")
-        return self._clore(exercice, user, "interrompue")
+        motif = motif or MOTIF_INTERRUPTION_PAR_DEFAUT
+        if motif not in MOTIFS_INTERRUPTION:
+            raise BusinessRuleError("Choisissez le motif de l'interruption dans la liste.")
+        precision = " ".join((precision or "").split())
+        if len(precision) > PRECISION_MAX:
+            raise BusinessRuleError(f"Précision : {PRECISION_MAX} caractères au plus.")
+        if motif == "autre" and len(precision) < 5:
+            raise BusinessRuleError("Précisez le motif de l'interruption (5 caractères au moins).")
+        return self._clore(exercice, user, "interrompue", motif, precision)
 
-    def _clore(self, exercice: ExerciceProgramme, user: User, fin: str) -> ExerciceProgramme:
+    def _clore(self, exercice: ExerciceProgramme, user: User, fin: str, motif: str | None = None,
+               precision: str = "") -> ExerciceProgramme:
         """Fin de l'exercice (choix de l'application) : plus rien de l'exercice ne reste en cours. Refusé tant qu'un plan
         portant cet exercice est actif. Les signalements d'exercice encore ouverts sont clos et leurs interventions
         terminées ; les demandes de déclenchement de cet exercice encore en attente sont refusées (« exercice
@@ -553,13 +563,15 @@ class ExerciceService:
             exercice.termine_le = maintenant
             exercice.termine_par_id = user.id
             exercice.fin = fin
+            exercice.motif_fin, exercice.precision_fin = motif, precision
             self.db.flush()
             territoire = exercice.territoire
+            raison = MOTIFS_INTERRUPTION[motif][0] if motif else ""
+            raison = raison[:1].lower() + raison[1:]
             message = (
                 f"Exercice {exercice.type_ref.libelle.lower()} sur {territoire.nom} terminé par le pilote."
                 if fin == "terminee" else
-                f"Exercice {exercice.type_ref.libelle.lower()} sur {territoire.nom} interrompu par l'autorité : le "
-                "réel passe d'abord."
+                f"Exercice {exercice.type_ref.libelle.lower()} sur {territoire.nom} interrompu par l'autorité : {raison}."
             )
             notifier(
                 self.db,
@@ -569,11 +581,17 @@ class ExerciceService:
             )
             journaliser(
                 self.db, user, "EXERCICE_TERMINE" if fin == "terminee" else "EXERCICE_INTERROMPU", "exercice",
-                exercice.id, territoire=territoire.nom, fin=fin,
+                exercice.id, territoire=territoire.nom, fin=fin, motif_fin=motif,
                 signalements_clos=[s.id for s in ouverts], interventions_terminees=[i.id for i in interventions],
                 demandes_refusees=[d.id for d in demandes], plan=exercice.plan_id, exercice=True,
                 exercice_id=exercice.id,
             )
+            self.db.flush()
+            # Suite 13, tâche 102 (art. 48) : tout exercice fini laisse un rapport, même sans plan déclenché.
+            from app.modules.exercices.rapport import RapportExerciceService, clore_avec_rapport
+
+            RapportExerciceService(self.db).creer(exercice)
+        clore_avec_rapport(self.db, exercice)
         self.db.refresh(exercice)
         return exercice
 

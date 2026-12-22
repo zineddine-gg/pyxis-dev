@@ -53,7 +53,53 @@ export type Exercice = {
   fin?: "terminee" | "interrompue" | null;
   jeu_fini?: boolean;
   peut_interrompre?: boolean;
+  /** Suite 13, tâche 102 : motif de l'interruption et précision (repris dans le rapport de l'exercice). */
+  motif_fin?: MotifInterruption | null;
+  precision_fin?: string;
 };
+
+/** Suite 13, tâche 102 : pourquoi l'autorité interrompt un exercice (« autre » exige une précision). */
+export type MotifInterruption = "evenement_reel" | "securite" | "meteo" | "moyens" | "autre";
+export const MOTIFS_INTERRUPTION: MotifInterruption[] = ["evenement_reel", "securite", "meteo", "moyens", "autre"];
+
+/** Suite 13, tâche 102 : rapport d'un exercice fini (art. 48). */
+export type RapportExerciceResume = {
+  exercice_id: number;
+  reference: string;
+  type_code: string;
+  territoire: string;
+  date_prevue: string;
+  termine_le: string | null;
+  fin: "terminee" | "interrompue";
+  note: number | null;
+  destinataire: string;
+  a_transmettre: boolean;
+};
+export type RapportExercice = RapportExerciceResume & {
+  contenu: {
+    type_code: string;
+    type_nom: string;
+    territoire: string;
+    date_prevue: string;
+    lance_par: string | null;
+    lance_le: string | null;
+    termine_par: string | null;
+    termine_le: string | null;
+    duree_minutes: number | null;
+    raison_fr: string;
+    raison_ar: string;
+    precision_fin: string;
+    signalements: number;
+    plans: { reference: string; libelle: string; rapport: string | null }[];
+    deroulement: { date: string | null; titre_fr: string; titre_ar: string; acteur: string | null }[];
+    note: {
+      note: number; chaine: number | null; modules: number | null; autorite: number | null;
+      commentaire_fr: string; commentaire_ar: string;
+    } | null;
+  };
+};
+/** Suite 13, tâche 102 (art. 47) : communes de la wilaya sans exercice dans l'année (wali et son secrétaire général). */
+export type SansExercice = { annee: number; communes: { id: number; nom: string }[] };
 
 /** Lot 1 : signalement envoyé par le pilote d'un exercice (suivi de son état). */
 export type SignalementExercice = {

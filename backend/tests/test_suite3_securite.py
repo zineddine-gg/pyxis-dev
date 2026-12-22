@@ -223,6 +223,9 @@ ROUTES_TOUT_COMPTE = {
     # module du PCF ou du PCO (le service vérifie : 403/404/409).
     ("GET", "/api/exercices/{exercice_id}/bilan"): "autorité, SG, pilote ; PCF et PCO pour leur module (403/404/409)",
     ("GET", "/api/exercices/notes/miennes"): "PCF et PCO d'un module seulement (403 sinon)",
+    # Suite 13, tâche 102 : rapport d'un exercice terminé (autorité, SG, pilote, Protection civile, destinataire).
+    ("GET", "/api/exercices/{exercice_id}/rapport"): "lecteurs du rapport d'exercice (404 sinon)",
+    ("GET", "/api/exercices/{exercice_id}/rapport/pdf"): "lecteurs du rapport d'exercice (404 sinon)",
 }
 
 # Routes qu'un compte citoyen atteint (réponse autre que 401, 403 ou 404) avec un corps de requête valide.

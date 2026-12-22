@@ -51,6 +51,16 @@ FINS_EXERCICE: dict[str, str] = {
     "terminee": "Terminé par le pilote",
     "interrompue": "Interrompu par l'autorité : le réel passe d'abord",
 }
+# Suite 13, tâche 102 (choix de l'application) : pourquoi l'autorité interrompt un exercice, en français et en arabe (repris
+# dans le rapport de l'exercice, art. 48) ; « autre » exige une précision.
+MOTIF_INTERRUPTION_PAR_DEFAUT = "evenement_reel"
+MOTIFS_INTERRUPTION: dict[str, tuple[str, str]] = {
+    "evenement_reel": ("Le réel passe d'abord", "الحقيقي أولا"),
+    "securite": ("Sécurité des participants", "سلامة المشاركين"),
+    "meteo": ("Conditions météorologiques", "الأحوال الجوية"),
+    "moyens": ("Moyens indisponibles", "عدم توفر الوسائل"),
+    "autre": ("Autre motif", "سبب آخر"),
+}
 # Choix de l'application : un exercice lancé depuis plus de 12 heures sans être terminé est rappelé au pilote et à
 # l'autorité (une fois). Remplace la règle « exercice resté ouvert » du conseiller, muet pendant l'exercice.
 OUVERT_RAPPEL_HEURES = 12
@@ -96,6 +106,9 @@ class ExerciceProgramme(Base):
     # Relecture des lots 0-1 (choix de l'application) : comment l'exercice a fini (« terminee » par le pilote,
     # « interrompue » par l'autorité parce que le réel passe d'abord) ; rappel « exercice resté ouvert » (une fois).
     fin: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    # Suite 13, tâche 102 : motif de l'interruption (MOTIFS_INTERRUPTION) et précision dictée.
+    motif_fin: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    precision_fin: Mapped[str] = mapped_column(String(PRECISION_MAX), default="")
     ouvert_rappel_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # Suite 9, tâche 68 (choix de l'application) : scénario de l'exercice (généré pour lui, validé par le pilote) et
     # heure où le pilote l'a démarré (signalement de départ ; les événements prévus partent à partir de là).
@@ -118,6 +131,14 @@ class ExerciceProgramme(Base):
         (plan de wilaya demandé au niveau supérieur), des demandes peuvent attendre ; le pilote le termine ensuite."""
         return self.statut == "lance" and self.termine_le is None
     plan: Mapped[Plan | None] = relationship(lazy="joined")
+
+
+def raison_de_fin(exercice: ExerciceProgramme) -> tuple[str, str]:
+    """Suite 13, tâche 102 : pourquoi l'exercice est fini, en français et en arabe."""
+    if exercice.fin != "interrompue":
+        return "Exercice mené à son terme et terminé par le pilote", "انتهى التمرين وأنهاه القائد"
+    fr, ar = MOTIFS_INTERRUPTION.get(exercice.motif_fin or MOTIF_INTERRUPTION_PAR_DEFAUT, MOTIFS_INTERRUPTION["autre"])
+    return f"Interrompu par l'autorité : {fr[:1].lower()}{fr[1:]}", f"أوقفته السلطة: {ar}"
 
 
 # ---------------------------------------------------------------------- suite 9, tâche 65 : note de l'exercice

@@ -257,6 +257,10 @@ Modules ajoutés : `exercices`, `veille`, `hebergement` (partie soumise à un or
 | POST | /api/exercices/{exercice_id}/interrompre | autorité du territoire de l'exercice (le réel passe d'abord), plus aucun plan de l'exercice actif (relecture des lots 0-1) |
 | GET | /api/exercices/attendus | suite 9, tâche 64 : `exercice:lire`, `exercice:avis` ou `referentiel:gerer` ; référentiel des actions attendues (filtres type, module, phase) |
 | GET | /api/exercices/attendus/deroule/{type_code} | mêmes droits ; déroulé attendu d'un type de plan (modules du type, actions par phase) |
+| GET | /api/exercices/rapports | suite 13, tâche 102 : `rapport:lire` ou `exercice:lire` ; les rapports d'exercice que le compte peut lire (voir la ligne suivante) |
+| GET | /api/exercices/{exercice_id}/rapport | autorité du territoire, pilote, SG et PCF du module 1 du territoire ; destinataire (art. 48) : wali et SG de la wilaya pour une commune, ministre pour une wilaya ; 409 avant la fin de l'exercice |
+| GET | /api/exercices/{exercice_id}/rapport/pdf | mêmes comptes |
+| GET | /api/exercices/communes-sans-exercice | wali et SG de la wilaya : communes sans exercice dans l'année (art. 47) |
 | GET | /api/veille/bulletins | `veille:lire` : cellule, autorités, SG, PCO et PCF des territoires concernés |
 | GET | /api/veille/choix | cellule de veille |
 | POST | /api/veille/bulletins | cellule de veille de la wilaya |

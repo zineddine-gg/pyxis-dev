@@ -15,7 +15,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { exerciceActions, useExercices, useSignalementsExercice } from "../../../application/exercices";
+import { exerciceActions, useExercices, useSansExercice, useSignalementsExercice } from "../../../application/exercices";
 import { useReferentiel } from "../../../application/orsec";
 import { useAsync } from "../../../application/useAsync";
 import { referentielApi } from "../../../data/orsecApi";
@@ -27,12 +27,14 @@ import {
   aujourdhuiChamp,
   AVIS_PC,
   MOTIFS_ANNULATION,
+  MOTIFS_INTERRUPTION,
   PRECISION_AUTRE_MIN,
   PRECISION_MAX,
   RAPPEL_JOURS,
   type AvisPc,
   type Exercice,
   type MotifAnnulation,
+  type MotifInterruption,
   type StatutExercice,
 } from "../../../domain/exercices";
 import { TYPES_RISQUE } from "../../../domain/risques";
@@ -42,6 +44,7 @@ import { formatDate, formatDateTime } from "../../format";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { BilanExercice, ConstatsExercice } from "../bilanExercice";
+import { RapportExercicePopup } from "../rapportExercice";
 import { ScenarioExercice } from "../scenarioExercice";
 import { useToast } from "../useToast";
 import { Badge, Chips, Empty, Field, PageHead, Panel, type Tone } from "../ui";
@@ -78,6 +81,10 @@ export default function ExercicesPage() {
         onChange={setVue}
         options={[annee, annee + 1].map((a) => ({ value: String(a), label: t("ex.yearOf", { annee: a }) }))}
       />
+      {/* Suite 13, tâche 102 (art. 47) : le wali et le secrétaire général de la wilaya voient les communes sans exercice. */}
+      {(user?.role_code === "wali" || (user?.role_code === "secretaire_general" && user.territoire_niveau === "wilaya")) && (
+        <CommunesSansExercice annee={Number(vue)} />
+      )}
       {exercices.error && <ErreurChargement message={exercices.error} onReload={exercices.reload} />}
       {!exercices.data && !exercices.error && <p className="pro-sub">{t("s3.loading")}</p>}
       {exercices.data?.length === 0 && <Empty>{t("ex.empty")}</Empty>}
@@ -93,6 +100,22 @@ export default function ExercicesPage() {
         </ul>
       )}
     </div>
+  );
+}
+
+function CommunesSansExercice({ annee }: { annee: number }) {
+  const { t, tc, lang } = useI18n();
+  const etat = useSansExercice(annee, true);
+  if (etat.error) return <p className="pro-banner tone-danger is-compact">{etat.error}</p>;
+  if (!etat.data) return null;
+  const { communes } = etat.data;
+  if (communes.length === 0) return <p className="pro-banner tone-success is-compact">{t("s13.ex.sansExerciceAucune", { annee })}</p>;
+  return (
+    <details className="pro-plus">
+      <summary>{t("s13.ex.sansExercice", { annee, n: communes.length })}</summary>
+      <p className="pro-sub">{t("s13.ex.sansExerciceAide")}</p>
+      <p>{communes.map((c) => tc(c.nom)).join(lang === "ar" ? "، " : ", ")}</p>
+    </details>
   );
 }
 
@@ -157,6 +180,7 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
   const [pending, setPending] = useState(false);
   const [annulation, setAnnulation] = useState(false);
   const [avis, setAvis] = useState(false);
+  const [rapport, setRapport] = useState(false);
   const jourVenu = e.date_prevue <= aujourdhuiChamp();
   const prevu = e.statut === "prevu";
   const arrete = e.arrete_le !== null;
@@ -272,6 +296,16 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
       {/* Suite 9, tâche 65 : pendant l'exercice, le pilote constate ce que la machine ne voit pas ; une fois l'exercice
           terminé, le bilan (note calculée par des règles) s'ouvre ici. */}
       {e.pilote && e.statut === "lance" && e.en_cours && <ConstatsExercice e={e} />}
+      {e.fin === "interrompue" && e.motif_fin && (
+        <p className="pro-sub">
+          {t("s13.ex.raison", { raison: t(`s13.ex.motif.${e.motif_fin}`) })}{e.precision_fin ? ` — ${e.precision_fin}` : ""}
+        </p>
+      )}
+      {/* Suite 13, tâche 102 : rapport de l'exercice (art. 48), même sans plan déclenché. */}
+      {e.statut === "lance" && e.termine_le && (
+        <p><button type="button" className="pro-link" onClick={() => setRapport(true)}>{t("s13.ex.rapport")}</button></p>
+      )}
+      {rapport && <RapportExercicePopup exerciceId={e.id} onClose={() => setRapport(false)} />}
       {e.statut === "lance" && e.termine_le && <BilanExercice e={e} />}
       {e.peut_interrompre && <InterrompreExercice e={e} />}
       {gerable && prevu && (
@@ -458,12 +492,22 @@ function InterrompreExercice({ e }: { e: Exercice }) {
   const space = useSpace();
   const { notify, fail } = useToast();
   const [pending, setPending] = useState(false);
+  // Suite 13, tâche 102 : le motif choisi va au rapport de l'exercice.
+  const [ouvert, setOuvert] = useState(false);
+  const [motif, setMotif] = useState<MotifInterruption | "">("");
+  const [precision, setPrecision] = useState("");
 
-  async function interrompre() {
+  async function interrompre(ev: FormEvent) {
+    ev.preventDefault();
+    if (!motif) return;
+    if (motif === "autre" && precision.trim().length < PRECISION_AUTRE_MIN) {
+      fail(t("ex.precisionRequired", { min: PRECISION_AUTRE_MIN }));
+      return;
+    }
     if (!(await confirmer(t("lot1.ex.interrompreConfirm")))) return;
     setPending(true);
     try {
-      await exerciceActions.interrompre(e.id);
+      await exerciceActions.interrompre(e.id, motif, precision.trim());
       notify(t("lot1.ex.interrompuOk"));
     } catch (err) {
       fail(errorMessage(err));
@@ -473,13 +517,30 @@ function InterrompreExercice({ e }: { e: Exercice }) {
   }
 
   return (
-    <div className="pro-form__actions">
-      <button type="button" className={btn(space, "danger", true)} disabled={pending || e.plan_actif} onClick={interrompre}
-        title={e.plan_actif ? t("lot1.ex.terminerAttendre") : undefined}>
-        {t("lot1.ex.interrompre")}
-      </button>
-      <p className="pro-sub">{t(e.plan_actif ? "lot1.ex.terminerAttendre" : "lot1.ex.interrompreLead")}</p>
-    </div>
+    <>
+      <div className="pro-form__actions">
+        <button type="button" className={btn(space, "danger", true)} disabled={pending || e.plan_actif} aria-expanded={ouvert}
+          onClick={() => setOuvert((v) => !v)} title={e.plan_actif ? t("lot1.ex.terminerAttendre") : undefined}>
+          {t("lot1.ex.interrompre")}
+        </button>
+        <p className="pro-sub">{t(e.plan_actif ? "lot1.ex.terminerAttendre" : "lot1.ex.interrompreLead")}</p>
+      </div>
+      {ouvert && !e.plan_actif && (
+        <form className="pro-form" onSubmit={(ev) => void interrompre(ev)} noValidate>
+          <Field label={t("s13.ex.motifLabel")} wide>
+            <Chips<MotifInterruption | ""> label={t("s13.ex.motifLabel")} value={motif} onChange={setMotif}
+              options={MOTIFS_INTERRUPTION.map((m) => ({ value: m, label: t(`s13.ex.motif.${m}`) }))} />
+          </Field>
+          <Field label={t("s13.ex.precision")} wide>
+            <PhrasesRapides groupe="annulationExercice" value={precision} onChange={setPrecision} maxLength={PRECISION_MAX} />
+            <TexteDictable rows={2} maxLength={PRECISION_MAX} value={precision} onChange={setPrecision} />
+          </Field>
+          <div className="pro-form__actions">
+            <button type="submit" className={btn(space, "danger")} disabled={pending || !motif}>{t("s13.ex.interrompreFaire")}</button>
+          </div>
+        </form>
+      )}
+    </>
   );
 }
 
