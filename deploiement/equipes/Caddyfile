@@ -1,0 +1,38 @@
+# Une seule adresse HTTPS pour les trois équipes (suite 14, tâche 106). À copier dans /home/iot/Caddyfile.
+# Installation, vérification et retour en arrière : INSTALLATION.md, dans ce dossier.
+{
+	default_sni 41.111.207.117
+}
+
+41.111.207.117 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+
+	# Page qui mène vers les équipes : https://41.111.207.117/equipes/
+	redir /equipes /equipes/
+	handle_path /equipes/* {
+		root * /home/iot/cadm/deploiement/equipes/page
+		file_server
+	}
+
+	# Équipe 1. « handle_path » enlève /equipe1 : leur appli reçoit « / ».
+	# Si leur appli est construite avec /equipe1/ comme base, remplacer handle_path par handle.
+	redir /equipe1 /equipe1/
+	handle_path /equipe1/* {
+		reverse_proxy localhost:5173
+	}
+
+	# Équipe 3 : même principe.
+	redir /equipe3 /equipe3/
+	handle_path /equipe3/* {
+		reverse_proxy localhost:8020
+	}
+
+	# Équipe 2 (CADM) : tout le reste, à la racine.
+	handle {
+		reverse_proxy localhost:8090
+	}
+}

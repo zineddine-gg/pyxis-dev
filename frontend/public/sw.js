@@ -5,7 +5,8 @@
 
 // Suite 12, tâche 91 : v2 pour reprendre les nouvelles icônes (Android « maskable », iPhone). L'ancienne copie est
 // effacée à l'activation. Rien ne change pour l'API : jamais gardée ici, donc jamais une alerte périmée affichée.
-const CACHE = "cadm-app-v3";
+// Suite 14, tâche 106 : v4 pour effacer une page d'une autre équipe gardée par erreur à la place de CADM.
+const CACHE = "cadm-app-v4";
 const ENVELOPPE = [
   "/",
   "/manifest.webmanifest",
@@ -17,6 +18,11 @@ const ENVELOPPE = [
   "/icons/cadm-maskable-512.png",
   "/icons/apple-touch-icon.png",
 ];
+
+// Suite 14, tâche 106 : sur le serveur de la faculté, les autres équipes partagent l'adresse de CADM (/equipe1/,
+// /equipe3/…, et la page /equipes/ qui mène vers elles). Leurs pages ne sont pas CADM : jamais interceptées ni gardées,
+// sinon la dernière ouverte remplacerait CADM hors ligne. Sans tenir compte des majuscules, comme Caddy.
+const AUTRES_EQUIPES = /^\/equipe(s|\d+)(\/|$)/i;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ENVELOPPE)));
@@ -38,7 +44,11 @@ self.addEventListener("message", (event) => {
   const urls = event.data.urls.filter((u) => {
     try {
       const url = new URL(u, self.location.origin);
-      return url.origin === self.location.origin && !url.pathname.startsWith("/api/");
+      return (
+        url.origin === self.location.origin &&
+        !url.pathname.startsWith("/api/") &&
+        !AUTRES_EQUIPES.test(url.pathname)
+      );
     } catch {
       return false;
     }
@@ -53,6 +63,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(requete.url);
   // Autres sites (fonds de carte…), API et envois : jamais gardés ici.
   if (requete.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  if (AUTRES_EQUIPES.test(url.pathname)) return;
 
   const navigation = requete.mode === "navigate";
   event.respondWith(
