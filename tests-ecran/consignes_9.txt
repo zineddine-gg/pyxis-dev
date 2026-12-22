@@ -101,7 +101,7 @@ COMPTES À OUVRIR
 2. Essayer un fichier qui n'est pas une image (un .txt renommé .png) ou de plus de 1 Mo : refusé avec un message
    clair.
 3. pcf.m2.elkseur et sg.elkseur → Profil : pas de section cachet et signature.
-4. sg.elkseur transmet le plan de la commune comme d'habitude ; apc.elkseur dépose le scan signé et approuve.
+4. sg.elkseur transmet le plan de la commune comme d'habitude ; apc.elkseur dépose le scan du plan signé et celui de la délibération (obligatoire), et approuve.
 5. Consulter le plan → fiche 10 : ligne « الختم والإمضاء » sous « المصادقة » avec qualité, territoire, nom, date,
    cachet et signature de l'APC.
 6. wali → Profil : déposer son cachet et sa signature, puis viser le plan de la commune → tableau « التأشيرة » avec

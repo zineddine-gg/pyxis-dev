@@ -25,6 +25,7 @@ Les routes sont dans un fichier à part, `redaction/preparation_router.py`, car 
 
 - Nouveau : `tests/test_suite13_plan_pret.py` (16 tests).
 - Lancés avec les 19 fichiers voisins : **279 réussis, 0 échec**. `tsc` propre, `lint` : les 3 avertissements déjà là.
+  Puis `test_suite4_tests_ecran.py` (11 réussis) : les scripts de `tests-ecran/` préparent maintenant le plan, comme le SG.
 - Pas essayé dans un vrai navigateur (aucun ici) : à regarder une fois, l'encadré du SG et la feuille de la synthèse.
 
 ## Points à valider
