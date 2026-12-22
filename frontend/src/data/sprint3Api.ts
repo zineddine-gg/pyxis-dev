@@ -172,6 +172,9 @@ export const zonesRisqueApi = {
 // Plan d'intervention inondation de la DPC : référentiel, plans « Inondations » actifs, suivi des démarches.
 /** L5 : suivi des mesures de relèvement d'un plan déclenché. */
 export const releveApi = {
+  /** Suite 13, tâche 104 : l'autorité charge un module déjà mobilisé d'une mesure que personne ne suit. */
+  designer: (planId: number, mesure: string, module: number) =>
+    request<SuiviReleve>(`/api/plans/${planId}/releve/${mesure}/module`, { method: "PUT", json: { module } }),
   lire: (planId: number) => request<SuiviReleve>(`/api/plans/${planId}/releve`),
   modifier: (planId: number, mesure: string, etat: EtatMesureReleve, commentaire: string) =>
     request<SuiviReleve>(`/api/plans/${planId}/releve/${mesure}`, { method: "PUT", json: { etat, commentaire: commentaire || null } }),

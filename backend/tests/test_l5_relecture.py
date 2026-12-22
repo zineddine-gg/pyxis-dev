@@ -68,7 +68,9 @@ def test_module3_jamais_engage_n_a_pas_de_ligne(client, demo, db):
     _releve(client, demo, pid)
     pcf3 = demo("pcf.m3.elkseur")
     lu = client.get(f"/api/plans/{pid}/releve", headers=auth(demo("apc.elkseur"))).json()
-    assert "soutien_psy_sante" not in {m["code"] for m in lu["mesures"]}
+    # Suite 13, tâche 104 : la mesure des textes reste montrée, « non attribuée », sans ligne de module.
+    sante = next(m for m in lu["mesures"] if m["code"] == "soutien_psy_sante")
+    assert sante["attribuee"] is False and sante["modules"] == [] and sante["total"] == 0
     # Le total ne compte que des lignes que quelqu'un peut remplir.
     assert all(s["mobilise"] or s["peut_avancer"] for m in lu["mesures"] for s in m["modules"])
     res = client.put(f"/api/plans/{pid}/releve/soutien_psy_sante", headers=auth(pcf3), json={"etat": "en_cours"})

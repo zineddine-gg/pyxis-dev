@@ -185,6 +185,9 @@ def _section(pdf: FPDF, titre: str) -> None:
     pdf.set_font("Helvetica", "", 10)
 
 
+_NON_ATTRIBUEE = {"numero": None, "nom": "", "etat_libelle": "-", "maj_le": None}
+
+
 def _ligne(pdf: FPDF, libelle: str, valeur: object) -> None:
     pdf.set_font("Helvetica", "B", 10)
     libelle = texte_pdf(libelle)
@@ -428,8 +431,9 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
         numero += 1
         _tableau(
             pdf, ["Mesure", "Module", "État", "Mise à jour"],
-            [[m["libelle"], f"M{s['numero']} {s['nom']}", s["etat_libelle"], _date(s.get("maj_le"))]
-             for m in releve for s in m["modules"]],
+            [[m["libelle"], f"M{s['numero']} {s['nom']}" if s["numero"] else "Non attribuée", s["etat_libelle"], _date(s.get("maj_le"))]
+             # Suite 13, tâche 104 : une mesure que personne n'a suivie reste au rapport.
+             for m in releve for s in (m["modules"] or [_NON_ATTRIBUEE])],
             [70, 52, 26, 32],
         )
         for m in releve:

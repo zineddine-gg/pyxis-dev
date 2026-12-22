@@ -220,7 +220,9 @@ def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     lu = client.get(url, headers=auth(apc)).json()
     # Feux de forêt (C4) : relèvement 4, 7, 8, 12, 13. Services essentiels par 8 et 12 (6, 9, 11 non mobilisés) ;
     # la santé (module 3, libéré, jamais engagé) n'a pas de ligne.
-    assert [m["code"] for m in lu["mesures"]] == ["services_essentiels", "vie_normale", "reprise_economique"]
+    # (suite 13, tâche 104 : la mesure reste montrée, « non attribuée »).
+    assert [m["code"] for m in lu["mesures"] if m["attribuee"]] == ["services_essentiels", "vie_normale", "reprise_economique"]
+    assert [m["code"] for m in lu["mesures"] if not m["attribuee"]] == ["soutien_psy_sante"]
     assert all(s["etat"] == "non_commence" and not s["peut_modifier"] for m in lu["mesures"] for s in m["modules"])
     mien = client.get(url, headers=pcf7).json()
     ligne7 = next(m for m in mien["mesures"] if m["code"] == "vie_normale")["modules"][0]

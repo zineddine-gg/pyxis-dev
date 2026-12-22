@@ -454,11 +454,14 @@ function ContenuRapportVue({ contenu: c, destinataire }: { contenu: ContenuRappo
               return (
                 <section key={m.code}>
                   <h4>{titre}</h4>
+                  {/* Suite 13, tâche 104 : mesure restée sans module jusqu'à la levée. */}
+                  {m.modules.length === 0 && <p className="pro-sub">{t("s13.mr.nonAttribuee")}</p>}
                   <ul className="pro-list">
                     {m.modules.map((s) => (
                       <li key={s.numero}>
                         <strong>M{s.numero} · {lang === "ar" && s.nom_arabe ? s.nom_arabe : s.nom}</strong> ·{" "}
                         {t(`l5.releve.etat.${s.etat}`)}
+                        {s.designe ? ` · ${t("s13.mr.designe")}` : ""}
                         {s.maj_le ? ` · ${d(s.maj_le, lang)}` : ""}
                         {s.commentaire && (
                           <>

@@ -13,7 +13,7 @@ import TexteDictable from "../components/TexteDictable";
 import { formatDateTime } from "../format";
 import { btn, useSpace } from "./space";
 import { useToast } from "./useToast";
-import { Badge, Chips, type Tone } from "./ui";
+import { Badge, Chips, Field, type Tone } from "./ui";
 
 const ETATS: EtatMesureReleve[] = ["non_commence", "en_cours", "fait"];
 const TON: Record<EtatMesureReleve, Tone> = { non_commence: "neutral", en_cours: "warning", fait: "success" };
@@ -28,7 +28,8 @@ export function SuiviReleveMesures({ planId, module, enHaut = false, titrePlan }
   if (!suivi.data) return null;
   const mesures = suivi.data.mesures
     .map((m) => ({ ...m, modules: module ? m.modules.filter((l) => l.numero === module) : m.modules }))
-    .filter((m) => m.modules.length > 0);
+    // Suite 13, tâche 104 : une mesure sans module reste affichée (« non attribuée »), sauf sur l'écran d'un seul module.
+    .filter((m) => m.modules.length > 0 || module === undefined);
   if (!suivi.data.en_releve || mesures.length === 0) return null;
   const faits = mesures.reduce((n, m) => n + m.modules.filter((l) => l.etat === "fait").length, 0);
   const total = mesures.reduce((n, m) => n + m.modules.length, 0);
@@ -49,6 +50,7 @@ export function SuiviReleveMesures({ planId, module, enHaut = false, titrePlan }
           key={m.code}
           planId={planId}
           mesure={m}
+          designation={module === undefined}
           actif={suivi.data!.actif}
           compact={enHaut && module !== undefined}
           onSaved={(data) => suivi.setData(() => data)}
@@ -59,10 +61,11 @@ export function SuiviReleveMesures({ planId, module, enHaut = false, titrePlan }
 }
 
 function Mesure({
-  planId, mesure, actif, compact, onSaved,
+  planId, mesure, designation, actif, compact, onSaved,
 }: {
   planId: number;
   mesure: MesureReleve;
+  designation: boolean;
   actif: boolean;
   compact: boolean;
   onSaved: (data: Awaited<ReturnType<typeof releveApi.lire>>) => void;
@@ -70,14 +73,70 @@ function Mesure({
   const { t } = useI18n();
   return (
     <section>
-      <h3 className="op-h3">{t(`l5.releve.mesure.${mesure.code}`)}</h3>
+      <h3 className="op-h3">
+        {t(`l5.releve.mesure.${mesure.code}`)}{" "}
+        {!mesure.attribuee && <Badge tone="danger">{t("s13.mr.nonAttribuee")}</Badge>}
+      </h3>
+      {!mesure.attribuee && <p className="pro-sub">{t("s13.mr.explication")}</p>}
       <ul className="pro-list">
         {mesure.modules.map((l) => (
           <LigneModule key={l.numero} planId={planId} code={mesure.code} ligne={l} actif={actif} compact={compact} onSaved={onSaved} />
         ))}
       </ul>
+      {designation && mesure.peut_designer && mesure.candidats.length > 0 && (
+        <DesignerModule planId={planId} mesure={mesure} onSaved={onSaved} />
+      )}
     </section>
   );
+}
+
+/** Suite 13, tâche 104 : l'autorité choisit, parmi les modules déjà mobilisés, celui qui suit la mesure. */
+function DesignerModule({ planId, mesure, onSaved }: {
+  planId: number;
+  mesure: MesureReleve;
+  onSaved: (data: Awaited<ReturnType<typeof releveApi.lire>>) => void;
+}) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const { notify, fail } = useToast();
+  const [module, setModule] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function designer() {
+    setPending(true);
+    try {
+      onSaved(await releveApi.designer(planId, mesure.code, Number(module)));
+      notify(t("s13.mr.fait"));
+      setModule("");
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const formulaire = (
+    <div className="s3-start">
+      <Field label={t("s13.mr.choisir")} hint={t("s13.mr.choisirAide")}>
+        <select className="pro-input" value={module} onChange={(e) => setModule(e.target.value)}>
+          <option value="">{t("s13.mr.choisirVide")}</option>
+          {mesure.candidats.map((c) => (
+            <option key={c.numero} value={c.numero}>M{c.numero} · {lang === "ar" && c.nom_arabe ? c.nom_arabe : c.nom}</option>
+          ))}
+        </select>
+      </Field>
+      <button type="button" className={btn(space, "primary", true)} disabled={pending || !module} onClick={() => void designer()}>
+        {t("s13.mr.designer")}
+      </button>
+    </div>
+  );
+  // Une fois un module désigné, le choix se replie.
+  return mesure.attribuee ? (
+    <details className="pro-plus">
+      <summary>{t("s13.mr.changer")}</summary>
+      {formulaire}
+    </details>
+  ) : formulaire;
 }
 
 function LigneModule({
@@ -118,6 +177,7 @@ function LigneModule({
   return (
     <li>
       <strong>M{ligne.numero} · {lang === "ar" && ligne.nom_arabe ? ligne.nom_arabe : ligne.nom}</strong>{" "}
+      {ligne.designe && <span className="pro-sub">({t("s13.mr.designe")}) </span>}
       {!ligne.mobilise && <span className="pro-sub">({t("l5.releve.libere")}) </span>}
       <Badge tone={TON[ligne.etat]}>{t(`l5.releve.etat.${ligne.etat}`)}</Badge>
       {ligne.maj_le && <span className="pro-sub"> · {t("l5.releve.majLe", { date: formatDateTime(ligne.maj_le, lang) })}</span>}

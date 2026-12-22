@@ -332,6 +332,7 @@ export type MesureReleveRapport = {
     etat_libelle: string;
     commentaire: string | null;
     maj_le: string | null;
+    designe?: boolean;
   }[];
 };
 
@@ -534,8 +535,20 @@ export type SuiviModuleReleve = {
   commentaire: string | null;
   maj_le: string | null;
   peut_modifier: boolean;
+  /** Suite 13, tâche 104 : chargé de la mesure par l'autorité. */
+  designe: boolean;
 };
-export type MesureReleve = { code: string; libelle: string; faits: number; total: number; modules: SuiviModuleReleve[] };
+export type MesureReleve = {
+  code: string;
+  libelle: string;
+  faits: number;
+  total: number;
+  modules: SuiviModuleReleve[];
+  /** Suite 13, tâche 104 : fausse, la mesure est « non attribuée » ; l'autorité désigne un module déjà mobilisé. */
+  attribuee: boolean;
+  peut_designer: boolean;
+  candidats: { numero: number; nom: string; nom_arabe: string }[];
+};
 export type SuiviReleve = {
   plan_id: number;
   reference: string;

@@ -1544,5 +1544,12 @@ MESSAGES_AR: dict[str, str] = {
     "La date de transmission ne peut pas être avant le rapport.": "لا يمكن أن يكون تاريخ الإرسال قبل التقرير.",
     "Aucun compte du destinataire dans l'application : rapport à transmettre par l'autorité du plan.": "لا يوجد حساب للمرسل إليه في التطبيق: تقرير ترسله سلطة المخطط.",
     "Transmis par l'autorité du plan, par ses canaux, le {0}.": "أرسلته سلطة المخطط عبر قنواتها بتاريخ {0}.",
+    # Suite 13, tâche 104 : mesure de relèvement non attribuée, module désigné par l'autorité.
+    "Seule l'autorité qui conduit le plan désigne le module d'une mesure.": "السلطة التي تقود المخطط وحدها تعيّن مقياس التدبير.",
+    "Cette mesure a déjà son module : rien à désigner.": "لهذا التدبير مقياسه: لا داعي للتعيين.",
+    "Choisissez un module déjà mobilisé sur ce plan : on n'en ajoute pas.": "اختاروا مقياسا مجندا في هذا المخطط: لا يُضاف أي مقياس.",
+    "{0} : l'autorité charge votre module de la mesure « {1} ». Indiquez où elle en est.": "{0}: تكلّف السلطة مقياسكم بالتدبير « {1} ». بيّنوا مدى تقدّمه.",
+    "{0} : le module {1} est chargé de la mesure « {2} ».": "{0}: كُلّف المقياس {1} بالتدبير « {2} ».",
+    "Non attribuée": "غير مسند",
 }
 # fmt: on
