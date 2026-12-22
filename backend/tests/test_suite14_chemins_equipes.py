@@ -100,12 +100,17 @@ def test_aucun_ecran_de_cadm_a_la_racine_ne_prend_le_chemin_d_une_equipe():
     assert not re.search(r'path="/equipe', app, re.I)
 
 
-def test_caddyfile_envoie_chaque_chemin_au_bon_port():
+def test_caddyfile_un_port_https_par_equipe():
     texte = re.sub(r"^\s*#.*$", "", (EQUIPES / "Caddyfile").read_text(encoding="utf-8"), flags=re.M)
     assert texte.count("{") == texte.count("}")
-    for chemin, port in (("equipe1", 5173), ("equipe3", 8020)):
-        assert re.search(rf"redir /{chemin} /{chemin}/\n", texte)
-        assert re.search(rf"handle_path /{chemin}/\* \{{\s*reverse_proxy localhost:{port}\s*\}}", texte)
+    for chemin, public, port in (("equipe1", 8444, 5173), ("equipe3", 8445, 8020)):
+        # Le chemin renvoie vers le port de l'équipe : rien de son site ne passe par l'adresse de CADM.
+        assert re.search(rf"@{chemin} path /{chemin} /{chemin}/\*\n\s*redir @{chemin} https://41\.111\.207\.117:{public}/ 302",
+                         texte)
+        assert re.search(rf"41\.111\.207\.117:{public} \{{.*?reverse_proxy localhost:{port}\s*\}}", texte, re.S)
+    # Plus aucun chemin d'équipe servi sur l'adresse de CADM (même espace dans le navigateur).
+    assert not re.search(r"handle(_path)? /equipe[13]", texte)
+    assert texte.count("profile shortlived") == 3
     assert re.search(r"redir /equipes /equipes/\n", texte)
     assert re.search(r"handle_path /equipes/\* \{\s*root \* \S+/deploiement/equipes/page\s*file_server\s*\}", texte)
     assert re.search(r"handle \{\s*reverse_proxy localhost:8090\s*\}", texte)
