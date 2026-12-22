@@ -692,7 +692,7 @@ function SaisieHistorique({ ctx }: { ctx: ContexteCanevas }) {
   const [bilan, setBilan] = useState<Record<string, string>>({});
   const [precision, setPrecision] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
-  const [aujourdhui] = useState(() => new Date().toISOString().slice(0, 10));
+  const [aujourdhui] = useState(() => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10));
   async function ajouter(e: FormEvent) {
     e.preventDefault();
     setErreur(null);

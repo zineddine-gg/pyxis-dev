@@ -59,10 +59,19 @@ def test_l_autorite_designe_un_module_mobilise_qui_suit_la_mesure(client, demo, 
     pcf7 = demo("pcf.m7.elkseur")
     messages = [n["message"] for n in client.get("/api/notifications", headers=auth(pcf7)).json()]
     assert any("charge votre module de la mesure" in m for m in messages)
+    recues = [n for n in client.get("/api/notifications", headers=auth(pcf7)).json() if n["objet_type"] == "releve"]
+    assert len(recues) == 1 and recues[0]["objet_id"] == pid  # ouvre l'espace du plan, sur les mesures
+    # Le même module désigné une seconde fois (double clic) : rien de nouveau.
+    assert _designer(client, demo(APC), pid, 7).status_code == 200
+    assert len([n for n in client.get("/api/notifications", headers=auth(pcf7)).json() if n["objet_type"] == "releve"]) == 1
+    assert len(list(db.scalars(select(Journal).where(Journal.action == "RELEVE_MODULE_DESIGNE")))) == 1
     url = f"/api/plans/{pid}/releve/{SANTE}"
     assert client.put(url, headers=auth(pcf7), json={"etat": "en_cours"}).status_code == 409
     assert _engager(client, pcf7, pid, 7).status_code == 200
     assert client.put(url, headers=auth(pcf7), json={"etat": "en_cours", "commentaire": "Cellule d'écoute ouverte."}).status_code == 200
+    # Le PCO du module lit et remplit la même ligne (en tête de l'espace du plan, relecture du 22/12).
+    ligne_pco = _mesures(client, demo("resp.m7.elkseur"), pid)[SANTE]["modules"][0]
+    assert ligne_pco["numero"] == 7 and ligne_pco["peut_modifier"] is True
     assert client.put(url, headers=auth(demo("pcf.m8.elkseur")), json={"etat": "fait"}).status_code == 403
     ligne = db.scalar(select(Journal).where(Journal.action == "RELEVE_MODULE_DESIGNE"))
     assert ligne.objet_id == pid and ligne.details["module"] == 7 and ligne.details["mesure"] == SANTE

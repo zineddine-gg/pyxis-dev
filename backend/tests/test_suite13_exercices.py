@@ -46,6 +46,9 @@ def test_exercice_termine_sans_plan_laisse_un_rapport(client, demo, jour):
     titres = [e["titre_fr"] for e in c["deroulement"]]
     assert "Exercice lancé par le pilote" in titres and "Exercice terminé par le pilote" in titres
     assert all(re.search(r"[؀-ۿ]", e["titre_ar"]) for e in c["deroulement"])
+    # Relecture du 22/12 : le rapport figé disait « - » à la place de qui a terminé l'exercice.
+    assert c["termine_par"] == client.get("/api/auth/me", headers=auth(demo(SG))).json()["nom_complet"]
+    assert (r["destinataire_role"], r["destinataire_territoire"]) == ("wali", "Béjaïa")
     assert c["signalements"] == 1 and c["raison_fr"] and c["raison_ar"]
     # Art. 48 : adressé au wali, qui l'ouvre ; un autre territoire et un citoyen, non.
     recu = [n for n in _notifs(client, demo("wali"), "EXERCICE_TERMINE") if n["objet_type"] == "rapport_exercice"]

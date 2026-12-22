@@ -561,7 +561,7 @@ class ExerciceService:
             for signalement in ouverts:
                 signalement.statut = Statut.CLOS
             exercice.termine_le = maintenant
-            exercice.termine_par_id = user.id
+            exercice.termine_par = user  # la relation, pas la clé : le rapport la lit dans la même transaction
             exercice.fin = fin
             exercice.motif_fin, exercice.precision_fin = motif, precision
             self.db.flush()

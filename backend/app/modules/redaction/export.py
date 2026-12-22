@@ -5,11 +5,14 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import object_session
 
+from app.modules.designations import horloge
 from app.modules.moyens.service import TYPES
 from app.modules.organismes.autorites import autorite
 from app.modules.rapports.pdf import _Pdf, _section, _tableau, texte_pdf
 from app.modules.redaction.models import ETATS_FICHE, ETATS_PLAN, PlanOrsec
 from app.modules.redaction.referentiel import CATEGORIES, ETATS_MOYEN
+
+LIBELLES_BILAN = {"deces": "décès", "blesses": "blessés", "disparus": "disparus", "sinistres": "sinistrés", "heberges": "hébergés"}
 
 _CHAMPS = ("compte_id", "nom", "prenom", "fonction", "categorie", "organisme", "commune", "telephone", "telephone2", "email")
 _CAT_COURTE = {"cadre": "Cadre", "maitrise": "Maîtrise", "execution": "Exécution"}
@@ -40,7 +43,15 @@ def zones_du_plan(plan: PlanOrsec) -> list:
     return [z for z in zones if z.territoire_id != plan.territoire.parent_id or z.rayon_m is None]
 
 
+def historique_du_plan(plan: PlanOrsec) -> list[dict]:
+    """Tableau de la fiche 01. La déclaration « aucune catastrophe connue » ne s'écrit que s'il est vide."""
+    from app.modules.redaction.historique_catastrophes import HistoriqueService
+
+    return HistoriqueService(object_session(plan)).lignes(plan)
+
+
 def plan_json(plan: PlanOrsec) -> dict:
+    historique = historique_du_plan(plan)
     return {
         "reference": plan.reference,
         "libelle": plan.libelle,
@@ -56,7 +67,12 @@ def plan_json(plan: PlanOrsec) -> dict:
         # Suite 13, tâche 100 (décret 19-59, art. 9).
         "synthese_risques": plan.synthese_risques,
         "synthese_risques_jointe": bool(plan.synthese_fichier),
-        "aucune_catastrophe_connue": plan.aucune_catastrophe_le is not None,
+        "aucune_catastrophe_connue": plan.aucune_catastrophe_le is not None and not historique,
+        "historique_catastrophes": [
+            {"date": h["date"].isoformat(), "territoire": h["territoire"], "type": h["type_code"],
+             "type_libelle": h["type_libelle"], "gravite": h["gravite"], "bilan": h["bilan"]}
+            for h in historique
+        ],
         "zones_risque": [
             {"libelle": z.libelle, "type": z.type_code, "niveau": z.niveau, "territoire": z.territoire.nom,
              "latitude": z.latitude, "longitude": z.longitude, "rayon_m": z.rayon_m, "communes": list(z.communes or []),
@@ -131,10 +147,20 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
             pdf.multi_cell(0, 5, texte_pdf(plan.synthese_risques), new_x="LMARGIN", new_y="NEXT")
         if plan.synthese_fichier:
             pdf.multi_cell(0, 5, texte_pdf("Document joint au plan dans l'application."), new_x="LMARGIN", new_y="NEXT")
-    if plan.aucune_catastrophe_le is not None:
+    historique = historique_du_plan(plan)
+    if historique:
+        _section(pdf, "Historique des catastrophes")
+        _tableau(
+            pdf, ["Date", "Catastrophe", "Territoire", "Gravité", "Bilan"],
+            [[h["date"].strftime("%d/%m/%Y"), f"{h['type_code']} {h['type_libelle']}", h["territoire"], h["gravite"],
+              ", ".join(f"{LIBELLES_BILAN[c]} : {n}" for c, n in (h["bilan"] or {}).items() if c in LIBELLES_BILAN) or "-"]
+             for h in historique],
+            [22, 48, 32, 20, 58],
+        )
+    elif plan.aucune_catastrophe_le is not None:
         _section(pdf, "Historique des catastrophes")
         pdf.multi_cell(0, 5, texte_pdf("Aucune catastrophe connue (déclaration du secrétaire général du "
-                                    f"{plan.aucune_catastrophe_le.strftime('%d/%m/%Y')})."), new_x="LMARGIN", new_y="NEXT")
+                                    f"{horloge.date_de(plan.aucune_catastrophe_le).strftime('%d/%m/%Y')})."), new_x="LMARGIN", new_y="NEXT")
 
     for f in plan.fiches:
         _section(pdf, f"Module {f.module.numero} - {f.module.nom}")

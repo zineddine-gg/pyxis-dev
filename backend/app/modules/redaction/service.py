@@ -1056,8 +1056,8 @@ class RedactionService:
             cachets.annuler_copie(copies)
             raise
         cachets.nettoyer(anciennes_copies)
-        if self._scan_renvoye:
-            self.scans.delete(self._scan_renvoye)
+        for renvoye in self._scans_renvoyes:
+            self.scans.delete(renvoye)
         self.db.refresh(plan)
         return plan
 
@@ -1065,7 +1065,7 @@ class RedactionService:
                         texte: str | None, deliberation, sgs: list[User], cachets: CachetService,
                         copies: dict[str, str], anciennes_copies: list[str]) -> None:
         """Transaction de `decider` (approbation ou renvoi)."""
-        self._scan_renvoye = None
+        self._scans_renvoyes: list[str] = []
         with atomic(self.db):
             if a_viser:
                 verrou.verrouiller(self.db, plan, "soumis", "vise_attente")
@@ -1108,7 +1108,11 @@ class RedactionService:
             else:
                 plan.motif_renvoi = texte
                 # Le scan signé valait pour la version soumise : renvoyée, elle sera modifiée puis signée de nouveau.
-                self._scan_renvoye, plan.scan_plan, plan.scan_plan_le = plan.scan_plan, None, None
+                # De même pour la délibération de l'assemblée : la version corrigée sera délibérée de nouveau.
+                actes = dict(plan.scans_actes or {})
+                deliberation_jointe = actes.pop("deliberation", {}).get("fichier")
+                self._scans_renvoyes = [f for f in (plan.scan_plan, deliberation_jointe) if f]
+                plan.scan_plan, plan.scan_plan_le, plan.scans_actes = None, None, actes or None
                 notifier(self.db, sgs, Evenement.PLAN_RENVOYE, f"{plan.libelle} renvoyé : {texte}", "plan_orsec", plan.id)
                 journaliser(self.db, autorite, "PLAN_ORSEC_RENVOYE", "plan_orsec", plan.id, motif=texte)
 

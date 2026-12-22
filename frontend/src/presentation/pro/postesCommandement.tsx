@@ -121,7 +121,7 @@ function PostesContenu({ plan, d, t, tc, sansCarte }: { plan: Plan; d: PostesPla
 
   return (
     <div className="pc-postes">
-      <p className="pro-sub">{t("pc.lead")}</p>
+      <p className="pro-sub">{t("pc.aide")}</p>
       <div className={`${space}-actions`}>
         {d.peut_installer && (
           <button type="button" className={btn(space, "primary")} onClick={() => setDialogue({ quoi: "installer" })}>
@@ -184,7 +184,7 @@ function PostesContenu({ plan, d, t, tc, sansCarte }: { plan: Plan; d: PostesPla
         {fixe ? <PosteDetails poste={fixe} t={t} tc={tc} /> : <p className="pro-sub">{t("pc.noFixe")}</p>}
         {d.pcf.length > 0 && (
           <details className="pro-plus">
-            <summary>{t("pc.pcf", { n: d.pcf.length })}</summary>
+            <summary>{t("pc.pcfAttendus", { n: d.pcf.length })}</summary>
             <ul className="pro-list">
               {d.pcf.map((p) => (
                 <li key={`${p.module_numero}-${p.nom}`}>

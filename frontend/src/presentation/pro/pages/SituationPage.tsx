@@ -27,6 +27,7 @@ import { formatDateTime } from "../../format";
 import { EffectifsTable } from "../orsecBits";
 import { ongletSuivi, type OngletSuivi } from "../../../domain/suiviPlan";
 import { ModulesMobilises, SuiviPlan } from "../suiviPlan";
+import { SuiviReleveMesures } from "../releve";
 import { PostesCommandement } from "../postesCommandement";
 import { SuiviEnDirect } from "../suiviGps";
 import { RegistreRequisitions } from "../requisitions";
@@ -345,12 +346,20 @@ export default function SituationPage({ plan: planFixe }: { plan?: Plan } = {}) 
 /** Lecture d'un plan et de ses effectifs (responsable, directeur de module). */
 function PlanReadDrawer({ id, onglet, onClose }: { id: number; onglet: OngletSuivi | null; onClose: () => void }) {
   const { lang, t } = useI18n();
+  const { user } = useAuth();
   const plan = usePlan(id);
   useRafraichissement(plan.data?.etat === "declenche", plan.reload);
   const p = plan.data;
+  // Module libéré au relèvement mais qui suit encore sa mesure (santé, solidarité) : son PCO n'a plus l'espace du plan,
+  // il la remplit ici ; son PCF l'a aussi dans ses comptes rendus.
+  const mesures =
+    !!p && !!user && p.etat === "declenche" && p.phase === "rehabilitation" && user.module_numero !== null
+    && ["directeur_module", "responsable_module"].includes(user.role_code)
+    && p.modules.some((m) => m.numero === user.module_numero);
   return (
     <Drawer title={p ? libellePlan(t, lang, p) : t("pc.plan")} onClose={onClose}>
       {plan.error && <p className="pro-banner tone-danger is-compact">{plan.error}</p>}
+      {p && mesures && <SuiviReleveMesures planId={p.id} module={user.module_numero ?? undefined} enHaut />}
       {p && <LecturePlan plan={p} onglet={onglet} />}
     </Drawer>
   );

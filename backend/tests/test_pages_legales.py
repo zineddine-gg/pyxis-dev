@@ -149,7 +149,7 @@ def test_chaque_texte_existe_en_francais_et_en_arabe_et_chaque_cle_utilisee_exis
         utilisees |= set(re.findall(r'"(leg\.[a-zA-Z.]+)"', _src(fichier)))
     assert utilisees and utilisees <= set(fr), utilisees - set(fr)
     index = _src("application/i18n/index.ts")
-    assert "...LEG_FR }" in index and "...LEG_AR }" in index
+    assert re.search(r"\.\.\.LEG_FR\b", index) and re.search(r"\.\.\.LEG_AR\b", index)
 
 
 def test_chaque_article_cite_existe_dans_la_loi_25_11_et_les_dates_dans_les_textes():

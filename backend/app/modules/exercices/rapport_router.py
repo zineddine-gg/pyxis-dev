@@ -29,6 +29,9 @@ class RapportExerciceResume(BaseModel):
     fin: str
     note: float | None
     destinataire: str
+    # Pour l'écran en arabe : rôle et territoire à part (le libellé ci-dessus est en français).
+    destinataire_role: str
+    destinataire_territoire: str | None = None
     # Aucun compte du destinataire : l'autorité transmet le rapport par ses canaux.
     a_transmettre: bool
 
@@ -38,6 +41,8 @@ class RapportExerciceResume(BaseModel):
         return cls(exercice_id=r.exercice_id, reference=r.reference, type_code=c["type_code"], territoire=c["territoire"],
                    date_prevue=c["date_prevue"], termine_le=c.get("termine_le"), fin=c["fin"],
                    note=(c.get("note") or {}).get("note"), destinataire=service.destinataire_libelle(r),
+                   destinataire_role=r.destinataire_role,
+                   destinataire_territoire=service.destinataire_territoire(r),
                    a_transmettre=r.destinataires_prevenus == 0)
 
 

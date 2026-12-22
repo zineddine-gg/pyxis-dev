@@ -7,6 +7,7 @@ import { errorMessage } from "../../application/useAsync";
 import { exercicesApi } from "../../data/exercicesApi";
 import { dureeLisible } from "../../domain/redaction";
 import { formatDate, formatDateTime } from "../format";
+import { destinataireRapport } from "./destinataireRapport";
 import { btn, useSpace } from "./space";
 import { useToast } from "./useToast";
 import { Badge, Dl, Drawer } from "./ui";
@@ -39,7 +40,7 @@ export function RapportExercicePopup({ exerciceId, onClose }: { exerciceId: numb
       {r && c && (
         <div className="s3-rapport">
           {r.a_transmettre && (
-            <p className="pro-banner tone-warning is-compact">{t("s13.ex.aTransmettreAide", { qui: r.destinataire })}</p>
+            <p className="pro-banner tone-warning is-compact">{t("s13.ex.aTransmettreAide", { qui: destinataireRapport(t, tc, r) })}</p>
           )}
           <p className="pro-callout">
             <strong>{c.note ? t("s13.ex.note", { note: c.note.note }) : t("s13.ex.sansNote")}</strong>
@@ -53,7 +54,7 @@ export function RapportExercicePopup({ exerciceId, onClose }: { exerciceId: numb
           <Dl items={[
             [t("s13.ex.pourquoi"), `${ar ? c.raison_ar : c.raison_fr}${c.precision_fin ? ` — ${c.precision_fin}` : ""}`],
             [t("s13.ex.type"), `${t(`zr.type.${c.type_code}`)} · ${tc(c.territoire)}`],
-            [t("s13.ex.destinataire"), r.destinataire],
+            [t("s13.ex.destinataire"), destinataireRapport(t, tc, r)],
             [t("s13.ex.prevu"), formatDate(c.date_prevue, lang)],
             [t("s13.ex.debut"), quand(c.lance_par, c.lance_le)],
             [t("s13.ex.fin"), quand(c.termine_par, c.termine_le)],

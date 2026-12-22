@@ -233,6 +233,32 @@ def test_un_exercice_ne_prend_jamais_les_donnees_d_un_plan_reel(client, demo):
         assert plans_concurrents(db, plan_exercice) == []
 
 
+def test_un_exercice_ne_cache_jamais_l_alerte_reelle_au_citoyen(client, demo, db):
+    """Relecture du 22/12 : le bandeau du citoyen montrait l'exercice de sa commune à la place de la vraie alerte."""
+    from app.modules.auth.models import User
+    from app.modules.territoires.models import Territoire
+
+    citoyen, voisin = demo("citoyen.elkseur"), demo("apc.a")
+    voisine = db.scalar(select(Territoire).where(Territoire.nom == "Amizour"))
+    autre = db.scalar(select(Territoire).where(Territoire.nom == "Oued Ghir"))
+    db.scalar(select(User).where(User.email == "apc.a@cadm.dz")).territoire_id = voisine.id
+    db.commit()
+
+    def declencher(token, code, exercice):
+        res = client.post("/api/plans", headers=auth(token),
+                          json={**evac_decl(code), "type_code": code, "motif": "Motif.", "exercice": exercice})
+        assert res.status_code == 201, res.text
+
+    declencher(voisin, "C2", False)
+    declencher(demo("apc.elkseur"), "C4", True)
+    vue = client.get("/api/situation", headers=auth(citoyen)).json()
+    assert vue["plan"] is None and vue["plans"] == [] and vue["en_alerte"] is True
+    assert vue["alerte_source"]["exercice"] is False and vue["type_code"] == "C2"
+    # Une commune voisine de l'exercice seulement n'est pas en alerte.
+    declare = client.get("/api/situation", headers=auth(citoyen), params={"commune_id": autre.id}).json()
+    assert declare["alerte_source"] is None or declare["alerte_source"]["exercice"] is False
+
+
 def test_le_front_sonne_et_titre_le_changement_de_gravite():
     """GRAVITE_PLAN : un bip (pas une sirène) et un titre en français et en arabe."""
     import re

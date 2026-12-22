@@ -202,6 +202,48 @@ def test_export_reprend_la_synthese_et_la_declaration(client, demo, db, plan):
     assert "Synthèse d'essai" in json.dumps(corps.json(), ensure_ascii=False)
 
 
+def test_un_evenement_saisi_efface_la_declaration_et_l_export_suit_l_historique(client, demo, db, plan):
+    """Relecture du 22/12 : jamais « aucune catastrophe connue » à côté d'un historique rempli."""
+    sg = auth(demo("sg.bejaia"))
+    assert client.put(_url(plan, "/aucune-catastrophe"), headers=sg, json={"declare": True}).status_code == 200
+    export = f"/api/plans-orsec/{plan.id}/export.json"
+    assert client.get(export, headers=sg).json()["aucune_catastrophe_connue"] is True
+    saisie = {"date_evenement": "2021-08-10", "type_code": "C4", "gravite": "critique", "bilan": {"deces": 2}}
+    res = client.post(f"/api/plans-orsec/{plan.id}/historique", headers=sg, json=saisie)
+    assert res.status_code in (200, 201), res.text
+    db.expire_all()
+    assert db.get(PlanOrsec, plan.id).aucune_catastrophe_le is None
+    # Plan soumis : la déclaration reste en base, le document ne la montre pas.
+    db.get(PlanOrsec, plan.id).aucune_catastrophe_le = datetime.now(UTC)
+    _soumis(db, plan)
+    corps = client.get(export, headers=sg).json()
+    assert corps["aucune_catastrophe_connue"] is False
+    assert [(h["date"], h["type"], h["bilan"]["deces"]) for h in corps["historique_catastrophes"]] == [("2021-08-10", "C4", 2)]
+    pdf = client.get(f"/api/plans-orsec/{plan.id}/export.pdf", headers=sg)
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+
+
+def test_le_renvoi_retire_aussi_le_scan_de_la_deliberation(client, demo, db, plan):
+    rendre_pret(plan.id)
+    _soumis(db, plan)
+    apc = demo("apc.bejaia")
+    deposer_scan(client, apc, plan.id)
+    joindre_deliberation(client, apc, plan.id)
+    db.expire_all()
+    fichier = db.get(PlanOrsec, plan.id).scans_actes["deliberation"]["fichier"]
+    scans = RedactionService(db).scans
+    assert scans.path(fichier) is not None
+    res = client.post(f"/api/plans-orsec/{plan.id}/decision", headers=auth(apc),
+                      json={"approuver": False, "motif": "Corrigez la fiche 07."})
+    assert res.status_code == 200, res.text
+    db.expire_all()
+    assert "deliberation" not in (db.get(PlanOrsec, plan.id).scans_actes or {}) and scans.path(fichier) is None
+    _soumis(db, plan)
+    deposer_scan(client, apc, plan.id)
+    res = _decider(client, apc, plan)
+    assert res.status_code == 422 and "scan de la délibération" in res.json()["detail"]
+
+
 # ---------------------------------------------------------------------- textes et document imprimé
 
 

@@ -28,6 +28,24 @@ bash ~/cadm-outils/mettre_a_jour.sh --forcer
 ```
 ls ~/cadm/deploiement/equipes/page/index.html
 ```
+Contrôler que la bibliothèque des PDF en arabe est installée (un numéro de version s'affiche, pas une erreur) :
+```
+cd ~/cadm && backend/.venv/bin/python -c "import uharfbuzz, fpdf; print(fpdf.__version__)"
+```
+En cas d'erreur : `backend/.venv/bin/pip install -r backend/requirements.txt`, puis `bash ~/cadm-outils/relancer_tout.sh`.
+
+Reprendre les scripts corrigés (la station exécute la copie de `~/cadm-outils`) :
+```
+cp ~/cadm/deploiement/outils/*.sh ~/cadm-outils/
+```
+Une seule fois, après une copie du dossier des photos : enlever la position GPS des photos déjà déposées. La première
+commande compte seulement ; vérifier que la ligne « Dossier : » montre bien le dossier des photos.
+```
+cd ~/cadm/backend && .venv/bin/python scripts/nettoyer_photos.py
+```
+```
+cd ~/cadm/backend && .venv/bin/python scripts/nettoyer_photos.py --appliquer
+```
 
 ## 2. Vérifier les ports
 Les applis des équipes répondent (une ligne par port) :
@@ -82,3 +100,11 @@ cp ~/Caddyfile.avant ~/Caddyfile
 sudo /home/iot/bin/caddy reload --config /home/iot/Caddyfile
 ```
 CADM n'a pas besoin d'être remis en arrière.
+
+## 5. Après un redémarrage de la station
+`relancer_tout.sh` ne relance pas ce Caddy (il ne connaît que `~/caddy/Caddyfile`). Vérifier qu'un service s'en charge :
+```
+systemctl is-enabled caddy ; systemctl cat caddy | grep ExecStart
+```
+Il faut « enabled » et une ligne qui cite `/home/iot/Caddyfile`. Sinon, tout le HTTPS reste fermé après un redémarrage :
+relancer Caddy à la main, comme il a été lancé la première fois.

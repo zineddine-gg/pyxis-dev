@@ -45,6 +45,7 @@ import { EvacuationDrawer, EvacuationForm } from "../evacuations";
 import { ChiffreVue } from "../badgesEspace";
 import { menuFor } from "../menu";
 import { zoneTexte } from "../evacuationsCarte";
+import { SuiviReleveMesures } from "../releve";
 import { SuiviPlan } from "../suiviPlan";
 import { Badge, Empty } from "../ui";
 import { AgentsModulePage } from "./AgentPages";
@@ -149,6 +150,12 @@ function EspaceDuPlan() {
       <TeteDuPlan plan={p} user={user} />
       {plan.error && <p className="pro-banner tone-danger is-compact">{plan.error}</p>}
       {mode !== "autorite" && <EvacuationsAAccuser plan={p} />}
+      {/* Mesures du relèvement du module (PCF et PCO) ; la vue des comptes rendus du PCF et la conduite du plan (PCF ou
+          PCO représentant de l'autorité) les montrent déjà. */}
+      {mode !== "autorite" && p.phase === "rehabilitation" && user.module_numero !== null && vueChoisie !== "conduite"
+        && !(vueChoisie === "comptes-rendus" && user.role_code === "directeur_module") && (
+        <SuiviReleveMesures planId={p.id} module={user.module_numero} enHaut />
+      )}
       {vues.length > 1 && (
         <nav className="rc-tabs ep-vues" aria-label={t("ep.vues.aria", { onglet: t(`ep.onglet.${onglet}`) })}>
           {vues.map((v) => (

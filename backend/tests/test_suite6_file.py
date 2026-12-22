@@ -10,6 +10,7 @@ from app.modules.conseil_ia import client as client_ia
 from app.modules.conseil_ia import file
 from app.modules.conseil_ia.models import ConseilCalcul
 from app.modules.journal.models import Journal
+from app.modules.plans.models import Plan
 from tests.conftest import auth, plan_sans_evacuation
 
 APC, PCF = "apc.elkseur", "pcf.elkseur"
@@ -236,7 +237,12 @@ def test_situation_changee_propose_de_recalculer(client, demo, faux):
 def test_exercice_et_arabe_dans_la_file(client, demo, faux):
     pid = _plan(demo, exercice=True)
     faux()
-    d = _deposer(client, demo, pid, langue="ar").json()
+    # Lot 1 : pas de conseil pendant l'exercice ; seule la relecture, une fois l'exercice levé, passe par la file.
+    assert _deposer(client, demo, pid, langue="ar").status_code == 409
+    with new_session() as s:
+        s.get(Plan, pid).etat = "leve"
+        s.commit()
+    d = client.post(f"/api/conseil/plans/{pid}/apres-exercice", headers=auth(demo(APC)), json={"langue": "ar"}).json()
     assert d["mention"] == "تمرين" and d["etat_libelle"] == "في الانتظار" and d["situation"].startswith("الوضعية")
     assert d["etape_libelle"] == "في انتظار الدور"
     fr = client.get(f"/api/conseil/calculs/{d['id']}?langue=fr", headers=auth(demo(APC))).json()

@@ -6,7 +6,8 @@
 
 import { useState } from "react";
 import { useI18n } from "../../application/i18n";
-import { errorMessage, useAsync } from "../../application/useAsync";
+import { announce, useLiveAsync, useRafraichissement } from "../../application/live";
+import { errorMessage } from "../../application/useAsync";
 import { releveApi } from "../../data/sprint3Api";
 import type { EtatMesureReleve, MesureReleve, SuiviModuleReleve } from "../../domain/redaction";
 import TexteDictable from "../components/TexteDictable";
@@ -23,8 +24,10 @@ const TON: Record<EtatMesureReleve, Tone> = { non_commence: "neutral", en_cours:
  * PCF, chaque ligne montre l'état et un bouton « Remplir » qui ouvre la saisie. */
 export function SuiviReleveMesures({ planId, module, enHaut = false, titrePlan }: { planId: number; module?: number; enHaut?: boolean; titrePlan?: string }) {
   const { t } = useI18n();
-  const suivi = useAsync(() => releveApi.lire(planId), [planId]);
-  if (suivi.error) return <p className="pro-banner tone-danger is-compact">{suivi.error}</p>;
+  // Module engagé, mesure confiée ou remplie depuis un autre compte : le bloc suit, sans quitter la page.
+  const suivi = useLiveAsync(() => releveApi.lire(planId), [planId]);
+  useRafraichissement(suivi.data?.actif === true && suivi.data.en_releve, suivi.reload);
+  if (suivi.error && !suivi.data) return <p className="pro-banner tone-danger is-compact">{suivi.error}</p>;
   if (!suivi.data) return null;
   const mesures = suivi.data.mesures
     .map((m) => ({ ...m, modules: module ? m.modules.filter((l) => l.numero === module) : m.modules }))
@@ -32,7 +35,8 @@ export function SuiviReleveMesures({ planId, module, enHaut = false, titrePlan }
     .filter((m) => m.modules.length > 0 || module === undefined);
   if (!suivi.data.en_releve || mesures.length === 0) return null;
   const faits = mesures.reduce((n, m) => n + m.modules.filter((l) => l.etat === "fait").length, 0);
-  const total = mesures.reduce((n, m) => n + m.modules.length, 0);
+  // Vue d'ensemble : une mesure que personne ne suit compte aussi (sinon « 3 sur 3 » alors qu'il en manque une).
+  const total = mesures.reduce((n, m) => n + (m.modules.length || (module === undefined ? 1 : 0)), 0);
 
   return (
     <details
@@ -105,7 +109,7 @@ function DesignerModule({ planId, mesure, onSaved }: {
   async function designer() {
     setPending(true);
     try {
-      onSaved(await releveApi.designer(planId, mesure.code, Number(module)));
+      onSaved(announce(await releveApi.designer(planId, mesure.code, Number(module))));
       notify(t("s13.mr.fait"));
       setModule("");
     } catch (err) {
@@ -155,6 +159,20 @@ function LigneModule({
   const [etat, setEtat] = useState<EtatMesureReleve>(ligne.etat);
   const [commentaire, setCommentaire] = useState(ligne.commentaire ?? "");
   const [pending, setPending] = useState(false);
+  // Le PCF et le PCO remplissent la même ligne : si l'autre l'a changée, la saisie non commencée suit ; une saisie en
+  // cours est gardée et le texte enregistré est montré, pour ne pas l'effacer sans le voir.
+  const [lue, setLue] = useState(ligne);
+  const [entretemps, setEntretemps] = useState(false);
+  if (ligne.maj_le !== lue.maj_le) {
+    const commencee = etat !== lue.etat || commentaire.trim() !== (lue.commentaire ?? "");
+    const pareille = etat === ligne.etat && commentaire.trim() === (ligne.commentaire ?? "");
+    setLue(ligne);
+    setEntretemps(commencee && !pareille);
+    if (!commencee) {
+      setEtat(ligne.etat);
+      setCommentaire(ligne.commentaire ?? "");
+    }
+  }
   // En haut de la page du PCF : la saisie reste fermée tant qu'il ne clique pas sur « Remplir ».
   const [saisie, setSaisie] = useState(!compact);
   const modifiable = actif && ligne.peut_modifier;
@@ -164,7 +182,7 @@ function LigneModule({
   async function enregistrer() {
     setPending(true);
     try {
-      onSaved(await releveApi.modifier(planId, code, etat, commentaire.trim()));
+      onSaved(announce(await releveApi.modifier(planId, code, etat, commentaire.trim())));
       notify(t("l5.releve.saved"));
       if (compact) setSaisie(false);
     } catch (err) {
@@ -181,7 +199,8 @@ function LigneModule({
       {!ligne.mobilise && <span className="pro-sub">({t("l5.releve.libere")}) </span>}
       <Badge tone={TON[ligne.etat]}>{t(`l5.releve.etat.${ligne.etat}`)}</Badge>
       {ligne.maj_le && <span className="pro-sub"> · {t("l5.releve.majLe", { date: formatDateTime(ligne.maj_le, lang) })}</span>}
-      {(!modifiable || !saisie) && ligne.commentaire && <p className="pro-sub">{ligne.commentaire}</p>}
+      {modifiable && saisie && entretemps && <p className="pro-banner tone-warning is-compact">{t("l5.releve.entretemps")}</p>}
+      {(!modifiable || !saisie || entretemps) && ligne.commentaire && <p className="pro-sub">{ligne.commentaire}</p>}
       {modifiable && !saisie && (
         <button type="button" className={btn(space, "primary", true)} aria-expanded={false} onClick={() => setSaisie(true)}>
           {t("s7.mr.remplir")}

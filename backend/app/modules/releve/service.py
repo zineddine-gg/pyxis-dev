@@ -257,6 +257,9 @@ class ReleveService:
         if module is None:
             raise BusinessRuleError("Choisissez un module déjà mobilisé sur ce plan : on n'en ajoute pas.")
         libelle = MESURES[mesure]["libelle"]
+        deja = self._designations(plan).get(mesure)
+        if deja is not None and deja.module_id == module.id:
+            return self.lire(plan_id, user)  # même module (double clic) : ni second message, ni seconde ligne au journal
         with atomic(self.db):
             ligne = self._designations(plan).get(mesure)
             ancien = ligne.module.numero if ligne is not None else None
@@ -269,7 +272,7 @@ class ReleveService:
             notifier(
                 self.db, roles_modules(self.db, {module.id}, {plan.territoire_id}), Evenement.CHANGEMENT_PHASE,
                 f"{plan.libelle} : l'autorité charge votre module de la mesure « {libelle} ». Indiquez où elle en est.",
-                "plan", plan.id, exercice=plan.exercice,
+                "releve", plan.id, exercice=plan.exercice,  # son propre écran : les mesures, dans l'espace du plan
             )
             journaliser(self.db, user, "RELEVE_MODULE_DESIGNE", "plan", plan.id, module=numero, mesure=mesure,
                         libelle=libelle, ancien_module=ancien, **au_nom_de_plan(user, plan, self.db))

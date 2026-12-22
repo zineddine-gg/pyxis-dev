@@ -15,13 +15,38 @@ from __future__ import annotations
 import io
 import warnings
 
-from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
+from PIL import Image, ImageCms, UnidentifiedImageError
 
 from app.core.exceptions import BusinessRuleError
 
 FORMATS = {".jpg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
 PIXELS_MAX = 60_000_000
 QUALITE = 92
+ORIENTATION = 0x0112
+# Valeur d'orientation de l'EXIF -> transformation qui remet la photo à l'endroit.
+REDRESSER = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT, 3: Image.Transpose.ROTATE_180, 4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE, 6: Image.Transpose.ROTATE_270, 7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
+
+
+def _a_l_endroit(image: Image.Image) -> Image.Image:
+    """Orientation de l'EXIF appliquée aux pixels. L'EXIF est seulement lu, jamais réécrit : un EXIF abîmé ne doit pas
+    faire perdre une photo lisible."""
+    try:
+        sens = image.getexif().get(ORIENTATION)
+        operation = REDRESSER.get(sens)
+    except Exception:  # noqa: BLE001 - EXIF incohérent : Pillow lève des erreurs très diverses
+        operation = None
+    return image.transpose(operation) if operation is not None else image.copy()
+
+
+def _huit_bits(image: Image.Image) -> Image.Image:
+    """Gris sur 16 bits (certains scanners) ramené à 8 bits ; sans cela la conversion coupe à 255 : page blanche."""
+    if image.mode.startswith("I;16") or image.mode == "I":
+        return image.convert("I").point(lambda v: v * (1 / 257)).convert("L")
+    return image
 
 
 def _srvb(image: Image.Image, profil: bytes | None) -> Image.Image:
@@ -48,7 +73,7 @@ def nettoyer(contenu: bytes, extension: str) -> bytes:
                     raise BusinessRuleError(f"Photo trop grande ({PIXELS_MAX // 1_000_000} millions de pixels au plus).")
                 image.load()
                 profil = image.info.get("icc_profile")
-                propre = ImageOps.exif_transpose(image)
+                propre = _huit_bits(_a_l_endroit(image))
     except BusinessRuleError:
         raise
     except Image.DecompressionBombError as exc:

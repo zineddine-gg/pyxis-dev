@@ -2,7 +2,8 @@
 // une seule fiche s'affiche. « /guide?module=1&role=pco » ouvre directement une fiche (lien de l'accueil du compte).
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import FicheModule, { TITRES_MOMENTS } from "./FicheModule";
+import FicheModule from "./FicheModule";
+import { TITRES_MOMENTS } from "./titresMoments";
 import { ListeEtapes } from "./elements";
 import { ROLES } from "./comptesContenu";
 import type { MomentCompte, RoleGuide, Texte } from "./guideContenu";

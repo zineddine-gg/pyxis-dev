@@ -131,7 +131,7 @@ index 2fa2115..e30be31 100644
        const src =
          m.sources && m.sources.length > 0 ? `\n\n_${t("assistant.sources")} ${m.sources.join(", ")}_` : "";
 -      return `### ${author}\n\n${m.text}${src}`;
-+      return `### ${author}\n\n${masquerTelephones(m.text, t("s6.numeroMasque"))}${src}`;
++      return `### ${author}\n\n${masquerTelephones(sansNumerosInternes(m.text), t("s6.numeroMasque"))}${src}`;
      });
      const blob = new Blob([lines.join("\n\n---\n\n")], { type: "text/markdown;charset=utf-8" });
      const url = URL.createObjectURL(blob);

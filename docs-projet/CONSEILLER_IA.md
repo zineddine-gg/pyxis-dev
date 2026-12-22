@@ -49,7 +49,7 @@ comptes qui ont la même portée que celui qui l'a demandée (tâche 47).
 « Et si… » : hypothèse prise dans une liste de 10 (vent qui tourne, pluie qui continue, route coupée, pont coupé,
 renforts en retard, victimes en hausse, réseau coupé, réplique, nuit, autre) ; « autre » demande une précision dictée.
 
-**Chaque conseil** contient : l'action, prise dans une **liste fermée de 22 actions** (`conseil_ia/actions.py`) avec le
+**Chaque conseil** contient : l'action, prise dans une **liste fermée de 21 actions** (`conseil_ia/actions.py`) avec le
 décideur prévu et la page où agir ; le module, l'urgence, la raison ; les faits cités ; le texte officiel, seulement un
 article de `articles.json` (246 articles tirés des PDF de `references`), sinon « choix de l'application » ; ce qu'il faut
 vérifier ; la confiance.
@@ -105,7 +105,7 @@ sans compte ni plan.
 - **Évacuation** : le conseiller suit le code (règle L3 : seule l'autorité décide). La consigne « la Protection civile
   propose, l'autorité décide » n'existe pas dans le code ; il n'y a donc pas d'action « proposer une évacuation » pour la
   PC. À trancher par l'équipe.
-- La liste des 22 actions et de leurs décideurs, les seuils des règles et les situations de la mesure sont des **choix de
+- La liste des 21 actions et de leurs décideurs, les seuils des règles et les situations de la mesure sont des **choix de
   l'application**, à faire valider par la Protection civile.
 - Le contrôle des chiffres refuse un chiffre absent du dossier, mais un petit chiffre inventé qui s'y trouve déjà
   (une heure, un numéro de fait) passe. La relecture et « à vérifier » restent nécessaires.

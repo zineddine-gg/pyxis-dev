@@ -28,7 +28,7 @@ const CHAMPS_PRINCIPAUX: ChampCompteRendu[] = ["actions", "bilan"];
 /** `planId` (espace du plan, 17/12) : seulement les comptes rendus de ce plan. */
 export default function ComptesRendusPage({ planId }: { planId?: number } = {}) {
   const { t } = useI18n();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const comptes = useComptesRendus();
   const [ouvert, setOuvert] = useState<number | null>(Number(params.get("id")) || null);
   // Un clic sur une notification change ?id= sans remonter la page : on ouvre le compte rendu demandé.
@@ -38,6 +38,14 @@ export default function ComptesRendusPage({ planId }: { planId?: number } = {}) 
     setDemandeVue(demande);
     if (demande) setOuvert(demande);
   }
+  // Fermer retire le numéro de l'adresse : la même notification rouvre alors son compte rendu.
+  const fermer = () => {
+    setOuvert(null);
+    if (!params.has("id")) return;
+    const reste = new URLSearchParams(params);
+    reste.delete("id");
+    setParams(reste, { replace: true });
+  };
   const rows = (comptes.data ?? []).filter((c) => planId === undefined || c.plan_id === planId);
   const courant = rows.find((c) => c.id === ouvert) ?? null;
   const aRediger = rows.filter((c) => c.etat !== "remis");
@@ -84,7 +92,7 @@ export default function ComptesRendusPage({ planId }: { planId?: number } = {}) 
           </Panel>
         </details>
       )}
-      {courant && <CompteRenduPopup key={courant.id} compte={courant} onClose={() => setOuvert(null)} />}
+      {courant && <CompteRenduPopup key={courant.id} compte={courant} onClose={fermer} />}
     </div>
   );
 }

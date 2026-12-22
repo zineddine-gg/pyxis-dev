@@ -73,6 +73,8 @@ export type RapportExerciceResume = {
   fin: "terminee" | "interrompue";
   note: number | null;
   destinataire: string;
+  destinataire_role: string;
+  destinataire_territoire: string | null;
   a_transmettre: boolean;
 };
 export type RapportExercice = RapportExerciceResume & {

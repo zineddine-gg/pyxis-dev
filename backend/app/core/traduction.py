@@ -52,6 +52,11 @@ def _modeles() -> list[tuple[re.Pattern[str], str]]:
     return [(rx, ar) for _, rx, ar in modeles]
 
 
+# Nom d'un plan inséré dans un message (« Plan communal — El Kseur » ; minuscule au milieu d'une phrase).
+_NOM_PLAN = re.compile(r"[Pp]lan (communal|de wilaya|national) — ([^:.;(]+)")
+_NOM_PLAN_AR = {"communal": "المخطط البلدي", "de wilaya": "مخطط الولاية", "national": "المخطط الوطني"}
+
+
 def _valeur(valeur: str, profondeur: int) -> str:
     """Une valeur insérée garde son texte, sauf si c'est un libellé fixe (ou un message) qui a sa version arabe, ou une
     liste de libellés fixes séparés par « ; » (consignes d'une évacuation)."""
@@ -59,7 +64,11 @@ def _valeur(valeur: str, profondeur: int) -> str:
         parties = [_exacts().get(p) for p in valeur.split(" ; ")]
         if all(parties):
             return "؛ ".join(p for p in parties if p)
-    return _traduire(valeur, profondeur + 1) or valeur
+    plan = _NOM_PLAN.fullmatch(valeur)
+    if plan:
+        return f"{_NOM_PLAN_AR[plan[1]]} — {plan[2]}"
+    # Un libellé fixe inséré au milieu d'une phrase commence par une minuscule (« siège de la daïra »).
+    return _traduire(valeur, profondeur + 1) or _exacts().get(valeur[:1].upper() + valeur[1:]) or valeur
 
 
 def _traduire(texte: str, profondeur: int = 0) -> str | None:

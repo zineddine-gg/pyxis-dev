@@ -119,6 +119,7 @@ export default function PreparationPlan({ plan }: { plan: PlanOrsec }) {
               <input className="pro-input" type="file" accept="application/pdf,image/jpeg,image/png" disabled={pending}
                 onChange={(e) => {
                   const fichier = e.target.files?.[0];
+                  e.target.value = ""; // le même fichier peut être choisi de nouveau après une erreur
                   if (fichier) void faire(() => preparationActions.joindre(plan.id, fichier), t("s13.prep.pieceJointe"));
                 }} />
             </Field>

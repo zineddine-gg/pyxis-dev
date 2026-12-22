@@ -619,7 +619,11 @@ function ScanSigne({ plan, quoi }: { plan: PlanOrsec; quoi: "plan" | "visa" }) {
     <>
       <Field label={t(quoi === "plan" ? "l5.scan.plan" : "l5.scan.visa")} hint={t("l5.scan.hint")}>
         <input className="pro-input" type="file" accept="application/pdf,image/jpeg,image/png" disabled={envoi}
-          onChange={(e) => void deposer(e.target.files?.[0])} />
+          onChange={(e) => {
+            const fichier = e.target.files?.[0];
+            e.target.value = ""; // le même fichier peut être choisi de nouveau après une erreur
+            void deposer(fichier);
+          }} />
       </Field>
       {depose && le && (
         <p className="pro-muted">
@@ -662,7 +666,11 @@ function ActesSignes({ plan }: { plan: PlanOrsec }) {
             {plan.peut_deposer_scan_acte && (
               <Field label={t(`s7.da.${quoi}`)}>
                 <input className="pro-input" type="file" accept="application/pdf,image/jpeg,image/png" disabled={envoi !== null}
-                  onChange={(e) => void deposer(quoi, e.target.files?.[0])} />
+                  onChange={(e) => {
+            const fichier = e.target.files?.[0];
+            e.target.value = ""; // le même fichier peut être choisi de nouveau après une erreur
+            void deposer(quoi, fichier);
+          }} />
               </Field>
             )}
             {le && (
@@ -709,7 +717,11 @@ function ScanDeliberation({ plan }: { plan: PlanOrsec }) {
     <>
       <Field label={t("s13.prep.deliberationScan")} hint={t("l5.scan.hint")}>
         <input className="pro-input" type="file" accept="application/pdf,image/jpeg,image/png" disabled={envoi}
-          onChange={(e) => void deposer(e.target.files?.[0])} />
+          onChange={(e) => {
+            const fichier = e.target.files?.[0];
+            e.target.value = ""; // le même fichier peut être choisi de nouveau après une erreur
+            void deposer(fichier);
+          }} />
       </Field>
       {le && <p className="pro-muted">{t("l5.scan.deposited", { date: formatDateTime(le, lang) })}</p>}
     </>

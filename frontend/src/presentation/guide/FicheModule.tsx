@@ -2,15 +2,9 @@
 import { MODE_DEMO } from "../pages/auth/DemoAccounts";
 import { ListeEtapes } from "./elements";
 import type { Texte } from "./guideContenu";
-import { MOMENTS, NOMS_ROLES, type ModuleGuide, type MomentGuide, type RoleModule } from "./modules/typesModule";
+import { MOMENTS, NOMS_ROLES, type ModuleGuide, type RoleModule } from "./modules/typesModule";
+import { TITRES_MOMENTS } from "./titresMoments";
 import { useTexte } from "./useTexte";
-
-export const TITRES_MOMENTS: Record<MomentGuide, Texte> = {
-  avant: { fr: "Avant la crise", ar: "قبل الأزمة" },
-  alerte: { fr: "Une alerte arrive", ar: "عند وصول إنذار" },
-  plan: { fr: "Pendant le plan ORSEC", ar: "أثناء مخطط ORSEC" },
-  apres: { fr: "Après", ar: "بعد ذلك" },
-};
 
 const L = {
   module: { fr: "Module", ar: "المقياس" },

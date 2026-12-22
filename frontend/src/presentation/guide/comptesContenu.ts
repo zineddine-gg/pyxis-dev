@@ -26,10 +26,10 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "avant",
         titre: tx("Approuver le plan communal", "المصادقة على المخطط البلدي"),
-        texte: tx("Le secrétaire général vous soumet le plan rédigé. Vous l'approuvez par arrêté, après la délibération de l'APC, ou vous le renvoyez avec un motif. Le plan part ensuite au visa du wali.", "يقدم لكم الأمين العام المخطط المحرر. تصادقون عليه بقرار بعد مداولة المجلس الشعبي البلدي، أو تعيدونه مع ذكر السبب. ثم يُحال المخطط إلى تأشيرة الوالي."),
+        texte: tx("Le secrétaire général vous soumet le plan rédigé. Vous joignez le scan du plan signé et celui de la délibération de l'APC, puis vous l'approuvez par arrêté ; ou vous le renvoyez avec un motif. Le plan part ensuite au visa du wali.", "يقدم لكم الأمين العام المخطط المحرر. ترفقون نسخة المخطط الموقّع ونسخة مداولة المجلس الشعبي البلدي، ثم تصادقون عليه بقرار؛ أو تعيدونه مع ذكر السبب. ثم يُحال المخطط إلى تأشيرة الوالي."),
         ou: tx("Plan ORSEC › Le plan › Rédaction du plan", "مخطط ORSEC › المخطط › إعداد المخطط"),
         capture: cap("apc-redaction", "Le plan rédigé et l'état des 13 fiches", "المخطط المحرر وحالة البطاقات الثلاث عشرة"),
-        aSavoir: tx("Une fois approuvé et visé (décret 19-59, art. 10), le plan est verrouillé. Pour le réviser, on ouvre une nouvelle version.", "بعد المصادقة والتأشير (المرسوم 19-59، المادة 10) يُقفل المخطط. ولمراجعته تُفتح نسخة جديدة."),
+        aSavoir: tx("La délibération ne peut pas dater d'avant l'ouverture de cette version du plan. Une fois approuvé et visé (décret 19-59, art. 10), le plan est verrouillé. Pour le réviser, on ouvre une nouvelle version.", "لا يمكن أن يسبق تاريخ المداولة تاريخ فتح هذه النسخة من المخطط. بعد المصادقة والتأشير (المرسوم 19-59، المادة 10) يُقفل المخطط. ولمراجعته تُفتح نسخة جديدة."),
       },
       {
         moment: "avant",
@@ -135,7 +135,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "apres",
         titre: tx("Passer en relèvement", "الانتقال إلى التعافي"),
-        texte: tx("Quand l'urgence est finie, « Passer en relèvement ». Vous suivez alors les quatre mesures : services essentiels, vie normale, reprise économique, soutien psychologique et santé.", "عند انتهاء الاستعجال، « الانتقال إلى التعافي ». تتابعون عندها التدابير الأربعة: الخدمات الأساسية، الحياة العادية، استئناف النشاط الاقتصادي، الدعم النفسي والصحة."),
+        texte: tx("Quand l'urgence est finie, « Passer en relèvement ». Vous suivez alors les quatre mesures : services essentiels, vie normale, reprise économique, soutien psychologique et santé. Une mesure « Non attribuée » n'a pas de module : choisissez, parmi les modules déjà mobilisés, celui qui la suit.", "عند انتهاء الاستعجال، « الانتقال إلى التعافي ». تتابعون عندها التدابير الأربعة: الخدمات الأساسية، الحياة العادية، استئناف النشاط الاقتصادي، الدعم النفسي والصحة. التدبير « غير المسند » ليس له مقياس: اختاروا من بين المقاييس المجندة من يتابعه."),
         ou: tx("Plan › Conduite du plan", "المخطط › قيادة المخطط"),
         capture: cap("apc-releve", "Le plan en relèvement et ses mesures", "المخطط في مرحلة التعافي وتدابيره"),
         aSavoir: tx("Décret 19-59, art. 18, et loi 24-04, art. 80.", "المرسوم 19-59، المادة 18، والقانون 24-04، المادة 80."),
@@ -181,7 +181,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "avant",
         titre: tx("Approuver votre plan, viser ceux des communes", "المصادقة على مخططكم والتأشير على مخططات البلديات"),
-        texte: tx("Vous approuvez le plan de wilaya par arrêté. Pour une commune, le président de l'APC approuve d'abord, puis vous visez : son plan entre en vigueur et se verrouille.", "تصادقون على مخطط الولاية بقرار. أما البلدية فيصادق رئيس مجلسها الشعبي البلدي أولا، ثم تؤشرون: يدخل مخططها حيز التنفيذ ويُقفل."),
+        texte: tx("Vous approuvez le plan de wilaya par arrêté, avec le scan du plan signé et celui de la délibération de l'assemblée. Pour une commune, le président de l'APC approuve d'abord, puis vous visez : son plan entre en vigueur et se verrouille.", "تصادقون على مخطط الولاية بقرار، مع نسخة المخطط الموقّع ونسخة مداولة المجلس. أما البلدية فيصادق رئيس مجلسها الشعبي البلدي أولا، ثم تؤشرون: يدخل مخططها حيز التنفيذ ويُقفل."),
         ou: tx("Plan ORSEC › Le plan › Rédaction du plan", "مخطط ORSEC › المخطط › إعداد المخطط"),
         capture: cap("wali-redaction", "Les plans rédigés de la wilaya et des communes", "المخططات المحررة للولاية والبلديات"),
         aSavoir: tx("Décret 19-59, art. 10. Dans l'application, le visa se donne ; il n'y a pas de bouton de refus.", "المرسوم 19-59، المادة 10. في التطبيق تُمنح التأشيرة؛ ولا يوجد زر رفض."),
@@ -287,8 +287,15 @@ export const ROLES: RoleGuide[] = [
       },
       {
         moment: "avant",
+        titre: tx("Avant de soumettre : les risques", "قبل تقديم المخطط: الأخطار"),
+        texte: tx("Trois choses doivent être prêtes : au moins une zone à risque sur la carte ; l'historique des catastrophes, ou la déclaration « aucune catastrophe connue » ; la synthèse de l'analyse des risques, dictée, écrite ou jointe. L'écran dit pour chacune « Prêt » ou « À faire ».", "ثلاثة أشياء يجب أن تكون جاهزة: منطقة واحدة على الأقل معرضة للخطر على الخريطة؛ تاريخ الكوارث أو التصريح بأنه « لا توجد أي كارثة معروفة »؛ وخلاصة تحليل الأخطار، مملاة أو مكتوبة أو مرفقة. تبيّن الشاشة أمام كل واحد « جاهز » أو « مطلوب »."),
+        ou: tx("Plan ORSEC › Le plan › Rédaction du plan", "مخطط ORSEC › المخطط › إعداد المخطط"),
+        aSavoir: tx("Décret 19-59, art. 9. Sans elles, le plan ne peut pas être soumis.", "المرسوم 19-59، المادة 9. من دونها لا يمكن تقديم المخطط."),
+      },
+      {
+        moment: "avant",
         titre: tx("Soumettre, puis consulter le plan", "تقديم المخطط ثم الاطلاع عليه"),
-        texte: tx("Quand les 13 fiches sont validées et le procès-verbal clos, « Soumettre à l'approbation ». Le plan se lit et s'imprime en arabe, comme le canevas officiel, même pendant la rédaction.", "عند المصادقة على البطاقات الثلاث عشرة وختم المحضر، « تقديم للمصادقة ». يُقرأ المخطط ويُطبع بالعربية مثل النموذج الرسمي، حتى أثناء التحرير."),
+        texte: tx("Quand les 13 fiches sont validées, le procès-verbal clos et les risques prêts, « Soumettre à l'approbation ». Le plan se lit et s'imprime en arabe, comme le canevas officiel, même pendant la rédaction.", "عند المصادقة على البطاقات الثلاث عشرة وختم المحضر وجاهزية الأخطار، « تقديم للمصادقة ». يُقرأ المخطط ويُطبع بالعربية مثل النموذج الرسمي، حتى أثناء التحرير."),
         ou: tx("Plan ORSEC › Le plan", "مخطط ORSEC › المخطط"),
         capture: cap("sg-plan", "Le plan de la commune, en arabe", "مخطط البلدية بالعربية"),
       },

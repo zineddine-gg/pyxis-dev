@@ -23,7 +23,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
-from app.core.exceptions import BusinessRuleError  # noqa: E402
 from app.core.photos import FORMATS, nettoyer  # noqa: E402
 
 # Seuls blocs qu'écrit notre propre nettoyage : tout autre bloc peut porter une donnée cachée.
@@ -81,7 +80,7 @@ def parcourir(dossier: Path, appliquer: bool) -> dict[str, list[str]]:
                 continue
             try:
                 propre = nettoyer(contenu, f.suffix)
-            except BusinessRuleError:
+            except Exception:  # noqa: BLE001 - une photo abîmée n'arrête pas le nettoyage des suivantes
                 bilan["illisibles"].append(f.name)
                 continue
             if appliquer:

@@ -170,9 +170,13 @@ class RapportExerciceService:
     # ------------------------------------------------------------------ lecture
 
     def destinataire_libelle(self, rapport: RapportExercice) -> str:
-        libelle = DESTINATAIRE_LIBELLE[rapport.destinataire_role]
+        libelle, territoire = DESTINATAIRE_LIBELLE[rapport.destinataire_role], self.destinataire_territoire(rapport)
+        return f"{libelle} — {territoire}" if territoire else libelle
+
+    @staticmethod
+    def destinataire_territoire(rapport: RapportExercice) -> str | None:
         cible = rapport.exercice.territoire.parent if rapport.destinataire_territoire_id else None
-        return f"{libelle} — {cible.nom}" if cible is not None else libelle
+        return cible.nom if cible is not None else None
 
     def _autorite_ou_representant(self, user: User, territoire: Territoire, exercice: ExerciceProgramme) -> bool:
         """L'autorité du territoire ; ou son représentant en cours, pour un exercice fini depuis le début de sa

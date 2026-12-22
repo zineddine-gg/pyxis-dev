@@ -35,7 +35,7 @@ export function point(
     pos: [p.latitude, p.longitude],
     color: exercice ? COULEUR_EXERCICE : tente ? COULEUR_TENTE : COULEUR_FIXE,
     size: 10,
-    label: exercice ? t("pc.exercice", { nom }) : nom,
+    label: exercice ? t("pc.nomExercice", { nom }) : nom,
     sub: [
       t(`pc.e.${p.emplacement_code}`),
       tente ? `${t("pc.presents", { n: ici.length })} (${ici.map((x) => x.module_numero).join(", ")})` : null,

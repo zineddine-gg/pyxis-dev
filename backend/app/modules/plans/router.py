@@ -751,7 +751,7 @@ def situation(commune_id: int | None = None, db: Session = Depends(get_db), user
     service = PlanService(db)
     commune, plan, alerte = service.situation(user, commune_id)
     # L1 : tous les plans qui couvrent la commune (plusieurs types de catastrophe en même temps).
-    plans = service.plans_de_commune(commune) if commune is not None else []
+    plans = [p for p in service.plans_de_commune(commune) if not p.exercice] if commune is not None else []
     return SituationOut(
         commune=TerritoireRef.of(commune) if commune else None,
         plan=PlanRef.of(plan) if plan else None,

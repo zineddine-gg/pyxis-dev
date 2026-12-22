@@ -149,6 +149,13 @@ def texte_consignes(codes: list[str] | None) -> str:
     return " ; ".join(CONSIGNES_EVACUATION.get(c, c) for c in codes or [])
 
 
+def _cercle(evacuation: Evacuation) -> tuple[float, float, int] | None:
+    """Centre et rayon de l'évacuation, si elle est tracée."""
+    if evacuation.latitude is None or evacuation.longitude is None or not evacuation.rayon_m:
+        return None
+    return evacuation.latitude, evacuation.longitude, evacuation.rayon_m
+
+
 def lieu(evacuation: Evacuation) -> str:
     """« zone « Oued Soummam — rive gauche » (El Kseur) » ou « cercle de 500 m (El Kseur) » : aucun texte libre."""
     if evacuation.zone_id is not None or (evacuation.rayon_m is None and evacuation.zone_libelle):
@@ -774,6 +781,26 @@ class EvacuationService:
         self.db.refresh(evacuation)
         return evacuation
 
+    def _autre_evacuation_en_cours(self, evacuation: Evacuation) -> bool:
+        """Une autre évacuation réelle, décidée et pas levée (de ce plan ou d'un autre plan actif), touche le même
+        endroit : cercles qui se recoupent ; sans cercle des deux côtés, communes prévenues en commun."""
+        autres = self.db.scalars(select(Evacuation).join(Plan, Evacuation.plan_id == Plan.id).where(
+            Evacuation.id != evacuation.id, Evacuation.etat == DECIDEE, Evacuation.exercice.is_(False),
+            Plan.etat == "declenche", Plan.exercice.is_(False)))
+        cercle = _cercle(evacuation)
+        ici: set[int] | None = None
+        for autre in autres:
+            autre_cercle = _cercle(autre)
+            if cercle and autre_cercle:
+                (lat1, lon1, r1), (lat2, lon2, r2) = cercle, autre_cercle
+                if distance_km(lat1, lon1, lat2, lon2) * 1000 < r1 + r2:
+                    return True
+                continue
+            ici = self.territoires_citoyens(evacuation) if ici is None else ici
+            if ici & self.territoires_citoyens(autre):
+                return True
+        return False
+
     def lever(self, evacuation_id: int, user: User, motif_code: str, precision: str | None) -> Evacuation:
         """Fin de l'évacuation : les modules prévenus, la Protection civile et les habitants le sont aussi."""
         evacuation = self._a_decider(evacuation_id, user)
@@ -787,6 +814,12 @@ class EvacuationService:
             raise ConflictError(
                 "L'accès à cette zone est encore interdit : le module 2 doit le rouvrir avant que le retour des habitants "
                 "soit autorisé. Pour lever l'évacuation maintenant, choisissez un autre motif."
+            )
+        if motif_code == "retour_autorise" and not plan.exercice and self._autre_evacuation_en_cours(evacuation):
+            # Relecture du 22/12 : les mêmes habitants ne lisent pas « vous pouvez rentrer » et « quittez les lieux ».
+            raise ConflictError(
+                "Une autre évacuation est encore en cours au même endroit : le retour des habitants ne peut pas être "
+                "autorisé. Levez-la d'abord, ou choisissez un autre motif."
             )
         with atomic(self.db):
             self._passer(evacuation, DECIDEE, dict(

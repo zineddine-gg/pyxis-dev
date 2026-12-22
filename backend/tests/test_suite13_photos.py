@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.exceptions import BusinessRuleError
 from app.modules.redaction.scans import ScanStorage
 from app.modules.signalements.storage import PhotoStorage
+from scripts import nettoyer_photos
 from scripts.nettoyer_photos import deja_propre, parcourir
 from tests.conftest import PNG, auth, create_signalement, register
 
@@ -118,6 +119,38 @@ def test_scan_pris_au_telephone_nettoye_et_pdf_garde(tmp_path):
     assert not [m for m in MARQUES if m in scans.path(nom).read_bytes()]
     pdf = b"%PDF-1.4\ncontenu tel quel\n%%EOF\n"
     assert scans.path(scans.save(io.BytesIO(pdf), "application/pdf")).read_bytes() == pdf
+
+
+def test_scan_gris_16_bits_reste_lisible():
+    """Un scanner peut produire un PNG gris sur 16 bits : le trait reste foncé et le fond clair (pas de page blanche)."""
+    page = Image.new("I;16", (40, 40), 60000)
+    page.paste(9000, (10, 10, 30, 30))
+    tampon = io.BytesIO()
+    page.save(tampon, format="PNG")
+    with Image.open(io.BytesIO(photos.nettoyer(tampon.getvalue(), ".png"))) as rendue:
+        assert rendue.getpixel((2, 2))[0] > 220 and rendue.getpixel((20, 20))[0] < 50
+
+
+def test_exif_abime_ne_fait_pas_perdre_la_photo(monkeypatch, tmp_path):
+    """L'EXIF est seulement lu : incohérent, il est ignoré. Une photo qui échoue n'arrête pas le nettoyage des autres."""
+    tampon = io.BytesIO()
+    Image.new("RGB", (30, 20), "red").save(tampon, format="JPEG", comment=b"secret")
+    with monkeypatch.context() as m:
+        m.setattr(Image.Image, "getexif", lambda self: (_ for _ in ()).throw(TypeError("EXIF abîmé")))
+        with Image.open(io.BytesIO(photos.nettoyer(tampon.getvalue(), ".jpg"))) as rendue:
+            assert rendue.size == (30, 20)
+    for nom in ("a.jpg", "b.jpg", "c.jpg"):
+        (tmp_path / nom).write_bytes(tampon.getvalue())
+    vrai, vues = nettoyer_photos.nettoyer, []
+
+    def une_sur_trois(contenu, extension):
+        vues.append(1)
+        if len(vues) == 2:
+            raise TypeError("imprévu")
+        return vrai(contenu, extension)
+    monkeypatch.setattr(nettoyer_photos, "nettoyer", une_sur_trois)
+    bilan = nettoyer_photos.parcourir(tmp_path, True)
+    assert bilan["illisibles"] == ["b.jpg"] and bilan["nettoyees"] == ["a.jpg", "c.jpg"]
 
 
 def test_les_anciennes_photos_sont_nettoyees_une_fois(tmp_path):

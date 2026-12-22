@@ -24,6 +24,7 @@ from app.core.access.permissions import RoleCode
 from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
+from app.modules.designations import horloge
 from app.modules.journal.service import journaliser
 from app.modules.organismes.models import TypeCatastrophe
 from app.modules.redaction.models import EvenementHistorique, PlanOrsec
@@ -87,7 +88,7 @@ class HistoriqueService:
         )
         for r in rapports:
             p = r.plan
-            jour = p.declenche_le.date() if p.declenche_le else r.cree_le.date()
+            jour = horloge.date_de(p.declenche_le or r.cree_le)
             lignes.append({
                 "source": "rapport", "id": r.id, "reference": r.reference, "date": jour,
                 "territoire": p.territoire.nom, "type_code": p.type_code, "type_libelle": types.get(p.type_code, p.type_code),
@@ -125,7 +126,7 @@ class HistoriqueService:
         jour = data.get("date_evenement")
         if not isinstance(jour, date):
             raise BusinessRuleError("Indiquez la date de l'événement.")
-        if not DATE_MIN <= jour <= _now().date():
+        if not DATE_MIN <= jour <= horloge.aujourdhui(self.db):
             raise BusinessRuleError("La date de l'événement doit être passée (après 1900).")
         type_code = str(data.get("type_code") or "")
         if type_code not in self._types():
@@ -149,6 +150,12 @@ class HistoriqueService:
             )
             self.db.add(evenement)
             self.db.flush()
+            # La déclaration « aucune catastrophe connue » ne tient plus (plan en rédaction du territoire et de la
+            # wilaya qui le contient) ; un plan soumis ou approuvé garde la sienne, son export suit l'historique.
+            for ouvert in self.db.scalars(select(PlanOrsec).where(
+                    PlanOrsec.territoire_id.in_([i for i in (territoire.id, territoire.parent_id) if i is not None]),
+                    PlanOrsec.etat == "en_redaction", PlanOrsec.aucune_catastrophe_le.is_not(None))):
+                ouvert.aucune_catastrophe_le = ouvert.aucune_catastrophe_par_id = None
             journaliser(self.db, user, "HISTORIQUE_CATASTROPHE_AJOUTE", "historique_catastrophe", evenement.id,
                         territoire=territoire.nom, type=type_code, date=jour.isoformat())
         self.db.refresh(evenement)

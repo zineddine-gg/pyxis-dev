@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.core.database import new_session
 from app.modules.conseil_ia import client as client_ia
 from app.modules.conseil_ia import file
-from app.modules.conseil_ia.models import ConseilAvis
+from app.modules.conseil_ia.models import ConseilAvis, ConseilCalcul
 from app.modules.journal.models import Journal
 from tests.conftest import auth, plan_sans_evacuation
 
@@ -75,7 +75,11 @@ def test_seul_le_demandeur_et_conseil_existant(client, demo, calcule):
 
 def test_journal_et_statistiques_anonymes_exercice_a_part(client, demo, calcule, db):
     reel = calcule()
-    ex = calcule(exercice=True, type_code="C3")
+    # Lot 1 : le conseiller est muet pendant un exercice ; les conseils d'exercice déjà en base restent comptés à part.
+    ex = calcule(type_code="C3")
+    with new_session() as s:
+        s.get(ConseilCalcul, ex).exercice = True
+        s.commit()
     _avis(client, demo, reel, numero="C1", utile=True)
     _avis(client, demo, reel, numero="C2", utile=False, motif_code="pas_clair")
     _avis(client, demo, ex, numero="C1", utile=False, motif_code="faux")

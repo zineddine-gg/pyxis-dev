@@ -106,6 +106,9 @@ class RapportResume(BaseModel):
     niveau: str
     exercice: bool
     destinataire: str
+    # Pour l'écran en arabe : rôle et territoire à part (le libellé ci-dessus est en français).
+    destinataire_role: str
+    destinataire_territoire: str | None = None
     auteur: str
     cree_le: datetime
     # Suite 13, tâche 103 : aucun compte du destinataire dans l'application ; l'autorité du plan le transmet elle-même.
@@ -119,7 +122,9 @@ class RapportResume(BaseModel):
     def of(cls, r, user: User) -> "RapportResume":
         return cls(
             id=r.id, reference=r.reference, plan_id=r.plan_id, plan=r.plan.libelle, niveau=r.plan.niveau,
-            exercice=r.plan.exercice, destinataire=r.destinataire_libelle, auteur=r.auteur.nom_complet, cree_le=r.cree_le,
+            exercice=r.plan.exercice, destinataire=r.destinataire_libelle,
+            destinataire_role=r.destinataire_role,
+            destinataire_territoire=r.destinataire_territoire.nom if r.destinataire_territoire else None, auteur=r.auteur.nom_complet, cree_le=r.cree_le,
             sans_destinataire=r.sans_destinataire, transmis_le=r.transmis_le,
             transmis_par=r.transmis_par.nom_complet if r.transmis_par else None,
             peut_noter_transmission=r.sans_destinataire and conduit_crise(user, r.plan.territoire, object_session(r)),

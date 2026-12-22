@@ -236,6 +236,8 @@ export type RapportResume = {
   niveau: "commune" | "wilaya" | "national";
   exercice: boolean;
   destinataire: string;
+  destinataire_role: string;
+  destinataire_territoire: string | null;
   auteur: string;
   cree_le: string;
   /** Suite 13, tâche 103 : aucun compte du destinataire ; l'autorité du plan transmet le rapport par ses canaux. */

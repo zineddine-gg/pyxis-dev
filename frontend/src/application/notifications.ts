@@ -260,6 +260,8 @@ export function targetOf(notification: Notification, user: User): string | null 
   const autorite = crise === "president_apc" || crise === "wali" || crise === "ministre";
   if (role === "citoyen" && notification.evenement.startsWith("EVACUATION_CITOYENS")) return EVACUATIONS_PATH;
   if (role === "citoyen") return type === "signalement" && id ? `/mes-signalements/${id}` : "/dashboard";
+  // Une commune voisine apprend l'évacuation d'un plan qu'elle ne lit pas : la carte publique des évacuations.
+  if (notification.evenement.startsWith("EVACUATION_COMMUNE")) return EVACUATIONS_PATH;
   const suivi = cibleSuivi(notification, user, autorite);
   if (suivi !== undefined) return suivi;
   switch (type) {
@@ -269,6 +271,9 @@ export function targetOf(notification: Notification, user: User): string | null 
       if (autorite) return `/pro/plans?id=${id}`;
       if (role === "secretaire_general") return "/pro/rapports";
       return role === "agent_module" ? "/pro/appels" : `/pro/situation?plan=${id}`;
+    // Mesure du relèvement confiée au module par l'autorité : en tête de l'espace du plan.
+    case "releve":
+      return `/pro/plan-actif/${id}`;
     case "participation":
       return "/pro/appels";
     case "affectation":

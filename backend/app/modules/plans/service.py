@@ -122,10 +122,11 @@ class PlanService:
             commune = dernier.commune_ref if dernier else None
         if commune is None or commune.type != "commune":
             return None, None, None
-        plans = self.plans_de_commune(commune)
+        # Un exercice n'est jamais montré au public : il cacherait une vraie alerte (relecture du 22/12).
+        plans = [p for p in self.plans_de_commune(commune) if not p.exercice]
         if plans:
             return commune, plans[0], None
-        alertes = self.repo.alerts({commune.id})
+        alertes = [a for a in self.repo.alerts({commune.id}) if not a.plan_source.exercice]
         return commune, None, alertes[0] if alertes else None
 
     def plans_de_commune(self, commune: Territoire) -> list[Plan]:

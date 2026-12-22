@@ -12,6 +12,7 @@ import { CHAMPS_COMPTE_RENDU, dureeLisible, type CompteRendu, type ContenuRappor
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDate, formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
+import { destinataireRapport } from "../destinataireRapport";
 import { ConseilsIA } from "../ConseilsIA";
 import { FinExercice, RapportExercicePopup } from "../rapportExercice";
 import { btn, useSpace } from "../space";
@@ -21,9 +22,23 @@ import { Badge, Drawer, Dl, Empty, Field, PageHead, Panel } from "../ui";
 export default function RapportsPage() {
   const { t, lang } = useI18n();
   const space = useSpace();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  // Fermer retire le numéro de l'adresse : la même notification rouvre alors son rapport.
+  const oublier = (cle: "id" | "exercice") => {
+    if (!params.has(cle)) return;
+    const reste = new URLSearchParams(params);
+    reste.delete(cle);
+    setParams(reste, { replace: true });
+  };
   const rapports = useRapports();
-  const [ouvert, setOuvert] = useState<number | null>(Number(params.get("id")) || null);
+  // Rapport demandé par un lien (notification) : suivi aussi quand la page est déjà ouverte.
+  const demande = Number(params.get("id")) || null;
+  const [ouvert, setOuvert] = useState<number | null>(demande);
+  const [demandeVue, setDemandeVue] = useState(demande);
+  if (demande !== demandeVue) {
+    setDemandeVue(demande);
+    if (demande) setOuvert(demande);
+  }
   const rows = rapports.data ?? [];
 
   return (
@@ -56,14 +71,23 @@ export default function RapportsPage() {
           </div>
         </Panel>
       )}
-      {ouvert && <RapportPopup id={ouvert} onClose={() => setOuvert(null)} />}
-      <RapportsExercice demande={Number(params.get("exercice")) || null} />
+      {ouvert && (
+        <RapportPopup
+          key={ouvert}
+          id={ouvert}
+          onClose={() => {
+            setOuvert(null);
+            oublier("id");
+          }}
+        />
+      )}
+      <RapportsExercice demande={Number(params.get("exercice")) || null} onFerme={() => oublier("exercice")} />
     </div>
   );
 }
 
 /** Suite 13, tâche 102 (décret 19-59, art. 48) : rapports des exercices finis, même sans plan déclenché. */
-function RapportsExercice({ demande }: { demande: number | null }) {
+function RapportsExercice({ demande, onFerme }: { demande: number | null; onFerme: () => void }) {
   const { t, tc, lang } = useI18n();
   const space = useSpace();
   const rapports = useRapportsExercice();
@@ -105,13 +129,22 @@ function RapportsExercice({ demande }: { demande: number | null }) {
           </div>
         </Panel>
       )}
-      {ouvert && <RapportExercicePopup exerciceId={ouvert} onClose={() => setOuvert(null)} />}
+      {ouvert && (
+        <RapportExercicePopup
+          key={ouvert}
+          exerciceId={ouvert}
+          onClose={() => {
+            setOuvert(null);
+            onFerme();
+          }}
+        />
+      )}
     </>
   );
 }
 
 function Ligne({ rapport: r, lang, onOpen }: { rapport: RapportResume; lang: string; onOpen: () => void }) {
-  const { t } = useI18n();
+  const { t, tc } = useI18n();
   const space = useSpace();
   return (
     <tr>
@@ -119,7 +152,7 @@ function Ligne({ rapport: r, lang, onOpen }: { rapport: RapportResume; lang: str
         <strong>{r.reference}</strong> · {r.plan} {r.exercice && <Badge tone="info">{t("s3.exercise")}</Badge>}
       </td>
       <td>
-        {r.auteur} → {r.destinataire}{" "}
+        {r.auteur} → {destinataireRapport(t, tc, r)}{" "}
         {r.sans_destinataire && (
           <Badge tone={r.transmis_le ? "success" : "warning"}>
             {r.transmis_le ? t("s13.rap.transmis", { date: formatDate(r.transmis_le, lang) }) : t("s13.rap.aTransmettre")}
@@ -137,7 +170,7 @@ function Ligne({ rapport: r, lang, onOpen }: { rapport: RapportResume; lang: str
 }
 
 function RapportPopup({ id, onClose }: { id: number; onClose: () => void }) {
-  const { t, lang } = useI18n();
+  const { t, tc, lang } = useI18n();
   const space = useSpace();
   const { fail } = useToast();
   const rapport = useRapport(id);
@@ -211,7 +244,7 @@ function RapportPopup({ id, onClose }: { id: number; onClose: () => void }) {
         </Panel>
       )}
       {r?.sans_destinataire && <Transmission key={r.transmis_le ?? ""} rapport={r} />}
-      {r && <ContenuRapportVue contenu={r.contenu} destinataire={r.destinataire} />}
+      {r && <ContenuRapportVue contenu={r.contenu} destinataire={destinataireRapport(t, tc, r)} />}
       {/* Suite 6, tâche 44 : leçons à tirer après la levée, proposées par l'IA (aide à la décision). */}
       {r && <ConseilsIA key={`cia-rap-${r.id}`} planId={r.plan_id} exercice={r.exercice} cas={["apres_levee", ...(r.exercice ? (["apres_exercice"] as const) : [])]} />}
       {r && r.comptes_rendus.length > 0 && <ComptesRendusVue comptes={r.comptes_rendus} />}
@@ -222,7 +255,7 @@ function RapportPopup({ id, onClose }: { id: number; onClose: () => void }) {
 /** Suite 13, tâche 103 (décret 19-59, art. 48) : le destinataire n'a pas de compte. L'autorité du plan transmet le rapport
  *  elle-même et note la date ; les autres lecteurs voient où il en est. */
 function Transmission({ rapport: r }: { rapport: Rapport }) {
-  const { t, lang } = useI18n();
+  const { t, tc, lang } = useI18n();
   const space = useSpace();
   const { notify, fail } = useToast();
   // Jour d'Alger (UTC+1), comme le serveur.
@@ -248,8 +281,8 @@ function Transmission({ rapport: r }: { rapport: Rapport }) {
     <div className={`pro-callout ${r.transmis_le ? "tone-success" : "tone-warning"}`} role="status">
       <p>
         {r.transmis_le
-          ? t("s13.rap.dejaTransmis", { qui: r.destinataire, date: formatDate(r.transmis_le, lang), par: r.transmis_par ?? "—" })
-          : t(r.peut_noter_transmission ? "s13.rap.sansCompte" : "s13.rap.sansCompteLu", { qui: r.destinataire })}
+          ? t("s13.rap.dejaTransmis", { qui: destinataireRapport(t, tc, r), date: formatDate(r.transmis_le, lang), par: r.transmis_par ?? "—" })
+          : t(r.peut_noter_transmission ? "s13.rap.sansCompte" : "s13.rap.sansCompteLu", { qui: destinataireRapport(t, tc, r) })}
       </p>
       {r.peut_noter_transmission && (
         <form className="s3-start" onSubmit={noter}>

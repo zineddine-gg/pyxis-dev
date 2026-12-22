@@ -272,6 +272,68 @@ def test_retour_refuse_tant_que_l_acces_a_la_zone_est_interdit(client, demo):
     assert "Attendez les consignes" in _notifs(client, demo(CITOYEN), "EVACUATION_CITOYENS_LEVEE")[0]["message"]
 
 
+def _evacuer(client, demo, pid, compte=APC, **changements) -> int:
+    res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(compte)), json={**EVACUATION, **changements})
+    assert res.status_code == 201, res.text
+    return res.json()["id"]
+
+
+@pytest.mark.parametrize(("autre_plan", "ecart", "refuse"), [(False, 0.002, True), (False, 0.05, False), (True, 0.002, True)])
+def test_retour_refuse_si_une_autre_evacuation_couvre_le_meme_endroit(client, demo, autre_plan, ecart, refuse):
+    """Relecture du 22/12 : 400 m de rayon chacun ; 0,002 degré = 220 m (les cercles se recoupent), 0,05 = 5,5 km."""
+    demo(APC)
+    pid = plan_sans_evacuation(f"{APC}@cadm.dz", "C4", "Feux de forêt sur Djebel Arbalou.", False)
+    eid = _evacuer(client, demo, pid)
+    autre = plan_sans_evacuation(f"{APC}@cadm.dz", "C2", "Crue de la Soummam.", False) if autre_plan else pid
+    seconde = _evacuer(client, demo, autre, latitude=CERCLE["latitude"] + ecart)
+    url = f"/api/evacuations/{eid}/lever"
+    res = client.post(url, headers=auth(demo(APC)), json={"motif_code": "retour_autorise"})
+    if not refuse:
+        assert res.status_code == 200, res.text
+        return
+    assert res.status_code == 409 and "autre évacuation" in res.json()["detail"] and ARABE.search(res.json()["detail_ar"])
+    assert _notifs(client, demo(CITOYEN), "EVACUATION_CITOYENS_LEVEE") == []
+    # L'autre levée d'abord (elle attend les consignes), le retour redevient possible.
+    assert client.post(f"/api/evacuations/{seconde}/lever", headers=auth(demo(APC)),
+                       json={"motif_code": "danger_ecarte"}).status_code == 200
+    assert client.post(url, headers=auth(demo(APC)), json={"motif_code": "retour_autorise"}).status_code == 200
+
+
+def test_une_evacuation_d_exercice_ne_bloque_pas_le_vrai_retour(client, demo):
+    demo(APC)
+    pid = plan_sans_evacuation(f"{APC}@cadm.dz", "C4", "Feux de forêt sur Djebel Arbalou.", False)
+    exercice = plan_sans_evacuation(f"{APC}@cadm.dz", "C2", "Exercice de crue.", True)
+    eid = _evacuer(client, demo, pid)
+    _evacuer(client, demo, exercice)
+    res = client.post(f"/api/evacuations/{eid}/lever", headers=auth(demo(APC)), json={"motif_code": "retour_autorise"})
+    assert res.status_code == 200, res.text
+
+
+def test_messages_du_poste_fixe_de_la_levee_et_des_comptes_rendus_en_arabe():
+    """Relecture du 22/12 : ces messages restaient en français dans l'écran arabe."""
+    from app.core.traduction import traduire_ar
+
+    contenu = "(actions menées, ressources humaines et moyens matériels engagés, bilan, difficultés)"
+    for texte in (
+        "Plan communal — El Kseur : position du poste fixe (PCF) déclarée — siège de la daïra.",
+        "Plan communal — El Kseur : le poste fixe (PCF) change de place — siège de la Protection civile (sécurité du poste).",
+        "Plan communal — El Kseur levé.",
+        "Plan communal — El Kseur levé : vous êtes libéré. Merci.",
+        "Plan communal — El Kseur levé. Restez prudents et suivez les consignes des autorités.",
+        f"Plan communal — El Kseur : fin de la phase d'urgence : rédigez le compte rendu du module 8 pour la phase d'urgence {contenu}. "
+        "Remettez-le avant la levée du plan, qui en dépend.",
+        f"Plan communal — El Kseur : passage en phase de relèvement : rédigez au fil de la phase le compte rendu du module 8 "
+        f"pour le relèvement {contenu}. Remettez-le avant la fin de la phase : le plan ne peut pas être levé sans lui.",
+    ):
+        arabe = traduire_ar(texte)
+        assert arabe and set(LATIN.findall(arabe)) <= {"Kseur"}, (texte, arabe)
+    from app.modules.postes_commandement import models as postes
+
+    for libelles in (postes.EMPLACEMENTS_FIXE, postes.EMPLACEMENTS_TENTE, postes.MOTIFS_DEPLACEMENT, postes.MOTIFS_FERMETURE,
+                     postes.MOTIFS_DEPART, postes.MOTIFS_AUTOMATIQUES):
+        assert [x for x in libelles.values() if not traduire_ar(x)] == []
+
+
 def test_evacuation_peut_partir_par_sms_quand_le_reglage_la_nomme(client, demo, monkeypatch):
     from app.core.config import Settings, get_settings
     from app.modules.sms.models import SmsEnvoi
