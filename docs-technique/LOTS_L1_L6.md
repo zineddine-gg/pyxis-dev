@@ -212,6 +212,7 @@ Modules ajoutés : `releve`. Touchés : `redaction` (`scans.py`, `historique_cat
 | POST | /api/plans-orsec/{plan_id}/historique/{evenement_id}/retirer | secrétaire général du territoire, motif prédéfini |
 | GET | /api/plans/{plan_id}/releve | lecteurs des points de situation du plan (le suivi d'un plan levé reste lisible) |
 | PUT | /api/plans/{plan_id}/releve/{mesure} | PCF ou PCO d'un module chargé de la mesure, en phase de relèvement, module engagé |
+| PUT | /api/plans/{plan_id}/releve/{mesure}/module | suite 13, tâche 104 : autorité qui conduit le plan, en phase de relèvement ; charge un module déjà mobilisé d'une mesure que personne ne suit |
 | GET | /api/public/risques-commune/{commune_id} | public (sans compte), lecture seule |
 
 **Tables** : `historique_catastrophes`, `suivis_releve`.
