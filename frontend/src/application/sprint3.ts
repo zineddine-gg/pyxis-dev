@@ -13,6 +13,8 @@ import { useAsync } from "./useAsync";
 export const useRapports = () => useLiveAsync(() => rapportsApi.list(), []);
 export const useRapport = (id: number | null) => useLiveAsync(() => (id ? rapportsApi.get(id) : Promise.resolve(null)), [id]);
 
+export const noterTransmissionRapport = (id: number, jour: string) => rapportsApi.noterTransmission(id, jour).then(announce);
+
 export const useComptesRendus = () => useLiveAsync(() => comptesRendusApi.list(), []);
 export const compteRenduActions = {
   enregistrer: (id: number, data: Partial<Record<ChampCompteRendu, string>>) => comptesRendusApi.save(id, data).then(announce),

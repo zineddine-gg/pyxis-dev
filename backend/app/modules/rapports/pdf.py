@@ -85,7 +85,17 @@ def _tableau(pdf: FPDF, entetes: list[str], lignes: list[list[object]], largeurs
         pdf.cell(sum(largeurs), 6, "Aucun.", border=1, new_x="LMARGIN", new_y="NEXT")
 
 
-def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[dict] | None = None) -> bytes:
+def transmission_pdf(rapport) -> str | None:
+    """Suite 13, tâche 103 : rapport sans destinataire dans l'application (transmis par l'autorité, ou à transmettre)."""
+    if not rapport.sans_destinataire:
+        return None
+    if rapport.transmis_le is None:
+        return "Aucun compte du destinataire dans l'application : rapport à transmettre par l'autorité du plan."
+    return f"Transmis par l'autorité du plan, par ses canaux, le {rapport.transmis_le.strftime('%d/%m/%Y')}."
+
+
+def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[dict] | None = None,
+                transmission: str | None = None) -> bytes:
     plan = contenu.get("plan", {})
     exercice = "[EXERCICE] " if contenu.get("exercice") else ""
     pdf = _Pdf(format="A4")
@@ -99,6 +109,8 @@ def rapport_pdf(contenu: dict, compression: bool = True, comptes_rendus: list[di
     pdf.multi_cell(0, 9, latin1(f"{exercice}Rapport de levée - {plan.get('libelle', '')}"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     pdf.cell(0, 6, latin1(f"Destinataire : {contenu.get('destinataire', '-')} (décret n° 19-59, art. 48)"), new_x="LMARGIN", new_y="NEXT")
+    if transmission:
+        pdf.multi_cell(0, 6, latin1(transmission), new_x="LMARGIN", new_y="NEXT")
 
     _section(pdf, "1. Le plan")
     programme = contenu.get("exercice_programme")

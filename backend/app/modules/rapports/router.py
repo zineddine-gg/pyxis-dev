@@ -1,6 +1,6 @@
 """Consultation des rapports de levée par leur destinataire et par l'autorité qui a levé le plan."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import Response
@@ -14,7 +14,8 @@ from app.core.piece_jointe import piece_jointe
 from app.modules.auth.models import User
 from app.modules.designations.historique import libelle_de
 from app.modules.organismes.autorites import titre_autorite
-from app.modules.rapports.pdf import rapport_pdf
+from app.modules.plans.destinataires import conduit_crise
+from app.modules.rapports.pdf import rapport_pdf, transmission_pdf
 from app.modules.rapports.service import ORDRE_PHASES, PHASES_LIBELLE, RapportService
 
 router = APIRouter(prefix="/api/rapports", tags=["Rapports de levée"])
@@ -107,12 +108,21 @@ class RapportResume(BaseModel):
     destinataire: str
     auteur: str
     cree_le: datetime
+    # Suite 13, tâche 103 : aucun compte du destinataire dans l'application ; l'autorité du plan le transmet elle-même.
+    sans_destinataire: bool = False
+    transmis_le: date | None = None
+    transmis_par: str | None = None
+    # Le compte connecté peut noter (ou corriger) la date de transmission.
+    peut_noter_transmission: bool = False
 
     @classmethod
-    def of(cls, r) -> "RapportResume":
+    def of(cls, r, user: User) -> "RapportResume":
         return cls(
             id=r.id, reference=r.reference, plan_id=r.plan_id, plan=r.plan.libelle, niveau=r.plan.niveau,
             exercice=r.plan.exercice, destinataire=r.destinataire_libelle, auteur=r.auteur.nom_complet, cree_le=r.cree_le,
+            sans_destinataire=r.sans_destinataire, transmis_le=r.transmis_le,
+            transmis_par=r.transmis_par.nom_complet if r.transmis_par else None,
+            peut_noter_transmission=r.sans_destinataire and conduit_crise(user, r.plan.territoire, object_session(r)),
         )
 
 
@@ -121,26 +131,37 @@ class RapportOut(RapportResume):
     comptes_rendus: list[CompteRenduOut]
 
     @classmethod
-    def of(cls, r) -> "RapportOut":
-        return cls(**RapportResume.of(r).model_dump(), contenu=r.contenu,
+    def of(cls, r, user: User) -> "RapportOut":
+        return cls(**RapportResume.of(r, user).model_dump(), contenu=r.contenu,
                    comptes_rendus=[CompteRenduOut.of(c, r) for c in _par_phase(r.comptes_rendus)])
 
 
 @router.get("", response_model=list[RapportResume])
 def list_rapports(db: Session = Depends(get_db), user: User = Depends(_lecture)) -> list[RapportResume]:
-    return [RapportResume.of(r) for r in RapportService(db).list(user)]
+    return [RapportResume.of(r, user) for r in RapportService(db).list(user)]
 
 
 @router.get("/{rapport_id}", response_model=RapportOut)
 def get_rapport(rapport_id: int, db: Session = Depends(get_db), user: User = Depends(_lecture)) -> RapportOut:
-    return RapportOut.of(RapportService(db).get_for(rapport_id, user))
+    return RapportOut.of(RapportService(db).get_for(rapport_id, user), user)
+
+
+class TransmissionIn(BaseModel):
+    transmis_le: date
+
+
+@router.put("/{rapport_id}/transmission", response_model=RapportOut)
+def noter_transmission(rapport_id: int, data: TransmissionIn, db: Session = Depends(get_db),
+                       user: User = Depends(_lecture)) -> RapportOut:
+    """Suite 13, tâche 103 : date à laquelle l'autorité a transmis le rapport par ses canaux."""
+    return RapportOut.of(RapportService(db).noter_transmission(rapport_id, user, data.transmis_le), user)
 
 
 @router.get("/{rapport_id}/pdf")
 def get_rapport_pdf(rapport_id: int, db: Session = Depends(get_db), user: User = Depends(_lecture)) -> Response:
     rapport = RapportService(db).get_for(rapport_id, user)
     return Response(
-        content=rapport_pdf(rapport.contenu, comptes_rendus=[CompteRenduOut.of(c, rapport).model_dump()
+        content=rapport_pdf(rapport.contenu, transmission=transmission_pdf(rapport), comptes_rendus=[CompteRenduOut.of(c, rapport).model_dump()
                                                               for c in _par_phase(rapport.comptes_rendus)]),
         media_type="application/pdf",
         headers=piece_jointe(f"{rapport.reference}.pdf"),
