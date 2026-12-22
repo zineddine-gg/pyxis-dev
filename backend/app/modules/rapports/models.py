@@ -8,9 +8,9 @@ dans une phase rend un compte rendu pour cette phase ; le plan ne se lève qu'un
 phases : avec le rapport de levée, ils forment le rapport général, complet dès la levée.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -50,9 +50,15 @@ class RapportLevee(Base):
     # Plan ORSEC rédigé en vigueur à la levée (art. 48) : le rapport sert à sa révision.
     plan_orsec_id: Mapped[int | None] = mapped_column(ForeignKey("plans_orsec_redaction.id"), nullable=True, index=True)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    # Suite 13, tâche 103 : comptes du destinataire prévenus à la levée (0 : aucun compte, l'autorité du plan transmet le
+    # rapport par ses canaux ; vide pour un rapport d'avant), puis date de cette transmission, notée par l'autorité.
+    destinataires_prevenus: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    transmis_le: Mapped[date | None] = mapped_column(Date, nullable=True)
+    transmis_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
 
     plan: Mapped[Plan] = relationship(lazy="joined")
-    auteur: Mapped[User] = relationship(lazy="joined")
+    auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
+    transmis_par: Mapped[User | None] = relationship(foreign_keys=[transmis_par_id], lazy="joined")
     destinataire_territoire: Mapped[Territoire | None] = relationship(lazy="joined")
     # Comptes rendus des modules pour les deux phases du plan (tous remis avant la levée) : rapport général.
     comptes_rendus: Mapped[list["CompteRenduModule"]] = relationship(
@@ -63,6 +69,15 @@ class RapportLevee(Base):
     @property
     def reference(self) -> str:
         return f"RAP-{self.id:04d}"
+
+    @property
+    def sans_destinataire(self) -> bool:
+        """Aucun compte du destinataire (ni de son représentant) dans l'application au moment de la levée."""
+        return self.destinataires_prevenus == 0
+
+    @property
+    def a_transmettre(self) -> bool:
+        return self.sans_destinataire and self.transmis_le is None
 
     @property
     def destinataire_libelle(self) -> str:

@@ -308,6 +308,8 @@ PERMISSIONS_PREPARATION = [Perm.DESIGNATION_EQUIPE, Perm.FICHE_REDIGER, Perm.FIC
 ROLES_DELEGUES = frozenset({RoleCode.SECRETAIRE_GENERAL, RoleCode.DIRECTEUR_MODULE, RoleCode.RESPONSABLE_MODULE})
 PERMISSIONS_DELEGUEES = frozenset({
     Perm.PLAN_DECLENCHER, Perm.DEMANDE_TRAITER, Perm.PLAN_LIRE, Perm.EFFECTIFS_LIRE, Perm.INTERVENTION_LIRE,
+    # Suite 13, tâche 103 : il reçoit les rapports de levée adressés à l'autorité, donc il peut les ouvrir.
+    Perm.RAPPORT_LIRE,
 })
 
 # Niveau du plan dont chaque autorité est responsable (décret n° 19-59).

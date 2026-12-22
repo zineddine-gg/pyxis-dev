@@ -1,20 +1,20 @@
 // Rapports de levée (EQ02-140, 141) : le destinataire (wali, ministre) et l'autorité qui a levé le plan
 // consultent le rapport détaillé dans une fenêtre, et le téléchargent en PDF.
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { useI18n } from "../../../application/i18n";
-import { useRapport, useRapports } from "../../../application/sprint3";
+import { noterTransmissionRapport, useRapport, useRapports } from "../../../application/sprint3";
 import { errorMessage } from "../../../application/useAsync";
 import { rapportsApi, type SyntheseIaRapport } from "../../../data/sprint3Api";
-import { CHAMPS_COMPTE_RENDU, dureeLisible, type CompteRendu, type ContenuRapport, type RapportResume } from "../../../domain/redaction";
+import { CHAMPS_COMPTE_RENDU, dureeLisible, type CompteRendu, type ContenuRapport, type Rapport, type RapportResume } from "../../../domain/redaction";
 import TexteTraduisible from "../../components/TexteTraduisible";
 import { formatDate, formatDateTime } from "../../format";
 import { nomEtTitre } from "../autorite";
 import { ConseilsIA } from "../ConseilsIA";
 import { btn, useSpace } from "../space";
 import { useToast } from "../useToast";
-import { Badge, Drawer, Dl, Empty, PageHead, Panel } from "../ui";
+import { Badge, Drawer, Dl, Empty, Field, PageHead, Panel } from "../ui";
 
 export default function RapportsPage() {
   const { t, lang } = useI18n();
@@ -67,7 +67,14 @@ function Ligne({ rapport: r, lang, onOpen }: { rapport: RapportResume; lang: str
       <td>
         <strong>{r.reference}</strong> · {r.plan} {r.exercice && <Badge tone="info">{t("s3.exercise")}</Badge>}
       </td>
-      <td>{r.auteur} → {r.destinataire}</td>
+      <td>
+        {r.auteur} → {r.destinataire}{" "}
+        {r.sans_destinataire && (
+          <Badge tone={r.transmis_le ? "success" : "warning"}>
+            {r.transmis_le ? t("s13.rap.transmis", { date: formatDate(r.transmis_le, lang) }) : t("s13.rap.aTransmettre")}
+          </Badge>
+        )}
+      </td>
       <td>{formatDateTime(r.cree_le, lang)}</td>
       <td>
         <button type="button" className={btn(space, "soft", true)} onClick={onOpen}>
@@ -152,11 +159,58 @@ function RapportPopup({ id, onClose }: { id: number; onClose: () => void }) {
           )}
         </Panel>
       )}
+      {r?.sans_destinataire && <Transmission key={r.transmis_le ?? ""} rapport={r} />}
       {r && <ContenuRapportVue contenu={r.contenu} destinataire={r.destinataire} />}
       {/* Suite 6, tâche 44 : leçons à tirer après la levée, proposées par l'IA (aide à la décision). */}
       {r && <ConseilsIA key={`cia-rap-${r.id}`} planId={r.plan_id} exercice={r.exercice} cas={["apres_levee", ...(r.exercice ? (["apres_exercice"] as const) : [])]} />}
       {r && r.comptes_rendus.length > 0 && <ComptesRendusVue comptes={r.comptes_rendus} />}
     </Drawer>
+  );
+}
+
+/** Suite 13, tâche 103 (décret 19-59, art. 48) : le destinataire n'a pas de compte. L'autorité du plan transmet le rapport
+ *  elle-même et note la date ; les autres lecteurs voient où il en est. */
+function Transmission({ rapport: r }: { rapport: Rapport }) {
+  const { t, lang } = useI18n();
+  const space = useSpace();
+  const { notify, fail } = useToast();
+  // Jour d'Alger (UTC+1), comme le serveur.
+  const [aujourdhui] = useState(() => new Date(Date.now() + 3_600_000).toISOString().slice(0, 10));
+  const [jour, setJour] = useState(r.transmis_le ?? aujourdhui);
+  const [pending, setPending] = useState(false);
+  const cree = new Date(new Date(r.cree_le).getTime() + 3_600_000).toISOString().slice(0, 10);
+
+  async function noter(e: FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    try {
+      await noterTransmissionRapport(r.id, jour);
+      notify(t("s13.rap.note"));
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className={`pro-callout ${r.transmis_le ? "tone-success" : "tone-warning"}`} role="status">
+      <p>
+        {r.transmis_le
+          ? t("s13.rap.dejaTransmis", { qui: r.destinataire, date: formatDate(r.transmis_le, lang), par: r.transmis_par ?? "—" })
+          : t(r.peut_noter_transmission ? "s13.rap.sansCompte" : "s13.rap.sansCompteLu", { qui: r.destinataire })}
+      </p>
+      {r.peut_noter_transmission && (
+        <form className="s3-start" onSubmit={noter}>
+          <Field label={t("s13.rap.date")}>
+            <input className="pro-input" type="date" required min={cree} max={aujourdhui} value={jour} onChange={(e) => setJour(e.target.value)} />
+          </Field>
+          <button type="submit" className={btn(space, "soft", true)} disabled={pending || jour === r.transmis_le}>
+            {t(r.transmis_le ? "s13.rap.corriger" : "s13.rap.noter")}
+          </button>
+        </form>
+      )}
+    </div>
   );
 }
 

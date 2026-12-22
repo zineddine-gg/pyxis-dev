@@ -237,6 +237,11 @@ export type RapportResume = {
   destinataire: string;
   auteur: string;
   cree_le: string;
+  /** Suite 13, tâche 103 : aucun compte du destinataire ; l'autorité du plan transmet le rapport par ses canaux. */
+  sans_destinataire: boolean;
+  transmis_le: string | null;
+  transmis_par: string | null;
+  peut_noter_transmission: boolean;
 };
 
 export type PhaseRapport = { phase: string; libelle: string; debut: string | null; fin: string | null; duree_minutes: number | null };

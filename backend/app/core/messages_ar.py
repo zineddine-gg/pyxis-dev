@@ -1536,5 +1536,13 @@ MESSAGES_AR: dict[str, str] = {
     # Suite 13, tâche 101 : photo réécrite sans position GPS ni modèle de téléphone.
     "Photo illisible ou abîmée : reprenez-la, ou envoyez sans photo.": "صورة غير مقروءة أو تالفة: أعيدوا التقاطها، أو أرسلوا دون صورة.",
     "Photo trop grande ({0} millions de pixels au plus).": "الصورة كبيرة جدا ({0} مليون بكسل على الأكثر).",
+    # Suite 13, tâche 103 : rapport de levée sans destinataire dans l'application.
+    "Rapport de levée {0} à transmettre par vos canaux : aucun compte de « {1} » dans l'application. Téléchargez-le, transmettez-le, puis notez la date (décret 19-59, art. 48).": "تقرير الرفع {0} ينبغي إرساله عبر قنواتكم: لا يوجد حساب لـ« {1} » في التطبيق. حمّلوه وأرسلوه ثم سجّلوا التاريخ (المرسوم 19-59، المادة 48).",
+    "Seule l'autorité du plan note la transmission de son rapport.": "سلطة المخطط وحدها تسجّل إرسال تقريرها.",
+    "Ce rapport est arrivé à son destinataire dans l'application : rien à transmettre.": "وصل هذا التقرير إلى المرسل إليه في التطبيق: لا شيء لإرساله.",
+    "La date de transmission ne peut pas être dans le futur.": "لا يمكن أن يكون تاريخ الإرسال في المستقبل.",
+    "La date de transmission ne peut pas être avant le rapport.": "لا يمكن أن يكون تاريخ الإرسال قبل التقرير.",
+    "Aucun compte du destinataire dans l'application : rapport à transmettre par l'autorité du plan.": "لا يوجد حساب للمرسل إليه في التطبيق: تقرير ترسله سلطة المخطط.",
+    "Transmis par l'autorité du plan, par ses canaux, le {0}.": "أرسلته سلطة المخطط عبر قنواتها بتاريخ {0}.",
 }
 # fmt: on

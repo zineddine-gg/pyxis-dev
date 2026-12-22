@@ -400,7 +400,9 @@ _ADDED_COLUMNS = {
                               "document_fige": "JSON", "document_fige_le": "TIMESTAMP WITH TIME ZONE"},
     # L5 : missions de la phase de relèvement d'une fiche du plan
     "fiches_plan": {"missions_releve": "JSON"},
-    "rapports_levee": {"plan_orsec_id": "INTEGER"},
+    # Suite 13, tâche 103 : rapport sans destinataire dans l'application, transmis par l'autorité elle-même.
+    "rapports_levee": {"plan_orsec_id": "INTEGER", "destinataires_prevenus": "INTEGER",
+                       "transmis_le": "DATE", "transmis_par_id": "INTEGER"},
     "plans": {
         "periode_id": "INTEGER",
         # OC-13 C1 (D37) : dernier rappel des points de situation de la Protection civile et début de la période

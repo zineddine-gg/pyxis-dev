@@ -3,6 +3,9 @@
 À la levée, l'autorité du plan adresse un rapport détaillé à l'autorité de niveau supérieur (décret n° 19-59,
 art. 48) : commune → wali, wilaya → ministre de l'Intérieur, national → Premier ministre (sans compte sur la
 plateforme : le ministre, auteur du rapport, le consulte et le transmet).
+Suite 13, tâche 103 : le représentant en cours du destinataire reçoit aussi le rapport (`autorites_crise`) ; quand
+personne ne peut le recevoir, l'autorité du plan est prévenue que le rapport est « à transmettre par vos canaux » et
+note la date de cette transmission (même principe que la mise en alerte, plans/alerte_autorite.py).
 Le plan a deux phases : urgence (code « urgence ») puis relèvement (reconstruction). Le PCF de chaque module
 engagé dans une phase rédige le compte rendu de son module pour cette phase (actions, ressources humaines et
 matérielles engagées, bilan, difficultés). Au passage en relèvement, on demande à la fois le compte rendu
@@ -19,7 +22,7 @@ rendus des deux phases) est donc complet dès la levée ; le secrétaire génér
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 
 import httpx
 from fastapi import HTTPException, status
@@ -42,12 +45,12 @@ def _heure_locale(dt: datetime | None) -> str | None:
 
 from app.core.access.permissions import NIVEAU_AUTORITE, RoleCode
 from app.core.database import atomic
-from app.core.exceptions import ConflictError, NotFoundError, exiger_motif
+from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError, exiger_motif
 from app.modules.auth.repository import UserRepository
 from app.modules.journal.service import journaliser
 from app.modules.auth.models import User
 from app.modules.notifications.service import Evenement, notifier
-from app.modules.plans.destinataires import autorites_crise, autorites_de
+from app.modules.plans.destinataires import au_nom_de, autorites_crise, conduit_crise, delegation_de
 from app.modules.plans.historique import a_confirme, lignes_par_module
 from app.modules.plans.main_courante import ACTIONS_SUIVI, TITRES, MainCouranteService
 from app.modules.plans.models import ORIGINES, DemandeDeclenchement, ModuleMobilise, Plan, PointSituation
@@ -127,19 +130,53 @@ class RapportService:
         rapport.contenu = {**rapport.contenu, "reference": rapport.reference, "destinataire": rapport.destinataire_libelle}
 
         if plan.niveau == "commune" and destinataire_territoire is not None:
-            destinataires = autorites_de(self.db, destinataire_territoire)
+            destinataires = autorites_crise(self.db, destinataire_territoire)
         elif plan.niveau == "wilaya":
             national = self.territoires.national()
-            destinataires = autorites_de(self.db, national) if national else []
+            destinataires = autorites_crise(self.db, national) if national else []
         else:
             destinataires = []
-        notifier(
+        notes = notifier(
             self.db, destinataires, Evenement.RAPPORT_LEVEE,
             f"Rapport de levée reçu : {plan.libelle} ({rapport.reference}).",
             "rapport", rapport.id, exercice=plan.exercice,
         )
+        rapport.destinataires_prevenus = len(notes)
+        if not notes:
+            notifier(
+                self.db, autorites_crise(self.db, plan.territoire), Evenement.RAPPORT_LEVEE,
+                f"Rapport de levée {rapport.reference} à transmettre par vos canaux : aucun compte de "
+                f"« {rapport.destinataire_libelle} » dans l'application. Téléchargez-le, transmettez-le, puis notez la "
+                "date (décret 19-59, art. 48).",
+                "rapport", rapport.id, exercice=plan.exercice,
+            )
         self.db.flush()
         self._annoncer_si_complet(plan, rapport)
+        return rapport
+
+    def noter_transmission(self, rapport_id: int, user: User, jour: date) -> RapportLevee:
+        """Suite 13, tâche 103 : l'autorité du plan (ou son représentant en cours) note quand elle a transmis le rapport
+        par ses canaux. Une date mal saisie se corrige en la notant de nouveau (le journal garde les deux)."""
+        rapport = self.get_for(rapport_id, user)
+        plan = rapport.plan
+        if not conduit_crise(user, plan.territoire, self.db):
+            raise PermissionDeniedError("Seule l'autorité du plan note la transmission de son rapport.")
+        if not rapport.sans_destinataire:
+            raise ConflictError("Ce rapport est arrivé à son destinataire dans l'application : rien à transmettre.")
+        aujourdhui = datetime.now(_TZ_ALGERIE).date()
+        if jour > aujourdhui:
+            raise BusinessRuleError("La date de transmission ne peut pas être dans le futur.")
+        if jour < _aware(rapport.cree_le).astimezone(_TZ_ALGERIE).date():
+            raise BusinessRuleError("La date de transmission ne peut pas être avant le rapport.")
+        with atomic(self.db):
+            rapport.transmis_le = jour
+            rapport.transmis_par_id = user.id
+            journaliser(
+                self.db, user, "RAPPORT_TRANSMIS", "rapport", rapport.id, plan=plan.id, date=jour.isoformat(),
+                destinataire=rapport.destinataire_role, exercice=plan.exercice,
+                **au_nom_de(user, plan.territoire, self.db),
+            )
+        self.db.refresh(rapport)
         return rapport
 
     def _annoncer_si_complet(self, plan: Plan, rapport: RapportLevee) -> None:
@@ -350,10 +387,10 @@ class RapportService:
             return suiveurs
         suiveurs.append(rapport.auteur)
         if rapport.destinataire_territoire is not None:
-            suiveurs += autorites_de(self.db, rapport.destinataire_territoire)
+            suiveurs += autorites_crise(self.db, rapport.destinataire_territoire)
         elif rapport.destinataire_role == "ministre":
             national = self.territoires.national()
-            suiveurs += autorites_de(self.db, national) if national else []
+            suiveurs += autorites_crise(self.db, national) if national else []
         return suiveurs
 
     def comptes_rendus_de(self, user: User) -> list[CompteRenduModule]:
@@ -688,10 +725,20 @@ class RapportService:
             return {user.territoire_id}
         return set()
 
+    def _role_represente(self, user: User) -> str | None:
+        """Rôle de l'autorité que le compte représente en ce moment (délégation en cours), sinon None."""
+        delegation = delegation_de(self.db, user)
+        return delegation.autorite.role_code if delegation is not None else None
+
     def list(self, user: User) -> list[RapportLevee]:
         if user.role_code == RoleCode.SECRETAIRE_GENERAL:
             # Le secrétaire général suit le rapport général des plans de son territoire.
-            return self.repo.visibles(user.id, user.role_code, user.territoire_id, {user.territoire_id} if user.territoire_id else set())
+            role = self._role_represente(user) or user.role_code
+            return self.repo.visibles(user.id, role, user.territoire_id, {user.territoire_id} if user.territoire_id else set())
+        # Suite 13, tâche 103 : pendant sa délégation, le représentant lit les rapports de l'autorité qu'il représente.
+        role = self._role_represente(user)
+        if role is not None:
+            return self.repo.visibles(user.id, role, user.territoire_id, {user.territoire_id})
         return self.repo.visibles(user.id, user.role_code, user.territoire_id, self._autorite_de(user))
 
     def get_for(self, rapport_id: int, user: User) -> RapportLevee:

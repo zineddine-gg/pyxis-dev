@@ -37,6 +37,9 @@ export type SyntheseIaRapport = {
 export const rapportsApi = {
   list: () => request<RapportResume[]>("/api/rapports"),
   get: (id: number) => request<Rapport>(`/api/rapports/${id}`),
+  /** Suite 13, tâche 103 : date à laquelle l'autorité a transmis le rapport par ses canaux. */
+  noterTransmission: (id: number, jour: string) =>
+    request<Rapport>(`/api/rapports/${id}/transmission`, { method: "PUT", json: { transmis_le: jour } }),
   pdf: (id: number, reference: string) => download(`/api/rapports/${id}/pdf`, `${reference}.pdf`),
   syntheseIa: (id: number, langue: "fr" | "ar" = "fr") =>
     post<SyntheseIaRapport>(`/api/rapports/${id}/synthese-ia`, { langue }),
