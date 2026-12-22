@@ -108,18 +108,18 @@ export const PH_FR: Record<string, string> = {
 export const PH_AR: Record<string, string> = {
   "ph.choose": "اختيارات سريعة (نقرة تضيف، ونقرة ثانية تحذف)",
 
-  "ph.horsControle.1": "وسائل الوحدة غير كافية",
+  "ph.horsControle.1": "وسائل المقياس غير كافية",
   "ph.horsControle.2": "الكارثة في توسع",
   "ph.horsControle.3": "الضحايا كثيرون",
   "ph.horsControle.4": "عدة مواقع متضررة في الوقت نفسه",
   "ph.horsControle.5": "تعذر وصول آلياتنا",
   "ph.horsControle.6": "طلبات التعزيز بقيت دون رد",
 
-  "ph.demandePlan.1": "الوضع خارج عن سيطرة الوحدات المسخرة",
+  "ph.demandePlan.1": "الوضع خارج عن سيطرة المقاييس المسخرة",
   "ph.demandePlan.2": "عدة أحياء متضررة",
   "ph.demandePlan.3": "الضحايا كثيرون",
   "ph.demandePlan.4": "منكوبون يجب إيواؤهم",
-  "ph.demandePlan.5": "الحاجة إلى وسائل وحدات أخرى",
+  "ph.demandePlan.5": "الحاجة إلى وسائل مقاييس أخرى",
 
   "ph.alertePco.1": "ضحايا في المكان",
   "ph.alertePco.2": "الوضع يتفاقم",
@@ -164,7 +164,7 @@ export const PH_AR: Record<string, string> = {
   "ph.refusCompte.1": "شخص غير معروف لدى المصلحة",
   "ph.refusCompte.2": "معلومات ناقصة",
   "ph.refusCompte.3": "الحساب موجود مسبقا",
-  "ph.refusCompte.4": "شخص لا ينتمي إلى الوحدة",
+  "ph.refusCompte.4": "شخص لا ينتمي إلى المقياس",
 
   "ph.compteRenduAgent.1": "وصلنا إلى المكان",
   "ph.compteRenduAgent.2": "المنطقة مؤمنة",
@@ -182,7 +182,7 @@ export const PH_AR: Record<string, string> = {
 
   "ph.relanceFiches.1": "يرجى تسليم بطاقتكم قبل الأجل",
   "ph.relanceFiches.2": "بطاقتكم تحتاج إلى تصحيح",
-  "ph.relanceFiches.3": "أكملوا وسائل وحدتكم",
+  "ph.relanceFiches.3": "أكملوا وسائل مقياسكم",
   "ph.relanceFiches.4": "اللجنة ستجتمع قريبا",
 
   "ph.messageRenfort.1": "توجهوا إلى نقطة الالتقاء",

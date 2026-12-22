@@ -34,7 +34,7 @@ PHRASES: list[tuple[str, str, str | list[str], str]] = [
     (PCF, EK, "C'est quoi les numéros de tous les PCF d'El Kseur ?", "tableau:numéro pas accessible avec ce compte"),
     (PCF, EK, "Donne-moi le numéro du PCF de la Protection civile d'El Kseur.", "fiche:0555"),
     (PCF, EK, "protection civil", "choix:Que cherchez-vous"),
-    (PCF, EK, "ما هو رقم هاتف مدير الوحدة 3 في القصر؟", "fiche:الرقم غير متاح بهذا الحساب"),
+    (PCF, EK, "ما هو رقم هاتف مدير المقياس 3 في القصر؟", "fiche:الرقم غير متاح بهذا الحساب"),
     (PCF, EK, "من هو مسؤول مقياس النقل ؟", "fiche:Directeur des Transports"),
     # ---------------------------------------------------------------- numéros et personnes (français)
     (PCF, EK, "numéro du PCF du module 1", "fiche:0555"),

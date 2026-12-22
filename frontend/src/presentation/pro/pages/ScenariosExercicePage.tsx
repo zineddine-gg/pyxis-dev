@@ -154,7 +154,7 @@ export default function ScenariosExercicePage() {
         title={isAr ? "سيناريوهات التمارين بالذكاء الاصطناعي" : "Scénarios d'exercice IA"}
         lead={
           isAr
-            ? "توليد سيناريوهات محاكاة ORSEC مؤقتة حسب الوحدات استناداً إلى المرسوم 19-59 والقانون 24-04 (المصادقة البشرية إلزامية)."
+            ? "توليد سيناريوهات محاكاة ORSEC مؤقتة حسب المقاييس استناداً إلى المرسوم 19-59 والقانون 24-04 (المصادقة البشرية إلزامية)."
             : "Génération de scénarios d'exercice ORSEC minutés par module à partir du plan ORSEC, du décret 19-59 (art. 47) et de la loi 24-04."
         }
       />
@@ -309,7 +309,7 @@ export default function ScenariosExercicePage() {
       >
         <p className="pro-sub" style={{ marginTop: 0 }}>
           {isAr
-            ? "يُدرج الذكاء الاصطناعي أحداث السيناريو في أوقاتها، ويرد المستخدمون حسب الوحدة، ثم يُقيّم (الآجال، الوحدات المنسية) دون أي إشعار حقيقي."
+            ? "يُدرج الذكاء الاصطناعي أحداث السيناريو في أوقاتها، ويرد المستخدمون حسب المقياس، ثم يُقيّم (الآجال، المقاييس المنسية) دون أي إشعار حقيقي."
             : "L'IA joue les événements du scénario aux bonnes heures, les utilisateurs répondent par module, puis l'IA note (délais, modules oubliés) sans aucune notification réelle."}
         </p>
         {simulations.length === 0 ? (
@@ -558,7 +558,7 @@ function ScenarioDetailDrawer({
 
       {etapes.length > 0 && (
         <section className="scex-block" dir="auto">
-          <h4>{isAr ? "التسلسل الزمني والأحداث حسب الوحدات" : "Déroulé minuté et événements par module"}</h4>
+          <h4>{isAr ? "التسلسل الزمني والأحداث حسب المقاييس" : "Déroulé minuté et événements par module"}</h4>
           <div className="scex-timeline">
             {etapes.map((et, idx) => (
               <div key={idx} className="scex-step">
@@ -763,7 +763,7 @@ function SimulationDrawer({
             <h4 style={{ margin: 0 }}>{isAr ? "[تمرين] الحصيلة والتقييم بالذكاء الاصطناعي" : "[EXERCICE] Bilan et notation IA (RETEX)"}</h4>
             <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
               <Badge tone={bilan.note_sur_20 >= 12 ? "success" : "warning"}>{isAr ? "النقطة:" : "Note :"} {bilan.note_sur_20} / 20</Badge>
-              <Badge tone="info">{isAr ? "الوحدات:" : "Modules :"} {bilan.taux_participation_modules_pct} %</Badge>
+              <Badge tone="info">{isAr ? "المقاييس:" : "Modules :"} {bilan.taux_participation_modules_pct} %</Badge>
               {bilan.delai_moyen_minutes !== null && (
                 <Badge tone="neutral">{isAr ? "متوسط الأجل:" : "Délai moyen :"} {bilan.delai_moyen_minutes} {isAr ? "د" : "min"}</Badge>
               )}
@@ -774,7 +774,7 @@ function SimulationDrawer({
 
           {bilan.modules_oublies.length > 0 && (
             <p className="pro-banner tone-warning is-compact" style={{ margin: "0.5rem 0" }}>
-              <strong>{isAr ? "الوحدات المنسية:" : "Module(s) oublié(s) :"}</strong> {bilan.modules_oublies.join(", ")}
+              <strong>{isAr ? "المقاييس المنسية:" : "Module(s) oublié(s) :"}</strong> {bilan.modules_oublies.join(", ")}
             </p>
           )}
 
@@ -924,7 +924,7 @@ function ReponseEvenementForm({
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
         <select
           className="pro-input"
-          aria-label={isAr ? "الوحدة التي ترد" : "Module qui répond"}
+          aria-label={isAr ? "المقياس الذي يرد" : "Module qui répond"}
           value={moduleCode}
           onChange={(e) => setModuleCode(e.target.value)}
           style={{ width: "auto" }}

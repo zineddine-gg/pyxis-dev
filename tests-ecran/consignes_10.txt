@@ -59,7 +59,7 @@ D. L'HISTORIQUE (loi 25-11)
 
 E. EN ARABE (ar)
 ----------------
-20. apc.elkseur, interface en arabe → « ما هو رقم هاتف مدير الوحدة 3 في القصر؟ » → réponse en arabe, de droite à
+20. apc.elkseur, interface en arabe → « ما هو رقم هاتف مدير المقياس 3 في القصر؟ » → réponse en arabe, de droite à
     gauche, bouton Appeler.
 21. « من هو مسؤول مقياس النقل ؟ » → réponse en arabe.
 22. Refaire 2 à 4 en arabe : choix, « De qui ? » et fiche en arabe.

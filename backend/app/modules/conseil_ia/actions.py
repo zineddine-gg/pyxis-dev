@@ -14,8 +14,8 @@ from dataclasses import dataclass
 AUTORITE, PCF, PCO, SG = "autorite", "pcf", "pco", "sg"
 QUI_LIBELLES = {
     AUTORITE: ("Autorité du plan", "سلطة المخطط"),
-    PCF: ("Directeur du module (PCF)", "مدير الوحدة (PCF)"),
-    PCO: ("Responsable du module (PCO)", "مسؤول الوحدة (PCO)"),
+    PCF: ("Directeur du module (PCF)", "مدير المقياس (PCF)"),
+    PCO: ("Responsable du module (PCO)", "مسؤول المقياس (PCO)"),
     SG: ("Secrétaire général", "الأمين العام"),
 }
 ROLE_VERS_QUI = {"president_apc": AUTORITE, "wali": AUTORITE, "ministre": AUTORITE, "directeur_module": PCF,
@@ -42,20 +42,20 @@ ACTIONS: tuple[Action, ...] = (
            (AUTORITE,), "interdit", page="evacuations"),
     Action("lever_evacuation", "Lever une évacuation", "رفع إخلاء", (AUTORITE,), "interdit", page="evacuations"),
     # Lot 0 (18/12) : seul un module mobilisé du plan peut être prévenu d'une évacuation.
-    Action("prevenir_module_evacuation", "Prévenir un module de l'évacuation", "إبلاغ وحدة بالإخلاء", (AUTORITE,),
+    Action("prevenir_module_evacuation", "Prévenir un module de l'évacuation", "إبلاغ مقياس بالإخلاء", (AUTORITE,),
            "obligatoire", mobilise=True, page="evacuations"),
     Action("ouvrir_hebergement", "Ouvrir ou compléter un site d'hébergement", "فتح أو استكمال موقع إيواء",
            (AUTORITE, PCF), page="hebergement"),
     # Lot 0 (18/12, décision du chef de projet) : plus d'action « Mobiliser un module ». Les modules d'un plan sont
     # ceux prévus pour le type de catastrophe ; personne ne peut en ajouter (D42 retiré au lot L1). Un conseil qui la
     # proposerait encore est retiré par le serveur (action inconnue).
-    Action("demander_point_situation", "Demander un point de situation au module", "طلب نقطة وضعية من الوحدة",
+    Action("demander_point_situation", "Demander un point de situation au module", "طلب نقطة وضعية من المقياس",
            (AUTORITE, PCF), "obligatoire", mobilise=True, page="tableau-situation"),
-    Action("saisir_point_situation", "Saisir le point de situation du module", "إدخال نقطة وضعية الوحدة", (PCO,),
+    Action("saisir_point_situation", "Saisir le point de situation du module", "إدخال نقطة وضعية المقياس", (PCO,),
            "obligatoire", mobilise=True, page="situation"),
     Action("confirmer_agents", "Faire confirmer les agents appelés", "تأكيد الأعوان المستدعين", (PCF, PCO),
            "obligatoire", mobilise=True, page="agents"),
-    Action("demander_renfort", "Demander un renfort à un autre PCF", "طلب تعزيز من مدير وحدة آخر", (PCF,),
+    Action("demander_renfort", "Demander un renfort à un autre PCF", "طلب تعزيز من مدير مقياس آخر", (PCF,),
            "obligatoire", mobilise=True, page="interventions"),
     Action("repondre_renfort", "Répondre à une demande de renfort", "الرد على طلب تعزيز", (PCF,), "obligatoire",
            mobilise=True, page="interventions"),
@@ -74,7 +74,7 @@ ACTIONS: tuple[Action, ...] = (
            (AUTORITE,), "interdit", page="points-superieurs"),
     Action("verifier_terrain", "Faire vérifier sur le terrain", "التحقق ميدانياً", (AUTORITE, PCF, PCO)),
     # Plan ORSEC du semestre (avant la soumission).
-    Action("completer_fiche", "Compléter ou corriger la fiche du module", "استكمال أو تصحيح بطاقة الوحدة", (PCF,),
+    Action("completer_fiche", "Compléter ou corriger la fiche du module", "استكمال أو تصحيح بطاقة المقياس", (PCF,),
            "obligatoire", page="fiche", plan_orsec=True),
     Action("corriger_controle", "Corriger un contrôle non satisfait", "تصحيح ضابط غير مستوفى", (SG,),
            page="redaction", plan_orsec=True),

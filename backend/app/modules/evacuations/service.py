@@ -368,13 +368,13 @@ class EvacuationService:
         if numeros:
             raise BusinessRuleError(
                 "Les modules ne se choisissent pas : tous les modules mobilisés sur le plan sont prévenus.",
-                message_ar="الوحدات لا تُختار: كل الوحدات المجندة في المخطط تُبلَّغ.",
+                message_ar="المقاييس لا تُختار: كل المقاييس المجندة في المخطط تُبلَّغ.",
             )
         prevenus = self.modules_prevenus(plan)
         if not prevenus:
             raise BusinessRuleError(
                 "Aucun module n'est mobilisé sur ce plan : l'évacuation ne peut être transmise à personne.",
-                message_ar="لا توجد وحدة مجندة في هذا المخطط: لا يمكن إبلاغ الإخلاء لأحد.",
+                message_ar="لا يوجد مقياس مجند في هذا المخطط: لا يمكن إبلاغ الإخلاء لأحد.",
             )
         return prevenus
 

@@ -105,7 +105,7 @@ def _arrondi(x: float) -> float:
 
 
 def _mod(n: int) -> tuple[str, str]:
-    return f"module {n}", f"الوحدة {n}"
+    return f"module {n}", f"المقياس {n}"
 
 
 # ---------------------------------------------------------------------- faits de l'exercice
@@ -515,7 +515,7 @@ def noter_module(numero: int, f: Faits, params, p: dict[str, int]) -> dict:
     for e in evals:
         if e.attendu.controle == "accuse_evacuation" and e.statut in (FAIT, MANQUE):
             items.append((1.0 if e.statut == FAIT else 0.0, "Évacuation décidée sans accusé du module",
-                          "إخلاء مقرر دون إشعار من الوحدة"))
+                          "إخلاء مقرر دون إشعار من المقياس"))
     maximum = p["note_poids_coordination"]
     if items:
         unite = maximum / len(items)
@@ -625,7 +625,7 @@ def commentaire_regles(resultat: dict) -> tuple[str, str]:
     g = resultat["global"]
     fr = [f"Note globale : {g['note']}/20 (chaîne d'alerte {g['chaine']}/20, modules {g['modules']}/20, autorité "
           f"{g['autorite']}/20)."]
-    ar = [f"النقطة العامة: {g['note']}/20 (سلسلة الإنذار {g['chaine']}/20، الوحدات {g['modules']}/20، السلطة "
+    ar = [f"النقطة العامة: {g['note']}/20 (سلسلة الإنذار {g['chaine']}/20، المقاييس {g['modules']}/20، السلطة "
           f"{g['autorite']}/20)."]
     if not resultat["plan_declenche"]:
         fr.append("Aucun plan d'exercice n'a été déclenché : la chaîne d'alerte s'est arrêtée avant le plan.")
@@ -636,14 +636,14 @@ def commentaire_regles(resultat: dict) -> tuple[str, str]:
         if haut["note"] != bas["note"]:
             fr.append(f"Meilleur module : le module {haut['module']} ({haut['note']}/20) ; à travailler : le module "
                       f"{bas['module']} ({bas['note']}/20).")
-            ar.append(f"أفضل وحدة: الوحدة {haut['module']} ({haut['note']}/20)؛ للتحسين: الوحدة {bas['module']} "
+            ar.append(f"أفضل مقياس: المقياس {haut['module']} ({haut['note']}/20)؛ للتحسين: المقياس {bas['module']} "
                       f"({bas['note']}/20).")
     pertes = list(resultat["chaine"]["pertes"])
     for c in resultat["autorite"]["criteres"]:
         pertes += c["pertes"]
     for m in resultat["modules"]:
         for c in m["criteres"]:
-            pertes += [{**p, "fr": f"Module {m['module']} : {p['fr']}", "ar": f"الوحدة {m['module']}: {p['ar']}"}
+            pertes += [{**p, "fr": f"Module {m['module']} : {p['fr']}", "ar": f"المقياس {m['module']}: {p['ar']}"}
                        for p in c["pertes"]]
     pertes.sort(key=lambda p: -p["points"])
     if pertes:

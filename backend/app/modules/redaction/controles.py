@@ -190,7 +190,7 @@ _FINS_AR = {
     "un seul numéro": "رقم واحد فقط",
     "aucun numéro": "لا يوجد أي رقم",
     "pas un compte actif de la plateforme": "ليس حسابًا نشطًا في المنصة",
-    "compte d'un autre module": "حساب وحدة أخرى",
+    "compte d'un autre module": "حساب مقياس آخر",
     "e-mail manquant": "البريد الإلكتروني ناقص",
 }
 _SUPPLEANTS = re.compile(r"(\d+) suppléant\(s\) sur (\d+)")
@@ -208,14 +208,14 @@ def detail_ar(detail: str) -> str:
     m = _PERSONNE.fullmatch(detail)
     if m:
         role = f"المستخلف {m.group(3)}" if m.group(3) else _ROLES_AR[m.group(2)]
-        texte = f"الوحدة {m.group(1)} — {role} {_nom_ar(m.group(4))}"
+        texte = f"المقياس {m.group(1)} — {role} {_nom_ar(m.group(4))}"
         return f"{texte}: {_FINS_AR.get(m.group(5), m.group(5))}" if m.group(5) else texte
     m = _MODULE.fullmatch(detail)
     if m:
         fin = m.group(2)
         s = _SUPPLEANTS.fullmatch(fin)
         fin_ar = f"{s.group(1)} مستخلف من أصل {s.group(2)}" if s else _FINS_AR.get(fin, fin)
-        return f"الوحدة {m.group(1)}: {fin_ar}"
+        return f"المقياس {m.group(1)}: {fin_ar}"
     m = _NUMERO_PARTAGE.fullmatch(detail)
     if m:
         return f"{m.group(1)}: {_nom_ar(m.group(2))} و{_nom_ar(m.group(3))}"

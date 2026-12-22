@@ -107,7 +107,7 @@ def test_les_8_phrases_imposees_sont_dans_le_jeu():
         "C'est quoi les numéros de tous les PCF d'El Kseur ?",
         "Donne-moi le numéro du PCF de la Protection civile d'El Kseur.",
         "protection civil",
-        "ما هو رقم هاتف مدير الوحدة 3 في القصر؟",
+        "ما هو رقم هاتف مدير المقياس 3 في القصر؟",
         "من هو مسؤول مقياس النقل ؟",
     ]
     tours = {p if isinstance(p, str) else p[-1] for _, _, p, _ in PHRASES}
@@ -470,7 +470,7 @@ def test_temps_de_reponse_sous_300_ms(demo, db):
                  ("apc.elkseur", "protection civil"),
                  ("apc.elkseur", "plans en cours"),
                  ("pcf.elkseur", "moyens disponibles"),
-                 ("pcf.elkseur", "ما هو رقم هاتف مدير الوحدة 3 في القصر؟")]
+                 ("pcf.elkseur", "ما هو رقم هاتف مدير المقياس 3 في القصر؟")]
     for compte, question in questions:  # mise en route
         demander(db, compte, question)
     durees = []

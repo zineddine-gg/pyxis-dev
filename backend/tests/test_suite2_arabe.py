@@ -113,7 +113,7 @@ def test_raison_de_la_levee_en_arabe_dans_la_console_et_dans_le_refus(client, de
     assert refus.status_code == 409
     corps = refus.json()
     assert "compte(s) rendu(s)" in corps["detail"]
-    assert corps["detail_ar"].startswith("الرفع غير ممكن:") and "الوحدة 4" in corps["detail_ar"]
+    assert corps["detail_ar"].startswith("الرفع غير ممكن:") and "المقياس 4" in corps["detail_ar"]
     assert "مرحلة الاستعجال" in corps["detail_ar"] and "مرحلة التعافي" in corps["detail_ar"]
 
 
@@ -128,12 +128,12 @@ def test_details_des_controles_cc_en_arabe(client, demo):
 
 
 def test_detail_ar_des_formes_connues_et_inconnues():
-    assert cc.detail_ar("M3 — suppléant 2 Ali Ben : un seul numéro") == "الوحدة 3 — المستخلف 2 Ali Ben: رقم واحد فقط"
+    assert cc.detail_ar("M3 — suppléant 2 Ali Ben : un seul numéro") == "المقياس 3 — المستخلف 2 Ali Ben: رقم واحد فقط"
     assert cc.detail_ar("M2 — responsable sans nom : pas un compte actif de la plateforme") == (
-        "الوحدة 2 — المسؤول بدون اسم: ليس حسابًا نشطًا في المنصة")
-    assert cc.detail_ar("M5 : 1 suppléant(s) sur 2") == "الوحدة 5: 1 مستخلف من أصل 2"
-    assert cc.detail_ar("Module 9 : aucune fiche") == "الوحدة 9: لا توجد أي بطاقة"
-    assert cc.detail_ar("M7 — agent Said Amrani") == "الوحدة 7 — العون Said Amrani"
+        "المقياس 2 — المسؤول بدون اسم: ليس حسابًا نشطًا في المنصة")
+    assert cc.detail_ar("M5 : 1 suppléant(s) sur 2") == "المقياس 5: 1 مستخلف من أصل 2"
+    assert cc.detail_ar("Module 9 : aucune fiche") == "المقياس 9: لا توجد أي بطاقة"
+    assert cc.detail_ar("M7 — agent Said Amrani") == "المقياس 7 — العون Said Amrani"
     assert cc.detail_ar("0555123456 : Ali et Said") == "0555123456: Ali وSaid"
     # Forme inconnue : rendue telle quelle (jamais de texte inventé).
     assert cc.detail_ar("Autre chose.") == "Autre chose."
@@ -149,7 +149,7 @@ def test_fiche_incomplete_refusee_avec_sa_liste_en_arabe(client, demo):
     assert refus.status_code == 422
     corps = refus.json()
     assert corps["detail"].startswith("Fiche incomplète, impossible de la remettre : ")
-    assert corps["detail_ar"].startswith("البطاقة ناقصة، يستحيل تسليمها: ") and "الوحدة 2" in corps["detail_ar"]
+    assert corps["detail_ar"].startswith("البطاقة ناقصة، يستحيل تسليمها: ") and "المقياس 2" in corps["detail_ar"]
 
 
 # ------------------------------------------------------------------ écrans (fichiers du front)

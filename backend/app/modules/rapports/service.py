@@ -279,7 +279,7 @@ class RapportService:
                 "une fois remis les comptes rendus des modules pour les deux phases (urgence et relèvement)."
             ), (
                 "انقل المخطط أولًا إلى مرحلة التعافي: لا يتم الرفع إلا في نهاية هذه المرحلة، "
-                "بعد تسليم تقارير الوحدات للمرحلتين (الاستعجال والتعافي)."
+                "بعد تسليم تقارير المقاييس للمرحلتين (الاستعجال والتعافي)."
             )
         lignes = self.attendus(plan) if attendus is None else attendus
         manquants = [a for a in lignes if a.get("etat") != "remis"]
@@ -299,7 +299,7 @@ class RapportService:
                     f"module {a['module_numero']} ({a['module_nom']}) : {etats.get(a['etat'], a['etat'])}" for a in liste
                 )
                 modules_ar = "، ".join(
-                    f"الوحدة {a['module_numero']} ({nom_ar(a)}): {etats_ar.get(a['etat'], a['etat'])}" for a in liste
+                    f"المقياس {a['module_numero']} ({nom_ar(a)}): {etats_ar.get(a['etat'], a['etat'])}" for a in liste
                 )
                 nom = "d'urgence" if phase == "urgence" else "de relèvement"
                 nom_phase_ar = "مرحلة الاستعجال" if phase == "urgence" else "مرحلة التعافي"
@@ -310,7 +310,7 @@ class RapportService:
             + " ; ".join(parties) + "."
         )
         raison_ar = (
-            f"الرفع غير ممكن: {len(manquants)} من تقارير الوحدات ناقصة أو لم تُسلَّم. "
+            f"الرفع غير ممكن: {len(manquants)} من تقارير المقاييس ناقصة أو لم تُسلَّم. "
             + "؛ ".join(parties_ar) + "."
         )
         sans_pcf = sorted({(a["module_numero"], a["module_nom"], nom_ar(a)) for a in manquants if not a["pcf"]})
@@ -322,8 +322,8 @@ class RapportService:
                 + " : créez-le dans l'administration des comptes pour qu'il rédige et remette son compte rendu."
             )
             raison_ar += (
-                f" لا يوجد حساب PCF (مدير الوحدة) في {plan.territoire.nom} لـ"
-                + "، ".join(f"الوحدة {n} ({ar})" for n, _, ar in sans_pcf)
+                f" لا يوجد حساب PCF (مدير المقياس) في {plan.territoire.nom} لـ"
+                + "، ".join(f"المقياس {n} ({ar})" for n, _, ar in sans_pcf)
                 + ": أنشئه في إدارة الحسابات ليحرّر تقريره ويسلّمه."
             )
         return False, raison, raison_ar

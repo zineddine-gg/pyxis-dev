@@ -115,8 +115,8 @@ export const EP_AR: Record<string, string> = {
   "ep.accueil.titre": "مخطط ORSEC جارٍ",
   "ep.accueil.titres": "{n} مخططات ORSEC جارية",
   "ep.accueil.autorite": "ادخلوا فضاء المخطط لقيادته.",
-  "ep.accueil.module": "وحدتكم مجنّدة: ادخلوا فضاء المخطط.",
-  "ep.accueil.nonMobilise": "مخطط جارٍ في إقليمكم: وحدتكم غير مجنّدة.",
+  "ep.accueil.module": "مقياسكم مجنّد: ادخلوا فضاء المخطط.",
+  "ep.accueil.nonMobilise": "مخطط جارٍ في إقليمكم: مقياسكم غير مجنّد.",
 
   "ep.phase": "المرحلة: {phase}",
   "ep.evacuer": "إخلاء",
@@ -141,12 +141,12 @@ export const EP_AR: Record<string, string> = {
   "ep.onglet.inondation": "مخطط الفيضانات",
 
   "ep.vue.carte": "الخريطة ومراكز القيادة",
-  "ep.vue.tableau": "جدول الوحدات",
+  "ep.vue.tableau": "جدول المقاييس",
   "ep.vue.conduite": "قيادة المخطط",
-  "ep.vue.modules": "الوحدات المجنّدة",
+  "ep.vue.modules": "المقاييس المجنّدة",
   "ep.vue.interventions": "التدخلات",
   "ep.vue.coordination": "التنسيق",
-  "ep.vue.comptes-rendus": "تقارير الوحدات",
+  "ep.vue.comptes-rendus": "تقارير المقاييس",
   "ep.vue.agents": "الأعوان",
   "ep.vue.suppleants": "المستخلفون والأعوان المعيّنون",
   "ep.vue.moyens": "الوسائل",
@@ -155,11 +155,11 @@ export const EP_AR: Record<string, string> = {
   "ep.vue.hebergement": "الإيواء",
   "ep.vue.consignes": "تعليمات السلطة",
   "ep.vue.alertes": "الإنذارات",
-  "ep.vue.communication": "الوحدة 4 — الإعلام",
+  "ep.vue.communication": "المقياس 4 — الإعلام",
   "ep.vue.zones-surveillees": "المناطق المراقبة",
   "ep.vue.zones-interdites": "المناطق الممنوع دخولها",
   "ep.vue.bilan-feux": "حصيلة حرائق الغابات",
-  "ep.envoyer.lead": "تصل هنا التعزيزات المطلوبة من وحدتكم وطلبات الأعوان من مسؤولي PCO التابعين لكم: اختاروا الأعوان وأرسلوهم.",
+  "ep.envoyer.lead": "تصل هنا التعزيزات المطلوبة من مقياسكم وطلبات الأعوان من مسؤولي PCO التابعين لكم: اختاروا الأعوان وأرسلوهم.",
   "ep.demander.lead": "اختاروا التدخل، ثم اطلبوا من مسؤول PCF عدد الأعوان والوسائل اللازمة.",
   "ep.demander.aucune": "لا يوجد تدخل جارٍ تحت إدارتكم.",
 
@@ -197,5 +197,5 @@ export const EP_AR: Record<string, string> = {
   "ep.console.demandes": "الطلبات",
   "ep.console.exercices": "التمارين",
 
-  "ep.veille.informer": "إعلام السكان (الوحدة 4)",
+  "ep.veille.informer": "إعلام السكان (المقياس 4)",
 };

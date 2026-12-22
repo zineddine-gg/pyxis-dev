@@ -24,7 +24,7 @@ _MISSIONS_AR: dict[int, list[str]] = {
     7: ["إحصاء مواقع الإيواء المؤقت", "تجهيز مراكز الاستقبال وتسييرها", "مسك سجل الأشخاص المأويين"],
     8: ["فتح طرق الوصول ورفع الأنقاض", "تقييم ثبات البنايات", "إعادة شبكات الطرق"],
     9: ["ضمان التزويد بالماء الشروب", "مراقبة المنشآت المائية", "تسيير التطهير"],
-    10: ["إحصاء العتاد والتجهيزات القابلة للتعبئة", "وضع العتاد تحت تصرف الوحدات المشاركة", "متابعة استعمال العتاد وإرجاعه"],
+    10: ["إحصاء العتاد والتجهيزات القابلة للتعبئة", "وضع العتاد تحت تصرف المقاييس المشاركة", "متابعة استعمال العتاد وإرجاعه"],
     11: ["ضمان الاتصالات بين مراكز القيادة", "إعادة شبكات الاتصالات", "توفير وسائل الاتصال اللاسلكي للإسعاف"],
     12: ["وضع وسائل النقل تحت التصرف", "تنظيم رحلات الإجلاء", "نقل التعزيزات والعتاد"],
     13: ["إنجاز الخبرات التقنية للمنشآت", "تقييم الأضرار", "تقديم المشورة للسلطة حول الأخطار المتبقية"],
@@ -73,16 +73,16 @@ MISSIONS_PAR_RENFORT = 2
 
 # Lignes retirées par le serveur : motif et libellés.
 MOTIFS_RETRAIT: dict[str, tuple[str, str]] = {
-    "module_inexistant": ("Module inexistant", "وحدة غير موجودة"),
-    "module_non_prevu": ("Module non prévu pour ce type de catastrophe", "وحدة غير مقررة لهذا النوع من الكوارث"),
+    "module_inexistant": ("Module inexistant", "مقياس غير موجود"),
+    "module_non_prevu": ("Module non prévu pour ce type de catastrophe", "مقياس غير مقرر لهذا النوع من الكوارث"),
     "renfort_reserve_protection_civile": (
         "Seule la Protection civile demande des renforts", "الحماية المدنية وحدها تطلب التعزيزات"
     ),
     "nombre_superieur_agents_libres": ("Plus d'agents que d'agents libres", "عدد أكبر من الأعوان المتاحين"),
     "nombre_invalide": ("Nombre invalide", "عدد غير صالح"),
-    "tache_inexistante": ("Tâche absente des missions du module", "مهمة غير موجودة ضمن مهام الوحدة"),
+    "tache_inexistante": ("Tâche absente des missions du module", "مهمة غير موجودة ضمن مهام المقياس"),
     "priorite_invalide": ("Priorité invalide", "أولوية غير صالحة"),
-    "moyen_inexistant": ("Moyen inexistant ou absent de l'inventaire du module", "وسيلة غير موجودة في جرد الوحدة"),
+    "moyen_inexistant": ("Moyen inexistant ou absent de l'inventaire du module", "وسيلة غير موجودة في جرد المقياس"),
     "doublon": ("Ligne en double", "سطر مكرر"),
     "ligne_illisible": ("Ligne illisible", "سطر غير مقروء"),
 }
@@ -91,10 +91,10 @@ MOTIFS_RETRAIT: dict[str, tuple[str, str]] = {
 MANQUES: dict[str, tuple[str, str]] = {
     "type": ("Le type de catastrophe n'est pas connu", "نوع الكارثة غير معروف"),
     "gravite": ("La gravité n'est pas fixée", "درجة الخطورة غير محددة"),
-    "agents_libres": ("Aucun agent libre dans votre module et votre commune", "لا يوجد عون متاح في وحدتكم وبلديتكم"),
+    "agents_libres": ("Aucun agent libre dans votre module et votre commune", "لا يوجد عون متاح في مقياسكم وبلديتكم"),
     "position": ("Le lieu n'a pas de position : pas de calcul de distance", "لا يوجد موقع للمكان: لا حساب للمسافة"),
     "photo": ("Aucune analyse de photo", "لا يوجد تحليل للصورة"),
-    "taches": ("Aucune tâche du module retenue", "لم تُعتمد أي مهمة للوحدة"),
+    "taches": ("Aucune tâche du module retenue", "لم تُعتمد أي مهمة للمقياس"),
 }
 
 # Avis du PCO sur la proposition (motifs prédéfinis ; précision dictée obligatoire pour « autre »).

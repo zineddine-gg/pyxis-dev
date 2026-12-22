@@ -157,7 +157,7 @@ def test_notifications_du_parcours_arabe_ont_leur_version_arabe():
 
     # Une valeur insérée vide (aucune précision) ne fait plus échouer le gabarit.
     assert traduire_ar("Point de situation du module 1 (Secours, El Kseur) — plan communal — El Kseur : 0 décès, "
-                       "1 blessés, 0 disparus, 4 sinistrés, 0 hébergés.").startswith("نقطة وضع الوحدة 1")
+                       "1 blessés, 0 disparus, 4 sinistrés, 0 hébergés.").startswith("نقطة وضع المقياس 1")
     assert traduire_ar("SG (El Kseur), secrétaire général (El Kseur), ouvre la version 1 du plan ORSEC : remplissez la "
                        "fiche du module 2 (responsable, deux suppléants et agents choisis parmi les comptes du module, "
                        "avec leurs deux numéros et leur e-mail ; moyens matériels).")

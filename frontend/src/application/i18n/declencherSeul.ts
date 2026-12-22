@@ -27,5 +27,5 @@ export const DPS_AR: Record<string, string> = {
   "dps.motifHint": "إلزامي: {n} أحرف على الأقل.",
   "dps.manque.type": "اختاروا نوع الكارثة (مرحلة المخطط).",
   "dps.manque.motif": "اكتبوا سبب التفعيل، {n} أحرف على الأقل (مرحلة المخطط).",
-  "dps.prevenus.choisirType": "اختاروا أولًا نوع الكارثة: الوحدات المجندة تتوقف عليه.",
+  "dps.prevenus.choisirType": "اختاروا أولًا نوع الكارثة: المقاييس المجندة تتوقف عليه.",
 };

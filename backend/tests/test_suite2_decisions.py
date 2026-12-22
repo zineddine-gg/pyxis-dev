@@ -434,4 +434,4 @@ def test_d15_delegation_dit_responsable_de_module(client, demo):
     assert "suppléant" not in res.text
     textes = (FRONT / "application" / "i18n" / "delegations.ts").read_text(encoding="utf-8")
     assert "suppléant" not in textes and "نائب" not in textes
-    assert "responsables de module (PCO)" in textes and "مسؤولو الوحدات (PCO)" in textes
+    assert "responsables de module (PCO)" in textes and "مسؤولو المقاييس (PCO)" in textes

@@ -5,7 +5,7 @@ les questions que le testeur reposera à l'écran (consignes_10.txt) et vérifie
 - « protection civil » (P/APC) : question à choix, puis « Les numéros », puis « le premier » : fiche avec Appeler ;
 - « et celui de la police ? » : la suite du dialogue garde le sujet ;
 - droits : le citoyen et le PCO d'un autre module reçoivent « Pas accessible avec ce compte. » ;
-- arabe : « ما هو رقم هاتف مدير الوحدة 3 في القصر؟ » donne une réponse en arabe ;
+- arabe : « ما هو رقم هاتف مدير المقياس 3 في القصر؟ » donne une réponse en arabe ;
 - historique : aucun numéro de téléphone enregistré, seulement « numéro masqué » ;
 - questions proposées à l'ouverture, selon le rôle.
 Le script ne crée aucun plan : l'étape « plan déclenché » se fait à l'écran (consignes_10.txt, partie C).
@@ -63,7 +63,7 @@ def preparer(api: Api) -> dict:
         raise ErreurPreparation("Le PCF de la Protection civile devait lire son propre numéro.")
 
     api.etape("question en arabe")
-    arabe = demander(api, APC, "ما هو رقم هاتف مدير الوحدة 3 في القصر؟")
+    arabe = demander(api, APC, "ما هو رقم هاتف مدير المقياس 3 في القصر؟")
     if arabe.get("langue") != "ar" or not re.search(r"[؀-ۿ]", arabe["reponse"]):
         raise ErreurPreparation("La question en arabe devait recevoir une réponse en arabe.")
 

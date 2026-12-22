@@ -31,7 +31,7 @@ export const S9A_AR: Record<string, string> = {
   "s9a.set.surPlaceHint": "بعد إطلاق التدخل.",
   "s9a.set.horsControle": "إعلان أن الوضع خارج السيطرة (بالدقائق)",
   "s9a.set.horsControleHint": "بعد بداية التدخل، عندما لا تكفي الوسائل.",
-  "s9a.set.engagement": "تجنيد وحدة (بالدقائق)",
+  "s9a.set.engagement": "تجنيد مقياس (بالدقائق)",
   "s9a.set.engagementHint": "بعد تفعيل المخطط.",
   "s9a.set.accuseEvacuation": "إشعار باستلام قرار إجلاء (بالدقائق)",
   "s9a.set.accuseEvacuationHint": "بعد قرار الإجلاء.",
