@@ -32,6 +32,7 @@ from app.modules.notifications.service import Evenement, notifier
 from app.modules.organismes.models import Module
 from app.modules.plans.destinataires import autorites_de, est_autorite
 from app.modules.redaction import controles as cc
+from app.modules.redaction import preparation
 from app.modules.redaction import csv_import
 from app.modules.redaction import verrou
 from app.modules.redaction.models import ETATS_FIGES, ETATS_OUVERTS, FichePlan, ImportCsv, PlanOrsec
@@ -309,6 +310,8 @@ class RedactionService:
             plan = PlanOrsec(
                 territoire_id=territoire.id, niveau=territoire.type, version=version, echeance=echeance, ouvert_par_id=sg.id,
                 periode_id=semestre.id,
+                # Suite 13, tâche 100 : le texte de la synthèse des risques est repris, le SG le met à jour.
+                synthese_risques=precedent.synthese_risques if precedent else None,
             )
             self.db.add(plan)
             self.db.flush()
@@ -859,7 +862,8 @@ class RedactionService:
     def peut_deposer_scan_acte(self, user: User, plan: PlanOrsec) -> bool:
         """L'autorité du territoire (P/APC, wali) joint au plan les scans de ses actes signés (délibération, arrêté de
         désignation des responsables des 13 modules, arrêté d'approbation), du dépôt pour approbation jusqu'à
-        l'archivage. Facultatif : l'approbation ne les exige pas (choix de l'application)."""
+        l'archivage. Suite 13, tâche 100 : la délibération est obligatoire pour approuver ; les deux arrêtés restent
+        facultatifs (choix de l'application)."""
         return plan.etat in ETATS_SCAN_ACTE and est_autorite(user, plan.territoire)
 
     def deposer_scan_acte(self, user: User, plan_id: int, quoi: str, flux: BinaryIO, type_media: str | None) -> PlanOrsec:
@@ -1001,6 +1005,13 @@ class RedactionService:
         # Date du jour en Algérie (UTC+1, sans heure d'été) : entre minuit et 1 h, la date UTC est encore celle de la veille.
         if jour > (_now() + timedelta(hours=1)).date():
             raise BusinessRuleError("La date de la délibération ne peut pas être dans le futur.")
+        # Suite 13, tâche 100 : l'assemblée délibère sur cette version du plan, donc pas avant son ouverture.
+        ouvert_le = plan.ouvert_le if plan.ouvert_le.tzinfo else plan.ouvert_le.replace(tzinfo=UTC)
+        ouverture = (ouvert_le + timedelta(hours=1)).date()
+        if jour < ouverture:
+            raise BusinessRuleError(
+                f"La délibération ne peut pas être plus ancienne que l'ouverture de cette version du plan "
+                f"({ouverture.strftime('%d/%m/%Y')}).")
         return texte, jour
 
     def decider(self, autorite: User, plan_id: int, approuver: bool, arrete: str | None = None, motif: str | None = None,
@@ -1022,6 +1033,14 @@ class RedactionService:
             deliberation = self._deliberation(deliberation_numero, deliberation_date, plan)
             if self.scans.path(plan.scan_plan) is None:
                 raise BusinessRuleError("Déposez d'abord le scan du plan imprimé, signé et cacheté (PDF ou image).")
+            # Suite 13, tâche 100 : la délibération elle-même est jointe (décret 19-59, art. 10), et ce que demande
+            # l'art. 9 est toujours là (un plan soumis avant cette règle se renvoie au secrétaire général).
+            if self.scans.path((plan.scans_actes or {}).get("deliberation", {}).get("fichier")) is None:
+                raise BusinessRuleError("Joignez d'abord le scan de la délibération (PDF ou image).")
+            manquants = [code for code, details in preparation.manques(self.db, plan).items() if details]
+            if manquants:
+                raise BusinessRuleError(f"Contrôles non satisfaits : {', '.join(manquants)}. Renvoyez le plan au "
+                                        f"secrétaire général.")
         texte = None if approuver else exiger_motif(motif)
         sgs = self.users.active({RoleCode.SECRETAIRE_GENERAL}, territoire_ids={plan.territoire_id})
         a_viser = approuver and plan.niveau == "commune" and plan.territoire.parent is not None

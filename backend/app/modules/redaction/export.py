@@ -53,6 +53,10 @@ def plan_json(plan: PlanOrsec) -> dict:
         "deliberation": plan.deliberation_numero,
         "deliberation_le": plan.deliberation_date.isoformat() if plan.deliberation_date else None,
         "en_vigueur_le": plan.en_vigueur_le.isoformat() if plan.en_vigueur_le else None,
+        # Suite 13, tâche 100 (décret 19-59, art. 9).
+        "synthese_risques": plan.synthese_risques,
+        "synthese_risques_jointe": bool(plan.synthese_fichier),
+        "aucune_catastrophe_connue": plan.aucune_catastrophe_le is not None,
         "zones_risque": [
             {"libelle": z.libelle, "type": z.type_code, "niveau": z.niveau, "territoire": z.territoire.nom,
              "latitude": z.latitude, "longitude": z.longitude, "rayon_m": z.rayon_m, "communes": list(z.communes or []),
@@ -119,6 +123,18 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
              for z in zones],
             [86, 14, 20, 60],
         )
+
+    # Suite 13, tâche 100 : synthèse de l'analyse des risques (décret 19-59, art. 9), sous les zones.
+    if plan.synthese_risques or plan.synthese_fichier:
+        _section(pdf, "Synthèse de l'analyse des risques")
+        if plan.synthese_risques:
+            pdf.multi_cell(0, 5, latin1(plan.synthese_risques), new_x="LMARGIN", new_y="NEXT")
+        if plan.synthese_fichier:
+            pdf.multi_cell(0, 5, latin1("Document joint au plan dans l'application."), new_x="LMARGIN", new_y="NEXT")
+    if plan.aucune_catastrophe_le is not None:
+        _section(pdf, "Historique des catastrophes")
+        pdf.multi_cell(0, 5, latin1("Aucune catastrophe connue (déclaration du secrétaire général du "
+                                    f"{plan.aucune_catastrophe_le.strftime('%d/%m/%Y')})."), new_x="LMARGIN", new_y="NEXT")
 
     for f in plan.fiches:
         _section(pdf, f"Module {f.module.numero} - {f.module.nom}")

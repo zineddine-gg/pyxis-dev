@@ -1,6 +1,7 @@
 // Suite 7, tâche 51 : cachet et signature de l'autorité (profil) et copies figées sur le plan (fiche 10).
 import { useEffect, useState } from "react";
 import { cachetsApi } from "../data/cachetsApi";
+import { redactionApi } from "../data/sprint3Api";
 import type { ActeCachet, SorteImage } from "../domain/cachets";
 import { announce, useLiveAsync } from "./live";
 
@@ -40,6 +41,11 @@ function useImageProtegee(charger: (() => Promise<Blob>) | null, cle: string): s
 /** Image du profil ; `version` (date du dépôt) force la relecture après un remplacement. */
 export function useMonImage(sorte: SorteImage, version: string | null): string | null {
   return useImageProtegee(version ? () => cachetsApi.monImage(sorte) : null, `${sorte}|${version ?? ""}`);
+}
+
+/** Suite 13, tâche 100 : image jointe comme synthèse de l'analyse des risques (`version` : date du dépôt). */
+export function useImageSynthese(planId: number | null, version: string | null): string | null {
+  return useImageProtegee(planId && version ? () => redactionApi.imageSynthese(planId) : null, `synthese|${planId}|${version}`);
 }
 
 /** Copie figée sur le plan ; rien n'est demandé si l'acte n'a pas d'image de cette sorte. */

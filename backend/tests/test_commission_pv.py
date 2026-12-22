@@ -24,6 +24,7 @@ from app.modules.journal.models import Journal
 from app.modules.redaction.commission import CommissionService
 from app.modules.redaction.models import ConvocationCommission, PlanOrsec, RemarqueCommission, ReunionCommission
 from tests.conftest import auth
+from tests.plan_orsec_l5 import rendre_pret
 from tests.test_sprint3 import _remplir
 
 LIEU = "Salle des délibérations de l'APC"
@@ -103,6 +104,7 @@ def _tenir(client, demo, plan_id: int) -> int:
 
 
 def _soumettre(client, demo, plan_id: int):
+    rendre_pret(plan_id)
     return client.post(f"/api/plans-orsec/{plan_id}/soumettre", headers=auth(demo("sg.elkseur")))
 
 

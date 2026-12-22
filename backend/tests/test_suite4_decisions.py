@@ -84,9 +84,11 @@ def _soumettre(db, sg_email: str) -> int:
 
 
 def _approuver(client, demo, pid: int, autorite: str):
-    from tests.plan_orsec_l5 import DELIBERATION, deposer_scan
+    from tests.plan_orsec_l5 import DELIBERATION, deposer_scan, joindre_deliberation, rendre_pret
 
+    rendre_pret(pid)
     deposer_scan(client, demo(autorite), pid)
+    joindre_deliberation(client, demo(autorite), pid)
     res = client.post(f"/api/plans-orsec/{pid}/decision", headers=auth(demo(autorite)),
                       json={"approuver": True, "arrete_numero": "12/2026", **DELIBERATION})
     assert res.status_code == 200, res.text

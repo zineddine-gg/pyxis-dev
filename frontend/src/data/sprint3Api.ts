@@ -19,10 +19,10 @@ import type {
   Rapport,
   RapportResume, DocumentPlan,
   EtatMesureReleve, EvenementHistoriqueSaisi,
-  MotifRetraitHistorique, HistoriqueCatastrophes, SuiviReleve, ActeScan } from "../domain/redaction";
+  MotifRetraitHistorique, HistoriqueCatastrophes, SuiviReleve, ActeScan, PreparationPlan } from "../domain/redaction";
 import type { InondationPublic, PlanInondationRef, ReferentielInondation, SuiviInondation } from "../domain/inondation";
 import type { TerritoireGere, ZoneRisque, ZoneRisqueIn } from "../domain/risques";
-import { download, request, tokenStore, upload } from "./http";
+import { download, request, requestBlob, tokenStore, upload } from "./http";
 
 const post = <T>(path: string, json: unknown = {}) => request<T>(path, { method: "POST", json });
 
@@ -91,6 +91,22 @@ export const redactionApi = {
   },
   scanActe: (plan: PlanOrsec, quoi: ActeScan) =>
     download(`/api/plans-orsec/${plan.id}/scans-actes/${quoi}`, `${plan.reference}-${quoi.replace("_", "-")}`),
+  /** Suite 13, tâche 100 : ce qui doit être prêt avant de soumettre le plan. */
+  preparation: (id: number) => request<PreparationPlan>(`/api/plans-orsec/${id}/preparation`),
+  declarerAucuneCatastrophe: (id: number, declare: boolean) =>
+    request<PreparationPlan>(`/api/plans-orsec/${id}/preparation/aucune-catastrophe`, { method: "PUT", json: { declare } }),
+  ecrireSynthese: (id: number, texte: string | null) =>
+    request<PreparationPlan>(`/api/plans-orsec/${id}/preparation/synthese`, { method: "PUT", json: { texte } }),
+  joindreSynthese: (id: number, fichier: File) => {
+    const form = new FormData();
+    form.append("fichier", fichier);
+    return upload<PreparationPlan>(`/api/plans-orsec/${id}/preparation/synthese/piece`, form);
+  },
+  retirerPieceSynthese: (id: number) =>
+    request<PreparationPlan>(`/api/plans-orsec/${id}/preparation/synthese/piece`, { method: "DELETE" }),
+  pieceSynthese: (plan: PlanOrsec) =>
+    download(`/api/plans-orsec/${plan.id}/preparation/synthese/piece`, `${plan.reference}-synthese-risques`),
+  imageSynthese: (id: number) => requestBlob(`/api/plans-orsec/${id}/preparation/synthese/piece`),
   /** Signature et cachet du secrétariat du plan communal, en dernier, après le visa du wali. */
   viserSecretariat: (id: number) => post<PlanOrsec>(`/api/plans-orsec/${id}/visa-secretariat`, {}),
   /** L5 : historique des catastrophes du territoire (fiche 01). */

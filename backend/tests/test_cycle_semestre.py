@@ -312,7 +312,7 @@ def test_plan_non_remis_signale_en_retard_puis_regularise(client, admin_token, j
         session.get(PlanOrsec, plan["id"]).etat = "soumis"
         session.commit()
     res = approuver(client, s.jeton("apc"), plan["id"], "3/2027")
-    assert res.status_code == 200 and res.json()["etat"] == "vise_attente"
+    assert res.status_code == 200 and res.json()["etat"] == "vise_attente", res.text
     res = viser(client, s.jeton("wali"), plan["id"])
     assert res.status_code == 200 and res.json()["etat"] == "en_vigueur"
     assert _etat_plan(ancien)[0] == "archive"
@@ -350,7 +350,7 @@ def test_plan_approuve_pour_la_prochaine_periode_entre_en_vigueur_a_l_echeance(c
         session.get(PlanOrsec, plan["id"]).etat = "soumis"
         session.commit()
     res = approuver(client, s.jeton("apc"), plan["id"], "40/2026")
-    assert res.status_code == 200 and res.json()["etat"] == "vise_attente"
+    assert res.status_code == 200 and res.json()["etat"] == "vise_attente", res.text
     res = viser(client, s.jeton("wali"), plan["id"])
     assert res.status_code == 200 and res.json()["etat"] == "approuve"
     assert res.json()["etat_libelle"] == "Approuvé — en vigueur à l'échéance"

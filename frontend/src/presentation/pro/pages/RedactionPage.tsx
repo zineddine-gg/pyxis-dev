@@ -31,6 +31,7 @@ import { FicheVue } from "./FicheModulePage";
 import { ETAT_FICHE_TONE } from "../etatsRedaction";
 import { ConseilsIA } from "../ConseilsIA";
 import { useConfirmer } from "../useConfirmer";
+import PreparationPlan from "../PreparationPlan";
 
 const ETAT_PLAN_TONE: Record<PlanOrsec["etat"], Tone> = {
   en_redaction: "warning",
@@ -432,6 +433,9 @@ function PlanDetail({ id, focusFiche }: { id: number; focusFiche: number | null 
         )}
       </Panel>
 
+      {/* Suite 13, tâche 100 : zones à risque, historique et synthèse des risques, avant la soumission. */}
+      {(p.peut_coordonner || p.peut_approuver) && <PreparationPlan key={`prep-${p.id}`} plan={p} />}
+
       {autorite ? (
         <details className="pro-plus">
           <summary>{t("s3.red.sheetsCount", { v: validees, total })}</summary>
@@ -628,7 +632,7 @@ function ScanSigne({ plan, quoi }: { plan: PlanOrsec; quoi: "plan" | "visa" }) {
 }
 
 /** Complément de la tâche 51 : actes signés du dossier (délibération, arrêté de désignation des responsables des 13
- *  modules, arrêté d'approbation). Facultatifs ; l'autorité les joint du dépôt pour approbation jusqu'à l'archivage. */
+ *  modules, arrêté d'approbation). Seule la délibération est obligatoire pour approuver (suite 13, tâche 100) ; l'autorité les joint du dépôt pour approbation jusqu'à l'archivage. */
 function ActesSignes({ plan }: { plan: PlanOrsec }) {
   const { t, lang } = useI18n();
   const space = useSpace();
@@ -677,6 +681,41 @@ function ActesSignes({ plan }: { plan: PlanOrsec }) {
   );
 }
 
+/** Jour AAAA-MM-JJ à l'heure d'Alger (UTC+1, sans heure d'été). */
+function jourAlger(d: Date): string {
+  return new Date(d.getTime() + 3_600_000).toISOString().slice(0, 10);
+}
+
+/** Suite 13, tâche 100 : scan de la délibération, demandé au moment d'approuver (même dépôt que « Actes signés »). */
+function ScanDeliberation({ plan }: { plan: PlanOrsec }) {
+  const { t, lang } = useI18n();
+  const { fail } = useToast();
+  const [envoi, setEnvoi] = useState(false);
+  const le = plan.scans_actes?.deliberation;
+
+  async function deposer(fichier: File | undefined) {
+    if (!fichier) return;
+    setEnvoi(true);
+    try {
+      await redactionActions.deposerScanActe(plan.id, "deliberation", fichier);
+    } catch (err) {
+      fail(errorMessage(err));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  return (
+    <>
+      <Field label={t("s13.prep.deliberationScan")} hint={t("l5.scan.hint")}>
+        <input className="pro-input" type="file" accept="application/pdf,image/jpeg,image/png" disabled={envoi}
+          onChange={(e) => void deposer(e.target.files?.[0])} />
+      </Field>
+      {le && <p className="pro-muted">{t("l5.scan.deposited", { date: formatDateTime(le, lang) })}</p>}
+    </>
+  );
+}
+
 function ApprobationDialog({ plan, onClose }: { plan: PlanOrsec; onClose: () => void }) {
   const { t } = useI18n();
   const space = useSpace();
@@ -687,12 +726,20 @@ function ApprobationDialog({ plan, onClose }: { plan: PlanOrsec; onClose: () => 
   const [deliberation, setDeliberation] = useState("");
   const [dateDeliberation, setDateDeliberation] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
-  const [aujourdhui] = useState(() => new Date().toISOString().slice(0, 10));
+  const [aujourdhui] = useState(() => jourAlger(new Date()));
+  // Suite 13, tâche 100 : l'assemblée délibère sur cette version du plan, donc pas avant son ouverture (même jour que
+  // le serveur : heure d'Alger).
+  const ouverture = jourAlger(new Date(plan.ouvert_le));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!courant.scan_plan) {
       setErreur(t("l5.scan.required"));
+      return;
+    }
+    // Suite 13, tâche 100 : la délibération elle-même est jointe.
+    if (!courant.scans_actes?.deliberation) {
+      setErreur(t("s13.prep.deliberationManque"));
       return;
     }
     try {
@@ -719,12 +766,13 @@ function ApprobationDialog({ plan, onClose }: { plan: PlanOrsec; onClose: () => 
         <Field label={t(plan.niveau === "commune" ? "l5.deliberation.numeroApc" : "l5.deliberation.numeroApw")}>
           <input className="pro-input" required maxLength={40} value={deliberation} onChange={(e) => setDeliberation(e.target.value)} placeholder="07/2026" autoFocus />
         </Field>
-        <Field label={t("l5.deliberation.date")}>
-          <input className="pro-input" type="date" required max={aujourdhui} value={dateDeliberation} onChange={(e) => setDateDeliberation(e.target.value)} />
+        <Field label={t("l5.deliberation.date")} hint={t("s13.prep.deliberationDate", { date: jjmmaaaa(ouverture) })}>
+          <input className="pro-input" type="date" required min={ouverture} max={aujourdhui} value={dateDeliberation} onChange={(e) => setDateDeliberation(e.target.value)} />
         </Field>
         <Field label={t("s3.red.decreeNumber")}>
           <input className="pro-input" required maxLength={40} value={arrete} onChange={(e) => setArrete(e.target.value)} placeholder="07/2026" />
         </Field>
+        <ScanDeliberation plan={courant} />
         <ScanSigne plan={courant} quoi="plan" />
         {erreur && <p className="pro-banner tone-danger is-compact is-wide">{erreur}</p>}
       </form>

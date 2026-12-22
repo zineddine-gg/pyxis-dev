@@ -7,6 +7,7 @@ from app.core.access.permissions import RoleCode
 from app.modules.auth.models import User
 from app.modules.redaction.commission import CommissionService
 from app.modules.redaction.models import PlanOrsec
+from tests.plan_orsec_l5 import rendre_pret
 
 TEXTE_PV = "La commission a examiné le projet de plan ORSEC ; aucune réserve n'a été formulée."
 
@@ -14,7 +15,8 @@ TEXTE_PV = "La commission a examiné le projet de plan ORSEC ; aucune réserve n
 def tenir_commission(plan_id: int) -> int:
     """Convoque la commission à l'instant présent (jour de l'horloge du cycle, fixé ou non par le test) et clôt son
     PV aussitôt : la clôture compare des instants, la réunion a donc déjà commencé. Renvoie l'identifiant de la
-    réunion."""
+    réunion. Le plan est aussi rendu prêt pour la soumission (suite 13, tâche 100)."""
+    rendre_pret(plan_id)
     with database.new_session() as session:
         plan = session.get(PlanOrsec, plan_id)
         sg = session.query(User).filter(

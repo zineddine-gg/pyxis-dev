@@ -1522,5 +1522,16 @@ MESSAGES_AR: dict[str, str] = {
     # Suite 11, tâche 86 : signalement envoyé au retour du réseau.
     "Clé d'envoi du signalement invalide.": "مفتاح إرسال البلاغ غير صالح.",
     "Heure du signalement invalide.": "ساعة البلاغ غير صالحة.",
+    # Suite 13, tâche 100 : ce qui doit être prêt avant de soumettre ou d'approuver le plan.
+    "Aucune catastrophe connue (déclaration du secrétaire général du {0}).": "لا توجد أي كارثة معروفة (تصريح الأمين العام بتاريخ {0}).",
+    "Document joint au plan dans l'application.": "وثيقة مرفقة بالمخطط في التطبيق.",
+    "Aucun document joint.": "لا توجد أي وثيقة مرفقة.",
+    "Contrôles non satisfaits : {0}. Renvoyez le plan au secrétaire général.": "مراقبات غير مستوفاة: {0}. أعيدوا المخطط إلى الأمين العام.",
+    "Joignez d'abord le scan de la délibération (PDF ou image).": "أرفقوا أولا نسخة ممسوحة من المداولة (PDF أو صورة).",
+    "L'historique contient déjà des catastrophes : la déclaration n'a pas lieu d'être.": "يحتوي التاريخ على كوارث مسجلة: لا داعي لهذا التصريح.",
+    "La délibération ne peut pas être plus ancienne que l'ouverture de cette version du plan ({0}).": "لا يمكن أن تكون المداولة أقدم من فتح هذه النسخة من المخطط ({0}).",
+    "Seul le secrétaire général du territoire prépare cette partie du plan.": "الأمين العام للإقليم وحده يحضّر هذا الجزء من المخطط.",
+    "Synthèse de l'analyse des risques : {0} caractères au moins.": "خلاصة تحليل الأخطار: {0} حرفا على الأقل.",
+    "Synthèse de l'analyse des risques : {0} caractères au plus.": "خلاصة تحليل الأخطار: {0} حرف على الأكثر.",
 }
 # fmt: on

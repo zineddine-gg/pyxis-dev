@@ -58,6 +58,7 @@ export type FeuilleCanevas =
   | { type: "approbation-designations" }
   | { type: "approbation-visa" }
   | { type: "annexes-etude" }
+  | { type: "annexes-synthese"; debut: number; fin: number; premiere: boolean; derniere: boolean }
   | { type: "annexes-alerte"; typeCode: string }
   | { type: "annexes-intervention" };
 
@@ -84,6 +85,8 @@ export type DonneesCanevas = {
   signales: Record<number, number>;
   /** Wilaya, fiche 10 : réserves enregistrées dans l'application. */
   reserves: number;
+  /** Annexes (suite 13, tâche 100) : synthèse de l'analyse des risques, écrite ou jointe par le secrétaire général. */
+  synthese?: { texte: string; piece: boolean };
   /** Annexes : natures de catastrophe qui ont des consignes enregistrées (une feuille par nature). */
   typesConsignes: { code: string; libelle: string }[];
   /** Annexes : plan d'intervention « Inondation » enregistré dans l'application à joindre. */
@@ -100,6 +103,9 @@ export const LIGNES_MEMBRES_AUTRES = 14;
 export const LIGNES_MOYENS = 18;
 export const LIGNES_SIGNALES = 14;
 export const LIGNES_RESERVES = 20;
+/** Synthèse des risques : caractères par feuille, un retour à la ligne comptant pour une ligne entière. */
+export const CARACTERES_SYNTHESE = 1900;
+export const CARACTERES_LIGNE = 85;
 
 /** Modules qui ont des fiches de la phase de relèvement (ز س ش ص) dans le canevas 2022. */
 export const MODULES_RELEVE = [4, 6, 7, 8, 9, 11, 12, 13];
@@ -122,6 +128,34 @@ function tranches(total: number, parFeuille: number): [number, number][] {
   if (total <= 0) return [[0, 0]];
   const out: [number, number][] = [];
   for (let debut = 0; debut < total; debut += parFeuille) out.push([debut, Math.min(total, debut + parFeuille)]);
+  return out;
+}
+
+/** Coupe un texte long en morceaux qui tiennent chacun sur une feuille, à la fin d'une ligne ou d'un mot. */
+export function couperTexte(texte: string, parFeuille = CARACTERES_SYNTHESE): [number, number][] {
+  const out: [number, number][] = [];
+  let debut = 0;
+  while (debut < texte.length) {
+    let fin = debut;
+    let poids = 0;
+    let coupe = -1;
+    let ligne = 0;
+    while (fin < texte.length && poids < parFeuille) {
+      if (texte[fin] === "\n") {
+        poids += CARACTERES_LIGNE - (ligne % CARACTERES_LIGNE);
+        ligne = 0;
+        coupe = fin + 1;
+      } else {
+        poids += 1;
+        ligne += 1;
+        if (texte[fin] === " ") coupe = fin + 1;
+      }
+      fin += 1;
+    }
+    if (fin < texte.length && coupe > debut) fin = coupe;
+    out.push([debut, fin]);
+    debut = fin;
+  }
   return out;
 }
 
@@ -253,6 +287,15 @@ export function paginer(d: DonneesCanevas): { pages: PageCanevas[]; sommaire: Li
   const nAnnexes = numeroFiche("annexes", d.niveau);
   ajouter("annexes", { type: "annexes-etude" }, [`بطاقة رقم ${nAnnexes} : الملحقات`, false],
     [`${nAnnexes}أ. الدراسة التحليلية الملخصة للأخطار`, true]);
+  // Suite 13, tâche 100 : la synthèse elle-même (texte coupé en feuilles, puis le document joint).
+  if (d.synthese && (d.synthese.texte || d.synthese.piece)) {
+    const morceaux = d.synthese.texte ? couperTexte(d.synthese.texte) : [];
+    morceaux.forEach(([debut, fin], i) =>
+      ajouter("annexes", { type: "annexes-synthese", debut, fin, premiere: i === 0, derniere: false }));
+    if (d.synthese.piece) {
+      ajouter("annexes", { type: "annexes-synthese", debut: 0, fin: 0, premiere: morceaux.length === 0, derniere: true });
+    }
+  }
   const consignes = d.typesConsignes.length ? d.typesConsignes : [null];
   consignes.forEach((t, i) =>
     ajouter("annexes", t ? { type: "annexes-alerte", typeCode: t.code } : { type: "annexes-alerte", typeCode: "" },

@@ -1,7 +1,7 @@
 /**
  * Suite 5 : textes des écrans L1 à L6 qui étaient écrits en dur, en français et en arabe.
  * - « dom.* » : valeurs fixes du domaine (urgence d'un renfort, états, phases, niveaux d'un plan) ;
- * - « cc.* » : libellés des contrôles du plan (CC-01 à CC-12), envoyés en français par le serveur avec leur code ;
+ * - « cc.* » : libellés des contrôles du plan (CC-01 à CC-15), envoyés en français par le serveur avec leur code ;
  * - « rnf.* » : écran des renforts (presentation/pro/renforts.tsx) ;
  * - « tr.* » : autres écrans des lots L1 à L6.
  * Terminologie arabe : relèvement = « التعافي », urgence (phase) = « الاستعجال », module = « مقياس ».
@@ -57,7 +57,7 @@ export const TRAD_FR: Record<string, string> = {
   "dom.planOrsec": "Plan ORSEC {niveau}",
   "dom.plan": "Plan {niveau} — {territoire}",
 
-  // ---------------------------------------------------------------- contrôles du plan (CC-01 à CC-12)
+  // ---------------------------------------------------------------- contrôles du plan (CC-01 à CC-15)
   "cc.CC-01": "Les 13 modules ont une fiche validée par le secrétaire général",
   "cc.CC-02": "Chaque module a un responsable",
   "cc.CC-03": "Chaque module a deux suppléants",
@@ -70,6 +70,9 @@ export const TRAD_FR: Record<string, string> = {
   "cc.CC-10": "Une personne ne figure qu'une fois dans la fiche de son module",
   "cc.CC-11": "Chaque module recense ses moyens matériels",
   "cc.CC-12": "Chaque module range ses missions entre la phase d'urgence et la phase de relèvement",
+  "cc.CC-13": "Au moins une zone à risque est sur la carte",
+  "cc.CC-14": "L'historique des catastrophes est rempli, ou « aucune catastrophe connue » est déclaré",
+  "cc.CC-15": "La synthèse de l'analyse des risques est écrite ou jointe",
 
   // ---------------------------------------------------------------- renforts
   "rnf.perimetre": "Périmètre : {r}",
@@ -611,6 +614,9 @@ export const TRAD_AR: Record<string, string> = {
   "cc.CC-10": "لا يظهر الشخص إلا مرة واحدة في بطاقة مقياسه",
   "cc.CC-11": "كل مقياس يُحصي وسائله المادية",
   "cc.CC-12": "كل مقياس يوزّع مهامه بين مرحلة الاستعجال ومرحلة التعافي",
+  "cc.CC-13": "توجد منطقة واحدة على الأقل معرضة للخطر على الخريطة",
+  "cc.CC-14": "تاريخ الكوارث مملوء، أو صُرّح بأنه « لا توجد أي كارثة معروفة »",
+  "cc.CC-15": "خلاصة تحليل الأخطار مكتوبة أو مرفقة",
 
   "rnf.perimetre": "المحيط: {r}",
   "rnf.lieuSignalement": "مكان البلاغ",

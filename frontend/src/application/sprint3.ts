@@ -63,6 +63,16 @@ export const useEtatDictee = () =>
     return etatDictee;
   }, []);
 
+/** Suite 13, tâche 100 : ce qui doit être prêt avant de soumettre le plan (décret 19-59, art. 9). */
+export const usePreparation = (planId: number | null) =>
+  useLiveAsync(() => (planId ? redactionApi.preparation(planId) : Promise.resolve(null)), [planId]);
+export const preparationActions = {
+  declarer: (id: number, declare: boolean) => redactionApi.declarerAucuneCatastrophe(id, declare).then(announce),
+  synthese: (id: number, texte: string | null) => redactionApi.ecrireSynthese(id, texte).then(announce),
+  joindre: (id: number, fichier: File) => redactionApi.joindreSynthese(id, fichier).then(announce),
+  retirerPiece: (id: number) => redactionApi.retirerPieceSynthese(id).then(announce),
+};
+
 export const redactionActions = {
   ouvrir: (echeance: string | null, periode: "en_cours" | "prochaine" = "en_cours") =>
     redactionApi.ouvrir(echeance, periode).then(announce),

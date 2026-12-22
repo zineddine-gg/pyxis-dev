@@ -541,6 +541,22 @@ export type SuiviReleve = {
   mesures: MesureReleve[];
 };
 
+/* ---------------------------------------------------------------- suite 13, tâche 100 */
+
+/** Ce qui doit être prêt avant de soumettre le plan (décret 19-59, art. 9). */
+export type PreparationPlan = {
+  zones: number;
+  evenements: number;
+  aucune_catastrophe_le: string | null;
+  synthese: string | null;
+  synthese_le: string | null;
+  /** Type du document joint (application/pdf, image/jpeg, image/png), null sans document. */
+  piece: string | null;
+  peut_modifier: boolean;
+  synthese_min: number;
+  synthese_max: number;
+};
+
 /* ---------------------------------------------------------------- complément de la tâche 51 (suite 7) */
 
 /** Actes signés du dossier d'approbation, joints par l'autorité (scans PDF ou image). */

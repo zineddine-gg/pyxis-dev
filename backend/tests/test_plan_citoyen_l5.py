@@ -22,7 +22,7 @@ from app.modules.risques.models import ZoneRisque
 from app.modules.territoires.models import Territoire
 from tests.conftest import EVAC_DECL, PNG, auth
 from tests.levee import remettre_comptes_rendus
-from tests.plan_orsec_l5 import DELIBERATION, PDF, approuver, deposer_scan, viser
+from tests.plan_orsec_l5 import DELIBERATION, PDF, approuver, deposer_scan, joindre_deliberation, rendre_pret, viser
 
 
 def _plan_elkseur(client, demo) -> dict:
@@ -60,6 +60,11 @@ def test_approbation_exige_la_deliberation_et_le_scan_signe(client, demo, db):
     assert deposer_scan(client, demo("apc.bejaia"), pid).status_code == 404
     res = deposer_scan(client, apc, pid, contenu=PNG, media="image/png", nom="plan.png")
     assert res.status_code == 200 and res.json()["scan_plan"] is True and res.json()["scan_plan_le"]
+    # Suite 13, tâche 100 : le scan de la délibération est exigé aussi.
+    rendre_pret(pid)
+    res = client.post(url, headers=auth(apc), json={**base, **DELIBERATION})
+    assert res.status_code == 422 and "délibération" in res.json()["detail"]
+    assert joindre_deliberation(client, apc, pid).status_code == 200
     res = client.post(url, headers=auth(apc), json={**base, **DELIBERATION})
     assert res.status_code == 200, res.text
     corps = res.json()
