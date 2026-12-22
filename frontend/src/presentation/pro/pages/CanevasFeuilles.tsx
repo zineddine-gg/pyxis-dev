@@ -116,53 +116,14 @@ const ORGANISMES_COMMUNE: Record<number, string[]> = {
   13: ["نائب رئيس المجلس الشعبي البلدي", "مصلحة التنظيم والشؤون العامة والإحصاء للبلدية"],
 };
 
-const ORGANISMES_WILAYA: Record<number, string[]> = {
-  1: ["مديرية الحماية المدنية للولاية", "الوحدات التابعة لها على مستوى الولاية"],
-  2: ["قيادة الدرك الوطني للولاية", "أمن الولاية", "المديرية العامة للأمن الوطني"],
-  3: [
-    "مديرية الصحة والسكان للولاية",
-    "المؤسسات الاستشفائية العمومية",
-    "مديرية البيئة",
-    "مديرية المصالح الفلاحية (المصالح البيطرية)",
-  ],
-  4: ["مديرية الإعلام والاتصال", "الإذاعة الجهوية", "الأمانة العامة للولاية"],
-  5: [
-    "مديرية التجارة",
-    "مديرية النشاط الاجتماعي والتضامن",
-    "مديرية الشؤون الدينية والأوقاف",
-    "الهلال الأحمر الجزائري",
-  ],
-  6: ["مديرية الطاقة", "سونلغاز", "سونطراك"],
-  7: [
-    "مديرية السكن",
-    "مديرية الشباب والرياضة",
-    "مديرية السياحة",
-    "مديرية التربية",
-    "مديرية التكوين المهني",
-    "مديرية الشؤون الدينية",
-    "مديرية الخدمات الجامعية",
-  ],
-  8: ["مديرية الأشغال العمومية", "مديرية الموارد المائية"],
-  9: ["مديرية الموارد المائية", "الجزائرية للمياه", "مديرية التجارة"],
-  10: ["مديرية الإدارة المحلية", "محافظة الغابات", "رؤساء المجالس الشعبية البلدية"],
-  11: ["مديرية الاتصالات للولاية", "مديرية البريد والاتصالات السلكية واللاسلكية وتكنولوجيات الإعلام والرقمنة"],
-  12: ["مديرية النقل"],
-  13: [
-    "مديرية البرمجة ومتابعة الميزانية",
-    "مديرية الأملاك",
-    "الخزينة الولائية",
-    "مديرية التعمير والهندسة المعمارية والبناء",
-    "مديرية الأشغال العمومية",
-  ],
-};
-
 const LOIS_AR = [
   "القانون رقم 84/09 المؤرخ في 04/02/1984 المتضمن التنظيم الإقليمي للبلاد المعدل والمتمم.",
   "القانون رقم 03/10 المؤرخ في 19/07/2003 المتضمن حماية البيئة في إطار التنمية المستدامة.",
-  "القانون رقم 04/20 المؤرخ في 25/12/2004 المتعلق بالوقاية من الأخطار الكبرى وتسيير الكوارث في إطار التنمية المستدامة.",
   "القانون رقم 10/11 المؤرخ في 22/06/2011 المتعلق بالبلدية.",
   "القانون رقم 07/12 المؤرخ في 21/02/2012 المتعلق بالولاية.",
   "القانون رقم 02/19 المؤرخ في 17/07/2019 المتعلق بالقواعد العامة للوقاية من أخطار الحريق والفزع.",
+  // Suite 13, tâche 99 : la loi 24-04 (art. 91) abroge la loi 04-20, encore citée par le canevas de 2022.
+  "القانون رقم 24/04 المؤرخ في 26/02/2024 المتضمن قواعد الوقاية والتدخل والحد من أخطار الكوارث في إطار التنمية المستدامة.",
   "المرسوم رقم 232/85 المؤرخ في 25/08/1985 المتعلق بالوقاية من أخطار الكوارث.",
   "المرسوم التنفيذي رقم 402/90 المؤرخ في 15/12/1990 يتضمن تنظيم صندوق الكوارث الطبيعية والأخطار الطبيعية والتكنولوجية الكبرى وتسييره المعدل والمتمم.",
   "المرسوم التنفيذي رقم 181/04 المؤرخ في 24 جوان 2004 يتضمن إنشاء لجنة اتصال مرتبطة بالأخطار الطبيعية والتكنولوجية الكبرى.",
@@ -248,6 +209,9 @@ function ou(valeur: ReactNode): ReactNode {
 }
 
 const entite = (n: NiveauCanevas) => (n === "wilaya" ? "الولاية" : "البلدية");
+/** Directeur du PCO en phase d'urgence : directeur de wilaya de la Protection civile (décret 19-59, art. 31) ou
+ * responsable de la Protection civile de la commune (art. 38 ; « chef d'unité » dans le canevas communal). */
+const chefPco = (n: NiveauCanevas) => (n === "wilaya" ? "مدير الحماية المدنية للولاية" : "رئيس وحدة الحماية المدنية");
 const autoriteLocale = (n: NiveauCanevas) => (n === "wilaya" ? "الوالي" : "رئيس المجلس الشعبي البلدي");
 
 function moduleDe(ctx: ContexteCanevas, numero: number) {
@@ -949,7 +913,7 @@ function F04Structure({ ctx }: { ctx: ContexteCanevas }) {
         <div className="canv-org__arrow" aria-hidden="true" />
         <div className="canv-org__box canv-org__box--strong">
           <strong>مركز القيادة العملياتي</strong>
-          <small>رئاسة وحدة الحماية المدنية</small>
+          <small>{chefPco(ctx.niveau)}</small>
         </div>
         <div className="canv-org__arrow" aria-hidden="true" />
         <div className="canv-org__box">
@@ -961,41 +925,38 @@ function F04Structure({ ctx }: { ctx: ContexteCanevas }) {
   );
 }
 
-function F04Activation({ ctx }: { ctx: ContexteCanevas }) {
+/** Suite 13, tâche 99 : texte du canevas de chaque niveau (canevas.json). Les cas de déclenchement sont ceux du décret
+ * 19-59 (art. 28 pour la wilaya, art. 35 pour la commune). */
+function F04Activation({ ctx, partie }: { ctx: ContexteCanevas; partie: "alerte" | "declenchement" }) {
   const page = pageDe(ctx, (p) => p.type === "f06-pco");
+  const { titre_b, b1, b2, c } = CANEVAS.fiche04;
+  const n = ctx.niveau;
+  if (partie === "alerte") {
+    return (
+      <>
+        <H3>{selon(titre_b, n)}</H3>
+        <H4>{b1.titre}</H4>
+        <Para>{selon(b1.intro, n)}</Para>
+        <Liste items={selon(b1.cas, n)} />
+        {selon(b1.informer, n).map((t) => (
+          <Para key={t}>{t}</Para>
+        ))}
+        <Para>{selon(b1.intro_actions, n)}</Para>
+        <Liste items={selon(b1.actions, n)} />
+      </>
+    );
+  }
   return (
     <>
-      <H3>4.ب. آلية تفعيل المخطط</H3>
-      <H4>4.ب-1. حالة التأهب</H4>
-      <Para>يوضع مخطط تنظيم النجدة في حالة تأهب من قبل السلطة المحلية في الحالات الآتية :</Para>
-      <Liste
-        items={[
-          "التهديد بوقوع كارثة.",
-          "إطلاق مخطط أو عدة مخططات لتنظيم النجدة للمواقع الحساسة على مستوى إقليم البلدية.",
-          "إطلاق مخطط أو عدة مخططات داخلية للتدخل.",
-          "إطلاق مخطط تنظيم النجدة لبلدية أو عدة بلديات مجاورة.",
-        ]}
-      />
-      <Para>عند تلقيه الخبر المؤكد :</Para>
-      <Liste
-        items={[
-          "يعين المقاييس المعنية بالكارثة (البطاقة رقم 02).",
-          "يضع في حالة تأهب مسؤولي المقاييس المعنية (البطاقة رقم 03).",
-          "يسارع رئيس وحدة الحماية المدنية بمكان الكارثة كمدير للعمليات.",
-          "يستعلم من طرف مسؤولي المقاييس حول الإجراءات المتخذة.",
-          "يحيط السيد الوالي علما بذلك.",
-        ]}
-      />
-      <H4>4.ب-2. حالة الانطلاق</H4>
-      <Para>
-        يعلن عن حالة الانطلاق عند التأكد من وقوع الكارثة وتجاوز الإمكانيات المحلية، ويتم تفعيل المخطط بصفة رسمية، وتشرع
-        المقاييس المعنية في تنفيذ مهامها تحت قيادة مركز القيادة العملياتي.
-      </Para>
-      <H3>4.ج. آلية رفع العد</H3>
-      <Para>
-        يرفع العد بعد التأكد من زوال الخطر واستقرار الوضعية، ويتم الإعلان عن ذلك من قبل السلطة المحلية، مع إعداد الحصيلة
-        النهائية وتقييم التدخل من قبل المقاييس المعنية.
-      </Para>
+      <H4>{b2.titre}</H4>
+      <Para>{selon(b2.intro, n)}</Para>
+      <Liste items={selon(b2.cas, n)} />
+      <Para>{selon(b2.intro_actions, n)}</Para>
+      <Liste items={selon(b2.actions, n)} />
+      <H3>{selon(c.titre, n)}</H3>
+      {selon(c.paragraphes, n).map((t) => (
+        <Para key={t}>{t}</Para>
+      ))}
       <Note>أنظر الفقرة 6.ب. تشكيلة مركز القيادة العملياتي{page ? ` (ص ${page})` : ""}.</Note>
     </>
   );
@@ -1082,7 +1043,7 @@ function F05Releve({ ctx }: { ctx: ContexteCanevas }) {
 
 function F06Pcf({ ctx, debut, fin }: { ctx: ContexteCanevas; debut: number; fin: number }) {
   const commune = ctx.niveau !== "wilaya";
-  const organismes = commune ? ORGANISMES_COMMUNE : ORGANISMES_WILAYA;
+  const organismes: Record<string, string[]> = commune ? ORGANISMES_COMMUNE : CANEVAS.fiche06.organismes.wilaya;
   const modules = ctx.modules.slice(debut, fin).filter((m) => ctx.modulesVus.has(m.numero));
   return (
     <>
@@ -1140,14 +1101,14 @@ function F06Pco({ ctx }: { ctx: ContexteCanevas }) {
     <>
       <H3>6.ب. تشكيلة مركز القيادة العملياتي</H3>
       <Para>
-        يتولى رئيس وحدة الحماية المدنية قيادة مركز القيادة العملياتي في مرحلة الطوارئ، ويضم ممثلي المقاييس المتدخلة والسلطات
+        يتولى {chefPco(ctx.niveau)} قيادة مركز القيادة العملياتي في مرحلة الطوارئ، ويضم ممثلي المقاييس المتدخلة والسلطات
         الأمنية، ويكون في اتصال دائم مع مركز القيادة الثابت. وفي مرحلة التعافي يعين{" "}
         {commune ? "رئيس المجلس الشعبي البلدي" : "والي الولاية"} مديرا للعمليات من بين رؤساء المقاييس المتخصصة.
       </Para>
       <Tableau
         entetes={["المرحلة", "قيادة المركز", "المهام الأساسية"]}
         lignes={[
-          ["مرحلة الطوارئ", "رئيس وحدة الحماية المدنية", "قيادة العمليات الميدانية، تنسيق الإنقاذ والإجلاء، تقييم الوضعية ورفع التقارير."],
+          ["مرحلة الطوارئ", chefPco(ctx.niveau), "قيادة العمليات الميدانية، تنسيق الإنقاذ والإجلاء، تقييم الوضعية ورفع التقارير."],
           ["مرحلة التعافي (إعادة التأهيل و/أو البناء)", "مدير العمليات المعين", "ضمان استمرار الخدمات الأساسية، إعادة الإعمار والتكفل بالمتضررين."],
         ]}
       />
@@ -1967,7 +1928,7 @@ function Contenu({ page, ctx }: { page: PageCanevas; ctx: ContexteCanevas }) {
     case "f02": return <F02 ctx={ctx} phase={page.phase} />;
     case "f03": return <F03 ctx={ctx} phase={page.phase} />;
     case "f04-structure": return <F04Structure ctx={ctx} />;
-    case "f04-activation": return <F04Activation ctx={ctx} />;
+    case "f04-activation": return <F04Activation ctx={ctx} partie={page.partie} />;
     case "f05-urgence": return <F05Urgence ctx={ctx} />;
     case "f05-releve": return <F05Releve ctx={ctx} />;
     case "f06-pcf": return <F06Pcf ctx={ctx} debut={page.debut} fin={page.fin} />;

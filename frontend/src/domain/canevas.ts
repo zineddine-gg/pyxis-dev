@@ -18,6 +18,17 @@ export type Canevas = {
     colonne_modules: string;
     notes_releve: ParNiveau<string[]>;
   };
+  /** Suite 13, tâche 99 : mise en alerte (4.ب-1), déclenchement (4.ب-2) et levée (4.ج) du plan, texte de chaque niveau. */
+  fiche04: {
+    titre_b: ParNiveau<string>;
+    b1: { titre: string; intro: ParNiveau<string>; cas: ParNiveau<string[]>; informer: ParNiveau<string[]>;
+      intro_actions: ParNiveau<string>; actions: ParNiveau<string[]> };
+    b2: { titre: string; intro: ParNiveau<string>; cas: ParNiveau<string[]>; intro_actions: ParNiveau<string>;
+      actions: ParNiveau<string[]> };
+    c: { titre: ParNiveau<string>; paragraphes: ParNiveau<string[]> };
+  };
+  /** Suite 13, tâche 99 : organismes du PCF de wilaya, par numéro de module (6.أ-1). */
+  fiche06: { organismes: { commune: null; wilaya: Record<string, string[]> } };
   fiche07: {
     a1: { titre: string; intro: ParNiveau<string>; actions: ParNiveau<string[]>; suite: ParNiveau<string>;
       choix: ParNiveau<string[]> };

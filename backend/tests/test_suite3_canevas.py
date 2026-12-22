@@ -68,7 +68,7 @@ def _feuilles(obj, niveaux=("commune", "wilaya"), chemin=""):
 
 
 def _est_entete(chemin: str) -> bool:
-    return any(m in chemin for m in ("colonnes", "groupe_", ".reserves.", "roles_b", "centres", "postes", ".cle"))
+    return any(m in chemin for m in ("colonnes", "groupe_", ".reserves.", "roles_b", "centres", "postes", ".cle", "organismes"))
 
 
 def _fragments(texte: str):
@@ -84,7 +84,9 @@ def test_les_textes_du_canevas_viennent_du_canevas_du_niveau():
         for niveau in niveaux:
             for fragment in _fragments(texte):
                 total += 1
-                if _norm(fragment) not in NREF[niveau]:
+                # L'extraction du PDF a parfois écrit une ligne à l'envers (« بالكارثة المعنية المقاييس يعين »).
+                a_l_envers = " ".join(reversed(fragment.split()))
+                if _norm(fragment) not in NREF[niveau] and _norm(a_l_envers) not in NREF[niveau]:
                     manquants.append((niveau, chemin, fragment))
     assert total > 300
     assert manquants == []

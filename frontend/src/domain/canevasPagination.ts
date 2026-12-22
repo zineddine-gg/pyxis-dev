@@ -33,7 +33,7 @@ export type FeuilleCanevas =
   | { type: "f02"; phase: PhaseFeuille }
   | { type: "f03"; phase: PhaseFeuille }
   | { type: "f04-structure" }
-  | { type: "f04-activation" }
+  | { type: "f04-activation"; partie: "alerte" | "declenchement" }
   | { type: "f05-urgence" }
   | { type: "f05-releve" }
   | { type: "f06-pcf"; debut: number; fin: number }
@@ -163,7 +163,9 @@ export function paginer(d: DonneesCanevas): { pages: PageCanevas[]; sommaire: Li
 
   // Fiches 04 à 06.
   ajouter("04", { type: "f04-structure" }, [`بطاقة رقم 04 : هيكل مخطط تنظيم النجدة`, false], ["4.أ. الهيكل التنظيمي", true]);
-  ajouter("04", { type: "f04-activation" }, ["4.ب. آلية تفعيل المخطط", true], ["4.ج. آلية وضع حد للمخطط", true]);
+  // Suite 13, tâche 99 : texte complet du canevas, sur deux feuilles (alerte, puis déclenchement et levée).
+  ajouter("04", { type: "f04-activation", partie: "alerte" }, ["4.ب. آلية تفعيل المخطط", true]);
+  ajouter("04", { type: "f04-activation", partie: "declenchement" }, ["4.ج. آلية وضع حد للمخطط", true]);
   ajouter("05", { type: "f05-urgence" }, ["بطاقة رقم 05 : آلية سير مخطط تنظيم النجدة", false]);
   ajouter("05", { type: "f05-releve" });
   tranches(d.modules.length, MODULES_ORGANISMES_PCF).forEach(([debut, fin], i) =>
