@@ -25,6 +25,14 @@ class SuiviModuleOut(BaseModel):
     commentaire: str | None
     maj_le: str | None
     peut_modifier: bool
+    # Suite 13, tâche 104 : chargé de la mesure par l'autorité (et non par la répartition de l'application).
+    designe: bool = False
+
+
+class CandidatOut(BaseModel):
+    numero: int
+    nom: str
+    nom_arabe: str = ""
 
 
 class MesureOut(BaseModel):
@@ -33,6 +41,10 @@ class MesureOut(BaseModel):
     faits: int
     total: int
     modules: list[SuiviModuleOut]
+    # Suite 13, tâche 104 : fausse, la mesure est « non attribuée » ; l'autorité désigne un module déjà mobilisé.
+    attribuee: bool = True
+    peut_designer: bool = False
+    candidats: list[CandidatOut] = []
 
 
 class ReleveOut(BaseModel):
@@ -53,6 +65,17 @@ class SuiviIn(BaseModel):
 @router.get("/{plan_id}/releve", response_model=ReleveOut)
 def lire(plan_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> ReleveOut:
     return ReleveOut(**ReleveService(db).lire(plan_id, user))
+
+
+class DesignationIn(BaseModel):
+    module: int = Field(ge=1, le=13)
+
+
+@router.put("/{plan_id}/releve/{mesure}/module", response_model=ReleveOut)
+def designer(plan_id: int, mesure: str, body: DesignationIn, db: Session = Depends(get_db),
+             user: User = Depends(get_current_user)) -> ReleveOut:
+    """Suite 13, tâche 104 : l'autorité charge un module déjà mobilisé d'une mesure que personne ne suit."""
+    return ReleveOut(**ReleveService(db).designer(plan_id, user, mesure, body.module))
 
 
 @router.put("/{plan_id}/releve/{mesure}", response_model=ReleveOut)

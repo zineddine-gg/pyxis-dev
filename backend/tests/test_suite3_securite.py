@@ -170,6 +170,8 @@ ROUTES_TOUT_COMPTE = {
     ("POST", "/api/plans/{plan_id}/messages-pcf"): "acteurs du plan",
     ("GET", "/api/plans/{plan_id}/releve"): "acteurs du plan",
     ("PUT", "/api/plans/{plan_id}/releve/{mesure}"): "autorité ou module concerné",
+    # Suite 13, tâche 104 : l'autorité qui conduit le plan (le service vérifie : 403/404/409).
+    ("PUT", "/api/plans/{plan_id}/releve/{mesure}/module"): "autorité qui conduit le plan (403 sinon)",
     # Postes de commandement (L4).
     ("GET", "/api/postes-commandement"): "ceux de ses plans",
     ("GET", "/api/postes-commandement/accord-position"): "son propre accord",

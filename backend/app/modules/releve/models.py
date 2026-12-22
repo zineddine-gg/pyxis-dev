@@ -30,3 +30,22 @@ class SuiviReleve(Base):
 
     module: Mapped[Module] = relationship(lazy="joined")
     maj_par: Mapped[User] = relationship(lazy="joined")
+
+
+class DesignationReleve(Base):
+    """Suite 13, tâche 104 : module déjà mobilisé que l'autorité charge d'une mesure qu'aucun module mobilisé ne peut
+    suivre d'après la répartition (`referentiel.MESURES`). Un seul par mesure et par plan ; une nouvelle désignation
+    remplace l'ancienne (le journal garde les deux). Aucun module n'est jamais ajouté au plan."""
+
+    __tablename__ = "designations_releve"
+    __table_args__ = (UniqueConstraint("plan_id", "mesure", name="uq_designation_releve"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("plans.id", ondelete="CASCADE"), index=True)
+    mesure: Mapped[str] = mapped_column(String(20))
+    module_id: Mapped[int] = mapped_column(ForeignKey("modules.id"))
+    par_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id"))
+    le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    module: Mapped[Module] = relationship(lazy="joined")
+    par: Mapped[User] = relationship(lazy="joined")

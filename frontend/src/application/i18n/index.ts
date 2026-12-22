@@ -49,6 +49,7 @@ import { S11_AR, S11_FR } from "./suite11";
 import { S12P_AR, S12P_FR } from "./suite12Pwa";
 import { S12G_AR, S12G_FR } from "./suite12Guide";
 import { DPS_AR, DPS_FR } from "./declencherSeul";
+import { S13M_AR, S13M_FR } from "./suite13Releve";
 
 export type Lang = "fr" | "ar";
 
@@ -2323,8 +2324,8 @@ const ar: Record<string, string> = {
 };
 
 const dictionaries: Record<Lang, Record<string, string>> = {
-  fr: { ...fr, ...S12G_FR, ...ADMIN_FR, ...S3_FR, ...ECH_FR, ...DES_FR, ...KPI_FR, ...CARTES_FR, ...COM_FR, ...SUIVI_FR, ...PH_FR, ...ZI_FR, ...RP_FR, ...EV_FR, ...PSUP_FR, ...DEL_FR, ...GRAV_FR, ...L3_FR, ...EVIA_FR, ...POSTES_FR, ...DPCF_FR, ...REQ_FR, ...L5_FR, ...L6_FR, ...HEB_FR, ...TRAD_FR, ...GPS_FR, ...S2A_FR, ...SUITE3_FR, ...SUITE4_FR, ...S4T_FR, ...AP_FR, ...S7_FR, ...S6_FR, ...CIA_FR, ...EP_FR, ...S9A_FR, ...LOT1_FR, ...S9N_FR, ...S9D_FR, ...S9O_FR, ...S9T_FR, ...S9S_FR, ...S10Z_FR, ...S10C_FR, ...S10P_FR, ...S11_FR, ...S12P_FR, ...LEG_FR, ...DPS_FR },
-  ar: { ...ar, ...S12G_AR, ...ADMIN_AR, ...S3_AR, ...ECH_AR, ...DES_AR, ...KPI_AR, ...CARTES_AR, ...COM_AR, ...SUIVI_AR, ...PH_AR, ...ZI_AR, ...RP_AR, ...EV_AR, ...PSUP_AR, ...DEL_AR, ...GRAV_AR, ...L3_AR, ...EVIA_AR, ...POSTES_AR, ...DPCF_AR, ...REQ_AR, ...L5_AR, ...L6_AR, ...HEB_AR, ...TRAD_AR, ...GPS_AR, ...S2A_AR, ...SUITE3_AR, ...SUITE4_AR, ...S4T_AR, ...AP_AR, ...S7_AR, ...S6_AR, ...CIA_AR, ...EP_AR, ...S9A_AR, ...LOT1_AR, ...S9N_AR, ...S9D_AR, ...S9O_AR, ...S9T_AR, ...S9S_AR, ...S10Z_AR, ...S10C_AR, ...S10P_AR, ...S11_AR, ...S12P_AR, ...LEG_AR, ...DPS_AR },
+  fr: { ...fr, ...S12G_FR, ...ADMIN_FR, ...S3_FR, ...ECH_FR, ...DES_FR, ...KPI_FR, ...CARTES_FR, ...COM_FR, ...SUIVI_FR, ...PH_FR, ...ZI_FR, ...RP_FR, ...EV_FR, ...PSUP_FR, ...DEL_FR, ...GRAV_FR, ...L3_FR, ...EVIA_FR, ...POSTES_FR, ...DPCF_FR, ...REQ_FR, ...L5_FR, ...L6_FR, ...HEB_FR, ...TRAD_FR, ...GPS_FR, ...S2A_FR, ...SUITE3_FR, ...SUITE4_FR, ...S4T_FR, ...AP_FR, ...S7_FR, ...S6_FR, ...CIA_FR, ...EP_FR, ...S9A_FR, ...LOT1_FR, ...S9N_FR, ...S9D_FR, ...S9O_FR, ...S9T_FR, ...S9S_FR, ...S10Z_FR, ...S10C_FR, ...S10P_FR, ...S11_FR, ...S12P_FR, ...LEG_FR, ...DPS_FR, ...S13M_FR },
+  ar: { ...ar, ...S12G_AR, ...ADMIN_AR, ...S3_AR, ...ECH_AR, ...DES_AR, ...KPI_AR, ...CARTES_AR, ...COM_AR, ...SUIVI_AR, ...PH_AR, ...ZI_AR, ...RP_AR, ...EV_AR, ...PSUP_AR, ...DEL_AR, ...GRAV_AR, ...L3_AR, ...EVIA_AR, ...POSTES_AR, ...DPCF_AR, ...REQ_AR, ...L5_AR, ...L6_AR, ...HEB_AR, ...TRAD_AR, ...GPS_AR, ...S2A_AR, ...SUITE3_AR, ...SUITE4_AR, ...S4T_AR, ...AP_AR, ...S7_AR, ...S6_AR, ...CIA_AR, ...EP_AR, ...S9A_AR, ...LOT1_AR, ...S9N_AR, ...S9D_AR, ...S9O_AR, ...S9T_AR, ...S9S_AR, ...S10Z_AR, ...S10C_AR, ...S10P_AR, ...S11_AR, ...S12P_AR, ...LEG_AR, ...DPS_AR, ...S13M_AR },
 };
 
 function interpolate(text: string, vars?: Vars): string {
