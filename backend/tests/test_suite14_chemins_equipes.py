@@ -108,17 +108,27 @@ def test_caddyfile_un_port_https_par_equipe():
         assert re.search(rf"@{chemin} path /{chemin} /{chemin}/\*\n\s*redir @{chemin} https://41\.111\.207\.117:{public}/ 302",
                          texte)
         assert re.search(rf"41\.111\.207\.117:{public} \{{.*?reverse_proxy localhost:{port}\s*\}}", texte, re.S)
+    # Projets ajoutés sur la station les 22 et 23/12 (tâche 107) : une copie de ce fichier ne doit pas les effacer.
+    for public, port in ((8446, 8001), (8447, 8081), (8448, 5174)):
+        assert re.search(rf"41\.111\.207\.117:{public} \{{[^#]*?reverse_proxy localhost:{port}\s*\}}", texte)
     # Plus aucun chemin d'équipe servi sur l'adresse de CADM (même espace dans le navigateur).
     assert not re.search(r"handle(_path)? /equipe[13]", texte)
-    assert texte.count("profile shortlived") == 3
+    assert texte.count("profile shortlived") == 6
+    # Adresses à ne pas annoncer : dans un dossier de la station, le dépôt est public.
+    assert texte.rstrip().endswith("import /home/iot/caddy-prive/*.caddy")
     assert re.search(r"redir /equipes /equipes/\n", texte)
-    assert re.search(r"handle_path /equipes/\* \{\s*root \* \S+/deploiement/equipes/page\s*file_server\s*\}", texte)
+    assert re.search(r"handle_path /equipes/\* \{\s*root \* /home/iot/page-equipes\s*file_server\s*\}", texte)
     assert re.search(r"handle \{\s*reverse_proxy localhost:8090\s*\}", texte)
     assert "default_sni 41.111.207.117" in texte and "profile shortlived" in texte
 
 
-def test_page_des_equipes_en_francais_et_en_arabe_avec_des_liens_relatifs():
+def test_page_des_equipes_mene_a_chaque_adresse_du_caddyfile():
     page = (EQUIPES / "page" / "index.html").read_text(encoding="utf-8")
-    assert re.findall(r'href="([^"]+)"', page) == ["../equipe1/", "../", "../equipe3/"]
-    assert "<script" not in page and "http" not in page
-    assert page.count('lang="ar" dir="rtl"') == 4 and re.search(r"[\u0600-\u06FF]", page)
+    caddyfile = (EQUIPES / "Caddyfile").read_text(encoding="utf-8")
+    adresses = re.findall(r"^(41\.111\.207\.117(?::\d+)?) \{", caddyfile, re.M)
+    liens = re.findall(r'href="https://([^"/]+)/"', page)
+    assert len(liens) == 6 and sorted(liens) == sorted(adresses)
+    for nom in ("Rassadix", "CADM", "Resilia", "Crizia", "AMAN", "ORSEC Platform"):
+        assert nom in page
+    assert "<script" not in page
+    assert page.count('lang="ar" dir="rtl"') == 5 and re.search(r"[\u0600-\u06FF]", page)

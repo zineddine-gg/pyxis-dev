@@ -1,63 +1,44 @@
-# Une adresse HTTPS par équipe : installation sur la station
+# Une adresse HTTPS par équipe : la station
+
+**État au 23/12/2026 :** installé sur la station. La fac a ouvert les ports jusqu'à 8447 ; 8448 reste à confirmer.
 
 | Adresse | Où ça va |
 |---|---|
-| `https://41.111.207.117/` | CADM, équipe 2 (port 8090), rien ne change |
-| `https://41.111.207.117:8444/` | équipe 1 (port 5173) |
-| `https://41.111.207.117:8445/` | équipe 3 (port 8020) |
-| `https://41.111.207.117/equipe1` | renvoie vers `https://41.111.207.117:8444/` |
-| `https://41.111.207.117/equipe3` | renvoie vers `https://41.111.207.117:8445/` |
-| `https://41.111.207.117/equipes/` | page qui mène vers les trois |
+| `https://41.111.207.117/` | équipe 2, CADM (port 8090) |
+| `https://41.111.207.117:8444/` | équipe 1, Rassadix (port 5173) |
+| `https://41.111.207.117:8445/` | équipe 3, Resilia (port 8020) : en panne chez eux le 23/12 |
+| `https://41.111.207.117:8446/` | AMAN (port 8001) |
+| `https://41.111.207.117:8447/` | ORSEC Platform (port 8081) |
+| `https://41.111.207.117:8448/` | équipe 7, Crizia (port 5174) |
+| `https://41.111.207.117/equipe1` et `/equipe3` | renvoient vers 8444 et 8445 |
+| `https://41.111.207.117/equipes/` | page qui mène vers les six |
 
 **Pourquoi un port par équipe :** le navigateur range les connexions par adresse (adresse + port). Avec un port chacune,
-aucune appli ne peut lire la connexion d'une autre. Avec des chemins sur la même adresse, elles partageraient tout.
+aucune appli ne peut lire la connexion gardée par une autre. Les équipes n'ont rien à changer dans leur code.
 
-Les équipes 1 et 3 n'ont **rien à changer** dans leur code : leur appli reste servie à la racine, sur leur port.
+Le `Caddyfile` de ce dossier est la copie de `/home/iot/Caddyfile`. **Tout ajout fait sur la station se reporte ici**,
+sinon la prochaine copie l'effacerait. Les commandes se tapent sur la station, une à la fois.
 
-## 0. Ce que la fac doit faire avant
-Rediriger le port public **8444** vers `10.19.0.14:8444` et le port public **8445** vers `10.19.0.14:8445`
-(comme pour le 443). Sans cela, `/equipe1` renvoie vers une adresse qui ne répond pas.
-
-Tout le reste se tape sur la station, une commande à la fois.
-
-## 1. Mettre CADM à jour d'abord
-La page des équipes et la correction du mode hors ligne arrivent avec la mise à jour de CADM.
+## 1. Comparer avant de copier
 ```
-bash ~/cadm-outils/mettre_a_jour.sh --forcer
+diff -b ~/Caddyfile ~/cadm/deploiement/equipes/Caddyfile
 ```
+Les commentaires différents ne comptent pas. Si la station a une adresse (un bloc `41.111.207.117:PORT { … }`) que ce
+dossier n'a pas, s'arrêter et la garder d'abord :
+- **adresse publique d'une équipe :** l'ajouter dans le `Caddyfile` de ce dossier ;
+- **adresse à ne pas annoncer** (ce dépôt est public) : copier son bloc dans `~/caddy-prive/local.caddy`, que le
+  Caddyfile lit tout seul. À faire une seule fois :
 ```
-ls ~/cadm/deploiement/equipes/page/index.html
-```
-Contrôler que la bibliothèque des PDF en arabe est installée (un numéro de version s'affiche, pas une erreur) :
-```
-cd ~/cadm && backend/.venv/bin/python -c "import uharfbuzz, fpdf; print(fpdf.__version__)"
-```
-En cas d'erreur : `backend/.venv/bin/pip install -r backend/requirements.txt`, puis `bash ~/cadm-outils/relancer_tout.sh`.
-
-Reprendre les scripts corrigés (la station exécute la copie de `~/cadm-outils`) :
-```
-cp ~/cadm/deploiement/outils/*.sh ~/cadm-outils/
-```
-Une seule fois, après une copie du dossier des photos : enlever la position GPS des photos déjà déposées. La première
-commande compte seulement ; vérifier que la ligne « Dossier : » montre bien le dossier des photos.
-```
-cd ~/cadm/backend && .venv/bin/python scripts/nettoyer_photos.py
-```
-```
-cd ~/cadm/backend && .venv/bin/python scripts/nettoyer_photos.py --appliquer
+mkdir -p ~/caddy-prive && nano ~/caddy-prive/local.caddy
 ```
 
-## 2. Vérifier les ports
-Les applis des équipes répondent (une ligne par port) :
+## 2. Mettre la page en place
 ```
-ss -tln | grep -E ':(5173|8020) '
+mkdir -p ~/page-equipes && cp ~/cadm/deploiement/equipes/page/index.html ~/page-equipes/index.html
 ```
-Les ports 8444 et 8445 sont libres (rien ne doit s'afficher) :
-```
-ss -tln | grep -E ':(8444|8445) '
-```
+La page change tout de suite, sans recharger Caddy.
 
-## 3. Installer le Caddyfile
+## 3. Mettre le Caddyfile en place
 Garder l'actuel :
 ```
 cp ~/Caddyfile ~/Caddyfile.avant
@@ -73,24 +54,17 @@ Recharger sans coupure. Si le fichier est refusé, Caddy garde l'ancienne config
 ```
 sudo /home/iot/bin/caddy reload --config /home/iot/Caddyfile
 ```
+Ne pas utiliser `caddy start` ni `caddy run` : cela lance un deuxième Caddy à côté du premier.
 
 ## 4. Vérifier
-CADM répond toujours : `HTTP/2 200`.
 ```
-curl -sI https://41.111.207.117/ | head -n 1
+for p in 443 8444 8445 8446 8447 8448; do echo "$p : $(curl -sko /dev/null -m 8 --connect-to ::127.0.0.1: -w '%{http_code}' https://41.111.207.117:$p/)"; done
 ```
-Les équipes 1 et 3 (après l'ouverture des ports par la fac) :
+`200` : le site répond. `502` : Caddy marche, mais l'appli derrière est arrêtée. Un seul Caddy doit tourner :
 ```
-curl -sI https://41.111.207.117:8444/ | head -n 1
+pgrep -a caddy
 ```
-```
-curl -sI https://41.111.207.117:8445/ | head -n 1
-```
-Le chemin renvoie vers le port : `location: https://41.111.207.117:8444/`.
-```
-curl -sI https://41.111.207.117/equipe1 | grep -i location
-```
-Puis dans le navigateur : ouvrir `/equipes/`, cliquer sur chaque équipe, se connecter dans chaque appli.
+Puis dans le navigateur : ouvrir `/equipes/` et cliquer sur chaque projet.
 
 ## 5. Revenir en arrière
 ```
@@ -99,12 +73,15 @@ cp ~/Caddyfile.avant ~/Caddyfile
 ```
 sudo /home/iot/bin/caddy reload --config /home/iot/Caddyfile
 ```
-CADM n'a pas besoin d'être remis en arrière.
 
-## 5. Après un redémarrage de la station
-`relancer_tout.sh` ne relance pas ce Caddy (il ne connaît que `~/caddy/Caddyfile`). Vérifier qu'un service s'en charge :
+## 6. Ajouter un projet
+1. Demander à la fac d'ouvrir un port public de plus vers la station (8449, puis 8450…).
+2. Copier un bloc `41.111.207.117:PORT` du `Caddyfile` de ce dossier et changer les deux ports.
+3. Ajouter sa ligne dans `page/index.html`, puis refaire les étapes 1 à 4.
+
+## 7. Après un redémarrage de la station
+Une ligne `@reboot` du crontab de root relance Caddy avec `/home/iot/Caddyfile`. Ce n'est pas un service système.
 ```
-systemctl is-enabled caddy ; systemctl cat caddy | grep ExecStart
+sudo crontab -l
 ```
-Il faut « enabled » et une ligne qui cite `/home/iot/Caddyfile`. Sinon, tout le HTTPS reste fermé après un redémarrage :
-relancer Caddy à la main, comme il a été lancé la première fois.
+Pas encore essayé avec un vrai redémarrage : ce jour-là, ouvrir https://41.111.207.117 deux minutes après.

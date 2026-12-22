@@ -1,7 +1,9 @@
 # Une adresse HTTPS par équipe (suite 14, tâche 106, version « un port par équipe »). À copier dans /home/iot/Caddyfile.
 # Chaque équipe a son port : le navigateur sépare les sites, aucun ne peut lire la connexion d'un autre.
 # /equipe1 et /equipe3 restent : ils renvoient vers le port de l'équipe. Installation : INSTALLATION.md.
-# La fac doit rediriger les ports publics 8444 et 8445 vers 10.19.0.14 (mêmes numéros).
+# Copie du fichier en place sur la station le 23/12/2026 (tâche 107) : six adresses. Tout ajout fait sur la station se
+# reporte ici, sinon la prochaine copie l'effacerait. Ce dépôt est public : une adresse à ne pas annoncer va dans
+# /home/iot/caddy-prive/ sur la station (dernière ligne de ce fichier), jamais ici.
 {
 	default_sni 41.111.207.117
 }
@@ -17,7 +19,7 @@
 	# Page qui mène vers les équipes : https://41.111.207.117/equipes/
 	redir /equipes /equipes/
 	handle_path /equipes/* {
-		root * /home/iot/cadm/deploiement/equipes/page
+		root * /home/iot/page-equipes
 		file_server
 	}
 
@@ -32,7 +34,7 @@
 	}
 }
 
-# Équipe 1 : https://41.111.207.117:8444/ (leur appli tourne sur 5173, rien à changer chez eux).
+# Équipe 1 (Rassadix) : https://41.111.207.117:8444/ (leur appli tourne sur 5173, rien à changer chez eux).
 41.111.207.117:8444 {
 	tls {
 		issuer acme {
@@ -42,7 +44,7 @@
 	reverse_proxy localhost:5173
 }
 
-# Équipe 3 : https://41.111.207.117:8445/ (leur appli tourne sur 8020).
+# Équipe 3 (Resilia) : https://41.111.207.117:8445/ (leur appli tourne sur 8020).
 41.111.207.117:8445 {
 	tls {
 		issuer acme {
@@ -51,3 +53,36 @@
 	}
 	reverse_proxy localhost:8020
 }
+
+# AMAN : https://41.111.207.117:8446/ (leur appli tourne sur 8001).
+41.111.207.117:8446 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy localhost:8001
+}
+
+# ORSEC Platform : https://41.111.207.117:8447/ (leur appli tourne sur 8081).
+41.111.207.117:8447 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy localhost:8081
+}
+
+# Équipe 7 (Crizia) : https://41.111.207.117:8448/ (leur appli tourne sur 5174).
+41.111.207.117:8448 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy localhost:5174
+}
+
+# Adresses propres à la station, hors du dépôt. Dossier absent ou vide : Caddy continue sans elles.
+import /home/iot/caddy-prive/*.caddy
