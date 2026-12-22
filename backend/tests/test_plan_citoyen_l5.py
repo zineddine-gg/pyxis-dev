@@ -73,7 +73,7 @@ def test_approbation_exige_la_deliberation_et_le_scan_signe(client, demo, db):
     assert corps["deliberation_date"] == DELIBERATION["deliberation_date"]
     # Le scan se relit avec les droits de lecture du plan (fiche 10).
     lu = client.get(f"/api/plans-orsec/{pid}/scan-plan", headers=auth(demo("sg.elkseur")))
-    assert lu.status_code == 200 and lu.content == PNG and lu.headers["content-type"] == "image/png"
+    assert lu.status_code == 200 and lu.content.startswith(PNG[:8]) and lu.headers["content-type"] == "image/png"
     assert client.get(f"/api/plans-orsec/{pid}/scan-plan", headers=auth(demo("apc.bejaia"))).status_code == 404
     assert client.get(f"/api/plans-orsec/{pid}/scan-visa", headers=auth(demo("sg.elkseur"))).status_code == 404
     actions = {j.action for j in db.scalars(select(Journal).where(Journal.objet_type == "plan_orsec", Journal.objet_id == pid))}

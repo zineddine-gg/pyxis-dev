@@ -2,7 +2,8 @@
 
 Un scan est un PDF ou une image (JPEG, PNG) : le type annoncé par le navigateur ET la signature du fichier (premiers
 octets) doivent concorder, pour refuser un fichier renommé. Taille limitée (MAX_SCAN_MB, 10 Mo par défaut, choix de
-l'application). Les fichiers sont rangés sous `upload_dir/plans_orsec`, sous un nom tiré au hasard ; le nom d'origine
+l'application). Suite 13, tâche 101 : une image (souvent prise au téléphone) est réécrite sans position GPS ni modèle
+d'appareil ; un PDF est gardé tel quel. Les fichiers sont rangés sous `upload_dir/plans_orsec`, sous un nom tiré au hasard ; le nom d'origine
 n'est pas gardé. La lecture passe toujours par les droits de lecture du plan (router).
 """
 
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from app.core.exceptions import BusinessRuleError
+from app.core.photos import nettoyer
 
 # Type annoncé -> (extension, signatures acceptées).
 TYPES_SCAN: dict[str, tuple[str, tuple[bytes, ...]]] = {
@@ -21,7 +23,6 @@ TYPES_SCAN: dict[str, tuple[str, tuple[bytes, ...]]] = {
     "image/png": (".png", (b"\x89PNG\r\n\x1a\n",)),
 }
 MEDIA_TYPES = {ext: media for media, (ext, _sig) in TYPES_SCAN.items()}
-_CHUNK = 64 * 1024
 _SIGNATURE = 8
 
 
@@ -41,18 +42,17 @@ class ScanStorage:
             raise BusinessRuleError("Le fichier est vide.")
         if not any(debut.startswith(sig) for sig in signatures):
             raise BusinessRuleError("Le contenu du fichier ne correspond pas à son format (PDF, JPEG ou PNG).")
+        contenu = debut + stream.read(self.max_bytes + 1 - len(debut))
+        if len(contenu) > self.max_bytes:
+            raise BusinessRuleError(f"Scan trop lourd (maximum {self.max_mb} Mo).")
+        if extension != ".pdf":
+            contenu = nettoyer(contenu, extension)
+
         self.directory.mkdir(parents=True, exist_ok=True)
         name = f"{uuid.uuid4().hex}{extension}"
         target = self.directory / name
-        written = len(debut)
         try:
-            with target.open("wb") as out:
-                out.write(debut)
-                while chunk := stream.read(_CHUNK):
-                    written += len(chunk)
-                    if written > self.max_bytes:
-                        raise BusinessRuleError(f"Scan trop lourd (maximum {self.max_mb} Mo).")
-                    out.write(chunk)
+            target.write_bytes(contenu)
         except BaseException:
             target.unlink(missing_ok=True)
             raise

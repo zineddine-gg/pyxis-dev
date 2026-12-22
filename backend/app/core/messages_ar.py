@@ -1533,5 +1533,8 @@ MESSAGES_AR: dict[str, str] = {
     "Seul le secrétaire général du territoire prépare cette partie du plan.": "الأمين العام للإقليم وحده يحضّر هذا الجزء من المخطط.",
     "Synthèse de l'analyse des risques : {0} caractères au moins.": "خلاصة تحليل الأخطار: {0} حرفا على الأقل.",
     "Synthèse de l'analyse des risques : {0} caractères au plus.": "خلاصة تحليل الأخطار: {0} حرف على الأكثر.",
+    # Suite 13, tâche 101 : photo réécrite sans position GPS ni modèle de téléphone.
+    "Photo illisible ou abîmée : reprenez-la, ou envoyez sans photo.": "صورة غير مقروءة أو تالفة: أعيدوا التقاطها، أو أرسلوا دون صورة.",
+    "Photo trop grande ({0} millions de pixels au plus).": "الصورة كبيرة جدا ({0} مليون بكسل على الأكثر).",
 }
 # fmt: on
