@@ -1551,5 +1551,21 @@ MESSAGES_AR: dict[str, str] = {
     "{0} : l'autorité charge votre module de la mesure « {1} ». Indiquez où elle en est.": "{0}: تكلّف السلطة مقياسكم بالتدبير « {1} ». بيّنوا مدى تقدّمه.",
     "{0} : le module {1} est chargé de la mesure « {2} ».": "{0}: كُلّف المقياس {1} بالتدبير « {2} ».",
     "Non attribuée": "غير مسند",
+    # Suite 13, tâche 102 : rapport de chaque exercice, motif de l'interruption, territoires sans exercice.
+    "Exercice {0} sur {1} interrompu par l'autorité : {2}.": "أوقفت السلطة تمرين {0} في {1}: {2}.",
+    "le réel passe d'abord": "الحقيقي أولا",
+    "sécurité des participants": "سلامة المشاركين",
+    "conditions météorologiques": "الأحوال الجوية",
+    "moyens indisponibles": "عدم توفر الوسائل",
+    "autre motif": "سبب آخر",
+    "Choisissez le motif de l'interruption dans la liste.": "اختاروا سبب الإيقاف من القائمة.",
+    "Précisez le motif de l'interruption (5 caractères au moins).": "وضّحوا سبب الإيقاف (5 أحرف على الأقل).",
+    "Le rapport s'établit à la fin de l'exercice.": "يُعدّ التقرير عند نهاية التمرين.",
+    "Rapport d'exercice reçu : {0} ({1}).": "وصل تقرير تمرين: {0} ({1}).",
+    "exercice {0} sur {1}": "تمرين {0} في {1}",
+    "Rapport d'exercice {0} à transmettre par vos canaux : aucun compte de « {1} » dans l'application (décret 19-59, art. 48).": "تقرير التمرين {0} ينبغي إرساله عبر قنواتكم: لا يوجد حساب لـ« {1} » في التطبيق (المرسوم 19-59، المادة 48).",
+    "Aucun exercice programmé ni terminé en {0} pour {1} : programmez-en un, le plan ORSEC se teste chaque année (décret 19-59, art. 47).": "لا يوجد أي تمرين مبرمج أو منتهٍ سنة {0} في {1}: برمجوا تمرينا، فمخطط تنظيم النجدة يُختبر كل سنة (المرسوم 19-59، المادة 47).",
+    "Réservé au wali et au secrétaire général de la wilaya.": "مخصص للوالي وللأمين العام للولاية.",
+    "[EXERCICE] Rapport d'exercice - {0} - {1}": "[تمرين] تقرير التمرين - {0} - {1}",
 }
 # fmt: on

@@ -299,6 +299,9 @@ export function targetOf(notification: Notification, user: User): string | null 
     // L6 : exercice programmé, rappelé ou annulé ; bulletin de la cellule de veille.
     case "exercice":
       return "/pro/exercices";
+    // Suite 13, tâche 102 : rapport d'un exercice fini, adressé au wali ou au ministre (ou à transmettre par l'autorité).
+    case "rapport_exercice":
+      return `/pro/rapports?exercice=${id}`;
     case "bulletin_veille":
       return "/pro/veille";
     // Semestre : rappel de préparation et équipes reconduites (secrétaire général → désignations), plan en retard

@@ -1,7 +1,7 @@
 // L6 : cas d'usage du programme des exercices et des bulletins de veille. Chaque action prévient les écrans ouverts.
 
 import { exercicesApi, veilleApi } from "../data/exercicesApi";
-import type { AvisPc, BulletinIn, MotifAnnulation, MotifLeveeVeille, SignalementExerciceIn } from "../domain/exercices";
+import type { AvisPc, BulletinIn, MotifAnnulation, MotifInterruption, MotifLeveeVeille, SignalementExerciceIn } from "../domain/exercices";
 import { announce, useLiveAsync } from "./live";
 
 export const useExercices = (annee?: number) => useLiveAsync(() => exercicesApi.liste(annee), [annee]);
@@ -15,7 +15,7 @@ export const exerciceActions = {
   relancerAvis: (id: number) => exercicesApi.relancerAvis(id).then(announce),
   signaler: (id: number, data: SignalementExerciceIn) => exercicesApi.signaler(id, data).then(announce),
   terminer: (id: number) => exercicesApi.terminer(id).then(announce),
-  interrompre: (id: number) => exercicesApi.interrompre(id).then(announce),
+  interrompre: (id: number, motif: MotifInterruption, precision: string) => exercicesApi.interrompre(id, motif, precision).then(announce),
   // Suite 9, tâche 65 : le pilote recalcule la note et constate les actions que la machine ne voit pas.
   recalculer: (id: number) => exercicesApi.recalculer(id).then(announce),
   constater: (id: number, code: string, fait: boolean) => exercicesApi.constater(id, code, fait).then(announce),
@@ -36,6 +36,12 @@ export const useMesNotesExercice = () => useLiveAsync(() => exercicesApi.mesNote
 /** Suite 9, tâche 68 : scénario de l'exercice, lu par le pilote seulement. */
 export const useScenarioExercice = (id: number, actif: boolean) =>
   useLiveAsync(() => (actif ? exercicesApi.scenario(id) : Promise.resolve(null)), [id, actif]);
+
+/** Suite 13, tâche 102 : rapports d'exercice (art. 48) et communes sans exercice dans l'année (art. 47). */
+export const useRapportsExercice = () => useLiveAsync(() => exercicesApi.rapports(), []);
+export const useRapportExercice = (id: number) => useLiveAsync(() => exercicesApi.rapport(id), [id]);
+export const useSansExercice = (annee: number, actif: boolean) =>
+  useLiveAsync(() => (actif ? exercicesApi.sansExercice(annee) : Promise.resolve(null)), [annee, actif]);
 
 /** Lot 1 : signalements envoyés par le pilote (lecture seulement s'il pilote l'exercice). */
 export const useSignalementsExercice = (id: number | null) =>

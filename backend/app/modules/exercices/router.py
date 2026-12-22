@@ -20,6 +20,7 @@ from app.modules.exercices.schemas import (
     EtapeExerciceOut,
     ExerciceIn,
     ExerciceOut,
+    InterruptionIn,
     LancementIn,
     SignalementExerciceOut,
 )
@@ -174,11 +175,12 @@ def end_exercice(exercice_id: int, db: Session = Depends(get_db), user: User = D
 
 
 @router.post("/{exercice_id}/interrompre", response_model=ExerciceOut)
-def interrupt_exercice(exercice_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> ExerciceOut:
+def interrupt_exercice(exercice_id: int, data: InterruptionIn = InterruptionIn(), db: Session = Depends(get_db), user: User = Depends(get_current_user)) -> ExerciceOut:
     """Relecture des lots 0-1 (règle du 14/12, choix de l'application) : l'autorité du territoire de l'exercice (ou son
     représentant en cours), invitée à l'arrêter parce que le réel passe d'abord, l'interrompt. Le service vérifie le
-    droit (autorité du territoire) et l'état (plan d'exercice levé d'abord)."""
-    return ExerciceOut.of(ExerciceService(db).interrompre(exercice_id, user), user)
+    droit (autorité du territoire) et l'état (plan d'exercice levé d'abord). Suite 13, tâche 102 : motif choisi dans la
+    liste (sans corps de requête : le réel passe d'abord)."""
+    return ExerciceOut.of(ExerciceService(db).interrompre(exercice_id, user, data.motif, data.precision), user)
 
 
 # ---------------------------------------------------------------------- suite 9, tâche 65 : bilan et note

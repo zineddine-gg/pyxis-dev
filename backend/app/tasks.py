@@ -120,10 +120,15 @@ def appliquer_periode() -> dict:
 def rappeler_exercices() -> int:
     """L6 (décret 19-59, art. 47) : rappel des exercices programmés qui approchent, à l'autorité et au secrétaire
     général (une fois par exercice)."""
+    from app.modules.exercices.programme import prevenir_sans_exercice
     from app.modules.exercices.service import ExerciceService
 
     with database.new_session() as db:
         envoyes = ExerciceService(db).rappeler()
+        # Suite 13, tâche 102 (art. 47) : en janvier et en octobre, territoires sans exercice dans l'année.
+        sans_exercice = prevenir_sans_exercice(db)
+    if sans_exercice:
+        log.info("%d territoire(s) prévenu(s) qu'aucun exercice n'est programmé cette année.", len(sans_exercice))
     if envoyes:
         log.info("%d rappel(s) d'exercice programmé envoyé(s).", len(envoyes))
     return len(envoyes)

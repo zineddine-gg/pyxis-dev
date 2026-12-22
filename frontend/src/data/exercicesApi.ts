@@ -1,12 +1,12 @@
 // L6 : accès à l'API du programme des exercices (décret 19-59, art. 47) et des bulletins de veille (art. 21).
 
 import type {
-  AvisPc, Bulletin, BulletinIn, ChoixVeille, Exercice, MotifAnnulation, MotifLeveeVeille, SignalementExercice,
-  SignalementExerciceIn,
+  AvisPc, Bulletin, BulletinIn, ChoixVeille, Exercice, MotifAnnulation, MotifInterruption, MotifLeveeVeille, RapportExercice,
+  RapportExerciceResume, SansExercice, SignalementExercice, SignalementExerciceIn,
 } from "../domain/exercices";
 import type { Bilan, Constat, NoteDeMonModule } from "../domain/noteExercice";
 import type { ScenarioExercice } from "../domain/scenarioExercice";
-import { ApiError, request } from "./http";
+import { ApiError, download, request } from "./http";
 
 export const exercicesApi = {
   /** Autorité et secrétaire général : les exercices de leur territoire (et des communes de la wilaya). */
@@ -30,7 +30,13 @@ export const exercicesApi = {
   signalements: (id: number) => request<SignalementExercice[]>(`/api/exercices/${id}/signalements`),
   /** Lot 1 : le pilote termine l'exercice (après la levée du plan d'exercice). */
   terminer: (id: number) => request<Exercice>(`/api/exercices/${id}/terminer`, { method: "POST", json: {} }),
-  interrompre: (id: number) => request<Exercice>(`/api/exercices/${id}/interrompre`, { method: "POST", json: {} }),
+  interrompre: (id: number, motif: MotifInterruption, precision: string) =>
+    request<Exercice>(`/api/exercices/${id}/interrompre`, { method: "POST", json: { motif, precision } }),
+  /** Suite 13, tâche 102 : rapport de chaque exercice fini (art. 48), communes sans exercice (art. 47). */
+  rapports: () => request<RapportExerciceResume[]>("/api/exercices/rapports"),
+  rapport: (id: number) => request<RapportExercice>(`/api/exercices/${id}/rapport`),
+  rapportPdf: (id: number, reference: string) => download(`/api/exercices/${id}/rapport/pdf`, `${reference}.pdf`),
+  sansExercice: (annee: number) => request<SansExercice>(`/api/exercices/communes-sans-exercice?annee=${annee}`),
   /** Suite 9, tâche 65 : bilan d'un exercice terminé (tout, ou la note de son module pour un PCF ou un PCO). */
   bilan: (id: number) => request<Bilan>(`/api/exercices/${id}/bilan`),
   recalculer: (id: number) => request<Bilan>(`/api/exercices/${id}/bilan/recalculer`, { method: "POST", json: {} }),

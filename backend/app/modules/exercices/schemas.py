@@ -26,6 +26,13 @@ class AnnulationIn(BaseModel):
     precision: str = Field(default="", max_length=PRECISION_MAX)
 
 
+class InterruptionIn(BaseModel):
+    """Suite 13, tâche 102 : motif de l'interruption (MOTIFS_INTERRUPTION) ; « autre » exige une précision."""
+
+    motif: Literal["evenement_reel", "securite", "meteo", "moyens", "autre"] = "evenement_reel"
+    precision: str = Field(default="", max_length=PRECISION_MAX)
+
+
 class AvisIn(BaseModel):
     """Correction L6 (art. 47) : avis du PCF de la Protection civile ; la précision est exigée pour des réserves."""
 
@@ -83,6 +90,9 @@ class ExerciceOut(BaseModel):
     fin: Literal["terminee", "interrompue"] | None = None
     jeu_fini: bool = False
     peut_interrompre: bool = False
+    # Suite 13, tâche 102 : motif de l'interruption (codes de MOTIFS_INTERRUPTION) et précision.
+    motif_fin: str | None = None
+    precision_fin: str = ""
 
     @classmethod
     def of(cls, e: ExerciceProgramme, lecteur=None) -> "ExerciceOut":
@@ -125,6 +135,7 @@ class ExerciceOut(BaseModel):
             fin=e.fin if e.fin in ("terminee", "interrompue") else None,
             jeu_fini=_jeu_fini(e),
             peut_interrompre=_peut_interrompre(e, lecteur),
+            motif_fin=e.motif_fin, precision_fin=e.precision_fin or "",
             **_rapport(e),
         )
 
