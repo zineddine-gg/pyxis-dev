@@ -21,6 +21,8 @@ export const MENTIONS_LEGALES_PATH = "/mentions-legales";
 export const CONFIDENTIALITE_PATH = "/confidentialite";
 export const CONDITIONS_PATH = "/conditions-utilisation";
 export const COOKIES_PATH = "/cookies";
+// Suite 12, tâche 96 : guide d'utilisation, public, lié depuis l'accueil et le bas de chaque écran.
+export const GUIDE_PATH = "/guide";
 /** Section des zones interdites d'accès dans la page des alertes (OC-12 C4, D30). */
 export const ZONES_INTERDITES_ANCRE = "zones-interdites";
 export const ZONES_INTERDITES_PATH = `/alerts#${ZONES_INTERDITES_ANCRE}`;

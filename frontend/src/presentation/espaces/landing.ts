@@ -4,6 +4,7 @@
 export { ConditionsPage, ConfidentialitePage, CookiesPage, MentionsLegalesPage } from "../legal/PagesLegales";
 // @ts-expect-error No declaration file is available for this JSX module.
 export { default as Landing } from "../landing/Landing";
+export { default as GuidePage } from "../guide/GuidePage";
 export { default as AccessDeniedPage } from "../pages/auth/AccessDeniedPage";
 export { default as AdminLoginPage } from "../pages/auth/AdminLoginPage";
 export { default as CompteEnAttentePage } from "../pages/auth/CompteEnAttentePage";

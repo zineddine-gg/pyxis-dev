@@ -25,6 +25,7 @@ import { Icon } from "../ui";
 import { useSpace } from "../space";
 import { useToast } from "../useToast";
 import { TacheDuMoment } from "./AgentPages";
+import LienGuide from "../../guide/LienGuide";
 
 /** Plans actifs qui ouvrent un espace au compte, avec « Entrer » ; pour le PCF et le PCO dont le module n'est pas
  *  mobilisé, une seule ligne discrète (sans liste ni chiffre). */
@@ -235,6 +236,9 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* Suite 12, tâche 96 : le guide d'utilisation, ouvert sur la partie de l'administrateur. */}
+        <LienGuide role={user.role_code} module={user.module_numero} />
+
         <section className="ad-card">
           <div className="ad-card__head">
             <div>
@@ -307,6 +311,10 @@ export default function HomePage() {
         </div>
         <div className="rc-quick__grid">{entrees.map((e) => carte(e, user, i18n.t, i18n.tc))}</div>
       </section>
+
+      {/* Suite 12, tâche 96 : le guide d'utilisation, ouvert sur la partie du rôle du compte (après les accès rapides,
+          pour ne rien pousser vers le bas pendant une crise). */}
+      <LienGuide role={user.role_code} module={user.module_numero} />
     </main>
   );
 }
