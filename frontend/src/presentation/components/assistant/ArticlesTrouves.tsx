@@ -16,10 +16,14 @@ export default function ArticlesTrouves({ articles }: Props) {
       {articles.map((a) => (
         <div className="art-bloc" key={`${a.reference}|${a.article}`}>
           <div className="art-ref">
-            {a.reference}, {a.article.replace("art.", t("s6.articles.article"))}
+            <bdi>
+              {a.reference}
+              {a.langue === "ar" ? "، " : ", "}
+              {a.article.replace("art.", t("s6.articles.article"))}
+            </bdi>
             {!a.complet && <span className="art-extrait"> · {t("s6.articles.extrait")}</span>}
           </div>
-          <blockquote className="art-texte" lang="fr" dir="ltr">
+          <blockquote className="art-texte" lang={a.langue ?? "fr"} dir={a.langue === "ar" ? "rtl" : "ltr"}>
             {a.texte}
           </blockquote>
         </div>

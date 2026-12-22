@@ -191,8 +191,8 @@ est élargie au démarrage (`_WIDENED_COLUMNS`).
 - **Notice « Confidentialité ».** Le responsable du traitement et le contact se règlent dans l'espace administrateur,
   page **Paramètres** (section « Données personnelles »). Tant qu'ils sont vides, la notice affiche « à renseigner par
   l'administrateur ». À renseigner avant la mise en service.
-- **Durées de conservation** (même page ; valeurs par défaut, choix de l'application) : signalements clos ou rejetés
-  24 mois, comptes citoyens sans connexion 36 mois, journal des actions 60 mois, adresses IP du journal d'accès
+- **Durées de conservation** (même page ; valeurs par défaut, choix de l'application) : signalements maîtrisés, clos
+  ou rejetés 24 mois après la fin de l'intervention (ou après l'envoi s'il n'y en a pas eu), comptes citoyens sans connexion 36 mois, journal des actions 60 mois, adresses IP du journal d'accès
   30 jours. La purge tourne au plus une fois par heure dans la boucle des tâches du serveur (`app/tasks.py`), et
   dans Celery beat si un worker est lancé (`app/worker.py`, tâche `cadm.purger_donnees`). Ce qui sert à un plan ORSEC
   non levé n'est jamais effacé. Pour la lancer à la main : `python -m app.tasks`.
@@ -306,7 +306,7 @@ Par défaut, deux cas seulement :
 | `SMS_GATE_UTILISATEUR` | (vide) | identifiant affiché par l'application |
 | `SMS_GATE_MOT_DE_PASSE` | (vide) | mot de passe affiché par l'application (jamais dans le code) |
 | `SMS_GATE_SIM` | (vide) | carte SIM à utiliser (1 à 3) ; vide : celle de l'application |
-| `SMS_GATE_EVENEMENTS` | `["PLAN_DECLENCHE","CONSIGNES"]` | événements doublés d'un SMS, liste JSON |
+| `SMS_GATE_EVENEMENTS` | `["PLAN_DECLENCHE","CONSIGNES"]` | événements doublés d'un SMS, liste JSON ; ajouter `"EVACUATION_CITOYENS"` et `"EVACUATION_CITOYENS_LEVEE"` pour annoncer aussi une évacuation et sa fin aux habitants |
 | `SMS_GATE_ROLES` | `["directeur_module","citoyen"]` | rôles des destinataires qui reçoivent le SMS, liste JSON |
 | `SMS_GATE_NUMEROS` | `[]` | liste blanche facultative : si elle n'est pas vide, seuls ces numéros reçoivent un SMS, par exemple `'["+213555000000"]'` (conseillé pour une démonstration) |
 | `SMS_GATE_ESSAIS_MAX` | 5 | essais au plus (un par tour des tâches de fond, chaque `INTERVALLE_TACHES_SECONDES`) |

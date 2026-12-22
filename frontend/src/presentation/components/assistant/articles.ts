@@ -4,9 +4,11 @@
 // Le texte montré est celui des documents, mot pour mot : il fait foi, pas la phrase écrite par le modèle.
 import type { PassageRetrouve } from "../../../data/assistantApi";
 
-export type ArticleTrouve = { reference: string; article: string; texte: string; complet: boolean };
+export type ArticleTrouve = { reference: string; article: string; texte: string; complet: boolean; langue: "fr" | "ar" };
 
-const LIGNE = /^\[((?:Loi|Décret) [\d-]+), (art\. (?:1er|\d+)|visas)\]\s?(.*)$/;
+const LIGNE = /^\[((?:Loi|Décret) [\d-]+), (art\. (?:1er|\d+(?: bis(?: \d+)?)?)|visas)\]\s?(.*)$/;
+// Texte arabe du Journal officiel : « [المرسوم 19-59، المادة 43] المادة 43: … ».
+const LIGNE_AR = /^\[((?:القانون|المرسوم) [\d-]+)، (المادة (?:الأولى|\d+))\]\s?(.*)$/;
 const MAX_ARTICLES = 3;
 const MAX_CARACTERES = 900;
 
@@ -25,7 +27,7 @@ export function articlesTrouves(passages: PassageRetrouve[] | undefined, questio
   const lignes = new Map<string, { reference: string; article: string; textes: string[] }>();
   for (const passage of passages) {
     for (const brute of (passage.texte || "").split(/\r?\n/)) {
-      const m = brute.trim().match(LIGNE);
+      const m = brute.trim().match(LIGNE) ?? brute.trim().match(LIGNE_AR);
       if (!m || m[2] === "visas" || !m[3].trim()) continue;
       const cle = `${m[1]}|${m[2]}`;
       let entree = lignes.get(cle);
@@ -56,10 +58,10 @@ export function articlesTrouves(passages: PassageRetrouve[] | undefined, questio
     .sort((a, b) => a.rang - b.rang)
     .map(({ cle }) => {
       const entree = lignes.get(cle)!;
-      const debut = /^Art\s*\./.test(entree.textes[0]);
+      const debut = /^(?:Art\s*\.|الماد)/.test(entree.textes[0]);
       let texte = entree.textes.join("\n");
       const coupe = texte.length > MAX_CARACTERES;
       if (coupe) texte = `${texte.slice(0, MAX_CARACTERES).trimEnd()} …`;
-      return { reference: entree.reference, article: entree.article, texte: debut ? texte : `… ${texte}`, complet: debut && !coupe };
+      return { reference: entree.reference, article: entree.article, texte: debut ? texte : `… ${texte}`, complet: debut && !coupe, langue: entree.article.startsWith("المادة") ? "ar" : "fr" };
     });
 }

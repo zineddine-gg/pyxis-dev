@@ -19,6 +19,7 @@ Règles (choix de l'application, OC-93 ; voir taches/SUITE12-93_RAPPORT.md) :
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -64,9 +65,13 @@ def _present(jetons: list[str], formes: tuple[tuple[str, ...], ...]) -> bool:
     return False
 
 
+# « مخطط تنظيم النجدة » est le nom officiel du plan ORSEC (décret 19-59) : ce « النجدة » n'est pas un appel à l'aide.
+NOM_DU_PLAN = re.compile(r"\b(?:ال)?(?:تنظيم|مخطط|مخططات) (?:ال)?نجده\b")
+
+
 def detecter(texte: str) -> Danger | None:
     """Danger ou demande d'aide dite dans la question, sinon None."""
-    jetons = [sans_article(m) for m in mots(normaliser(texte))]
+    jetons = [sans_article(m) for m in mots(NOM_DU_PLAN.sub(" ", normaliser(texte)))]
     if not jetons:
         return None
     lex = _lexique()

@@ -38,7 +38,7 @@ export type ReponseComplete = {
 };
 
 /** Article d'un texte officiel (loi 24-04, décret 19-59, loi 25-11), mot pour mot. */
-export type ArticleOfficiel = { reference: string; article: string; texte: string; complet: boolean };
+export type ArticleOfficiel = { reference: string; article: string; texte: string; complet: boolean; langue?: "fr" | "ar" };
 
 /** Recherche sans IA dans les textes officiels : la réponse arrive avant celle du modèle. */
 export function chercherTextesOfficiels(question: string): Promise<ArticleOfficiel[]> {

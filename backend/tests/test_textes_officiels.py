@@ -80,3 +80,105 @@ def test_supprimer_une_conversation_ne_casse_pas_la_suivante(client, admin_token
         assert r.status_code == 200, r.text
         assert r.json()["origine"] == "base"
         assert client.delete(f"/api/assistant/conversations/{r.json()['conversation_id']}", headers=h).status_code == 200
+
+
+# Texte arabe du Journal officiel (22/12) : une question en arabe lit la version arabe.
+ATTENDUS_AR = [
+    ("هل يجب تحذير المواطنين عند وقوع كارثة؟", ("القانون 24-04", "المادة 21")),
+    ("من يعيّن مسؤولي مقاييس التدخل في البلدية؟", ("المرسوم 19-59", "المادة 43")),
+    ("كم عدد مقاييس التدخل في مخطط تنظيم النجدة للبلدية؟", ("المرسوم 19-59", "المادة 43")),
+    ("حسب القانون 24-04، ما هي مراحل مخططات تنظيم النجدة؟", ("القانون 24-04", "المادة 69")),
+    ("من يطلق مخطط تنظيم النجدة للبلدية؟", ("المرسوم 19-59", "المادة 35")),
+    ("من يفعّل مخطط ORSEC للبلدية؟", ("المرسوم 19-59", "المادة 35")),
+    ("كل كم سنة يراجع مخطط تنظيم النجدة للبلدية؟", ("المرسوم 19-59", "المادة 46")),
+    ("من يصادق على مخطط تنظيم النجدة للبلدية؟", ("المرسوم 19-59", "المادة 10")),
+    ("من يدير مركز القيادة العملياتي في البلدية؟", ("المرسوم 19-59", "المادة 38")),
+    ("هل يمكن للوالي تسخير الأشخاص والوسائل؟", ("المرسوم 19-59", "المادة 42")),
+    ("التقرير بعد رفع المخطط", ("المرسوم 19-59", "المادة 48")),
+    ("ما هي الاحتياطات الاستراتيجية للدولة؟", ("القانون 24-04", "المادة 78")),
+    ("الدعم النفسي للضحايا", ("القانون 24-04", "المادة 80")),
+]
+
+
+def _numeros(langue, reference):
+    trouves = [a.article.split()[-1] for a in to.articles(langue) if a.reference == reference]
+    return [1 if n in ("1er", "الأولى") else int(n) for n in trouves]
+
+
+def test_textes_arabes_complets_et_dans_l_ordre():
+    """Mêmes articles que le français : 51 pour le décret, 92 pour la loi, sans trou ni inversion."""
+    assert _numeros("ar", "المرسوم 19-59") == list(range(1, 52)) == _numeros("fr", "Décret 19-59")
+    assert _numeros("ar", "القانون 24-04") == list(range(1, 93)) == _numeros("fr", "Loi 24-04")
+
+
+def test_texte_arabe_les_13_modules_de_l_article_43():
+    a = next(a for a in to.articles("ar") if (a.reference, a.article) == ("المرسوم 19-59", "المادة 43"))
+    assert sum(ligne.startswith("–") for ligne in a.texte.split("\n")) == 13
+    assert "الوالي أو رئيس المجلس الشعبي البلدي مسؤولي مقاييس التدخل" in a.texte
+
+
+@pytest.mark.parametrize("question,attendu", ATTENDUS_AR)
+def test_question_en_arabe_article_arabe(question, attendu):
+    trouves = to.chercher(question)
+    assert attendu in [(a["reference"], a["article"]) for a in trouves]
+    assert {a["langue"] for a in trouves} == {"ar"}
+
+
+@pytest.mark.parametrize("question", ["ماذا تقول المادة 43 من المرسوم 19-59؟", "المادة ٤٣ من المرسوم ١٩-٥٩"])
+def test_article_arabe_demande_par_son_numero(question):
+    r = to.chercher(question)
+    assert [(a["reference"], a["article"]) for a in r] == [("المرسوم 19-59", "المادة 43")]
+    assert r[0]["complet"]
+
+
+def test_question_en_francais_jamais_de_texte_arabe():
+    for question, _ in ATTENDUS:
+        assert {a["langue"] for a in to.chercher(question)} == {"fr"}
+
+
+def test_arabe_rien_quand_rien_ne_correspond():
+    assert to.chercher("مرحبا") == []
+    # Loi 25-11 : pas encore de texte arabe. Mieux vaut rien qu'un article sans rapport.
+    assert to.chercher("كم مدة حفظ المعطيات ذات الطابع الشخصي؟") == []
+
+
+def test_le_service_ia_lit_les_memes_textes():
+    """Seulement en français : essai du 22/12, qwen2.5:7b répond moins bien quand il lit les textes arabes."""
+    corpus = to.DOSSIER.parents[4] / "ai-service" / "corpus"
+    if not corpus.exists():
+        pytest.skip("service IA absent de cette copie")
+    for fichier in to.DOSSIER.glob("*.txt"):
+        if fichier.name.endswith("_ar.txt"):
+            continue
+        assert (corpus / fichier.name).read_text(encoding="utf-8") == fichier.read_text(encoding="utf-8"), fichier.name
+
+
+def test_le_nom_arabe_du_plan_orsec_n_est_pas_un_appel_a_l_aide():
+    """« مخطط تنظيم النجدة » contient « au secours » : l'assistant répondait « En danger ? » à toute question sur le plan."""
+    from app.modules.assistant_ia.base import secours
+
+    assert secours.detecter("من يصادق على مخطط تنظيم النجدة للبلدية؟") is None
+    assert secours.detecter("ما هي مراحل مخططات تنظيم النجدة") is None
+    assert secours.detecter("النجدة النجدة").detresse
+    assert secours.detecter("النجدة! هناك حريق ومخطط تنظيم النجدة لم يطلق").detresse
+
+
+@pytest.mark.parametrize("francais,arabe", [
+    ("qui déclenche le plan ORSEC de la commune ?", "من يطلق مخطط تنظيم النجدة للبلدية؟"),
+    ("qui approuve le plan ORSEC communal ?", "من يصادق على مخطط تنظيم النجدة للبلدية؟"),
+    ("qui vise le plan communal ?", "من يؤشر على المخطط البلدي؟"),
+    ("tous les combien on révise le plan ORSEC ?", "كل كم سنة يراجع مخطط تنظيم النجدة؟"),
+    ("quelles sont les phases du plan ORSEC ?", "ما هي مراحل مخطط تنظيم النجدة؟"),
+    ("qui préside la commission du plan ?", "من يرأس لجنة إعداد المخطط؟"),
+])
+def test_question_de_droit_meme_chemin_en_francais_et_en_arabe(demo, db, francais, arabe):
+    """Ces questions partent vers les textes, pas vers « aucun plan en cours »."""
+    from sqlalchemy import select
+
+    from app.modules.assistant_ia.base import repondre_depuis_base
+    from app.modules.assistant_ia.schemas import DemandeAssistantIn
+    from app.modules.auth.models import User
+
+    maire = db.scalar(select(User).where(User.email == "apc.elkseur@cadm.dz"))
+    for question, langue in ((francais, "fr"), (arabe, "ar")):
+        assert repondre_depuis_base(db, maire, DemandeAssistantIn(question=question, langue=langue)) is None, question
