@@ -1,7 +1,8 @@
 """Plan d'intervention « Inondation » 2024-2025 de la Direction de la protection civile de la wilaya de Béjaïa.
 
 Contenu repris du document remis par les autorités, sans ajout :
-- fiche 02 (répartition des modules par nature de catastrophe) : les 9 modules engagés pour les inondations ;
+- fiche 02 de ce plan de la DPC : les 9 modules qu'il décrit pour les inondations. Ce n'est pas la fiche 02 du canevas
+  ORSEC 2022 (`seed.TYPES`) : un plan « Inondations » mobilise, lui, les 13 modules ;
 - fiche 03-01 (déclenchement du plan d'intervention) : équipes de première intervention et actions à mener
   par les responsables des modules (alerte n° 1, alerte n° 2, au PCF, au PCO) ;
 - fiches 04 à 12 : rôle de chaque module, services responsables, unités et moyens à recenser ;

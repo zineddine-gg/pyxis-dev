@@ -276,7 +276,7 @@ def test_crise_reelle_du_signalement_au_rapport_de_levee(client, demo, db):
     assert client.post(f"/api/plans/{pid}/lever", headers=autre_apc, json={"motif": "Fin."}).status_code in (403, 404)
     res = client.post(f"/api/plans/{pid}/lever", headers=apc, json={"motif": "Décrue, retour à la normale."})
     assert res.status_code == 200, res.text
-    # Les modules encore mobilisés (relèvement de C2 : 6, 7, 8, 9, 12) et les citoyens apprennent la levée.
+    # Les modules encore mobilisés (relèvement de C2 : 4, 6, 7, 8, 9, 11, 12, 13) et les citoyens apprennent la levée.
     assert _notifs(client, demo("pcf.m7.elkseur"), "PLAN_LEVE") and _notifs(client, demo(CITOYEN), "PLAN_LEVE")
     rapport_id = db.scalar(select(RapportLevee.id).where(RapportLevee.plan_id == pid))
     assert rapport_id

@@ -40,8 +40,8 @@ def test_toutes_les_mesures_des_textes_sont_montrees(client, demo, pid):
     assert list(mesures) == list(MESURES)
     sante = mesures[SANTE]
     assert sante["attribuee"] is False and sante["modules"] == [] and sante["peut_designer"] is True
-    # Seuls des modules déjà mobilisés sont proposés (relèvement d'un feu : 4, 7, 8, 12, 13).
-    assert [c["numero"] for c in sante["candidats"]] == [4, 7, 8, 12, 13] and sante["candidats"][0]["nom_arabe"]
+    # Seuls des modules déjà mobilisés sont proposés (relèvement d'un feu, fiche 02 : 4, 6, 7, 9, 11, 12, 13).
+    assert [c["numero"] for c in sante["candidats"]] == [4, 6, 7, 9, 11, 12, 13] and sante["candidats"][0]["nom_arabe"]
     # Une mesure qui a son module ne se désigne pas ; un PCF ne désigne pas.
     assert mesures["vie_normale"]["peut_designer"] is False and mesures["vie_normale"]["candidats"] == []
     assert _mesures(client, demo("pcf.m7.elkseur"), pid)[SANTE]["peut_designer"] is False
@@ -66,12 +66,15 @@ def test_l_autorite_designe_un_module_mobilise_qui_suit_la_mesure(client, demo, 
     assert client.put(url, headers=auth(demo("pcf.m8.elkseur")), json={"etat": "fait"}).status_code == 403
     ligne = db.scalar(select(Journal).where(Journal.action == "RELEVE_MODULE_DESIGNE"))
     assert ligne.objet_id == pid and ligne.details["module"] == 7 and ligne.details["mesure"] == SANTE
+    # La désignation se lit dans la main courante du plan.
+    entrees = client.get(f"/api/plans/{pid}/main-courante", headers=auth(demo(APC))).json()["entrees"]
+    assert any("chargé par l'autorité de la mesure de relèvement « Soutien psychologique" in e["libelle"] for e in entrees)
 
 
 def test_refus(client, demo, pid):
     apc = demo(APC)
-    # Module pas mobilisé (6), module libéré au passage (3) : on n'ajoute jamais de module.
-    for module in (6, 3):
+    # Modules libérés au passage (3) : on n'ajoute jamais de module.
+    for module in (8, 3):
         res = _designer(client, apc, pid, module)
         assert res.status_code == 422 and "déjà mobilisé" in res.json()["detail"]
         assert "مقياسا مجندا" in res.json()["detail_ar"]
@@ -88,9 +91,9 @@ def test_pas_de_designation_pendant_l_urgence(client, demo):
 
 def test_changer_de_module_garde_le_travail_commence(client, demo, pid):
     apc, pcf7 = demo(APC), demo("pcf.m7.elkseur")
-    assert _designer(client, apc, pid, 8).status_code == 200
+    assert _designer(client, apc, pid, 9).status_code == 200
     assert _designer(client, apc, pid, 7).status_code == 200
-    # Le module 8 n'avait rien commencé : il disparaît.
+    # Le module 9 n'avait rien commencé : il disparaît.
     assert [s["numero"] for s in _mesures(client, apc, pid)[SANTE]["modules"]] == [7]
     _engager(client, pcf7, pid, 7)
     client.put(f"/api/plans/{pid}/releve/{SANTE}", headers=auth(pcf7), json={"etat": "en_cours"})

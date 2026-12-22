@@ -49,7 +49,8 @@ export default function NotificationBell({ user }: { user: User }) {
         if (urgentes.length) playSiren();
         else if (bips.length) playChime();
       }
-      if (urgentes.length) setAlerte(urgentes[0]);
+      // Plan déclenché avec une évacuation : les deux avis arrivent ensemble, l'ordre d'évacuer s'affiche.
+      if (urgentes.length) setAlerte(urgentes.find((n) => n.evenement === "EVACUATION_CITOYENS") ?? urgentes[0]);
       if (notificationsAppareil.autorisees()) {
         for (const n of [...urgentes, ...bips].slice(0, 3)) {
           const urgent = EVENEMENTS_SIRENE.includes(n.evenement);

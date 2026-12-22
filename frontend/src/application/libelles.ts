@@ -16,6 +16,11 @@ export function nomType(t: Traduire, lang: Lang, code: string | null | undefined
   return ouDefaut(t, `zr.type.${code}`, libelle ?? "");
 }
 
+/** Consignes d'un type de catastrophe dans la langue de l'écran (français si aucune version arabe n'est connue). */
+export function consignesDe(lang: Lang, c: { consignes: string | null; consignes_ar?: string | null }): string {
+  return (lang === "ar" && c.consignes_ar) || c.consignes || "";
+}
+
 /** Libellé d'un plan (« Plan communal — El Kseur ») : celui du serveur en français, recomposé en arabe. Le nom du
  *  territoire reste celui du référentiel (aucun nom arabe n'y est saisi). */
 export function libellePlan(

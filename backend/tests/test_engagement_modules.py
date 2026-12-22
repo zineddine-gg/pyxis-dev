@@ -1,6 +1,6 @@
 """L1 (11/12) : modules mobilisés « en attente » puis « engagés » par leur PCF ; le module supplémentaire (D42) est retiré.
 
-Plan de feux de forêt (C4) à El Kseur : modules prévus en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13. La Protection civile
+Plan de feux de forêt (C4) à El Kseur : modules prévus en urgence 1 à 4 et 6 à 13. La Protection civile
 (module 1) est engagée dès le déclenchement ; les autres se préparent jusqu'à ce que leur PCF dise « go » (ou qu'ils
 acceptent un renfort validé). Un module en attente n'envoie pas d'agents sur le terrain (contrôle serveur)."""
 
@@ -13,7 +13,7 @@ from tests.conftest import auth, territoire_id, evac_decl
 from tests.levee import remettre_comptes_rendus
 from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
-FEU = [1, 2, 3, 4, 7, 8, 10, 12, 13]
+FEU = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]
 BERCHICHE = "Cité des Martyrs (Berchiche)"
 
 

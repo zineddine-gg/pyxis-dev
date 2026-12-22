@@ -17,6 +17,7 @@ from app.modules.evacuations.schemas import (
     EvacuationIn,
     EvacuationNonFaiteIn,
     EvacuationOut,
+    EvacuationPubliqueOut,
     LeveeIn,
     ModuleOptionOut,
     OptionsDeclenchementOut,
@@ -28,7 +29,7 @@ from app.modules.evacuations.schemas import (
     VerifierAnomalieIAIn,
     ZoneOptionOut,
 )
-from app.modules.evacuations.service import EvacuationService
+from app.modules.evacuations.service import EvacuationService, evacuations_publiques
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.schemas import PlanRef
 from app.modules.territoires.schemas import TerritoireRef
@@ -36,6 +37,14 @@ from app.modules.territoires.schemas import TerritoireRef
 plan_evacuations_router = APIRouter(prefix="/api/plans", tags=["Évacuations"])
 evacuations_router = APIRouter(prefix="/api/evacuations", tags=["Évacuations"])
 evacuations_ia_router = APIRouter(prefix="/api/anomalies-evacuation-ia", tags=["Évacuations"])
+public_router = APIRouter(prefix="/api/public", tags=["Évacuations"])
+
+
+@public_router.get("/evacuations", response_model=list[EvacuationPubliqueOut])
+def public_evacuations(db: Session = Depends(get_db)) -> list[EvacuationPubliqueOut]:
+    """BV-03 (décret 19-59, art. 16) : évacuations en cours des plans réels (route publique, lecture seule) : lieu à
+    quitter, rayon, consignes et date. Rien sur les personnes ; jamais un exercice."""
+    return [EvacuationPubliqueOut.of(e) for e in evacuations_publiques(db)]
 
 
 def _out(service: EvacuationService, user: User, evacuations) -> list[EvacuationOut]:

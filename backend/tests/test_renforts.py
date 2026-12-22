@@ -15,7 +15,7 @@ from app.seed import TYPES, seed
 from tests.conftest import EVAC_DECL, auth, territoire_id
 from tests.renfort_validation import demander_et_valider, envoyer_renfort, refuser_renfort, renforts_a_decider
 
-FEU = [2, 3, 4, 7, 8, 10, 12, 13]  # case « Intervention » des feux de forêts, sans la Protection civile
+FEU = [2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]  # case « Intervention » des feux de forêts, sans la Protection civile
 
 
 def _signaler(client, demo, categorie="incendie_foret", **extra) -> int:
@@ -97,9 +97,9 @@ def test_confirming_alerts_exactly_the_modules_of_the_intervention_box(client, d
         assert _alertes(client, demo, numero) == [sid], numero
         notif = _notifs(client, demo(f"resp.m{numero}.elkseur"))[0]
         assert notif["evenement"] == "ALERTE_CONFIRMEE" and notif["objet_id"] == sid
-    for numero in (5, 6, 9, 11):  # absents de la case « Intervention » des feux de forêts
-        assert _alertes(client, demo, numero) == [], numero
-        assert _notifs(client, demo(f"resp.m{numero}.elkseur")) == []
+    # Le module 5 (solidarité) est le seul absent de la case « Intervention » des feux de forêts.
+    assert _alertes(client, demo, 5) == []
+    assert _notifs(client, demo("resp.m5.elkseur")) == []
     # Un module alerté ne peut ni confirmer ni rejeter à la place de la Protection civile.
     assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo("resp.m2.elkseur")), json={"motif": "Je pense que non."}).status_code == 403
 
@@ -113,14 +113,14 @@ def test_alerted_module_cannot_leave_alone(client, demo):
 
 
 def test_corrected_type_decides_who_is_alerted(client, demo):
-    """Le citoyen dit « inondation », c'est un feu : sans correction, les forêts (module 10) ne seraient pas alertées."""
+    """Le citoyen dit « inondation », c'est un feu : les modules alertés sont ceux du feu, sans le module 5."""
     sid = _signaler(client, demo, categorie="inondation")
     pc = auth(demo("resp.m1.elkseur"))
     assert client.post(f"/api/signalements/{sid}/confirmer", headers=pc, json={"gravite": 2, "categorie": "inconnu"}).status_code == 422
     res = client.post(f"/api/signalements/{sid}/confirmer", headers=pc, json={"gravite": 2, "categorie": "incendie_foret"})
     assert res.status_code == 200, res.text
     assert (res.json()["categorie"], res.json()["type_code"], res.json()["modules_alertes"]) == ("incendie_foret", "C4", [1, *FEU])
-    assert _alertes(client, demo, 9) == []  # eau potable : prévue pour l'inondation, pas pour le feu
+    assert _alertes(client, demo, 5) == []  # solidarité : prévue pour l'inondation, pas pour le feu
 
 
 # ------------------------------------------------------------------ 2. les suggestions
@@ -160,11 +160,11 @@ def test_every_intervention_module_has_suggestions_for_every_type(type_code):
 
 def test_module_outside_the_intervention_cannot_be_asked(client, demo):
     _, iid = _intervention(client, demo)
-    res = _demander(client, demo, iid, {9: [{"texte": "Apportez de l'eau."}]})
+    res = _demander(client, demo, iid, {5: [{"texte": "Apportez des repas."}]})
     assert res.status_code == 422 and "n'intervient pas" in res.json()["detail"]
     assert _demander(client, demo, iid, {1: [{"texte": "Renvoyez une équipe."}]}).status_code == 422
     # Rien n'est envoyé si un seul des modules demandés est refusé.
-    res = _demander(client, demo, iid, {2: [{"texte": "Fermez la route."}], 9: [{"texte": "Apportez de l'eau."}]})
+    res = _demander(client, demo, iid, {2: [{"texte": "Fermez la route."}], 5: [{"texte": "Apportez des repas."}]})
     assert res.status_code == 422
     assert client.get("/api/demandes-renfort/recus", headers=auth(demo("resp.m2.elkseur"))).json() == []
 

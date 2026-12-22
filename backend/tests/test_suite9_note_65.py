@@ -170,8 +170,8 @@ def test_sans_plan_declenche_les_modules_n_ont_rien_pu_faire():
     r = _resultat(f)
     assert r["chaine"]["note"] < 20
     assert r["global"]["note"] < 10
-    # Un module non prévu pour le type n'est jamais noté (C4 : ni 5, ni 6, ni 9, ni 11).
-    assert not {5, 6, 9, 11} & {m["module"] for m in r["modules"]}
+    # Un module non prévu pour le type n'est jamais noté (C4 : pas de module 5).
+    assert not {5} & {m["module"] for m in r["modules"]}
 
 
 def test_les_poids_reglables_changent_la_note_et_gardent_leurs_totaux():

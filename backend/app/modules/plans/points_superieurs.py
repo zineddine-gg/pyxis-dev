@@ -445,7 +445,7 @@ class PointSuperieurService:
 
 def point_pdf(point: PointSuperieur, compression: bool = True) -> bytes:
     """Document du point, à transmettre par l'autorité du plan quand aucun compte du destinataire n'existe (ou à
-    archiver). Contenu figé à l'envoi ; polices de base (texte ramené en latin-1, comme le rapport de levée)."""
+    archiver). Contenu figé à l'envoi ; même police que le rapport de levée (français et arabe)."""
     c = point.contenu or {}
     plan = c.get("plan", {})
     exercice = "[EXERCICE] " if plan.get("exercice") else ""

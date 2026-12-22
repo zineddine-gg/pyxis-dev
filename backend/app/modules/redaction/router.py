@@ -16,6 +16,7 @@ from app.modules.auth.models import User
 from app.modules.designations.historique import libelle_de
 from app.modules.designations.schemas import PeriodeOut
 from app.modules.organismes.autorites import autorite
+from app.modules.organismes.schemas import ModuleParTypeOut
 from app.modules.redaction import csv_import
 from app.modules.redaction.commission import (
     LIEU_MAX,
@@ -761,6 +762,9 @@ class DocumentPlanOut(BaseModel):
     # Suite 3, tâche 20 : plan de wilaya, réserves de la wilaya (fiche 10 du canevas de wilaya). Vide pour une commune,
     # et pour un plan figé (approuvé pour plus tard, archivé), comme la liste des moyens à signaler.
     reserves: list[ReserveDocOut] = []
+    # Fiche 02 (22/12, décret 19-59, art. 10) : table des modules par type et par phase, copiée à l'approbation. Un plan
+    # approuvé avant cette règle reçoit au démarrage la table d'avant (seed.py) ; à défaut, la table actuelle est donnée.
+    modules_par_type: list[ModuleParTypeOut] = []
     # Suite 4, tâche 26 : date de la copie figée à l'approbation définitive (plan approuvé, en vigueur ou archivé) ;
     # None : document calculé à la demande (plan en rédaction, ou figé avant cette tâche).
     fige_le: datetime | None = None
@@ -769,19 +773,20 @@ class DocumentPlanOut(BaseModel):
 # Suite 4, tâche 26 : parties du document qui sont figées avec le plan (tout sauf l'en-tête « plan », qui garde l'état
 # et les droits du lecteur).
 PARTIES_FIGEES = ("fiches", "designations", "bascules", "commission", "secretaires_generaux", "moyens_a_signaler",
-                  "controle_moyens_mois", "moyens_calcules_le", "reserves")
+                  "controle_moyens_mois", "moyens_calcules_le", "reserves", "modules_par_type")
 
 
 @router.get("/{plan_id}/document", response_model=DocumentPlanOut)
 def document(plan_id: int, db: Session = Depends(get_db), user: User = Depends(_lecture)) -> DocumentPlanOut:
     """Plan complet en lecture seule : fiches 01 à 11 de l'écran de consultation. Mêmes droits que l'export du plan
     (plan entier) ; seules les fiches que le compte peut lire sont renvoyées. Suite 4, tâche 26 : un plan approuvé et
-    visé est lu dans sa copie figée (fiches, moyens à signaler et réserves tels qu'à l'approbation)."""
+    visé est lu dans sa copie figée (fiches, table de la fiche 02, moyens à signaler et réserves tels qu'à
+    l'approbation)."""
     service = RedactionService(db)
     plan = service.get_entier_for(plan_id, user)
     entete = PlanOrsecOut.of(plan, user, service)
     if plan.document_fige:
-        return _document_depuis_copie(plan, user, service, entete)
+        return _document_depuis_copie(db, plan, user, service, entete)
     fiches = sorted((f for f in plan.fiches if service.peut_lire_fiche(user, f)), key=lambda f: f.module.numero)
     return DocumentPlanOut(plan=entete, **_contenu_document(db, plan, fiches, user, service))
 
@@ -832,7 +837,14 @@ def _contenu_document(db: Session, plan, fiches: list, user: User, service: Reda
     return dict(
         fiches=[FicheOut.of(f, user, service) for f in fiches], designations=designations, bascules=bascules,
         commission=commission, secretaires_generaux=sgs, moyens_a_signaler=signales, controle_moyens_mois=mois,
-        moyens_calcules_le=calcule_le, reserves=_reserves(db, plan, figer=figer))
+        moyens_calcules_le=calcule_le, reserves=_reserves(db, plan, figer=figer), modules_par_type=_table_modules(db))
+
+
+def _table_modules(db: Session) -> list[ModuleParTypeOut]:
+    """Fiche 02 : la table « type → modules » actuelle, urgence et relèvement."""
+    from app.modules.organismes.repository import ModuleRepository
+
+    return [ModuleParTypeOut.of(m) for m in ModuleRepository(db).table_modules()]
 
 
 def figer_document(db: Session, plan, acteur: User) -> None:
@@ -847,7 +859,8 @@ def figer_document(db: Session, plan, acteur: User) -> None:
     plan.document_fige_le = datetime.now(UTC)
 
 
-def _document_depuis_copie(plan, user: User, service: RedactionService, entete: PlanOrsecOut) -> DocumentPlanOut:
+def _document_depuis_copie(db: Session, plan, user: User, service: RedactionService,
+                           entete: PlanOrsecOut) -> DocumentPlanOut:
     """Document d'un plan figé lu dans sa copie : mêmes fiches lisibles que pour un plan calculé à la demande ; les
     moyens à signaler suivent les fiches lisibles, comme dans le calcul ; l'état affiché est celui du plan."""
     copie = plan.document_fige
@@ -857,6 +870,7 @@ def _document_depuis_copie(plan, user: User, service: RedactionService, entete: 
     modules = {f.module_numero for f in fiches}
     contenu = {k: copie[k] for k in PARTIES_FIGEES if k in copie and k != "fiches"}
     contenu["moyens_a_signaler"] = [m for m in contenu.get("moyens_a_signaler", []) if m.get("module_numero") in modules]
+    contenu.setdefault("modules_par_type", _table_modules(db))
     return DocumentPlanOut(plan=entete, fiches=fiches, fige_le=plan.document_fige_le, **contenu)
 
 

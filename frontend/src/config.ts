@@ -26,6 +26,9 @@ export const GUIDE_PATH = "/guide";
 /** Section des zones interdites d'accès dans la page des alertes (OC-12 C4, D30). */
 export const ZONES_INTERDITES_ANCRE = "zones-interdites";
 export const ZONES_INTERDITES_PATH = `/alerts#${ZONES_INTERDITES_ANCRE}`;
+/** Section des évacuations en cours, en tête de la page des alertes (décret 19-59, art. 16). */
+export const EVACUATIONS_ANCRE = "evacuations";
+export const EVACUATIONS_PATH = `/alerts#${EVACUATIONS_ANCRE}`;
 export const ASSISTANT_PATH = "/assistant";
 
 // Espaces professionnel (rôles de la chaîne ORSEC) et administrateur : connexion dédiée, même compte.

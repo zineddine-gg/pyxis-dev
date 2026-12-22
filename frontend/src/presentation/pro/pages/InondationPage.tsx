@@ -1,6 +1,7 @@
 // Plan d'intervention « Inondation » 2024-2025 de la DPC de Béjaïa : démarches des modules (fiche 03-01) pendant
 // un plan « Inondations », cochées par le PCF (alertes, PCF) et le PCO (au PCO) de chaque module ; texte du plan
-// (déclencheurs, phases, fiches des 9 modules engagés), sites d'hébergement (fiche 09-03). Le bilan feux 2024-2025
+// (déclencheurs, phases, fiches des 9 modules décrits par ce plan ; la fiche 02 du canevas ORSEC, elle, mobilise les
+// 13 modules), sites d'hébergement (fiche 09-03). Le bilan feux 2024-2025
 // est dans bilanFeux.tsx (espace d'un plan « Feux de forêts », Rapports > KPI).
 // Pour alléger l'écran : son propre module d'abord, les autres repliés ; les documents de référence (texte du plan,
 // sites) sont des blocs fermés par défaut.

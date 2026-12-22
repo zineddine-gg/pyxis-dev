@@ -12,9 +12,30 @@ from app.modules.signalements.models import Signalement
 from app.modules.territoires.models import Territoire
 from app.modules.territoires.repository import TerritoireRepository
 from app.modules.moyens.models import Moyen
-from app.seed import MOYENS_DEMO, agents_du_module, seed, seed_demo
+from app.seed import MOYENS_DEMO, TYPES, agents_du_module, seed, seed_demo
 from tests.conftest import DEMO, auth
 from tests.jeu_de_test import seed_communes_test
+
+
+# Canevas ORSEC 2022, fiche 02 (modules par nature de catastrophe) : tableau 2.أ (urgence) et tableau 2.ج (relèvement),
+# lus dans le PDF (outils-claude/analyse_1812/FICHE02_COMPARAISON.md). C4, relèvement : la case du module 8 n'a pas
+# d'étoile, il n'y est pas.
+FICHE_02 = {
+    "C1": ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], [4, 6, 7, 8, 9, 11, 12, 13]),
+    "C2": ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], [4, 6, 7, 8, 9, 11, 12, 13]),
+    "C3": ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], [4, 6, 7, 8, 9, 11, 12, 13]),
+    "C4": ([1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13], [4, 6, 7, 9, 11, 12, 13]),
+    "C5": ([1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13], [4, 6, 7, 8, 9, 12, 13]),
+    "C6": ([1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13], [4, 6, 7, 9, 12, 13]),
+    "C7": ([1, 2, 3, 4, 5, 6, 9, 12, 13], [4, 6, 9, 12, 13]),
+    "C8": ([1, 2, 4, 6, 12, 13], [4, 6, 9, 12, 13]),
+    "C9": ([1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13], [4, 6, 9, 11, 12, 13]),
+    "C10": ([1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13], [4, 6, 7, 8, 9, 11, 12, 13]),
+}
+
+
+def test_la_table_type_modules_est_celle_de_la_fiche_02_du_canevas():
+    assert {code: (urgence, releve) for code, (_, _, urgence, releve) in TYPES.items()} == FICHE_02
 
 
 def test_reference_data(db):
@@ -22,13 +43,15 @@ def test_reference_data(db):
     assert [m.numero for m in modules.list()] == list(range(1, 14))
     assert len(list(db.scalars(select(TypeCatastrophe)))) == 10
     assert db.scalar(select(Organisme).where(Organisme.nom == "Conservation des forêts")).module_ref.numero == 10
-    # Fiche 02 du plan d'intervention inondation de la DPC : feux de forêts et inondations.
-    assert [m.numero for m in modules.modules_for("C4", "urgence")] == [1, 2, 3, 4, 7, 8, 10, 12, 13]
-    assert [m.numero for m in modules.modules_for("C4", "rehabilitation")] == [4, 7, 8, 12, 13]
-    assert [m.numero for m in modules.modules_for("C2", "urgence")] == [1, 2, 3, 5, 6, 7, 8, 9, 12]
+    # Fiche 02 du canevas ORSEC 2022 (décision du 18/12), écrite en clair : la table en base est celle-là.
+    for code, (urgence, releve) in FICHE_02.items():
+        assert [m.numero for m in modules.modules_for(code, "urgence")] == urgence, code
+        assert [m.numero for m in modules.modules_for(code, "rehabilitation")] == releve, code
     # Béjaïa, ses 52 communes (plan inondation : zones, sites d'hébergement) et ses cinq wilayas limitrophes.
     territoires = TerritoireRepository(db)
     assert len(territoires.list("commune")) >= 52 and territoires.find("Beni Ksila", "commune") is not None
+    # Gouraya est un parc national, pas une commune : absente des nouvelles bases.
+    assert territoires.find("Gouraya", "commune") is None
     bejaia = territoires.by_code("06", "wilaya")
     assert bejaia.parent.type == "national"
     assert {t.nom for t in territoires.neighbours(bejaia.id)} == {

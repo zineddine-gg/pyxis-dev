@@ -1,8 +1,8 @@
 // L4 (EQ02-453) : postes de commandement d'un plan déclenché (décret 19-59, art. 31 et 38).
 // - La tente du PCO est installée sur le terrain par la Protection civile (« Installer la tente ici »), déplacée ou
 //   fermée par elle ; les PCO des modules engagés la rejoignent (« Rejoindre la tente ») et la quittent.
-// - Le poste fixe, où se regroupent les PCF, est choisi par un PCF du plan ou par l'autorité dans les lieux prédéfinis
-//   du territoire (test du 15/12) : ni GPS ni point libre, réservés à la tente du PCO.
+// - Le poste fixe, où se regroupent les PCF, est choisi par l'autorité du plan (ou son représentant), jamais par un PCF,
+//   dans les lieux prédéfinis du territoire (tests du 15/12 et du 22/12) : ni GPS ni point libre, réservés à la tente du PCO.
 // - Position de la tente : GPS de l'appareil, seulement avec l'accord du responsable (enregistré, révocable), ou point choisi sur
 //   la carte. Chaque position est gardée (historique repliable, déplacements sur la carte à la demande).
 // Emplacements et motifs : puces prédéfinies ; précision dictée (choix de l'application). Le serveur contrôle les droits.
@@ -299,7 +299,8 @@ function PosteDetails({ poste, t, tc }: { poste: PosteCommandement; t: Traduire;
         <ul className="pro-list">
           {ici.map((p) => (
             <li key={p.id}>
-              <strong>{p.nom}</strong> — {tc(p.fonction)} · {t("pc.arrive", { date: formatDateTime(p.arrivee_le, lang) })}
+              <strong>{p.nom}</strong> — {tc(p.fonction)}
+              {p.role_pco && ` · ${t(`pc.role.${p.role_pco}`)}`} · {t("pc.arrive", { date: formatDateTime(p.arrivee_le, lang) })}
             </li>
           ))}
         </ul>

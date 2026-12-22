@@ -18,7 +18,7 @@ URL = "/api/interventions/coordination"
 ANCIEN = "/api/interventions/securite"
 M3, M5, M7 = "resp.m3.elkseur", "resp.m5.elkseur", "resp.m7.elkseur"
 # Case « Intervention » des feux de forêt (C4, fiche 02) : modules alertés à la confirmation.
-MODULES_C4 = [1, 2, 3, 4, 7, 8, 10, 12, 13]
+MODULES_C4 = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]
 
 
 def _ecrire(client, demo, sid, compte, texte="Point de regroupement au stade communal.", **extra):

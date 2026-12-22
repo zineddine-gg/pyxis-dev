@@ -101,6 +101,7 @@ ACTIONS: dict[str, tuple[str, str]] = {
     "INONDATION_ACTION_ANNULEE": ("module", "Démarche du plan inondation décochée"),
     # L5 : suivi des mesures de relèvement par les modules qui en ont la charge
     "RELEVE_MESURE": ("module", "Mesure de relèvement suivie"),
+    "RELEVE_MODULE_DESIGNE": ("module", "Module chargé d'une mesure de relèvement"),
     "COMPTES_RENDUS_DEMANDES": ("compte_rendu", "Comptes rendus demandés aux modules"),
     "COMPTE_RENDU_REMIS": ("compte_rendu", "Compte rendu d'un module remis"),
     "POINT_SITUATION": ("point_situation", "Point de situation d'un module"),
@@ -500,6 +501,13 @@ class MainCouranteService:
             mesure = MESURES.get(str(d.get("mesure")), {}).get("libelle") or d.get("libelle") or ""
             e.libelle = (f"{_majuscule(self._nom_module(e.module, d.get('module')))} : mesure de relèvement "
                          f"« {mesure} » {ETATS.get(str(d.get('etat')), '')}.")
+        elif e.action == "RELEVE_MODULE_DESIGNE":
+            from app.modules.releve.referentiel import MESURES
+
+            e.module = self._module(d.get("module"))
+            mesure = MESURES.get(str(d.get("mesure")), {}).get("libelle") or d.get("libelle") or ""
+            e.libelle = (f"{_majuscule(self._nom_module(e.module, d.get('module')))} chargé par l'autorité de la mesure "
+                         f"de relèvement « {mesure} ».")
         elif e.action == "COMPTES_RENDUS_DEMANDES":
             e.libelle = (f"Comptes rendus de la {_PHASE_NOM.get(d.get('phase'), 'phase')} demandés aux PCF des "
                          f"modules {_numeros(d.get('modules'))}.")
@@ -623,11 +631,13 @@ class MainCouranteService:
         elif e.action in ("PCO_REJOINT_TENTE", "PCO_QUITTE_TENTE"):
             e.module = self._module(d.get("module"))
             tente = f" ({d['tente_territoire']})" if isinstance(d.get("tente_territoire"), str) else ""
+            qui = ("Le directeur de la Protection civile" if d.get("directeur")
+                   else f"Le PCO du {self._nom_module(e.module, d.get('module'))}")
             if e.action == "PCO_REJOINT_TENTE":
-                e.libelle = f"Le PCO du {self._nom_module(e.module, d.get('module'))}{ou} rejoint la tente du PCO{tente}."
+                e.libelle = f"{qui}{ou} rejoint la tente du PCO{tente}."
             else:
-                depart = MOTIFS_DEPART.get(str(d.get("motif_code")), "")
-                e.libelle = (f"Le PCO du {self._nom_module(e.module, d.get('module'))}{ou} quitte la tente du PCO{tente}"
+                depart = MOTIFS_DEPART.get(str(d.get("motif_code")), "") or motif
+                e.libelle = (f"{qui}{ou} quitte la tente du PCO{tente}"
                              + (f" ({_initiale(depart)})" if depart else "") + ".")
         elif e.action == "POSTE_FIXE_POSITION":
             lieu = EMPLACEMENTS_FIXE.get(str(d.get("emplacement")), "")

@@ -8,6 +8,7 @@ import { MY_REPORTS_PATH, SUBMIT_REPORT_PATH } from "../../../config";
 import MaCommune from "../../components/MaCommune";
 import SituationBanner from "../../components/SituationBanner";
 import BandeauZonesInterdites from "../../components/BandeauZonesInterdites";
+import { BandeauEvacuations } from "../../components/EvacuationsEnCours";
 import LienGuide from "../../guide/LienGuide";
 
 const QUICK_LINKS: {
@@ -119,6 +120,8 @@ function HomePage() {
 
   return (
     <main className="page-container dashboard-page">
+      {/* Évacuations en cours : le lieu à quitter, avant tout le reste (décret 19-59, art. 16). */}
+      <BandeauEvacuations />
       {/* Plan ORSEC ou alerte sur la commune du citoyen, avec les consignes (API). */}
       <SituationBanner />
       {/* OC-12 C4 (D30) : zones interdites d'accès en ce moment, avec un lien vers leur carte. */}

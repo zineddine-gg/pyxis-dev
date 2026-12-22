@@ -71,8 +71,8 @@ def test_communal_report_goes_to_the_wali_with_chronology_modules_staff_and_phas
     assert "Agent présent" in actions and "Changement de phase" in actions
     dates = [datetime.fromisoformat(e["date"]) for e in contenu["chronologie"]]
     assert dates == sorted(dates)
-    # Modules mobilisés (C4 : 9 modules, fiche 02 du plan de la DPC) et effectifs.
-    assert [m["numero"] for m in contenu["modules"]] == [1, 2, 3, 4, 7, 8, 10, 12, 13]
+    # Modules mobilisés (C4 : 12 modules, fiche 02 du canevas) et effectifs.
+    assert [m["numero"] for m in contenu["modules"]] == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]
     m1 = contenu["modules"][0]
     assert m1["appeles"] >= 1 and m1["confirmes"] == 1
     assert contenu["effectifs"]["confirmes"] == 1 and contenu["effectifs"]["appeles"] >= m1["appeles"]
@@ -641,10 +641,10 @@ def test_each_pcf_writes_a_module_report_and_the_general_report_is_assembled(cli
     plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."}).json()
     assert client.post(f"/api/plans/{plan['id']}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     crs = client.get(f"/api/plans/{plan['id']}", headers=auth(apc)).json()["comptes_rendus"]
-    # Fiche 02 (inondation) : intervention 1, 2, 3, 5, 6, 7, 8, 9, 12 ; relèvement 6, 7, 8, 9, 12.
+    # Fiche 02 du canevas (inondation) : intervention les 13 modules ; relèvement 4, 6, 7, 8, 9, 11, 12, 13.
     par_phase = {(c["phase"], c["module_numero"]) for c in crs}
-    assert {n for p, n in par_phase if p == "urgence"} == {1, 2, 3, 5, 6, 7, 8, 9, 12}
-    assert {n for p, n in par_phase if p == "rehabilitation"} == {6, 7, 8, 9, 12}
+    assert {n for p, n in par_phase if p == "urgence"} == set(range(1, 14))
+    assert {n for p, n in par_phase if p == "rehabilitation"} == {4, 6, 7, 8, 9, 11, 12, 13}
     assert [c["phase"] for c in crs] == sorted((c["phase"] for c in crs), key=lambda p: p != "urgence")  # intervention d'abord
     assert all(c["etat"] == "a_rediger" and c["pcf"] for c in crs)
     pcf = demo("pcf.elkseur")

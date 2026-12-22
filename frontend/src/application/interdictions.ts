@@ -35,6 +35,13 @@ export function useZonesInterdites(actif = true) {
   return state;
 }
 
+/** Évacuations en cours (route publique), rechargées toutes les minutes comme les zones interdites. */
+export function useEvacuationsEnCours() {
+  const state = useLiveAsync(() => interdictionsApi.evacuations(), []);
+  useRafraichissement(true, state.reload, RAFRAICHISSEMENT_PUBLIC_MS);
+  return state;
+}
+
 // Les communes ne changent pas pendant la visite : chargées une fois.
 let communes: Promise<CommunePublique[]> | null = null;
 function chargerCommunes(): Promise<CommunePublique[]> {

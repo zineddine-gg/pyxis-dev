@@ -24,7 +24,7 @@ EX = "/api/exercices"
 APC, SG, PCF_PC, PCO_PC = "apc.elkseur", "sg.elkseur", "pcf.elkseur", "resp.m1.elkseur"
 CITOYEN = "citoyen.elkseur"
 
-# Scénario au format actuel du service d'IA (`deroule_minute`), avec des modules hors du type C4 (5, 6, 9).
+# Scénario au format actuel du service d'IA (`deroule_minute`), avec un module hors du type C4 (5).
 SCENARIO_IA = {
     "titre": "Feu de forêt au-dessus du village",
     "objectif_pedagogique": "Tester la chaîne d'alerte.",
@@ -45,29 +45,34 @@ SCENARIO_IA = {
 
 def test_conversion_garde_les_modules_du_type_et_la_liste_fermee():
     contenu = convertir(SCENARIO_IA, "C4")
-    assert set(contenu["modules_retires"]) == {5, 6, 9}
+    assert set(contenu["modules_retires"]) == {5}
     natures = [(e["phase"], e["nature"], e["minutes"]) for e in contenu["evenements"]]
-    # « Coupure d'électricité » : impossible en C4 (ni le module 6, ni le 9, ni le 11) : écartée.
-    assert ("urgence", "reseau_coupe", 90) not in natures and contenu["etapes_ecartees"] == 1
-    assert natures == [("urgence", "aggravation", 30), ("urgence", "axe_coupe", 60), ("rehabilitation", "axe_coupe", 0)]
+    # Route coupée au relèvement : impossible en C4 (ni le module 2, ni le 8 dans cette phase) : écartée.
+    assert "rehabilitation" not in {phase for phase, _, _ in natures} and contenu["etapes_ecartees"] == 1
+    assert natures == [("urgence", "aggravation", 30), ("urgence", "axe_coupe", 60), ("urgence", "reseau_coupe", 90)]
     assert all(e["nature"] in module_scenario.NATURES for e in contenu["evenements"])
     # Format du patch de l'équipe : natures et heures données, toujours filtrées.
     patch = {"signalement_depart": {"nombre_personnes": 4}, "evenements": [
-        {"nature": "reseau_coupe", "phase": "urgence", "minutes": 20, "reseau": "eau"},  # pas de module 9 en C4
+        {"nature": "reseau_coupe", "phase": "urgence", "minutes": 20, "reseau": "eau"},  # module 9 : prévu en C4
+        {"nature": "axe_coupe", "phase": "rehabilitation", "minutes": 15},  # ni module 2, ni 8 au relèvement de C4
         {"nature": "nouveau_signalement", "phase": "urgence", "minutes": 40},
         {"nature": "nouveau_signalement", "phase": "rehabilitation", "minutes": 10},  # pas en relèvement
         {"nature": "inconnue", "phase": "urgence", "minutes": 5},
     ]}
     contenu = convertir(patch, "C4")
-    assert [(e["nature"], e["minutes"]) for e in contenu["evenements"]] == [("nouveau_signalement", 40)]
+    assert [(e["nature"], e["minutes"]) for e in contenu["evenements"]] == [("reseau_coupe", 20), ("nouveau_signalement", 40)]
+    assert contenu["evenements"][0]["reseau"] == "eau"
     assert contenu["signalement_depart"]["nombre_personnes"] == 4 and contenu["etapes_ecartees"] == 3
+    # C8 : pas de module 9 en urgence, la coupure passe sur un réseau tenu par un module du type.
+    assert convertir(patch, "C8")["evenements"][0]["reseau"] == "electricite"
 
 
 def test_scenario_par_regles_couvre_les_deux_phases_et_seulement_les_modules_du_type():
     c4 = scenario_par_regles("C4")
     phases = {e["phase"] for e in c4["evenements"]}
     assert phases == {"urgence", "rehabilitation"}
-    assert "reseau_coupe" not in {e["nature"] for e in c4["evenements"]}
+    # Relèvement de C4 : pas de module 8, donc pas de route coupée ; les réseaux (6, 9, 11) y sont.
+    assert {e["nature"] for e in c4["evenements"] if e["phase"] == "rehabilitation"} == {"reseau_coupe"}
     c1 = scenario_par_regles("C1")  # séisme : tous les modules, réseaux compris
     reseaux = [e for e in c1["evenements"] if e["nature"] == "reseau_coupe"]
     assert reseaux and all(e["reseau"] in module_scenario.RESEAUX for e in reseaux)
@@ -115,7 +120,7 @@ def test_scenario_valide_par_le_pilote_demarrage_et_injections_a_l_heure(client,
     assert res.status_code == 201, res.text
     sc = res.json()
     assert sc["statut"] == "brouillon" and sc["source"] == "regles" and sc["type_code"] == "C4"
-    assert sc["modules_cibles"]["urgence"] == [1, 2, 3, 4, 7, 8, 10, 12, 13]
+    assert sc["modules_cibles"]["urgence"] == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]
     assert client.get(f"{EX}/{ex_id}/scenario", headers=auth(demo(PCO_PC))).status_code == 403
     # Ni dans la page des scénarios d'exercice IA (IA1), où les joueurs pourraient le lire.
     for joueur in (PCO_PC, PCF_PC, SG):
@@ -143,7 +148,8 @@ def test_scenario_valide_par_le_pilote_demarrage_et_injections_a_l_heure(client,
     assert depart["exercice_id"] == ex_id and depart["type_code"] == "C4"
     (alerte,) = [n for n in _notifs(client, demo(PCO_PC), "NOUVEAU_SIGNALEMENT") if n["objet_id"] == depart["id"]]
     assert alerte["message"].startswith("[EXERCICE]")
-    # Injections à l'heure : rien avant 30 min ; l'aggravation à 30 ; l'axe coupé à 45 ; le nouveau signalement à 90.
+    # Injections à l'heure : rien avant 30 min ; l'aggravation à 30 ; l'axe coupé à 45 ; le réseau à 60 ;
+    # le nouveau signalement à 90.
     assert _injecter(29, ex_id) == []
     assert _injecter(31, ex_id) == ["aggravation"]
     (aggravation,) = _notifs(client, demo(PCO_PC), "EXERCICE_INJECTION")
@@ -151,13 +157,16 @@ def test_scenario_valide_par_le_pilote_demarrage_et_injections_a_l_heure(client,
     assert _injecter(46, ex_id) == ["axe_coupe"]
     assert _notifs(client, demo("pcf.m2.elkseur"), "EXERCICE_INJECTION")
     assert _notifs(client, demo("pcf.m8.elkseur"), "EXERCICE_INJECTION")
-    # Jamais un module non prévu pour le type (C4 : pas de module 6).
     assert not _notifs(client, demo("pcf.m6.elkseur"), "EXERCICE_INJECTION")
+    assert _injecter(61, ex_id) == ["reseau_coupe"]
+    assert _notifs(client, demo("pcf.m6.elkseur"), "EXERCICE_INJECTION")
+    # Jamais un module non prévu pour le type (C4 : pas de module 5).
+    assert not _notifs(client, demo("pcf.m5.elkseur"), "EXERCICE_INJECTION")
     assert _injecter(91, ex_id) == ["nouveau_signalement"]
     assert len(client.get(f"{EX}/{ex_id}/signalements", headers=sg).json()) == 2
     # Les événements du relèvement attendent le passage en relèvement du plan d'exercice.
     assert _injecter(600, ex_id) == []
-    assert [i.statut for i in _injections(ex_id)] == ["injectee", "injectee", "injectee", "prevue"]
+    assert [i.statut for i in _injections(ex_id)] == ["injectee"] * 4 + ["prevue"]
     # Le citoyen ne voit rien : ni message d'exercice, ni signalement.
     citoyen = demo(CITOYEN)
     assert not _notifs(client, citoyen, "EXERCICE_INJECTION")
@@ -169,7 +178,7 @@ def test_scenario_valide_par_le_pilote_demarrage_et_injections_a_l_heure(client,
     assert citoyen_id != me
     # Le pilote suit l'état des événements.
     suivi = client.get(f"{EX}/{ex_id}/scenario", headers=sg).json()
-    assert [e["statut"] for e in suivi["evenements"]] == ["injectee", "injectee", "injectee", "prevue"]
+    assert [e["statut"] for e in suivi["evenements"]] == ["injectee"] * 4 + ["prevue"]
 
 
 def test_le_releve_puis_la_fin_de_l_exercice(client, demo, jour):
@@ -184,19 +193,19 @@ def test_le_releve_puis_la_fin_de_l_exercice(client, demo, jour):
     # Le signalement de départ manuel du lot 1 reste possible ; ici le plan vient du circuit, puis le pilote démarre.
     pid, _, _ = plan_par_le_circuit(client, demo, ex_id)
     assert client.post(f"{EX}/{ex_id}/demarrer", headers=sg).status_code == 200
-    assert set(_injecter(120, ex_id)) == {"aggravation", "axe_coupe", "nouveau_signalement"}
+    assert set(_injecter(120, ex_id)) == {"aggravation", "axe_coupe", "reseau_coupe", "nouveau_signalement"}
     remettre_comptes_rendus(pid)
     apc = auth(demo(APC))
     assert client.post(f"/api/plans/{pid}/phase", headers=apc, json={"phase": "rehabilitation"}).status_code == 200
-    # Relèvement : l'axe coupé part 30 min après le passage, aux modules du relèvement (module 8).
+    # Relèvement : le réseau coupé part 45 min après le passage, aux modules du relèvement (module 6).
     with database.new_session() as db:
         from app.modules.exercices.scenario import _passage_releve, plan_de_l_exercice
 
         exercice = db.get(ExerciceProgramme, ex_id)
         passage = _passage_releve(db, plan_de_l_exercice(db, exercice))
         assert passage is not None
-        assert [i.nature for i in injecter_dues(db, passage + timedelta(minutes=10))] == []
-        assert [i.nature for i in injecter_dues(db, passage + timedelta(minutes=31))] == ["axe_coupe"]
+        assert [i.nature for i in injecter_dues(db, passage + timedelta(minutes=31))] == []
+        assert [i.nature for i in injecter_dues(db, passage + timedelta(minutes=46))] == ["reseau_coupe"]
     remettre_comptes_rendus(pid)
     assert client.post(f"/api/plans/{pid}/lever", headers=apc, json={"motif": "Fin de l'exercice."}).status_code == 200
     assert client.post(f"{EX}/{ex_id}/terminer", headers=sg).status_code == 200
@@ -211,9 +220,9 @@ def test_scenario_de_l_ia_converti_et_filtre(client, demo, monkeypatch):
     res = client.post(f"{EX}/{ex_id}/scenario", headers=auth(demo(SG)), json={})
     assert res.status_code == 201, res.text
     sc = res.json()
-    assert sc["source"] == "ia" and set(sc["modules_retires"]) == {5, 6, 9}
+    assert sc["source"] == "ia" and set(sc["modules_retires"]) == {5}
     assert sc["resume_ia"]["titre"] == SCENARIO_IA["titre"]
-    assert [e["nature"] for e in sc["evenements"]] == ["aggravation", "axe_coupe", "axe_coupe"]
+    assert [e["nature"] for e in sc["evenements"]] == ["aggravation", "axe_coupe", "reseau_coupe"]
     # Un nouveau scénario remplace le brouillon (rejeté) ; rejeter laisse le pilote en demander un autre.
     res = client.post(f"{EX}/{ex_id}/scenario/valider", headers=auth(demo(SG)), json={"approuver": False})
     assert res.json()["statut"] == "rejete"

@@ -4,6 +4,7 @@
 // notifications sont remontées une seule fois pour l'alerte sonore.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { EVACUATIONS_PATH } from "../config";
 import { ouvrirFluxNotifications } from "../data/fluxNotifications";
 import { notificationsApi } from "../data/orsecApi";
 import { storage } from "../data/storage";
@@ -160,8 +161,10 @@ function cibleSuivi(notification: Notification, user: User, autorite: boolean): 
     }
     // Zones surveillées (D29) : la zone changée ; une alerte confirmée dans une zone surveillée ou interdite ouvre la
     // liste des zones (la notification nomme les zones concernées).
+    // Autorité (ou son représentant) : accès fermé ou rouvert, avec le lien vers son plan quand il y en a un.
     case "ZONE_ETAT_CHANGE":
-      return id ? `/pro/zones-surveillees?zone=${id}` : "/pro/zones-surveillees";
+      if (notification.objet_type === "plan") return undefined;
+      return id ? `/pro/zones-surveillees?zone=${id}` : null;
     case "ALERTE_DANS_ZONE":
       return "/pro/zones-surveillees";
     // Missions de surveillance (D29) : l'agent ouvre « Mes tâches » ; le compte rendu ouvre la zone chez le PCO.
@@ -255,6 +258,7 @@ export function targetOf(notification: Notification, user: User): string | null 
   // L2 : le représentant en cours du wali ou du président de l'APC ouvre les écrans de crise de l'autorité.
   const crise = roleDeCrise(user);
   const autorite = crise === "president_apc" || crise === "wali" || crise === "ministre";
+  if (role === "citoyen" && notification.evenement.startsWith("EVACUATION_CITOYENS")) return EVACUATIONS_PATH;
   if (role === "citoyen") return type === "signalement" && id ? `/mes-signalements/${id}` : "/dashboard";
   const suivi = cibleSuivi(notification, user, autorite);
   if (suivi !== undefined) return suivi;

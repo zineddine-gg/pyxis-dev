@@ -5,10 +5,10 @@ Décret 19-59, art. 31 (wilaya) et 38 (commune) : le dispositif de commandement 
 (PCO), dirigé par la Protection civile, sur les lieux du sinistre. Le reste est un choix de l'application (décision
 de l'utilisateur du 11/12, L4) :
 
-- le PCO est une TENTE installée sur le terrain par le PCO de la Protection civile (module 1) au début de
-  l'intervention, rattachée à un plan actif et à un lieu ; les PCO des autres modules engagés peuvent la REJOINDRE
+- le PCO est une TENTE installée sur le terrain par la Protection civile (module 1 : son directeur, qui dirige le PCO,
+  ou son suppléant par délégation) au début de l'intervention, rattachée à un plan actif et à un lieu ; les PCO des autres modules engagés peuvent la REJOINDRE
   (et la quitter) ; elle peut être déplacée et fermée ; elle est fermée d'office à la levée du plan ;
-- le POSTE FIXE (un par plan) est déclaré par un PCF du plan ou par l'autorité, et peut changer de place ;
+- le POSTE FIXE (un par plan) est choisi par l'autorité du plan (ou son représentant), et peut changer de place ;
 - chaque position est soit le GPS de l'appareil du responsable (seulement avec son accord, enregistré et révocable :
   table `accords_geolocalisation`), soit un point choisi sur la carte ; chaque position est gardée (historique des
   déplacements), avec son auteur et sa source, pour la traçabilité ;
@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.access.permissions import RoleCode
 from app.core.database import Base
 from app.modules.auth.models import User
 from app.modules.organismes.models import Module
@@ -76,6 +77,7 @@ MOTIFS_AUTOMATIQUES: dict[str, str] = {
     "levee_plan": "Levée du plan",
     "autre_tente": "A rejoint une autre tente",
     "tente_fermee": "Tente fermée",
+    "plus_en_fonction": "N'est plus en fonction",
 }
 PRECISION_MAX = 300
 
@@ -150,6 +152,16 @@ class PosteCommandement(Base):
     @property
     def presents(self) -> list[PresenceTente]:
         return [p for p in self.presences if p.depart_le is None]
+
+    def direction_pco(self) -> dict[int, str]:
+        """Qui dirige le PCO dans cette tente, par présence : « directeur » (directeur de la Protection civile, décret
+        19-59, art. 31 et 38) ; à défaut « delegation » pour son suppléant arrivé le premier."""
+        gens = [p for p in self.presents if p.pco.module_id == self.module_id and p.pco.territoire_id == self.territoire_id]
+        directeur = next((p for p in gens if p.pco.role_code == RoleCode.DIRECTEUR_MODULE), None)
+        if directeur is not None:
+            return {directeur.id: "directeur"}
+        suppleant = next((p for p in gens if p.pco.role_code == RoleCode.RESPONSABLE_MODULE), None)
+        return {suppleant.id: "delegation"} if suppleant is not None else {}
 
 
 class PositionPoste(Base):

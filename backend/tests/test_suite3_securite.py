@@ -177,7 +177,7 @@ ROUTES_TOUT_COMPTE = {
     ("GET", "/api/postes-commandement/accord-position"): "son propre accord",
     ("PUT", "/api/postes-commandement/accord-position"): "son propre accord",
     ("GET", "/api/plans/{plan_id}/postes"): "acteurs du plan",
-    ("PUT", "/api/plans/{plan_id}/postes/fixe"): "directeur (PCF) du plan",
+    ("PUT", "/api/plans/{plan_id}/postes/fixe"): "autorité du plan (ou son représentant)",
     ("POST", "/api/plans/{plan_id}/postes/tentes"): "responsable (PCO) du plan",
     ("POST", "/api/plans/{plan_id}/postes/rejoindre"): "membre d'une équipe du plan",
     ("POST", "/api/postes-commandement/{poste_id}/deplacer"): "chef du poste",

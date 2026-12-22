@@ -56,6 +56,7 @@ from app.modules.outils_metier.service import (
     RotationService,
     consigne_axe,
 )
+from app.modules.plans.destinataires import conduit_plan
 
 router = APIRouter(tags=["Outils métier des modules"])
 
@@ -74,7 +75,7 @@ def tools_rights(plan_id: int, db: Session = Depends(get_db), user: User = Depen
 
     return DroitsOutilsOut(
         plan_id=plan.id, communiques=droit((MODULE_COMMUNICATION,), (MODULE_COMMUNICATION,)),
-        valider_communiques=plan.actif and acces.autorite(user, plan), axes=droit(MODULES_AXES, MODULES_AXES),
+        valider_communiques=plan.actif and conduit_plan(user, plan, db), axes=droit(MODULES_AXES, MODULES_AXES),
         rotations=droit((MODULE_TRANSPORT, MODULE_HEBERGEMENT), (MODULE_TRANSPORT,)),
         evacuations_sites=droit((MODULE_HEBERGEMENT, MODULE_TRANSPORT), (MODULE_HEBERGEMENT,)),
         reseaux=droit(MODULES_RESEAUX, MODULES_RESEAUX), distributions=droit(MODULES_DISTRIBUTION, MODULES_DISTRIBUTION),
@@ -92,7 +93,7 @@ def list_communiques(plan_id: int, db: Session = Depends(get_db), user: User = D
     return CommuniquesPlanOut(
         plan_id=plan.id, exercice=bool(plan.exercice),
         peut_rediger=plan.actif and service.acces.du_module(user, plan, (MODULE_COMMUNICATION,), actif=True) is not None,
-        peut_valider=plan.actif and service.acces.autorite(user, plan), modeles=modeles(),
+        peut_valider=plan.actif and conduit_plan(user, plan, db), modeles=modeles(),
         motifs_refus=MOTIFS_REFUS_COMMUNIQUE, communiques=[CommuniqueOut.of(c) for c in communiques],
     )
 

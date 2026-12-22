@@ -644,10 +644,12 @@ export type Situation = {
   /** Suite 5 : code du type, pour l'afficher dans la langue de l'écran. */
   type_code?: string | null;
   consignes: string | null;
+  /** Version arabe connue du serveur (absente si le texte a été réécrit). */
+  consignes_ar?: string | null;
   en_alerte: boolean;
   alerte_source: PlanRef | null;
   /** L1 : tous les plans actifs qui couvrent la commune (plusieurs types de catastrophe en même temps). */
-  plans?: { plan: PlanRef; type: string; type_code?: string | null; consignes: string }[];
+  plans?: { plan: PlanRef; type: string; type_code?: string | null; consignes: string; consignes_ar?: string | null }[];
   /** L3 : alertes mises par l'autorité de la commune ou de sa wilaya (sans plan), avec les consignes du type. */
   alertes_autorite?: AlerteCitoyen[];
 };
@@ -659,6 +661,7 @@ export type SituationPublique = {
     type: string;
     type_code?: string | null;
     consignes: string;
+    consignes_ar?: string | null;
     phase: Phase;
     autorite: string;
     declenche_le: string;
@@ -769,6 +772,8 @@ export type EntreeJournal = {
 /** Événements qui déclenchent la sirène et la fenêtre d'alerte : un plan touche la personne directement. */
 export const EVENEMENTS_SIRENE = [
   "CONSIGNES", // citoyen : plan déclenché sur sa commune
+  "EVACUATION_CITOYENS", // citoyen : l'autorité ordonne d'évacuer un lieu de sa commune (choix de l'application)
+  "EVACUATION_COMMUNE", // autorité et Protection civile de la commune dont les habitants sont prévenus
   "APPEL", // agent : appelé sur un plan
   "PLAN_DECLENCHE", // rôles des modules mobilisés, autorités
   "DEMANDE_DECLENCHEMENT", // autorité saisie
@@ -855,6 +860,8 @@ export const EVENEMENTS_BIP = [
   "DEMANDE_ACTION_PC_REPONSE", // Protection civile (ou module) : suite d'une demande de la PC (suite 9, tâche 66)
   "MODULE_PAS_PRET", // PCF de la Protection civile : un module mobilisé se déclare pas prêt (suite 9, tâche 66)
   "COMMUNIQUE_A_VALIDER", // autorité : communiqué du module 4 à valider (suite 9, tâche 67a)
+  "EVACUATION_CITOYENS_LEVEE", // citoyen : fin de l'évacuation d'un lieu de sa commune
+  "EVACUATION_COMMUNE_LEVEE",
   "COMMUNIQUE_OFFICIEL", // citoyen : communiqué validé par l'autorité (suite 9, tâche 67a)
   "COMMUNIQUE_DECIDE", // module 4 : communiqué validé ou refusé (suite 9, tâche 67a)
   "DEGATS_RAPPORT_REMIS", // autorité : rapport des dégâts remis par le module 13 (suite 9, tâche 67b)

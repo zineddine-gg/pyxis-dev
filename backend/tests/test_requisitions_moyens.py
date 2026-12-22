@@ -2,7 +2,7 @@
 (décret 19-59, art. 46 al. 3) et réserves de la wilaya (loi 24-04, art. 77 à 79). Le détail (listes, délais, droits de
 lecture) est un choix de l'application.
 
-Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 (pas le 5).
+Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1 à 4 et 6 à 13 (pas le 5).
 """
 
 from datetime import UTC, datetime, timedelta

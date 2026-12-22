@@ -38,6 +38,7 @@ from app.modules.dictee import service as dictee_service
 from app.modules.dictee.router import router as dictee_router
 from app.modules.echanges_information.router import router as echanges_information_router
 from app.modules.evacuations.router import evacuations_ia_router, evacuations_router, plan_evacuations_router
+from app.modules.evacuations.router import public_router as evacuations_publiques_router
 from app.modules.exercices.rapport_router import router as rapports_exercice_router
 from app.modules.exercices.router import router as exercices_router
 from app.modules.hebergement.router import router as hebergement_router
@@ -226,6 +227,7 @@ def create_app() -> FastAPI:
         demandes_comptes_router,
         risques_router,
         zones_interdites_router,
+        evacuations_publiques_router,
         missions_zone_router,
         echanges_information_router,
         inondation_router,

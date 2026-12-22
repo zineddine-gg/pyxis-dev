@@ -107,16 +107,16 @@ def test_el_kseur_plan_mobilises_every_service_not_only_rescue_and_police(client
     apc = demo("apc.elkseur")
     plan = client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C4", "motif": "Feux de forêt sur Djebel Arbalou."})
     assert plan.status_code == 201, plan.text
-    assert [m["numero"] for m in plan.json()["modules"]] == [1, 2, 3, 4, 7, 8, 10, 12, 13]  # fiche 02 (DPC)
-    for numero in (3, 7, 8, 12):  # santé, hébergement, travaux publics, transport
+    assert [m["numero"] for m in plan.json()["modules"]] == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]  # fiche 02
+    for numero in (3, 6, 7, 8, 9, 12):  # santé, énergie, hébergement, travaux publics, eau, transport
         appels = client.get("/api/agents/moi/appels", headers=auth(demo(f"agent.m{numero}.elkseur"))).json()
         assert [a["etat"] for a in appels] == ["appele"], numero
-    for numero in (5, 6, 9):  # non engagés pour les feux de forêts (fiche 02)
-        assert client.get("/api/agents/moi/appels", headers=auth(demo(f"agent.m{numero}.elkseur"))).json() == [], numero
+    # Solidarité (module 5) : le seul non prévu pour les feux de forêts (fiche 02).
+    assert client.get("/api/agents/moi/appels", headers=auth(demo("agent.m5.elkseur"))).json() == []
     effectifs = client.get(f"/api/plans/{plan.json()['id']}/effectifs", headers=auth(apc)).json()
-    # Tous les agents disponibles des 9 modules mobilisés (6 de la Protection civile, 3 des forêts…).
-    attendus = sum(agents_du_module(n) for n in (1, 2, 3, 4, 7, 8, 10, 12, 13))
-    assert effectifs["total_appeles"] == attendus == 23
+    # Tous les agents disponibles des 12 modules mobilisés (6 de la Protection civile, 3 des forêts…).
+    attendus = sum(agents_du_module(n) for n in (1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13))
+    assert effectifs["total_appeles"] == attendus == 29
     assert "CONSIGNES" in [n["evenement"] for n in client.get("/api/notifications", headers=auth(demo("citoyen.elkseur"))).json()]
 
 
@@ -229,8 +229,10 @@ def test_citizen_of_the_commune_is_alerted_when_its_plan_is_triggered(client, ad
     assert client.post("/api/plans", headers=auth(apc), json={"evacuation": EVAC_DECL, "type_code": "C2", "motif": "Crue de la Soummam."}).status_code == 201
 
     notifs = client.get("/api/notifications", headers=auth(habitant)).json()
-    assert [n["evenement"] for n in notifs] == ["CONSIGNES"]
-    assert "El Kseur" in notifs[0]["message"] and "Montez en hauteur" in notifs[0]["message"]
+    # Le plan déclare une évacuation : elle est annoncée elle aussi, dans un message à part, affiché avant les consignes.
+    assert [n["evenement"] for n in notifs] == ["EVACUATION_CITOYENS", "CONSIGNES"]
+    assert notifs[0]["message"].startswith("ÉVACUATION : quittez")
+    assert "El Kseur" in notifs[1]["message"] and "Montez en hauteur" in notifs[1]["message"]
     assert client.get("/api/notifications", headers=auth(voisin)).json() == []
     situation = client.get("/api/situation", headers=auth(habitant)).json()
     assert situation["plan"]["territoire"]["nom"] == "El Kseur"

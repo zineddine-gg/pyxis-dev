@@ -1,7 +1,7 @@
 """OC-13 C1 (D37) : point de situation du PCO au PCF pendant un plan déclenché (décret 19-59, art. 32 et 39),
 rappel au PCO de la Protection civile et retard signalé à son PCF en phase d'urgence.
 
-Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 (le module 5 ne
+Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1 à 4 et 6 à 13 (le module 5 ne
 l'est pas)."""
 
 import runpy
@@ -256,27 +256,28 @@ def test_le_pco_de_la_wilaya_lit_un_plan_communal_sans_y_rendre_compte(client, d
 
 
 def test_plan_de_wilaya_sans_pco_de_la_protection_civile(client, demo, db):
-    """Plan de wilaya, aucun PCO de la Protection civile au niveau de la wilaya : pas de rappel compté ni journalisé.
-    Le retard, lui, est signalé dès qu'un PCF le reçoit."""
+    """Plan de wilaya, aucun suppléant de la Protection civile au niveau de la wilaya : le directeur dirige le PCO
+    (décret 19-59, art. 31), il reçoit donc le rappel. Sans lui non plus, le rappel n'est ni compté ni journalisé ; le
+    retard, lui, arrive à l'autorité du plan."""
     pid = _plan(client, demo, apc="wali")
     service = PointSituationService(db)
     t0 = _aware(db.get(Plan, pid).declenche_le)
 
-    assert service.rappeler(now=t0 + timedelta(minutes=31)) == []
-    assert service.rappeler(now=t0 + timedelta(minutes=45)) == []
-    assert db.get(Plan, pid).point_rappel_le is None and _journal(db, pid) == []
-    # Deux intervalles, mais le PCF de la Protection civile de la wilaya est désactivé : personne n'est prévenu, rien
-    # n'est noté (le retard sera signalé au passage suivant).
     pcf = db.scalar(select(User).where(User.email == "directeur.m1@cadm.dz"))
     pcf.actif = False
     db.commit()
-    assert service.rappeler(now=t0 + timedelta(minutes=61)) == []
-    assert db.get(Plan, pid).point_retard_le is None and _journal(db, pid) == []
+    assert service.rappeler(now=t0 + timedelta(minutes=31)) == []
+    assert db.get(Plan, pid).point_rappel_le is None and _journal(db, pid) == []
     pcf.actif = True
     db.commit()
-    assert service.rappeler(now=t0 + timedelta(minutes=62)) == [(pid, "retard")]
-    assert _journal(db, pid) == ["POINT_SITUATION_RETARD"]
-    assert len(_notifs(client, demo("directeur.m1"), "RETARD_POINT_SITUATION")) == 1
+    assert service.rappeler(now=t0 + timedelta(minutes=32)) == [(pid, "rappel")]
+    assert len(_notifs(client, demo("directeur.m1"), "RAPPEL_POINT_SITUATION")) == 1
+    # Deux intervalles, le directeur désactivé : plus personne ne reçoit de rappel, mais le wali apprend le retard.
+    pcf.actif = False
+    db.commit()
+    assert service.rappeler(now=t0 + timedelta(minutes=63)) == [(pid, "retard")]
+    assert _journal(db, pid) == ["POINT_SITUATION_RAPPEL", "POINT_SITUATION_RETARD"]
+    assert len(_notifs(client, demo("wali"), "RETARD_POINT_SITUATION")) == 1
 
 
 def test_plan_de_wilaya_les_points_communaux_ne_remplacent_pas_celui_de_la_wilaya(client, demo, db):

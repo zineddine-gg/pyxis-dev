@@ -243,6 +243,12 @@ class Evenement(StrEnum):
     # Suite 9, tâche 68 : événement prévu par le scénario d'un exercice (aggravation, axe coupé, réseau coupé), envoyé
     # à l'heure aux PCF et PCO des modules concernés du type, marqué « [EXERCICE] ». Jamais au citoyen.
     EXERCICE_INJECTION = "EXERCICE_INJECTION"
+    # Audit du 22/12 (BV-03) : évacuation annoncée aux citoyens des communes concernées, puis sa fin. Jamais en exercice.
+    EVACUATION_CITOYENS = "EVACUATION_CITOYENS"
+    EVACUATION_CITOYENS_LEVEE = "EVACUATION_CITOYENS_LEVEE"
+    # … et connue de l'autorité et de la Protection civile de ces communes, même hors du territoire du plan.
+    EVACUATION_COMMUNE = "EVACUATION_COMMUNE"
+    EVACUATION_COMMUNE_LEVEE = "EVACUATION_COMMUNE_LEVEE"
 
 
 EVENEMENTS_DE_PLAN = {
@@ -324,6 +330,14 @@ EVENEMENTS_AUTORITES |= {Evenement.ANOMALIE_EVACUATION_IA}
 
 # Lot 1 : l'autorité apprend le lancement et la fin d'un exercice de son territoire (pas son scénario).
 EVENEMENTS_AUTORITES |= {Evenement.EXERCICE_LANCE, Evenement.EXERCICE_TERMINE}
+
+# L'autorité du plan (et son représentant) suit la situation : points de la Protection civile et retards
+# (plans/points_situation.py), zone fermée ou rouverte (risques/surveillance.py). Ces trois événements ne partent que de
+# ces deux fichiers, qui n'adressent rien à une autorité d'un autre territoire.
+EVENEMENTS_AUTORITES |= {Evenement.POINT_SITUATION, Evenement.RETARD_POINT_SITUATION, Evenement.ZONE_ETAT_CHANGE}
+
+# Évacuation annoncée aux habitants d'une commune : son autorité l'apprend (evacuations/service.py).
+EVENEMENTS_AUTORITES |= {Evenement.EVACUATION_COMMUNE, Evenement.EVACUATION_COMMUNE_LEVEE}
 
 PREFIXE_EXERCICE = "[EXERCICE] "
 

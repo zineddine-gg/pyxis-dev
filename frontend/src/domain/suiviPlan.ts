@@ -153,10 +153,11 @@ export function monModuleMobilise(user: User, plan: Plan): boolean {
   return user.module_numero !== null && plan.modules.some((m) => m.numero === user.module_numero && !m.libere_le);
 }
 
-/** Le PCO d'un module mobilisé, sur le territoire du plan ou en dessous, envoie un point tant que le plan est actif. Un
+/** Le PCO d'un module mobilisé (et le directeur de la Protection civile, qui dirige le PCO), sur le territoire du plan ou en dessous, envoie un point tant que le plan est actif. Un
  *  PCO de wilaya sur un plan communal lit seulement (le serveur le refuse aussi). */
 export function peutEnvoyerPoint(user: User, plan: Plan): boolean {
-  if (user.role_code !== "responsable_module" || plan.etat !== "declenche" || !monModuleMobilise(user, plan)) return false;
+  const pco = user.role_code === "responsable_module" || (user.role_code === "directeur_module" && user.module_numero === 1);
+  if (!pco || plan.etat !== "declenche" || !monModuleMobilise(user, plan)) return false;
   if (user.territoire_id === plan.territoire.id) return true;
   if (plan.niveau === "national") return true;
   return plan.niveau === "wilaya" && user.territoire_niveau === "commune";

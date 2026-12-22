@@ -724,6 +724,11 @@ class DesignationService:
                     self.appliquer_droits(o.compte)
             self.appliquer_droits(ancien)
             self.appliquer_droits(nouveau)
+            # Plan déclenché : qui n'est plus PCO (ni directeur de la Protection civile) sort de la tente du PCO.
+            from app.modules.postes_commandement.service import PosteCommandementService
+
+            for compte in (ancien, nouveau):
+                PosteCommandementService(self.db).sortir_si_plus_pco(compte)
             self._fiches_du_directeur(nouvelle, nouveau, ancien.id)
             # Les 4 motifs disent que l'ancien directeur ne peut plus exercer : ses désignations prévues pour les
             # semestres suivants sont retirées aussi. Sinon, au changement de semestre, la bascule les ferait entrer en

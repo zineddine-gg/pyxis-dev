@@ -725,21 +725,20 @@ class RapportService:
             return {user.territoire_id}
         return set()
 
-    def _role_represente(self, user: User) -> str | None:
-        """Rôle de l'autorité que le compte représente en ce moment (délégation en cours), sinon None."""
-        delegation = delegation_de(self.db, user)
-        return delegation.autorite.role_code if delegation is not None else None
-
     def list(self, user: User) -> list[RapportLevee]:
-        if user.role_code == RoleCode.SECRETAIRE_GENERAL:
+        a_lui = self._autorite_de(user)
+        if user.role_code == RoleCode.SECRETAIRE_GENERAL and user.territoire_id is not None:
             # Le secrétaire général suit le rapport général des plans de son territoire.
-            role = self._role_represente(user) or user.role_code
-            return self.repo.visibles(user.id, role, user.territoire_id, {user.territoire_id} if user.territoire_id else set())
-        # Suite 13, tâche 103 : pendant sa délégation, le représentant lit les rapports de l'autorité qu'il représente.
-        role = self._role_represente(user)
-        if role is not None:
-            return self.repo.visibles(user.id, role, user.territoire_id, {user.territoire_id})
-        return self.repo.visibles(user.id, user.role_code, user.territoire_id, self._autorite_de(user))
+            a_lui = {user.territoire_id}
+        rapports = self.repo.visibles(user.id, user.role_code, user.territoire_id, a_lui)
+        # Suite 13, tâche 103 : pendant sa délégation, le représentant lit aussi les rapports de l'autorité qu'il
+        # représente, mais seulement ceux établis depuis le début de cette délégation (décision du 22/12).
+        delegation = delegation_de(self.db, user)
+        if delegation is None:
+            return rapports
+        en_plus = self.repo.visibles(
+            user.id, delegation.autorite.role_code, user.territoire_id, {user.territoire_id}, depuis=delegation.debut)
+        return sorted({r.id: r for r in [*rapports, *en_plus]}.values(), key=lambda r: r.id, reverse=True)
 
     def get_for(self, rapport_id: int, user: User) -> RapportLevee:
         rapport = self.repo.get(rapport_id)

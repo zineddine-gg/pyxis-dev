@@ -38,6 +38,20 @@ export type ZoneInterditePublique = {
   depuis: string | null;
 };
 
+/** Évacuation en cours de la carte publique : lieu à quitter, consignes et date ; rien sur les personnes ni les modules. */
+export type EvacuationPublique = {
+  id: number;
+  zone: string | null;
+  /** Communes dont les habitants sont prévenus ; `wilaya` seulement si elle est concernée tout entière. */
+  communes: string[];
+  wilaya: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  rayon_m: number | null;
+  consignes: { fr: string; ar: string }[];
+  depuis: string | null;
+};
+
 export type Situation = "dedans" | "proche";
 export type ZoneSituee = { zone: ZoneInterditePublique; situation: Situation; distance_m: number };
 

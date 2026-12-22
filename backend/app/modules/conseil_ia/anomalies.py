@@ -27,7 +27,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, NotFoundError, PermissionDeniedError
 from app.modules.auth.models import User
 from app.modules.conseil_ia import client, regles
-from app.modules.conseil_ia.dossier import ROLES_AUTORITE, _numero, _plan_et_portee, construire
+from app.modules.conseil_ia.dossier import _numero, _plan_et_portee, construire
 from app.modules.conseil_ia.models import (
     CORRIGEE,
     FAUSSE_ALERTE,
@@ -41,6 +41,8 @@ from app.modules.conseil_ia.models import (
     AnomalieDetectee,
 )
 from app.modules.journal.service import journaliser
+from app.modules.plans.destinataires import au_nom_de_plan, conduit_plan
+from app.modules.plans.models import Plan
 
 REOUVERTURE_MINUTES = 30
 GRAVITES = {"haute": 0, "moyenne": 1, "basse": 2}
@@ -169,8 +171,9 @@ def en_dict(a: AnomalieDetectee, langue: str, portee: str) -> dict:
 
 
 # --------------------------------------------------------------------------------------------- traitement
-def _peut_traiter(user: User, module_limite: int | None, a: AnomalieDetectee) -> bool:
-    if user.role_code in ROLES_AUTORITE and user.role_code != RoleCode.SECRETAIRE_GENERAL.value:
+def _peut_traiter(db: Session, user: User, plan: Plan, module_limite: int | None, a: AnomalieDetectee) -> bool:
+    # Décision : l'autorité qui conduit le plan (ou son représentant), pas un niveau supérieur qui le lit seulement.
+    if conduit_plan(user, plan, db):
         return True
     if module_limite is not None and user.role_code == RoleCode.DIRECTEUR_MODULE.value:
         return a.module is not None and user.module is not None and a.module == user.module.numero
@@ -189,7 +192,7 @@ def traiter(db: Session, user: User, anomalie_id: int, etat: str, motif_code: st
     if a not in _visibles(user, module_limite, [a]) or (a.origine != ORIGINE_REGLE
                                                         and not _lecture_ia_visible(a, portee)):
         raise NotFoundError("Anomalie introuvable.")
-    if not _peut_traiter(user, module_limite, a):
+    if not _peut_traiter(db, user, plan_a, module_limite, a):
         raise PermissionDeniedError("Seuls l'autorité du plan et le directeur du module concerné traitent une anomalie.")
     if etat not in (VUE, CORRIGEE, FAUSSE_ALERTE, REPORTEE):
         raise BusinessRuleError("État inconnu.")
@@ -208,7 +211,7 @@ def traiter(db: Session, user: User, anomalie_id: int, etat: str, motif_code: st
         a.precision = precision[:500]
         a.reportee_jusqu_au = maintenant + timedelta(minutes=reporter_minutes) if etat == REPORTEE else None
         journaliser(db, user, "CONSEIL_ANOMALIE_TRAITEE", "plan", a.plan_id, anomalie=a.id, regle=a.regle, etat=etat,
-                    motif_code=a.motif_code, exercice=a.exercice)
+                    motif_code=a.motif_code, exercice=a.exercice, **au_nom_de_plan(user, plan_a, db))
     return a, portee
 
 

@@ -12,7 +12,9 @@ import { plansApi } from "../../data/orsecApi";
 import { distanceKm, type Coords } from "../../domain/geo";
 import type { EventItem } from "../../domain/event";
 import type { InondationPublic, Secours, SiteHebergement, ZonePublique } from "../../domain/inondation";
-import { partagerAlertes, type SituationPublique } from "../../domain/orsec";
+import { useI18n } from "../i18n";
+import { consignesDe, libellePlan, nomType } from "../libelles";
+import { partagerAlertes, type PlanRef, type SituationPublique } from "../../domain/orsec";
 import type { Warning } from "../../domain/warning";
 import { useLiveAsync } from "../live";
 import { useAsync } from "../useAsync";
@@ -152,11 +154,15 @@ function formatDate(iso: string, lang: string): string {
   );
 }
 
-function toWarnings(situation: SituationPublique, lang: string): Warning[] {
+type Textes = Pick<ReturnType<typeof useI18n>, "t" | "tc" | "lang">;
+
+function toWarnings(situation: SituationPublique, { t, tc, lang }: Textes): Warning[] {
+  const nomPlan = (plan: PlanRef) =>
+    libellePlan(t, lang, { ...plan, territoire: { ...plan.territoire, nom: tc(plan.territoire.nom) } });
   const plans: Warning[] = situation.plans.map((p) => ({
     id: p.plan.id,
-    title: `${p.plan.libelle} déclenché`,
-    description: `${p.type}. ${p.consignes}`,
+    title: t("cit.carte.plan", { plan: nomPlan(p.plan) }),
+    description: `${nomType(t, lang, p.type_code, p.type)}. ${consignesDe(lang, p)}`,
     severity: "Critical",
     verification: "verified", // décision officielle de l'autorité compétente
     location: p.plan.territoire.nom,
@@ -169,13 +175,13 @@ function toWarnings(situation: SituationPublique, lang: string): Warning[] {
     const source = a.raisons[0]?.plan_source;
     return {
       id: 100000 + i,
-      title: `${a.territoire.nom} en état d'alerte`,
-      description: source ? `Plan déclenché à proximité : ${source.libelle}. Restez attentifs aux consignes.` : "",
+      title: t("cit.carte.alerte", { commune: tc(a.territoire.nom) }),
+      description: source ? t("cit.carte.proximite", { plan: nomPlan(source) }) : "",
       severity: "High",
       verification: "verified",
       location: a.territoire.nom,
       issuedAt: a.raisons[0] ? formatDate(a.raisons[0].debut, lang) : "",
-      source: "Plateforme CADM · mise en alerte automatique",
+      source: t("cit.carte.source"),
       position: a.latitude !== null && a.longitude !== null ? [a.latitude, a.longitude] : undefined,
     };
   });
@@ -184,9 +190,10 @@ function toWarnings(situation: SituationPublique, lang: string): Warning[] {
 
 /** Plans déclenchés et communes en alerte, lus depuis l'API (route publique, hors exercices) ; `bandeaux` : alertes
  * d'une wilaya (ou plus haut), affichées en bandeau sans en faire une alerte de chacune de ses communes. */
-export function useWarnings(lang: string) {
+export function useWarnings() {
+  const { t, tc, lang } = useI18n();
   const state = useLiveAsync(() => plansApi.publique(), []);
-  const data = useMemo(() => (state.data ? toWarnings(state.data, lang) : undefined), [state.data, lang]);
+  const data = useMemo(() => (state.data ? toWarnings(state.data, { t, tc, lang }) : undefined), [state.data, t, tc, lang]);
   const bandeaux = useMemo(() => (state.data ? partagerAlertes(state.data.alertes).bandeaux : []), [state.data]);
   return { ...state, data, bandeaux };
 }

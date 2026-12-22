@@ -218,9 +218,9 @@ def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "en_cours"}).status_code == 409
     assert client.post(f"/api/plans/{pid}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     lu = client.get(url, headers=auth(apc)).json()
-    # Feux de forêt (C4) : relèvement 4, 7, 8, 12, 13. Services essentiels par 8 et 12 (6, 9, 11 non mobilisés) ;
-    # la santé (module 3, libéré, jamais engagé) n'a pas de ligne.
-    # (suite 13, tâche 104 : la mesure reste montrée, « non attribuée »).
+    # Feux de forêt (C4) : relèvement 4, 6, 7, 9, 11, 12, 13. Services essentiels par 6, 9, 11 et 12 (le 8, libéré,
+    # n'a jamais été engagé) ; la santé (module 3, libéré, jamais engagé) n'a pas de module : la mesure reste montrée,
+    # « non attribuée » (suite 13, tâche 104).
     assert [m["code"] for m in lu["mesures"] if m["attribuee"]] == ["services_essentiels", "vie_normale", "reprise_economique"]
     assert [m["code"] for m in lu["mesures"] if not m["attribuee"]] == ["soutien_psy_sante"]
     assert all(s["etat"] == "non_commence" and not s["peut_modifier"] for m in lu["mesures"] for s in m["modules"])
@@ -239,14 +239,14 @@ def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     assert client.put(f"{url}/soutien_psy_sante", headers=pcf7, json={"etat": "fait"}).status_code == 403
     assert client.put(f"{url}/inconnue", headers=pcf7, json={"etat": "fait"}).status_code == 404
     assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "termine"}).status_code == 422
-    # Le PCO du module 8 suit les services essentiels une fois son module engagé ; l'autorité ne modifie pas.
-    assert client.post(f"/api/plans/{pid}/modules/8/engager", headers=auth(demo("pcf.m8.elkseur")),
+    # Le PCO du module 9 suit les services essentiels une fois son module engagé ; l'autorité ne modifie pas.
+    assert client.post(f"/api/plans/{pid}/modules/9/engager", headers=auth(demo("pcf.m9.elkseur")),
                        json={"motif_code": "besoin_pc"}).status_code == 200
-    assert client.put(f"{url}/services_essentiels", headers=auth(demo("resp.m8.elkseur")), json={"etat": "fait"}).status_code == 200
+    assert client.put(f"{url}/services_essentiels", headers=auth(demo("resp.m9.elkseur")), json={"etat": "fait"}).status_code == 200
     assert client.put(f"{url}/services_essentiels", headers=auth(apc), json={"etat": "fait"}).status_code == 403
     # Lecture refusée hors de l'autorité et des modules mobilisés ; plan d'ailleurs invisible.
     assert client.get(url, headers=auth(demo("citoyen.bejaia"))).status_code in (403, 404)
-    assert client.get(url, headers=auth(demo("pcf.m6.elkseur"))).status_code == 403
+    assert client.get(url, headers=auth(demo("pcf.m5.elkseur"))).status_code == 403
     assert client.get(url, headers=auth(demo("apc.bejaia"))).status_code == 404
     # Main courante : la mesure y figure, sans la précision dictée.
     courante = client.get(f"/api/plans/{pid}/main-courante", headers=auth(apc)).json()
@@ -260,7 +260,7 @@ def test_suivi_des_mesures_de_releve_par_module(client, demo, db):
     releve = {m["code"]: m for m in contenu["releve"]}
     assert releve["vie_normale"]["modules"][0]["etat"] == "en_cours"
     assert releve["vie_normale"]["modules"][0]["commentaire"] == "Trente familles relogées."
-    assert {s["numero"]: s["etat"] for s in releve["services_essentiels"]["modules"]} == {8: "fait", 12: "non_commence"}
+    assert {s["numero"]: s["etat"] for s in releve["services_essentiels"]["modules"]} == {6: "non_commence", 9: "fait", 11: "non_commence", 12: "non_commence"}
     assert "Mesures de relèvement" in texte_continu(rapport_pdf(contenu, compression=False))
     assert client.put(f"{url}/vie_normale", headers=pcf7, json={"etat": "fait"}).status_code == 409
     assert db.scalar(select(SuiviReleve).where(SuiviReleve.plan_id == pid, SuiviReleve.mesure == "vie_normale")).etat == "en_cours"

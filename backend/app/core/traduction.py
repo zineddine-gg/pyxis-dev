@@ -53,7 +53,12 @@ def _modeles() -> list[tuple[re.Pattern[str], str]]:
 
 
 def _valeur(valeur: str, profondeur: int) -> str:
-    """Une valeur insérée garde son texte, sauf si c'est un libellé fixe (ou un message) qui a sa version arabe."""
+    """Une valeur insérée garde son texte, sauf si c'est un libellé fixe (ou un message) qui a sa version arabe, ou une
+    liste de libellés fixes séparés par « ; » (consignes d'une évacuation)."""
+    if " ; " in valeur:
+        parties = [_exacts().get(p) for p in valeur.split(" ; ")]
+        if all(parties):
+            return "؛ ".join(p for p in parties if p)
     return _traduire(valeur, profondeur + 1) or valeur
 
 

@@ -6,15 +6,18 @@ Droits (contrôlés ici) :
   le PCF et le PCO d'un module mobilisé (ou qui l'a été) sur le plan, de son territoire, de la wilaya pour un plan
   communal ou d'une commune pour un plan de wilaya (mêmes lecteurs que les points de situation) ; sinon 403 (404 hors
   du territoire) ;
+- « PCO de la Protection civile » : son directeur (DIRECTEUR_MODULE du module 1), qui dirige le PCO (décret, art. 31 et
+  38), ou son suppléant (RESPONSABLE_MODULE), par délégation. Tous deux ont les mêmes droits sur la tente ; le directeur
+  d'un autre module n'en a aucun ;
 - installer une tente : le PCO de la Protection civile (module 1) du territoire du plan ou d'une de ses communes,
-  module 1 mobilisé, plan déclenché ; une tente ouverte par plan et par territoire ;
+  module 1 mobilisé, plan déclenché ; une tente ouverte par plan et par territoire, qui que ce soit qui l'installe ;
 - déplacer, fermer une tente : le PCO de la Protection civile du territoire de la tente ;
 - rejoindre une tente : le PCO d'un module mobilisé ET engagé sur le terrain (L1) ; un PCO n'est que dans une tente à
-  la fois (rejoindre une autre tente le fait partir de la première) ; quitter : le PCO lui-même, sauf le PCO de la
-  Protection civile qui tient la tente (il la ferme) ;
-- poste fixe : un PCF compétent d'un module mobilisé sur le plan (`EngagementService.pcf_competents`) ou l'autorité du
-  territoire du plan (et son représentant en cours) ; un par plan, chaque changement de place est gardé. Il se
-  choisit dans les lieux prédéfinis du territoire (lieux.py), jamais par GPS ni sur la carte.
+  la fois (rejoindre une autre tente le fait partir de la première) ; quitter : le PCO lui-même, sauf celui de la
+  Protection civile qui tient seul la tente (il la ferme) ;
+- poste fixe : l'autorité du territoire du plan (P/APC ou wali) ou son représentant en cours, jamais un PCF : c'est
+  l'autorité qui dirige le poste fixe (décret, art. 29 et 36), les PCF s'y rendent (test du 22/12) ; un par plan, plan
+  déclenché seulement ; chaque changement de place est gardé. Il se choisit dans les lieux prédéfinis du territoire (lieux.py), jamais par GPS ni sur la carte.
 Position d'une tente : GPS de l'appareil (seulement avec l'accord enregistré du compte) ou point choisi sur la carte ; en Algérie
 et à moins de 40 km du centre de la commune (250 km pour une wilaya) : choix de l'application, contre une erreur de
 saisie ou de GPS.
@@ -27,6 +30,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
@@ -41,7 +45,7 @@ from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.destinataires import au_nom_de, autorites_crise, conduit_crise, informer_autorite_representee
 from app.modules.plans.engagement import EngagementService, mobilisation_active, texte_motif
 from app.modules.plans.models import Plan
-from app.modules.plans.points_situation import PointSituationService
+from app.modules.plans.points_situation import PointSituationService, est_directeur_pco
 from app.modules.plans.repository import PlanRepository
 from app.modules.postes_commandement.lieux import lieux_fixes
 from app.modules.postes_commandement.models import (
@@ -247,14 +251,27 @@ class PosteCommandementService:
         return [u for u in users if u.id not in ids]
 
     def _chef_tente(self, tente: PosteCommandement) -> list[User]:
-        """PCO de la Protection civile qui tient la tente : ceux du territoire de la tente."""
-        return self.users.active({RoleCode.RESPONSABLE_MODULE}, {self._secours().id}, {tente.territoire_id})
+        """PCO de la Protection civile qui tient la tente : les suppléants du territoire de la tente, et le directeur
+        quand il y est."""
+        pcos = self.users.active({RoleCode.RESPONSABLE_MODULE}, {self._secours().id}, {tente.territoire_id})
+        return pcos + [p.pco for p in tente.presents if est_directeur_pco(p.pco) and self._gerer_tente(p.pco, tente)]
+
+    def _seul_a_tenir(self, user: User, tente: PosteCommandement) -> bool:
+        """Personne d'autre de la Protection civile du territoire n'est dans la tente : ce compte ne la laisse pas."""
+        return self._gerer_tente(user, tente) and not any(
+            p.pco_id != user.id and self._gerer_tente(p.pco, tente) for p in tente.presents
+        )
 
     # ------------------------------------------------------------------ tentes (PCO)
 
     def _installateur(self, plan: Plan, pco: User) -> None:
-        if pco.role_code != RoleCode.RESPONSABLE_MODULE or pco.module_id is None or pco.territoire is None:
-            raise PermissionDeniedError("Seul le PCO de la Protection civile installe la tente du PCO.")
+        if (
+            pco.role_code not in (RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE)
+            or pco.module_id is None or pco.territoire is None
+        ):
+            raise PermissionDeniedError(
+                "La tente du PCO est installée par le directeur de la Protection civile ou son suppléant (PCO)."
+            )
         if pco.module.numero != MODULE_SECOURS:
             raise PermissionDeniedError(
                 "La tente du PCO est installée par la Protection civile (module 1) ; les PCO des autres modules la "
@@ -279,6 +296,18 @@ class PosteCommandementService:
         emplacement = texte_motif(EMPLACEMENTS_TENTE, emplacement_code, precision)
         pos = self._position(pco, pco.territoire, position)
         maintenant = _now()
+        try:
+            return self._installer(plan, pco, pos, emplacement_code, emplacement, precision, maintenant)
+        except IntegrityError:
+            # Le directeur et son suppléant installent au même moment : une seule tente (index uq_tente_ouverte).
+            raise ConflictError(
+                f"Une tente est déjà installée pour {pco.territoire.nom} sur ce plan : déplacez-la."
+            ) from None
+
+    def _installer(
+        self, plan: Plan, pco: User, pos: dict, emplacement_code: str, emplacement: str, precision: str,
+        maintenant: datetime,
+    ) -> PosteCommandement:
         with atomic(self.db):
             tente = PosteCommandement(
                 plan_id=plan.id, nature=TENTE, territoire_id=pco.territoire_id, module_id=pco.module_id,
@@ -308,9 +337,10 @@ class PosteCommandementService:
         return tente
 
     def _gerer_tente(self, user: User, tente: PosteCommandement) -> bool:
-        """Le PCO de la Protection civile du territoire de la tente la déplace et la ferme."""
+        """Le directeur de la Protection civile du territoire de la tente, ou son suppléant, la déplace et la ferme."""
         return (
-            user.role_code == RoleCode.RESPONSABLE_MODULE and user.module is not None
+            user.actif and user.role_code in (RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE)
+            and user.module is not None
             and user.module.numero == MODULE_SECOURS and user.territoire_id == tente.territoire_id
         )
 
@@ -402,7 +432,10 @@ class PosteCommandementService:
 
     @staticmethod
     def _role_rejoindre(pco: User) -> None:
-        if pco.role_code != RoleCode.RESPONSABLE_MODULE or pco.module_id is None or pco.territoire is None:
+        if (
+            (pco.role_code != RoleCode.RESPONSABLE_MODULE and not est_directeur_pco(pco))
+            or pco.module_id is None or pco.territoire is None
+        ):
             raise PermissionDeniedError("Seul le PCO d'un module mobilisé rejoint la tente du PCO.")
 
     def _verifier_rejoindre(self, pco: User, plan: Plan, tente: PosteCommandement) -> None:
@@ -421,9 +454,10 @@ class PosteCommandementService:
             # L1 : un module en attente n'envoie personne sur le terrain ; son PCF l'engage d'abord.
             raise ConflictError("Votre module est en attente : son PCF doit d'abord l'engager sur le terrain.")
         # Choix de l'application (L4) : le PCO de la Protection civile qui tient une tente ouverte du plan ne la laisse
-        # pas vide en en rejoignant une autre ; il la ferme ou la déplace d'abord.
+        # pas vide en en rejoignant une autre ; il la ferme ou la déplace d'abord (sauf si son directeur ou son
+        # suppléant y est aussi).
         tenue = next(
-            (t for t in self.tentes_ouvertes(plan) if t.id != tente.id and self._gerer_tente(pco, t)), None
+            (t for t in self.tentes_ouvertes(plan) if t.id != tente.id and self._seul_a_tenir(pco, t)), None
         )
         if tenue is not None:
             raise ConflictError(
@@ -474,16 +508,22 @@ class PosteCommandementService:
         with atomic(self.db):
             presence = self._entrer(plan, tente, pco, _now())
             module = pco.module
-            message = (
-                f"{plan.libelle} : le PCO du module {module.numero} ({module.nom}, {pco.territoire.nom}) rejoint la "
-                f"tente du PCO ({tente.territoire.nom})."
-            )
+            if est_directeur_pco(pco):
+                message = (
+                    f"{plan.libelle} : le directeur de la Protection civile ({pco.territoire.nom}) rejoint la tente du "
+                    f"PCO ({tente.territoire.nom})."
+                )
+            else:
+                message = (
+                    f"{plan.libelle} : le PCO du module {module.numero} ({module.nom}, {pco.territoire.nom}) rejoint la "
+                    f"tente du PCO ({tente.territoire.nom})."
+                )
             destinataires = self._chef_tente(tente) + self.engagement.pcf_competents(plan, pco.module_id)
             notifier(self.db, self._sauf(destinataires, pco), Evenement.PCO_REJOINT_TENTE, message, "plan", plan.id,
                      exercice=plan.exercice)
             journaliser(self.db, pco, "PCO_REJOINT_TENTE", "plan", plan.id, poste=tente.id, module=module.numero,
                         territoire=pco.territoire.nom, tente_territoire=tente.territoire.nom,
-                        exercice=plan.exercice or None)
+                        directeur=est_directeur_pco(pco) or None, exercice=plan.exercice or None)
         self.db.refresh(presence)
         return presence
 
@@ -497,7 +537,7 @@ class PosteCommandementService:
         presence = self.presence_ouverte(plan, pco)
         if presence is None or presence.poste_id != tente.id:
             raise ConflictError("Vous n'êtes pas dans cette tente.")
-        if self._gerer_tente(pco, tente):
+        if self._seul_a_tenir(pco, tente):
             raise ConflictError(
                 "Le PCO de la Protection civile tient la tente : il la ferme ou la déplace, il ne la quitte pas."
             )
@@ -507,33 +547,70 @@ class PosteCommandementService:
             presence.motif_depart_code = motif_code
             presence.motif_depart = motif[:400]
             module = pco.module
-            message = (
-                f"{plan.libelle} : le PCO du module {module.numero} ({module.nom}, {pco.territoire.nom}) quitte la "
-                f"tente du PCO ({tente.territoire.nom}) — {_initiale(motif)}."
-            )
+            if est_directeur_pco(pco):
+                message = (
+                    f"{plan.libelle} : le directeur de la Protection civile ({pco.territoire.nom}) quitte la tente du "
+                    f"PCO ({tente.territoire.nom}) — {_initiale(motif)}."
+                )
+            else:
+                message = (
+                    f"{plan.libelle} : le PCO du module {module.numero} ({module.nom}, {pco.territoire.nom}) quitte la "
+                    f"tente du PCO ({tente.territoire.nom}) — {_initiale(motif)}."
+                )
             destinataires = self._chef_tente(tente) + self.engagement.pcf_competents(plan, pco.module_id)
             notifier(self.db, self._sauf(destinataires, pco), Evenement.PCO_QUITTE_TENTE, message, "plan", plan.id,
                      exercice=plan.exercice)
             journaliser(self.db, pco, "PCO_QUITTE_TENTE", "plan", plan.id, poste=tente.id, module=module.numero,
                         territoire=pco.territoire.nom, tente_territoire=tente.territoire.nom, motif_code=motif_code,
-                        exercice=plan.exercice or None)
+                        directeur=est_directeur_pco(pco) or None, exercice=plan.exercice or None)
         self.db.refresh(presence)
         return presence
+
+    def sortir_si_plus_pco(self, compte: User) -> int:
+        """Changement de directeur en cours de semestre (bascule du suppléant n° 1) : un compte qui n'est plus PCO, ni
+        directeur de la Protection civile, n'est plus compté présent dans une tente. Renvoie le nombre de présences
+        terminées."""
+        if compte.role_code == RoleCode.RESPONSABLE_MODULE or est_directeur_pco(compte):
+            return 0
+        ouvertes = list(self.db.scalars(
+            select(PresenceTente).where(PresenceTente.pco_id == compte.id, PresenceTente.depart_le.is_(None))
+        ))
+        with atomic(self.db):
+            for presence in ouvertes:
+                presence.depart_le = _now()
+                presence.motif_depart_code = "plus_en_fonction"
+                presence.motif_depart = MOTIFS_AUTOMATIQUES["plus_en_fonction"]
+            self.db.flush()
+            for presence in ouvertes:
+                self._sortie_automatique(presence, compte)
+        return len(ouvertes)
+
+    def _sortie_automatique(self, presence: PresenceTente, compte: User) -> None:
+        """Main courante, et avis à la Protection civile du territoire si plus personne d'elle ne tient la tente."""
+        tente, plan = presence.poste, self.db.get(Plan, presence.plan_id)
+        journaliser(self.db, None, "PCO_QUITTE_TENTE", "plan", plan.id, poste=tente.id, module=presence.module.numero,
+                    territoire=presence.territoire.nom, tente_territoire=tente.territoire.nom,
+                    motif_code="plus_en_fonction", exercice=plan.exercice or None)
+        self.db.refresh(tente)
+        if tente.ferme_le is not None or any(self._gerer_tente(p.pco, tente) for p in tente.presents):
+            return
+        dest = self.users.active(
+            {RoleCode.DIRECTEUR_MODULE, RoleCode.RESPONSABLE_MODULE}, {self._secours().id}, {tente.territoire_id})
+        notifier(
+            self.db, self._sauf(dest, compte), Evenement.PCO_QUITTE_TENTE,
+            f"{plan.libelle} : {compte.nom_complet} n'est plus en fonction et quitte la tente du PCO "
+            f"({tente.territoire.nom}). La Protection civile n'y est plus : rejoignez la tente ou fermez-la.",
+            "plan", plan.id, exercice=plan.exercice,
+        )
 
     # ------------------------------------------------------------------ poste fixe (PCF)
 
     def _declarant_fixe(self, plan: Plan, user: User) -> None:
-        if conduit_crise(user, plan.territoire, self.db):
-            return
-        if (
-            user.role_code == RoleCode.DIRECTEUR_MODULE and user.module_id is not None
-            and mobilisation_active(plan, user.module_id) is not None
-            and self.engagement.est_pcf_du_module(user, plan, user.module_id)
-        ):
-            return
-        raise PermissionDeniedError(
-            "La position du poste fixe est donnée par un PCF d'un module mobilisé sur le plan ou par l'autorité du plan."
-        )
+        if not conduit_crise(user, plan.territoire, self.db):
+            raise PermissionDeniedError(
+                "Le lieu du poste fixe est choisi par l'autorité du plan ("
+                "président de l'APC ou wali) ou par son représentant."
+            )
 
     def declarer_poste_fixe(
         self, plan_id: int, user: User, emplacement_code: str, motif_code: str | None = None, precision: str = "",
@@ -639,7 +716,7 @@ class PosteCommandementService:
             actions[t.id] = {
                 "gerer": gerer,
                 "rejoindre": not dedans and self._essai(self._verifier_rejoindre, user, plan, t),
-                "quitter": dedans and plan.actif and not self._gerer_tente(user, t),
+                "quitter": dedans and plan.actif and not self._seul_a_tenir(user, t),
             }
         pcf: list[tuple[Module, User]] = []
         for mm in sorted((m for m in plan.modules if m.libere_le is None), key=lambda m: m.module.numero):

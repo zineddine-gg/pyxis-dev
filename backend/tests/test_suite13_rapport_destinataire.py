@@ -107,6 +107,22 @@ def test_le_representant_du_wali_recoit_et_ouvre_le_rapport(client, demo, db):
     assert client.get(f"/api/rapports/{recu[0]['objet_id']}", headers=auth(demo("sg.bejaia"))).status_code == 404
 
 
+def test_le_representant_ne_lit_que_les_rapports_de_sa_periode(client, demo, db):
+    ancien = _plan_leve(client, demo)
+    avant = db.scalar(select(RapportLevee).where(RapportLevee.plan_id == ancien["id"]))
+    avant.cree_le = datetime.now(UTC) - timedelta(days=1)
+    db.commit()
+    url = f"/api/rapports/{avant.id}"
+    _deleguer(client, demo, db, SGW)
+    assert client.get(url, headers=auth(demo(SGW))).status_code == 404
+    assert client.get(url + "/pdf", headers=auth(demo(SGW))).status_code == 404
+    nouveau = _plan_leve(client, demo)
+    assert [r["plan_id"] for r in client.get("/api/rapports", headers=auth(demo(SGW))).json()] == [nouveau["id"]]
+    # Le wali et le secrétaire général de la commune (de droit) lisent toujours l'ancien.
+    for compte in (WALI, SG):
+        assert client.get(url, headers=auth(demo(compte))).status_code == 200
+
+
 def test_textes_de_l_ecran_dans_les_deux_langues():
     fr, ar = (FRONT / "application/i18n/suite13Rapports.ts").read_text(encoding="utf-8").split("export const S13R_AR")
     cles = [set(re.findall(r'^  "([^"]+)":', bloc, re.M)) for bloc in (fr, ar)]

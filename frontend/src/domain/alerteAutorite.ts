@@ -72,6 +72,8 @@ export type AlerteCitoyen = {
   /** Suite 5 : code du type, pour l'afficher dans la langue de l'écran. */
   type_code?: string | null;
   consignes: string;
+  /** Version arabe connue du serveur (absente si le texte a été réécrit). */
+  consignes_ar?: string | null;
   debut: string;
   latitude: number | null;
   longitude: number | null;

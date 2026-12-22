@@ -108,6 +108,8 @@ class PresenceOut(BaseModel):
     depart_le: datetime | None
     motif_depart_code: str | None
     motif_depart: str | None
+    # Direction du PCO : « directeur » (Protection civile), « delegation » (son suppléant, sans lui), sinon vide.
+    role_pco: Literal["directeur", "delegation"] | None = None
 
     @classmethod
     def of(cls, p: PresenceTente) -> PresenceOut:
@@ -115,6 +117,7 @@ class PresenceOut(BaseModel):
             id=p.id, pco_id=p.pco_id, nom=p.pco.nom_complet, fonction=fonction(p.pco), module_numero=p.module.numero,
             module_nom=p.module.nom, territoire_nom=p.territoire.nom, arrivee_le=p.arrivee_le, depart_le=p.depart_le,
             motif_depart_code=p.motif_depart_code, motif_depart=p.motif_depart,
+            role_pco=p.poste.direction_pco().get(p.id),
         )
 
 

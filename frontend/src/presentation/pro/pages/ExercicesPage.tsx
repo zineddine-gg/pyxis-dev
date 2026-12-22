@@ -44,7 +44,7 @@ import { formatDate, formatDateTime } from "../../format";
 import { btn, useSpace } from "../space";
 import { ErreurChargement } from "../suiviPlan";
 import { BilanExercice, ConstatsExercice } from "../bilanExercice";
-import { RapportExercicePopup } from "../rapportExercice";
+import { FinExercice, RapportExercicePopup } from "../rapportExercice";
 import { ScenarioExercice } from "../scenarioExercice";
 import { useToast } from "../useToast";
 import { Badge, Chips, Empty, Field, PageHead, Panel, type Tone } from "../ui";
@@ -228,7 +228,7 @@ function LigneExercice({ e, gerable, avisable, rapportLisible }: {
     <div className="pro-callout">
       <p>
         <strong>{formatDate(e.date_prevue, lang)}</strong> · {t(`zr.type.${e.type_code}`)}{" "}
-        <Badge tone={TON[e.statut]}>{t(`ex.statut.${e.statut}`)}</Badge>
+        {e.termine_le && e.fin ? <FinExercice fin={e.fin} /> : <Badge tone={TON[e.statut]}>{t(`ex.statut.${e.statut}`)}</Badge>}
       </p>
       <p className="pro-sub">
         {tc(e.territoire_nom)}

@@ -383,7 +383,7 @@ class AlerteAutoriteService:
 
 def alerte_pdf(alerte: AlerteAutorite, compression: bool = True) -> bytes:
     """Document de la mise en alerte d'une wilaya, à transmettre au ministre par le wali quand aucun compte du ministre
-    n'existe (ou à archiver). Polices de base (texte ramené en latin-1, comme le rapport de levée)."""
+    n'existe (ou à archiver). Même police que le rapport de levée (français et arabe)."""
     from app.modules.rapports.pdf import _Pdf, _date, _ligne, _section, latin1
 
     exercice = "[EXERCICE] " if alerte.exercice else ""

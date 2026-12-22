@@ -191,11 +191,17 @@ class InterdictionService:
             return self._lever(zone, nouveau, auteur, maintenant, demande_annulee=True)
         return []
 
+    def territoires_citoyens(self, zone: ZoneRisque) -> set[int]:
+        """Territoires dont les habitants sont prévenus : la commune de la zone et celles qu'elle cite ; pour une zone de
+        wilaya avec un tracé, seulement les communes qu'elle concerne (`communes_de_la_zone`), pas toute la wilaya ;
+        sans tracé, toutes les communes de la wilaya."""
+        communes = self.surveillance.communes_de_la_zone(zone)
+        if zone.territoire.type == "wilaya" and _a_une_emprise(zone) and communes:
+            return set(communes)
+        return self.surveillance._descendants_de(zone.territoire) | communes | {zone.territoire_id}
+
     def citoyens_concernes(self, zone: ZoneRisque) -> list[User]:
-        """Citoyens des communes concernées : celles de la zone et celles qu'elle cite ; pour une zone de wilaya sans
-        tracé, toutes les communes de la wilaya."""
-        territoires = self.surveillance._descendants_de(zone.territoire) | self.surveillance.communes_de_la_zone(zone)
-        return self.users.active({RoleCode.CITOYEN}, None, territoires | {zone.territoire_id})
+        return self.users.active({RoleCode.CITOYEN}, None, self.territoires_citoyens(zone))
 
     def _prevenir_citoyens(self, zone: ZoneRisque, interdite: bool, nouveau: str) -> None:
         citoyens = self.citoyens_concernes(zone)

@@ -1,9 +1,12 @@
 """Suite 4, tâche 27 (loi 25-11 : données conservées « pendant une durée n'excédant pas celle nécessaire ») :
 effacement et anonymisation à la fin des durées de conservation réglées par l'administrateur (`Parametres`).
 
-- Signalements clos ou rejetés plus anciens que la durée : texte, adresse et photo effacés, position arrondie au
-  centième de degré (environ 1 km) ; la catégorie, la commune, la date et le nombre de personnes restent pour les
-  statistiques.
+- Signalements terminés (maîtrisés, clos ou rejetés) depuis plus longtemps que la durée : texte, motif de la décision,
+  adresse et photo effacés, position arrondie au centième de degré (environ 1 km), comme les copies exactes de cette
+  position (périmètre de sécurité, point de rendez-vous) ; la catégorie, la commune, la date et le nombre de personnes
+  restent pour les statistiques. La durée part de la fin de la dernière intervention, sinon de la création. Un
+  signalement dont une intervention est encore en cours n'est pas terminé. Compte effacé : ses signalements gardés pour
+  un plan ou une intervention sont anonymisés dès que ce plan ou cette intervention est fini, sans attendre la durée.
 - Comptes de citoyens sans connexion depuis la durée : anonymisés (nom, adresse électronique, téléphones, commune),
   désactivés, leurs notifications supprimées et leurs signalements anonymisés.
 - Journal : lignes plus anciennes que la durée supprimées.
@@ -22,7 +25,7 @@ import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import RoleCode
@@ -31,6 +34,7 @@ from app.core.database import atomic
 from app.core.securite_http import FICHIER_ACCES
 from app.core.security import hash_password
 from app.modules.auth.models import User
+from app.modules.interventions.models import ACTIVES, Intervention
 from app.modules.journal.models import Journal, JournalPurge
 from app.modules.journal.service import journaliser
 from app.modules.notifications.models import Notification
@@ -42,7 +46,8 @@ from app.modules.territoires.models import Territoire
 
 NOM_EFFACE = "Compte effacé"
 DOMAINE_EFFACE = "compte-efface.invalid"
-STATUTS_FINAUX = (Statut.CLOS, Statut.REJETE)
+# « Maîtrisé » : état d'un vrai signalement à la fin de l'intervention (« clos » ne vient que de la fin d'un exercice).
+STATUTS_FINAUX = (Statut.MAITRISE, Statut.CLOS, Statut.REJETE)
 MOIS = timedelta(days=30)
 LOT = 500
 
@@ -83,6 +88,24 @@ def _photos() -> Path:
     return get_settings().upload_dir
 
 
+def _arrondir_copies_position(db: Session, signalement: Signalement) -> None:
+    """Le périmètre de sécurité et le point de rendez-vous d'un renfort sont souvent la position même du signalement :
+    ces copies exactes sont arrondies avec elle. Un point choisi ailleurs par la Protection civile ne change pas."""
+    from app.modules.coordination_securite.models import CoordinationSecurite
+
+    exacte = (signalement.latitude, signalement.longitude)
+    if None in exacte:
+        return
+    arrondie = tuple(round(v, 2) for v in exacte)
+    for c in db.scalars(select(CoordinationSecurite).where(CoordinationSecurite.signalement_id == signalement.id)):
+        if (c.perimetre_lat, c.perimetre_lng) == exacte:
+            c.perimetre_lat, c.perimetre_lng = arrondie
+    for intervention in signalement.interventions:
+        for appui in intervention.appuis:
+            if (appui.rdv_lat, appui.rdv_lng) == exacte:
+                appui.rdv_lat, appui.rdv_lng = arrondie
+
+
 def anonymiser_signalement(db: Session, signalement: Signalement, maintenant: datetime | None = None) -> None:
     if signalement.anonymise_le is not None:
         return
@@ -97,10 +120,12 @@ def anonymiser_signalement(db: Session, signalement: Signalement, maintenant: da
     effacer_pour(db, signalement.id)
     signalement.photo_fichier = None
     signalement.description = ""
+    signalement.motif_decision = None
     # Suite 7, tâche 49 : la précision dictée d'une correction du type peut citer l'auteur ; elle part aussi.
     for correction in signalement.corrections_type:
         correction.precision = ""
     signalement.adresse = None
+    _arrondir_copies_position(db, signalement)
     if signalement.latitude is not None:
         signalement.latitude = round(signalement.latitude, 2)
     if signalement.longitude is not None:
@@ -109,15 +134,16 @@ def anonymiser_signalement(db: Session, signalement: Signalement, maintenant: da
 
 
 def anonymiser_compte(db: Session, user: User, maintenant: datetime | None = None) -> int:
-    """Efface les données personnelles du compte et anonymise ses signalements hors plan non levé ; renvoie le nombre
-    de signalements gardés parce qu'un plan non levé couvre leur commune (ils le seront à la purge suivante)."""
+    """Efface les données personnelles du compte et anonymise ses signalements ; renvoie le nombre de signalements
+    gardés parce qu'un plan non levé couvre leur commune ou qu'une intervention est en cours (les secours ont besoin du
+    lieu). La purge les anonymise dès la levée du plan et la fin de l'intervention."""
     from app.modules.donnees_personnelles.models import DemandeDroits
 
     maintenant = maintenant or _maintenant()
     protegees = communes_protegees(db)
     gardes = 0
     for signalement in db.scalars(select(Signalement).where(Signalement.auteur_id == user.id)):
-        if signalement.commune_id in protegees:
+        if signalement.commune_id in protegees or any(i.active for i in signalement.interventions):
             gardes += 1
         else:
             anonymiser_signalement(db, signalement, maintenant)
@@ -148,8 +174,16 @@ def purger_signalements(db: Session, mois: int, maintenant: datetime) -> int:
     # Lot 1 : un signalement est protégé par un plan de même nature que lui (réel ou exercice).
     protegees = {False: communes_protegees(db, exercice=False), True: communes_protegees(db, exercice=True)}
     n = 0
+    fin_reelle = select(func.max(Intervention.fin)).where(
+        Intervention.signalement_id == Signalement.id).correlate(Signalement).scalar_subquery()
+    en_cours = select(Intervention.id).where(
+        Intervention.signalement_id == Signalement.id, Intervention.etat.in_(ACTIVES)).correlate(Signalement).exists()
     stmt = select(Signalement).where(
-        Signalement.anonymise_le.is_(None), Signalement.statut.in_(STATUTS_FINAUX), Signalement.cree_le < limite
+        Signalement.anonymise_le.is_(None), ~en_cours,
+        or_(
+            and_(Signalement.statut.in_(STATUTS_FINAUX), func.coalesce(fin_reelle, Signalement.cree_le) < limite),
+            Signalement.auteur_id.in_(select(User.id).where(User.anonymise_le.is_not(None))),
+        ),
     )
     for signalement in db.scalars(stmt):
         if signalement.commune_id in protegees[bool(signalement.exercice)]:

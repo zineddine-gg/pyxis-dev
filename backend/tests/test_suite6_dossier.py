@@ -113,7 +113,9 @@ def test_taille_maximale_et_ce_qui_est_ecarte(client, demo, db):
     pid = _plan(demo)
     _evacuation(client, demo, pid, "Le feu descend.")
     user = UserRepository(db).get_by_email(f"{APC}@cadm.dz")
-    complet = module_dossier.construire(db, user, pid)
+    # Sans limite : avec 12 modules (fiche 02 du canevas), le dossier par défaut écarte déjà quelques effectifs.
+    complet = module_dossier.construire(db, user, pid, taille_max=100_000)
+    assert not complet.ecartes
     court = module_dossier.construire(db, user, pid, taille_max=500)
     assert len(court.faits) < len(complet.faits)
     assert court.ecartes and sum(court.ecartes.values()) == len(complet.faits) - len(court.faits)

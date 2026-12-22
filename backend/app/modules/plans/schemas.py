@@ -1,8 +1,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from app.core.traduction import traduire_ar
 from app.modules.evacuations.entrees import EvacuationIn
 from app.modules.interventions.schemas import RenfortOut
 from app.modules.organismes.autorites import titre_autorite
@@ -171,7 +172,7 @@ class ParametresIn(BaseModel):
     note_poids_conformite: int | None = Field(default=None, ge=0, le=20)
     # Suite 4, tâche 27 (loi 25-11) : responsable du traitement et contact cités dans la notice
     # « Confidentialité » (texte vide : la notice affiche « à renseigner par l'administrateur ») ; durées de
-    # conservation (choix de l'application, aucun texte ne les fixe) : signalements clos ou rejetés (6 mois à 10 ans),
+    # conservation (choix de l'application, aucun texte ne les fixe) : signalements maîtrisés, clos ou rejetés (6 mois à 10 ans),
     # comptes de citoyens sans connexion (6 mois à 10 ans), journal (1 an à 10 ans), adresses IP du journal d'accès
     # (1 à 365 jours).
     responsable_traitement: str | None = Field(default=None, max_length=200)
@@ -531,7 +532,17 @@ class AppelOut(BaseModel):
         )
 
 
-class PlanPublicOut(BaseModel):
+class ConsignesAr(BaseModel):
+    """Consignes d'un type en arabe, pour l'écran du citoyen en arabe : la version arabe connue du serveur, ou rien si
+    l'administrateur a réécrit le texte (l'écran garde alors le français, traduisible sur place)."""
+
+    @computed_field
+    @property
+    def consignes_ar(self) -> str | None:
+        return traduire_ar(getattr(self, "consignes", None))
+
+
+class PlanPublicOut(ConsignesAr):
     plan: PlanRef
     type: str
     type_code: str | None = None
@@ -624,7 +635,7 @@ class OptionsAlerteOut(BaseModel):
     motifs_levee: dict[str, str]
 
 
-class AlerteCitoyenOut(BaseModel):
+class AlerteCitoyenOut(ConsignesAr):
     """Alerte de l'autorité qui couvre la commune (hors exercices), avec les consignes du type."""
 
     reference: str
@@ -653,7 +664,7 @@ class SituationPubliqueOut(BaseModel):
     alertes_autorite: list[AlerteCitoyenOut] = []
 
 
-class PlanCitoyenOut(BaseModel):
+class PlanCitoyenOut(ConsignesAr):
     """L1 : un plan qui couvre la commune du citoyen, avec son type et ses consignes."""
 
     plan: PlanRef
@@ -662,7 +673,7 @@ class PlanCitoyenOut(BaseModel):
     type_code: str | None = None
 
 
-class SituationOut(BaseModel):
+class SituationOut(ConsignesAr):
     """Bandeau du citoyen : sa commune est-elle en plan ou en alerte, et quelles consignes suivre ?
     L1 : `plan` reste le premier plan (le plus proche, le plus récent) ; `plans` les donne tous (plusieurs types de
     catastrophe peuvent être en cours en même temps)."""

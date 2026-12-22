@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import WarningCard from "../../components/WarningCard";
 import IncidentMapModal from "../../components/IncidentMapModal";
+import EvacuationsEnCours from "../../components/EvacuationsEnCours";
 import ZonesInterditesSection from "../../components/ZonesInterditesSection";
 import OutilsCitoyenSection from "../../components/OutilsCitoyenSection";
 import type { MapItem } from "../../components/IncidentMapModal";
@@ -29,7 +30,7 @@ function AlertsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t, tc, lang } = useI18n();
   // Vue citoyenne : plans ORSEC déclenchés par l'autorité et territoires mis en alerte (API, OC-04).
-  const { data, error, loading, bandeaux } = useWarnings(lang);
+  const { data, error, loading, bandeaux } = useWarnings();
   const bejaia = useDonneesBejaia();
   const verifiedWarnings = (data ?? []).filter((warning) => warning.verification === "verified");
   const [severity, setSeverity] = useState<"all" | Severity>("all");
@@ -158,6 +159,8 @@ function AlertsPage() {
         </aside>
 
         <section className="alerts-content">
+          {/* Évacuations en cours : lieu à quitter, consignes et carte (décret 19-59, art. 16). */}
+          <EvacuationsEnCours />
           {/* Alerte de la wilaya : un bandeau, pas une alerte de chacune de ses communes. */}
           {bandeaux.map((a) => (
             <div key={`bandeau-${a.territoire.id}`} className="situation-banner is-alerte" role="status">

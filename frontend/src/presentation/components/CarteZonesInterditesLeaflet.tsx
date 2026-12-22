@@ -1,4 +1,5 @@
-// Carte des zones interdites pour le citoyen (OC-12 C4, D30) : cercles violets des zones interdites ; une zone qui
+// Carte des zones interdites pour le citoyen (OC-12 C4, D30) : cercles violets des zones interdites ; cercles rouges des
+// lieux à évacuer quand l'écran les donne ; une zone qui
 // couvre tout un territoire (pas de tracé) est marquée au centre de chacune de ses communes. La position du citoyen
 // n'apparaît que s'il l'a partagée, et ne quitte pas son navigateur.
 
@@ -7,8 +8,8 @@ import { Circle, CircleMarker, MapContainer, Tooltip, useMap } from "react-leafl
 import "leaflet/dist/leaflet.css";
 import { useI18n } from "../../application/i18n";
 import type { Coords } from "../../domain/geo";
-import { lieuxDe, type ZoneInterditePublique } from "../../domain/interdiction";
-import { COULEUR_INTERDITE, COULEUR_POSITION } from "../couleurs";
+import { lieuxDe, type EvacuationPublique, type ZoneInterditePublique } from "../../domain/interdiction";
+import { COULEUR_INTERDITE, COULEUR_POSITION, MAP_COLORS } from "../couleurs";
 import FondDeCarte from "./FondDeCarte";
 import "./ZonesInterdites.css";
 
@@ -31,23 +32,35 @@ export default function CarteZonesInterdites({
   zones,
   position,
   onZone,
+  evacuations = [],
 }: {
   zones: ZoneInterditePublique[];
   position: Coords | null;
   onZone?: (id: number) => void;
+  evacuations?: EvacuationPublique[];
 }) {
   const { t } = useI18n();
-  const lieux = zones.flatMap(lieuxDe);
+  const aEvacuer = evacuations.filter((e) => e.latitude !== null && e.longitude !== null);
+  const lieux = [...aEvacuer.map((e): Coords => [e.latitude as number, e.longitude as number]), ...zones.flatMap(lieuxDe)];
+  const carte = t(aEvacuer.length > 0 && zones.length === 0 ? "zi.evac.map" : "zi.map");
   const cadre = [...lieux, ...(position ? [position] : [])];
   // Clé du recadrage : les zones, et seulement la présence de la position (pas ses coordonnées).
   const cleCadre = `${JSON.stringify(lieux)}|${position ? "position" : ""}`;
   return (
     <>
-      <ul className="zi-legende" aria-label={t("zi.map")}>
-        <li>
-          <i style={{ background: COULEUR_INTERDITE }} />
-          {t("zi.legend")}
-        </li>
+      <ul className="zi-legende" aria-label={carte}>
+        {aEvacuer.length > 0 && (
+          <li>
+            <i style={{ background: MAP_COLORS.danger }} />
+            {t("zi.evac.legend")}
+          </li>
+        )}
+        {(zones.length > 0 || aEvacuer.length === 0) && (
+          <li>
+            <i style={{ background: COULEUR_INTERDITE }} />
+            {t("zi.legend")}
+          </li>
+        )}
         {position && (
           <li>
             <i style={{ background: COULEUR_POSITION }} />
@@ -55,10 +68,30 @@ export default function CarteZonesInterdites({
           </li>
         )}
       </ul>
-      <div className="zi-carte" role="region" aria-label={t("zi.map")}>
+      <div className="zi-carte" role="region" aria-label={carte}>
         <MapContainer center={cadre[0] ?? CENTRE_DEFAUT} zoom={11} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
           <Cadrer points={cadre} cle={cleCadre} />
           <FondDeCarte />
+          {aEvacuer.map((e) => {
+            const centre: Coords = [e.latitude as number, e.longitude as number];
+            const style = { color: MAP_COLORS.danger, fillColor: MAP_COLORS.danger, fillOpacity: 0.28, weight: 3 };
+            const bulle = (
+              <Tooltip>
+                <strong>{t("zi.evac.legend")}</strong>
+                <br />
+                {e.zone ?? e.wilaya ?? e.communes.join(", ")}
+              </Tooltip>
+            );
+            return e.rayon_m ? (
+              <Circle key={`evac-${e.id}`} center={centre} radius={e.rayon_m} pathOptions={style}>
+                {bulle}
+              </Circle>
+            ) : (
+              <CircleMarker key={`evac-${e.id}`} center={centre} radius={11} pathOptions={style}>
+                {bulle}
+              </CircleMarker>
+            );
+          })}
           {zones.map((z) => {
             const sub = z.motif_code ? t(`zs.motif.${z.motif_code}`) : t("zi.legend");
             const clic = onZone ? { click: () => onZone(z.id) } : undefined;

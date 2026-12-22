@@ -22,9 +22,19 @@ carte (centre et rayon). Aucune donnée inventée : il n'existe pas de table des
 Transmission : PCO et PCF de TOUS les modules mobilisés sur le plan (suite 11, tâche 84, règle du chef de projet du
 19/12 : les modules ne se choisissent jamais ; ils sont fixés par le type de catastrophe au déclenchement, lot 0),
 sur les territoires prévenus : celui du plan, celui de la zone évacuée et, pour une zone du référentiel, les communes
-qu'elle concerne dans le territoire du plan. Seulement le territoire du plan : pas les communes voisines. Le citoyen
-n'est pas visé ici (SMS : D32). Chaque étape est notifiée, journalisée (objet « plan », donc reprise par la main
-courante et la chronologie du rapport de levée) et porte le marqueur d'exercice du plan.
+qu'elle concerne dans le territoire du plan. Seulement le territoire du plan : pas les communes voisines. Chaque étape
+est notifiée, journalisée (objet « plan », donc reprise par la main courante et la chronologie du rapport de levée) et
+porte le marqueur d'exercice du plan.
+
+Habitants (audit du 22/12, BV-03 ; décret 19-59, art. 16 : « protection des personnes », « communication de crise » ;
+l'annonce par l'application, ses destinataires et ses mots sont un choix de l'application) : la décision (au
+déclenchement ou pendant le plan) et la fin d'une évacuation (levée seule ou avec le plan) sont annoncées aux citoyens
+des communes concernées (`citoyens_concernes`, même logique que l'interdiction d'accès) : lieu à quitter, numéros des
+secours, consignes choisies, site d'accueil déjà ouvert pour le plan. Message à part de celui du déclenchement. Jamais
+en exercice ; jamais de motif, de précision dictée, de module ni de personne. Doublé d'un SMS si la passerelle est
+activée et l'événement EVACUATION_CITOYENS ajouté à SMS_GATE_EVENEMENTS. La carte publique (`evacuations_publiques`)
+montre les évacuations en cours. Les autorités des communes dont les habitants sont prévenus le sont aussi
+(`_prevenir_communes`), même si le plan est celui d'une autre commune.
 
 L3 (11/12, Jira EQ02-452), décision de l'utilisateur :
 - ce n'est plus la Protection civile qui propose l'évacuation : la proposition par le PCO est RETIRÉE (route et bouton ;
@@ -53,6 +63,7 @@ from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError,
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
 from app.modules.evacuations.models import (
+    CONSIGNES_CITOYEN,
     CONSIGNES_EVACUATION,
     DECIDEE,
     LEVEE,
@@ -86,7 +97,7 @@ from app.modules.plans.destinataires import (
 )
 from app.modules.plans.models import Plan
 from app.modules.plans.repository import PlanRepository
-from app.modules.risques.models import ZoneRisque
+from app.modules.risques.models import ETAT_INTERDITE, ZoneRisque
 from app.modules.risques.service import distance_km
 from app.modules.risques.surveillance import SurveillanceZoneService
 from app.modules.territoires.models import Territoire
@@ -143,6 +154,11 @@ def lieu(evacuation: Evacuation) -> str:
     if evacuation.zone_id is not None or (evacuation.rayon_m is None and evacuation.zone_libelle):
         return f"zone « {evacuation.zone_libelle} » ({evacuation.territoire.nom})"
     return f"cercle de {evacuation.rayon_m} m ({evacuation.territoire.nom})"
+
+
+def consignes_citoyen(codes: list[str] | None) -> list[str]:
+    """Consignes choisies par l'autorité, dites aux habitants (celles des services sont reformulées)."""
+    return [CONSIGNES_CITOYEN[c] for c in codes or [] if c in CONSIGNES_CITOYEN]
 
 
 class EvacuationService:
@@ -501,6 +517,129 @@ class EvacuationService:
                  "evacuation", evacuation.id, exercice=evacuation.exercice)
         return dest
 
+    # ------------------------------------------------------------------ habitants (BV-03, décret 19-59, art. 16)
+
+    def territoires_citoyens(self, evacuation: Evacuation) -> set[int]:
+        """Territoires dont les habitants sont prévenus : ceux de la zone et ceux qu'elle cite (comme l'interdiction
+        d'accès) ; si l'autorité n'évacue qu'une commune d'une zone plus large, cette commune seule ; pour un cercle, la
+        commune évacuée et celles de la wilaya dont le centre est dans le cercle."""
+        from app.modules.risques.interdiction import InterdictionService
+
+        zone, territoire = evacuation.zone, evacuation.territoire
+        if zone is not None and zone.territoire_id == territoire.id:
+            return InterdictionService(self.db).territoires_citoyens(zone)
+        ids = {territoire.id} if zone is not None else self._descendants_de(territoire) | {territoire.id}
+        if zone is None and evacuation.latitude is not None and evacuation.longitude is not None and evacuation.rayon_m:
+            wilaya = territoire.parent if territoire.type == "commune" and territoire.parent is not None else territoire
+            ids |= {
+                t.id for t in self.db.scalars(select(Territoire).where(Territoire.id.in_(self._descendants_de(wilaya))))
+                if t.type == "commune" and t.latitude is not None and t.longitude is not None
+                and distance_km(evacuation.latitude, evacuation.longitude, t.latitude, t.longitude) * 1000
+                <= evacuation.rayon_m
+            }
+        return ids
+
+    def citoyens_concernes(self, evacuation: Evacuation) -> list[User]:
+        return self.users.active({RoleCode.CITOYEN}, None, self.territoires_citoyens(evacuation))
+
+    def _communes_citoyens(self, evacuation: Evacuation) -> list[Territoire]:
+        """Communes dont les habitants sont prévenus, la commune évacuée d'abord."""
+        lignes = self.db.scalars(select(Territoire).where(
+            Territoire.id.in_(self.territoires_citoyens(evacuation)), Territoire.type == "commune"))
+        return sorted(lignes, key=lambda t: (t.id != evacuation.territoire_id, t.nom))
+
+    def lieu_habitants(self, evacuation: Evacuation) -> tuple[list[str], str | None]:
+        """Noms des communes prévenues, ou nom de la wilaya quand elle est concernée tout entière (zone sans tracé)."""
+        communes = [t.nom for t in self._communes_citoyens(evacuation)]
+        if evacuation.territoire.type != "commune" and (evacuation.latitude is None or not communes):
+            return [], evacuation.territoire.nom
+        return communes or [evacuation.territoire.nom], None
+
+    def _lieu_citoyen(self, evacuation: Evacuation) -> str:
+        """Le lieu à quitter, en clair pour un habitant ; trois communes au plus sont nommées (longueur d'un SMS)."""
+        communes, wilaya = self.lieu_habitants(evacuation)
+        ou = f"wilaya de {wilaya}" if wilaya else ", ".join(communes[:3]) + ("…" if len(communes) > 3 else "")
+        if evacuation.zone_id is not None or (evacuation.rayon_m is None and evacuation.zone_libelle):
+            return f"la zone « {evacuation.zone_libelle} » ({ou})"
+        return f"le cercle de {evacuation.rayon_m} m montré sur la carte de l'application ({ou})"
+
+    def _prevenir_communes(self, evacuation: Evacuation, auteur: User, fin: bool = False) -> int:
+        """Choix de l'application : l'autorité (et son représentant) de chaque commune dont les habitants sont prévenus
+        l'apprend aussi, ainsi que les PCO et PCF de la Protection civile des communes que le plan ne prévient pas. Pas
+        l'auteur, ni l'autorité du plan (qui décide ou est informée à part). Rien en exercice, comme les habitants."""
+        if evacuation.plan.exercice or evacuation.exercice:
+            return 0
+        plan, secours = evacuation.plan, self.modules.by_numero(MODULE_SECOURS)
+        deja = {auteur.id} | {u.id for u in autorites_crise(self.db, plan.territoire)}
+        prevenus = self.territoires_prevenus(evacuation)
+        dest: dict[int, User] = {}
+        for commune in self._communes_citoyens(evacuation):
+            comptes = list(autorites_crise(self.db, commune))
+            if secours is not None and commune.id not in prevenus:
+                comptes += self.users.active(ROLES_MODULE_LECTEURS, {secours.id}, {commune.id})
+            dest.update({u.id: u for u in comptes if u.id not in deja})
+        libelle, endroit = _initiale(plan.libelle), self._lieu_citoyen(evacuation)
+        if fin:
+            texte = f"Fin de l'évacuation annoncée aux habitants de votre commune — {libelle} : {endroit}."
+        else:
+            texte = (f"Évacuation annoncée aux habitants de votre commune par l'autorité du plan — {libelle} : "
+                     f"{endroit}.")
+        notifier(self.db, dest.values(), Evenement.EVACUATION_COMMUNE_LEVEE if fin else Evenement.EVACUATION_COMMUNE,
+                 texte, None, None)
+        return len(dest)
+
+    def _sites_ouverts(self, evacuation: Evacuation) -> list[str]:
+        """Sites d'accueil déjà ouverts pour le plan par le module 7 : ceux reliés à cette évacuation, sinon ceux du
+        plan ; jamais un site plein ni situé dans le cercle à évacuer. Vide tant qu'aucun site n'est ouvert."""
+        from app.modules.hebergement.models import OccupationSite
+        from app.modules.outils_metier.models import EvacuationSite
+
+        relies = set(self.db.scalars(
+            select(EvacuationSite.site_id).where(EvacuationSite.evacuation_id == evacuation.id)
+        ))
+        sites = []
+        for o in self.db.scalars(select(OccupationSite).where(
+            OccupationSite.plan_id == evacuation.plan_id, OccupationSite.ferme_le.is_(None),
+        ).order_by(OccupationSite.id)):
+            s = o.site
+            if not s.actif or o.occupation >= s.capacite or (relies and s.id not in relies):
+                continue
+            if None not in (s.latitude, s.longitude, evacuation.latitude, evacuation.longitude, evacuation.rayon_m) and (
+                distance_km(evacuation.latitude, evacuation.longitude, s.latitude, s.longitude) * 1000 <= evacuation.rayon_m
+            ):
+                continue
+            sites.append(s.nom)
+        return sites[:3]
+
+    def _prevenir_citoyens(self, evacuation: Evacuation) -> int:
+        """Évacuation décidée : les habitants savent quel lieu quitter et comment. Rien en exercice."""
+        if evacuation.plan.exercice or evacuation.exercice:
+            return 0
+        citoyens = self.citoyens_concernes(evacuation)
+        consignes = " ; ".join(consignes_citoyen(evacuation.consignes))
+        sites = ", ".join(self._sites_ouverts(evacuation))
+        texte = (
+            f"ÉVACUATION : quittez {self._lieu_citoyen(evacuation)} sans attendre. En danger, appelez le 14 ou le 1021 "
+            "(Protection civile)."
+            + (f" Consignes : {consignes}." if consignes else "")
+            + (f" Accueil ouvert : {sites}." if sites else "")
+        )
+        notifier(self.db, citoyens, Evenement.EVACUATION_CITOYENS, texte, None, None)
+        return len(citoyens)
+
+    def _prevenir_citoyens_fin(self, evacuation: Evacuation, motif_code: str) -> int:
+        """Fin de l'évacuation. Le retour n'est annoncé que si l'autorité l'a autorisé (motif de levée)."""
+        if evacuation.plan.exercice or evacuation.exercice:
+            return 0
+        citoyens = self.citoyens_concernes(evacuation)
+        if motif_code == "retour_autorise":
+            texte = f"Fin de l'évacuation : {self._lieu_citoyen(evacuation)}. Vous pouvez rentrer chez vous. Restez prudents."
+        else:
+            texte = (f"Fin de l'évacuation : {self._lieu_citoyen(evacuation)}. Attendez les consignes des autorités avant de "
+                     "rentrer chez vous.")
+        notifier(self.db, citoyens, Evenement.EVACUATION_CITOYENS_LEVEE, texte, None, None)
+        return len(citoyens)
+
     # ------------------------------------------------------------------ proposer ou décider directement
 
     def creer(self, plan_id: int, user: User, donnees: dict) -> Evacuation:
@@ -543,9 +682,11 @@ class EvacuationService:
             self.db.flush()
             self.db.refresh(evacuation)
             dest = self._transmettre(evacuation, user)
+            citoyens = self._prevenir_citoyens(evacuation)
+            self._prevenir_communes(evacuation, user)
             journaliser(self.db, user, "EVACUATION_DECIDEE", "plan", plan.id, evacuation=evacuation.id,
                         motif=motif, modules=modules, directe=True, au_declenchement=au_declenchement,
-                        zone_origine=origine or None, destinataires=len(dest), exercice=plan.exercice, **au_nom_de_plan(user, plan, self.db))
+                        zone_origine=origine or None, destinataires=len(dest), citoyens=citoyens, exercice=plan.exercice, **au_nom_de_plan(user, plan, self.db))
             self._informer_titulaire(user, evacuation, "décidée")
         self.db.refresh(evacuation)
         return evacuation
@@ -589,8 +730,11 @@ class EvacuationService:
                 consigne_precision=consigne_precision,
             ))
             dest = self._transmettre(evacuation, user)
+            citoyens = self._prevenir_citoyens(evacuation)
+            self._prevenir_communes(evacuation, user)
             journaliser(self.db, user, "EVACUATION_DECIDEE", "plan", plan.id, evacuation=evacuation.id,
-                        motif=evacuation.motif_code, modules=modules, directe=False, destinataires=len(dest), exercice=plan.exercice,
+                        motif=evacuation.motif_code, modules=modules, directe=False, destinataires=len(dest),
+                        citoyens=citoyens, exercice=plan.exercice,
                         **au_nom_de_plan(user, plan, self.db))
             self._informer_titulaire(user, evacuation, "décidée")
         self.db.refresh(evacuation)
@@ -631,12 +775,19 @@ class EvacuationService:
         return evacuation
 
     def lever(self, evacuation_id: int, user: User, motif_code: str, precision: str | None) -> Evacuation:
-        """Fin de l'évacuation : les modules prévenus et la Protection civile le sont aussi."""
+        """Fin de l'évacuation : les modules prévenus, la Protection civile et les habitants le sont aussi."""
         evacuation = self._a_decider(evacuation_id, user)
         if evacuation.etat != DECIDEE:
             raise ConflictError("Seule une évacuation en cours peut être levée.")
         texte = _precision(motif_code, precision, MOTIFS_LEVEE, "Motif de levée")
         plan = evacuation.plan
+        if (motif_code == "retour_autorise" and not plan.exercice and evacuation.zone is not None
+                and evacuation.zone.etat_surveillance == ETAT_INTERDITE):
+            # Les habitants liraient « vous pouvez rentrer » alors que l'accès à la même zone leur est interdit.
+            raise ConflictError(
+                "L'accès à cette zone est encore interdit : le module 2 doit le rouvrir avant que le retour des habitants "
+                "soit autorisé. Pour lever l'évacuation maintenant, choisissez un autre motif."
+            )
         with atomic(self.db):
             self._passer(evacuation, DECIDEE, dict(
                 etat=LEVEE, levee_par_id=user.id, levee_le=_now(), levee_motif_code=motif_code, levee_precision=texte,
@@ -648,8 +799,10 @@ class EvacuationService:
                 f"Motif : {texte_motif(motif_code, texte, MOTIFS_LEVEE)}.",
                 "evacuation", evacuation.id, exercice=plan.exercice,
             )
+            citoyens = self._prevenir_citoyens_fin(evacuation, motif_code)
+            self._prevenir_communes(evacuation, user, fin=True)
             journaliser(self.db, user, "EVACUATION_LEVEE", "plan", plan.id, evacuation=evacuation.id, motif=motif_code,
-                        **au_nom_de_plan(user, plan, self.db))
+                        citoyens=citoyens, **au_nom_de_plan(user, plan, self.db))
             self._informer_titulaire(user, evacuation, "levée", texte_motif(motif_code, texte, MOTIFS_LEVEE))
         self.db.refresh(evacuation)
         return evacuation
@@ -703,7 +856,8 @@ class EvacuationService:
 
     def clore_avec_plan(self, plan: Plan, auteur: User) -> None:
         """Appelé dans la transaction de la levée du plan : les évacuations en cours sont levées avec lui, les
-        propositions en attente retirées. Les modules reçoivent déjà la levée du plan : pas d'autre notification."""
+        propositions en attente retirées. Les modules reçoivent déjà la levée du plan ; les habitants apprennent en plus
+        la fin de chaque évacuation (le message de levée du plan n'en parle pas)."""
         maintenant = _now()
         table = Evacuation.__table__
         for evacuation in list(self.db.scalars(
@@ -717,8 +871,10 @@ class EvacuationService:
                 update(table).where(table.c.id == evacuation.id, table.c.etat == evacuation.etat).values(**valeurs)
             ).rowcount
             if fait and valeurs["etat"] == LEVEE:
+                citoyens = self._prevenir_citoyens_fin(evacuation, LEVEE_AVEC_PLAN)
+                self._prevenir_communes(evacuation, auteur, fin=True)
                 journaliser(self.db, auteur, "EVACUATION_LEVEE", "plan", plan.id, evacuation=evacuation.id,
-                            motif=LEVEE_AVEC_PLAN)
+                            motif=LEVEE_AVEC_PLAN, citoyens=citoyens)
 
     # ------------------------------------------------------------------ L3 : « évacuation non faite »
 
@@ -851,6 +1007,30 @@ def _trier(evacuations: list[Evacuation]) -> list[Evacuation]:
     return sorted(evacuations, key=lambda e: (ordre.get(e.etat, 5), -e.id))
 
 
+# ---------------------------------------------------------------------- route publique (BV-03)
+
+
+def evacuations_publiques(db: Session) -> list[dict]:
+    """Évacuations en cours des plans réels, pour la carte du citoyen : lieu, rayon, consignes et date ; rien d'autre
+    (ni motif, ni précision dictée, ni module, ni personne)."""
+    lignes = list(db.scalars(
+        select(Evacuation).join(Plan, Evacuation.plan_id == Plan.id)
+        .where(Evacuation.etat == DECIDEE, Evacuation.exercice.is_(False), Plan.etat == "declenche",
+               Plan.exercice.is_(False))
+        .order_by(Evacuation.decidee_le.desc(), Evacuation.id.desc())
+    ))
+    service = EvacuationService(db)
+    lieux = {e.id: service.lieu_habitants(e) for e in lignes}
+    return [
+        {
+            "id": e.id, "zone": e.zone_libelle or None, "communes": lieux[e.id][0], "wilaya": lieux[e.id][1],
+            "latitude": e.latitude, "longitude": e.longitude, "rayon_m": e.rayon_m, "consignes": consignes_citoyen(e.consignes),
+            "depuis": e.decidee_le,
+        }
+        for e in lignes
+    ]
+
+
 __all__ = [
-    "EvacuationService", "MOTIFS_LEVEE_TOUS", "lieu", "texte_consignes", "texte_motif",
+    "EvacuationService", "evacuations_publiques", "MOTIFS_LEVEE_TOUS", "lieu", "texte_consignes", "texte_motif",
 ]

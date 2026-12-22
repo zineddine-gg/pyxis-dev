@@ -364,7 +364,8 @@ def situation_tableau(
 def send_situation_point(
     plan_id: int, data: PointSituationIn, db: Session = Depends(get_db), user: User = Depends(_lecture)
 ) -> PointSituationOut:
-    """Le PCO d'un module mobilisé rend compte au PCF de l'évolution de la situation (décret 19-59, art. 32 et 39)."""
+    """Le PCO d'un module mobilisé (pour la Protection civile : son directeur ou son suppléant) rend compte au PCF de
+    l'évolution de la situation (décret 19-59, art. 32 et 39)."""
     return PointSituationOut.of(PointSituationService(db).envoyer(plan_id, user, data.model_dump()))
 
 

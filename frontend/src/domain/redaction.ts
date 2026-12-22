@@ -3,6 +3,7 @@
 import type { CachetActe } from "./cachets";
 import type { BlocageCommission } from "./commission";
 import type { Periode } from "./designations";
+import type { ModuleParType } from "./orsec";
 
 /** Moyens humains (canevas) : cadre, agent de maîtrise, agent d'exécution. */
 export type Categorie = "cadre" | "maitrise" | "execution";
@@ -478,6 +479,8 @@ export type DocumentPlan = {
   moyens_calcules_le?: string | null;
   /** Suite 3, tâche 20 : plan de wilaya, réserves de la wilaya (fiche 10 du canevas de wilaya). */
   reserves?: ReserveDoc[];
+  /** Fiche 02 : modules par type et par phase, tels qu'à l'approbation pour un plan figé ; absent d'un serveur plus ancien. */
+  modules_par_type?: ModuleParType[];
   /** Suite 4, tâche 26 : date de la copie figée à l'approbation définitive ; null : document calculé à la demande. */
   fige_le?: string | null;
 };

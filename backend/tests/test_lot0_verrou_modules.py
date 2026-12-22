@@ -4,7 +4,7 @@ Décision du chef de projet (18/12) : les modules mobilisés d'un plan sont SEUL
 catastrophe ; aucun chemin ne permet d'en ajouter ou d'en changer, sauf le passage urgence → relèvement prévu par la
 table. Le déclenchement direct (POST /api/plans) reste possible. Un vrai plan passe toujours avant un exercice.
 
-Plan de feux de forêt (C4) à El Kseur : modules prévus en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 ; le module 9 (eau)
+Plan de feux de forêt (C4) à El Kseur : modules prévus en urgence 1 à 4 et 6 à 13 ; le module 5 (solidarité)
 n'y est pas.
 """
 
@@ -61,17 +61,17 @@ def test_2_evacuation_ne_previent_que_les_modules_mobilises(client, demo):
     demo(APC)
     pid = plan_sans_evacuation(f"{APC}@cadm.dz", "C4", "Feux de forêt sur Djebel Arbalou.")
     mobilises = _actifs(pid)
-    assert 9 not in mobilises
+    assert 5 not in mobilises
     options = client.get(f"/api/plans/{pid}/evacuations/options", headers=auth(demo(APC))).json()
     assert sorted(m["numero"] for m in options["modules"]) == mobilises
     # Suite 11, tâche 84 (règle du 19/12) : les modules ne se choisissent jamais ; tous les mobilisés sont prévenus.
     assert all(m["par_defaut"] for m in options["modules"])
     # Une liste de modules envoyée est refusée (même de modules mobilisés).
-    for liste in ([2, 9], [2, 8]):
+    for liste in ([2, 5], [2, 8]):
         res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json={**EVACUATION, "modules": liste})
         assert res.status_code == 422, res.text
         assert "ne se choisissent pas" in res.json()["detail"] and res.json()["detail_ar"]
-    assert client.get("/api/evacuations", headers=auth(demo("resp.m9.elkseur"))).json() == []
+    assert client.get("/api/evacuations", headers=auth(demo("resp.m5.elkseur"))).json() == []
     res = client.post(f"/api/plans/{pid}/evacuations", headers=auth(demo(APC)), json=EVACUATION)
     assert res.status_code == 201, res.text
     assert [m["numero"] for m in res.json()["modules"]] == mobilises
@@ -124,10 +124,10 @@ def test_5_table_modifiee_apres_le_declenchement_ne_touche_pas_le_plan(client, d
         plan = s.get(Plan, pid)
         prevus = plan.modules_prevus
         assert prevus["urgence"] == _actifs(pid)
-        # Révision de la table pendant le plan : le module 5 ajouté au relèvement de C4, le module 8 retiré.
+        # Révision de la table pendant le plan : le module 5 ajouté au relèvement de C4, le module 9 retiré.
         m5 = s.scalar(select(Module).where(Module.numero == 5))
-        m8 = s.scalar(select(Module).where(Module.numero == 8))
-        s.execute(delete(ModuleParType).where(ModuleParType.type_code == "C4", ModuleParType.module_id == m8.id))
+        m9 = s.scalar(select(Module).where(Module.numero == 9))
+        s.execute(delete(ModuleParType).where(ModuleParType.type_code == "C4", ModuleParType.module_id == m9.id))
         s.add(ModuleParType(type_code="C4", module_id=m5.id, etape="rehabilitation"))
         s.commit()
     # Aucune route ne permet d'ajouter un module.
@@ -137,7 +137,7 @@ def test_5_table_modifiee_apres_le_declenchement_ne_touche_pas_le_plan(client, d
     res = client.post(f"/api/plans/{pid}/phase", headers=apc, json={"phase": "rehabilitation"})
     assert res.status_code == 200, res.text
     actifs = _actifs(pid)
-    assert 5 not in actifs and 8 in actifs
+    assert 5 not in actifs and 9 in actifs
     assert set(actifs) <= set(prevus["rehabilitation"]) | set(prevus["urgence"])
     assert set(prevus["rehabilitation"]) <= set(actifs)
     # Un nouveau plan, lui, prend la table révisée.

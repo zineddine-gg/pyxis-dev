@@ -49,7 +49,9 @@ from app.modules.outils_metier.models import (
     EvacuationSite,
     RotationTransport,
 )
-from app.modules.plans.destinataires import autorites_crise
+from app.modules.plans.destinataires import (
+    au_nom_de_plan, autorites_crise, conduit_plan, informer_decision, plan_englobant_actif,
+)
 from app.modules.plans.engagement import texte_motif
 from app.modules.plans.models import Plan
 
@@ -125,14 +127,21 @@ class CommuniqueService:
             self.db.flush()
             journaliser(self.db, user, "COMMUNIQUE_REDIGE", "plan", plan.id, communique=c.id, modele=modele_code,
                         sms=c.sms, exercice=plan.exercice)
-            notifier(self.db, autorites_crise(self.db, plan.territoire), Evenement.COMMUNIQUE_A_VALIDER,
+            # Ceux qui peuvent décider : l'autorité du plan et son représentant ; plan rattaché : aussi ceux du plan
+            # de wilaya qui l'englobe.
+            parent = plan_englobant_actif(plan)
+            decideurs = autorites_crise(self.db, plan.territoire)
+            decideurs += autorites_crise(self.db, parent.territoire) if parent is not None else []
+            notifier(self.db, [u for u in decideurs if u.id != user.id], Evenement.COMMUNIQUE_A_VALIDER,
                      f"Communiqué du module 4 à valider avant l'envoi aux citoyens ({c.reference}).",
                      "plan", plan.id, exercice=plan.exercice)
         self.db.refresh(c)
         return c
 
     def _exiger_autorite(self, user: User, plan: Plan, c: Communique) -> None:
-        if not self.acces.autorite(user, plan):
+        # Décision (audit du 22/12, B-40) : lire le plan ne suffit pas ; un niveau supérieur ne décide que s'il conduit le
+        # plan qui englobe celui-ci.
+        if not conduit_plan(user, plan, self.db):
             raise PermissionDeniedError("Seule l'autorité du plan valide ou refuse un communiqué.")
         if not plan.actif:
             raise ConflictError("Ce plan n'est plus en cours : ses outils métier sont en lecture seule.")
@@ -156,10 +165,13 @@ class CommuniqueService:
                 evenement = Evenement.CONSIGNES if c.sms else Evenement.COMMUNIQUE_OFFICIEL
                 notifier(self.db, citoyens, evenement, f"Communiqué officiel : {c.texte_fr}", "plan", plan.id)
             journaliser(self.db, user, "COMMUNIQUE_VALIDE", "plan", plan.id, communique=c.id,
-                        citoyens=len(citoyens), sms=c.sms, exercice=plan.exercice)
+                        citoyens=len(citoyens), sms=c.sms, exercice=plan.exercice,
+                        **au_nom_de_plan(user, plan, self.db))
             notifier(self.db, self.acces.comptes_du_module(plan, MODULE_COMMUNICATION), Evenement.COMMUNIQUE_DECIDE,
                      f"Communiqué validé par l'autorité et envoyé ({c.reference}).", "plan", plan.id,
                      exercice=plan.exercice)
+            informer_decision(self.db, user, plan, f"Communiqué {c.reference} validé et envoyé aux citoyens"
+                              if not plan.exercice else f"Communiqué {c.reference} validé")
         self.db.refresh(c)
         return c
 
@@ -175,10 +187,11 @@ class CommuniqueService:
             c.motif_precision = (precision or "").strip()
             self.db.flush()
             journaliser(self.db, user, "COMMUNIQUE_REFUSE", "plan", plan.id, communique=c.id, motif=motif_code,
-                        exercice=plan.exercice)
+                        exercice=plan.exercice, **au_nom_de_plan(user, plan, self.db))
             notifier(self.db, self.acces.comptes_du_module(plan, MODULE_COMMUNICATION), Evenement.COMMUNIQUE_DECIDE,
                      f"Communiqué refusé par l'autorité ({c.reference}) : {motif}", "plan", plan.id,
                      exercice=plan.exercice)
+            informer_decision(self.db, user, plan, f"Communiqué {c.reference} refusé")
         self.db.refresh(c)
         return c
 

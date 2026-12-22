@@ -7,8 +7,8 @@ import { useI18n } from "../../../application/i18n";
 const LIEUX_MAX = 3;
 
 export default function BandeauAlertes() {
-  const { t, lang } = useI18n();
-  const { data, error } = useWarnings(lang);
+  const { t } = useI18n();
+  const { data, error } = useWarnings();
   if (error) return null; // réseau absent : pas de fausse information, le reste de la page reste lisible
   if (!data) {
     return (

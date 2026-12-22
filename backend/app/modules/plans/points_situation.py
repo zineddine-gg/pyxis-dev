@@ -8,7 +8,8 @@ l'application (OC-13). Des chiffres seulement, aucun nom de personne (choix de l
 Droits, contrôlés ici :
 - envoyer : le PCO (responsable) d'un module mobilisé sur le plan, du territoire du plan ou d'une commune qu'il
   contient, tant que le plan est déclenché ; le PCO de la wilaya lit les points de son module sur un plan communal,
-  mais ne les envoie pas (403) ;
+  mais ne les envoie pas (403). Pour la Protection civile (module 1), son directeur l'envoie aussi : c'est lui qui
+  dirige le PCO (art. 31 et 38), son suppléant l'envoie par délégation. Le directeur d'un autre module ne l'envoie pas ;
 - lire tous les points et le bilan : l'autorité du territoire du plan ou d'un niveau supérieur, et le PCF d'un module
   mobilisé sur le plan ;
 - un PCO ne lit que les points de son module.
@@ -19,6 +20,10 @@ la quantité recensée ; un moyen indisponible ne s'engage pas) ; les besoins, c
 module : module visé, missions prédéfinies de ce module (les phrases des renforts, OC-11, selon le type de catastrophe
 du plan) et précision dictée (obligatoire si aucune mission n'est choisie, par exemple pour un module sans phrase
 prédéfinie). L'inventaire n'est pas modifié : engager un moyen dans un point ne change pas son état.
+
+Prévenus de chaque point : le PCF du module. L'autorité du plan et son représentant en cours reçoivent aussi, en message
+court, chaque point de la Protection civile et, en relèvement (Protection civile libérée), chaque point reçu ; ils sont
+prévenus de chaque retard (elle dirige le PCF, art. 29 et 36).
 
 Automatique (tâche périodique) : si le PCO de la Protection civile du territoire du plan n'a envoyé aucun point depuis
 un intervalle (ou depuis le déclenchement), il reçoit un rappel, au plus un par intervalle (sur un plan de wilaya, les
@@ -57,7 +62,7 @@ from app.modules.notifications.service import Evenement, notifier
 from app.modules.organismes.models import Module
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.plans.delais import REGIME_LIBELLE, delai_point_situation, regime
-from app.modules.plans.destinataires import conduit_crise
+from app.modules.plans.destinataires import autorites_crise, conduit_crise
 from app.modules.plans.models import Plan, PointSituation, PointSituationBesoin, PointSituationMoyen
 from app.modules.plans.repository import PlanRepository
 from app.modules.renforts.referentiel import Suggestion, suggestions
@@ -79,6 +84,11 @@ def _now() -> datetime:
 def _aware(value: datetime) -> datetime:
     """SQLite renvoie des dates sans fuseau : on les considère en UTC."""
     return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def est_directeur_pco(user: User) -> bool:
+    """Directeur de la Protection civile : il dirige le PCO (décret 19-59, art. 31 pour la wilaya, 38 pour la commune)."""
+    return user.role_code == RoleCode.DIRECTEUR_MODULE and user.module is not None and user.module.numero == MODULE_SECOURS
 
 
 def _initiale(texte: str) -> str:
@@ -173,18 +183,38 @@ class PointSituationService:
 
     def pco_secours(self, plan: Plan) -> list[User]:
         """PCO de la Protection civile du territoire du plan, le seul à qui le rappel sert. Pas de repli sur celui de la
-        wilaya pour un plan communal : il n'y envoie pas de point (voir envoyer)."""
+        wilaya pour un plan communal : il n'y envoie pas de point (voir envoyer). Le directeur reçoit le rappel s'il est
+        dans la tente du PCO, ou si aucun suppléant ne tient le PCO à sa place."""
+        from app.modules.postes_commandement.models import PosteCommandement, PresenceTente
+
         secours = self.modules.by_numero(MODULE_SECOURS)
         if secours is None:
             return []
-        return self.users.active({RoleCode.RESPONSABLE_MODULE}, {secours.id}, {plan.territoire_id})
+        pcos = self.users.active({RoleCode.RESPONSABLE_MODULE}, {secours.id}, {plan.territoire_id})
+        directeurs = self.users.active({RoleCode.DIRECTEUR_MODULE}, {secours.id}, {plan.territoire_id})
+        if not pcos or not directeurs:
+            return pcos or directeurs
+        presents = set(self.db.scalars(
+            select(PresenceTente.pco_id).join(PosteCommandement, PosteCommandement.id == PresenceTente.poste_id)
+            .where(PresenceTente.plan_id == plan.id, PresenceTente.depart_le.is_(None),
+                   PosteCommandement.territoire_id == plan.territoire_id)
+        ))
+        return pcos + [d for d in directeurs if d.id in presents]
+
+    def autorites_prevenues(self, plan: Plan, *deja: User) -> list[User]:
+        """Autorité du plan et son représentant en cours, sans l'auteur ni les comptes déjà prévenus."""
+        exclus = {u.id for u in deja}
+        return [u for u in autorites_crise(self.db, plan.territoire) if u.id not in exclus]
 
     # ------------------------------------------------------------------ envoi
 
     def _auteur(self, plan_id: int, pco: User) -> Plan:
         """Plan sur lequel ce PCO peut envoyer un point (mêmes règles pour le formulaire et l'envoi)."""
         plan = self._plan(plan_id)
-        if pco.role_code != RoleCode.RESPONSABLE_MODULE or pco.module_id is None or pco.territoire is None:
+        if (
+            (pco.role_code != RoleCode.RESPONSABLE_MODULE and not est_directeur_pco(pco))
+            or pco.module_id is None or pco.territoire is None
+        ):
             raise PermissionDeniedError("Seul le PCO d'un module mobilisé envoie un point de situation.")
         if pco.territoire_id not in self.territoires.descendant_ids(plan.territoire):
             if pco.territoire_id in self._territoires_module(plan):
@@ -328,8 +358,27 @@ class PointSituationService:
                     if hebergement else ""
                 )
             )
-            notifier(self.db, self.pcf_de(plan, pco.module_id, pco.territoire), Evenement.POINT_SITUATION, message,
-                     "plan", plan.id, exercice=plan.exercice)
+            pcf = [u for u in self.pcf_de(plan, pco.module_id, pco.territoire) if u.id != pco.id]
+            notifier(self.db, pcf, Evenement.POINT_SITUATION, message, "plan", plan.id, exercice=plan.exercice)
+            secours = self.modules.by_numero(MODULE_SECOURS)
+            releve = plan.phase == "rehabilitation" and not (
+                secours is not None and self._mobilise(plan, secours.id, actif_seulement=True)
+            )
+            if module.numero == MODULE_SECOURS or releve:
+                if module.numero == MODULE_SECOURS:
+                    court = (
+                        f"{plan.libelle} : point de situation de la Protection civile ({pco.territoire.nom}) — "
+                        f"{chiffres['deces']} décès, {chiffres['blesses']} blessés, {chiffres['disparus']} disparus, "
+                        f"{chiffres['sinistres']} sinistrés, {chiffres['heberges']} hébergés."
+                    )
+                else:
+                    court = (
+                        f"{plan.libelle} : point de situation du module {module.numero} ({pco.territoire.nom}) — "
+                        f"{chiffres['deces']} décès, {chiffres['blesses']} blessés, {chiffres['disparus']} disparus, "
+                        f"{chiffres['sinistres']} sinistrés, {chiffres['heberges']} hébergés."
+                    )
+                notifier(self.db, self.autorites_prevenues(plan, pco, *pcf), Evenement.POINT_SITUATION, court, "plan",
+                         plan.id, exercice=plan.exercice)
             journaliser(self.db, pco, "POINT_SITUATION", "plan", plan.id, point=point.id, module=module.numero,
                         territoire=pco.territoire.nom, **chiffres,
                         moyens=[{"moyen": m.moyen_id, "quantite": m.quantite} for m in point.moyens_lignes],
@@ -484,7 +533,8 @@ class PointSituationService:
                 # cours pendant la tâche) ouvre ainsi une nouvelle période, dont le retard sera signalé à son tour.
                 retard = _aware(plan.point_retard_le) if plan.point_retard_le else None
                 if ecoule >= 2 * intervalle and (retard is None or retard < reference) and notifier(
-                    self.db, self.pcf_de(plan, secours.id, plan.territoire), Evenement.RETARD_POINT_SITUATION,
+                    self.db, self.pcf_de(plan, secours.id, plan.territoire) + self.autorites_prevenues(plan),
+                    Evenement.RETARD_POINT_SITUATION,
                     f"{plan.libelle} ({plan.type_ref.libelle.lower()}) : le PCO de la Protection civile n'a envoyé "
                     f"aucun point de situation {depuis} (un point attendu toutes les {minutes} min, rythme : {rythme}).",
                     "plan", plan.id, exercice=plan.exercice,
@@ -534,7 +584,8 @@ class PointSituationService:
                 envoyes.append((plan.id, "rappel"))
             retard = _aware(mm.point_retard_le) if mm.point_retard_le else None
             if ecoule >= 2 * intervalle and (retard is None or retard < reference) and notifier(
-                self.db, self.pcf_de(plan, mm.module_id, plan.territoire), Evenement.RETARD_POINT_SITUATION,
+                self.db, self.pcf_de(plan, mm.module_id, plan.territoire) + self.autorites_prevenues(plan),
+                Evenement.RETARD_POINT_SITUATION,
                 f"{quoi} : le PCO du module {module.numero} n'a envoyé aucun point de situation {depuis} (un point "
                 f"attendu toutes les {minutes} min en relèvement).",
                 "plan", plan.id, exercice=plan.exercice,
@@ -546,4 +597,4 @@ class PointSituationService:
         return envoyes
 
 
-__all__ = ["CHIFFRES", "PointSituationService", "resume_besoins", "resume_moyens"]
+__all__ = ["CHIFFRES", "PointSituationService", "est_directeur_pco", "resume_besoins", "resume_moyens"]

@@ -17,8 +17,9 @@ d'une zone, ni qui le pose. Ce circuit est donc un choix de l'OC-12, à justifie
   même état ou état changé entre-temps par un autre PCO : 409 ;
 - chaque changement est gardé (historique jamais modifié), journalisé et notifié : PCO et PCF de la Protection civile
   du territoire de la zone et de sa wilaya ; PCO et PCF du module 2 « Sécurité et ordre public » quand la zone devient
-  interdite ou cesse de l'être (D30 lui confie l'interdiction, voir `interdiction.py`) ; l'autorité du territoire (président de l'APC ou
-  wali) seulement si l'événement lui est permis (RG-O18 : il ne l'est pas aujourd'hui, voir `EVENEMENTS_AUTORITES`).
+  interdite ou cesse de l'être (D30 lui confie l'interdiction, voir `interdiction.py`) ; l'autorité (et son
+  représentant en cours) du territoire de la zone, des communes concernées et des plans réels déclenchés qui la couvrent,
+  seulement quand l'accès est fermé ou rouvert (`_prevenir_autorites`).
   Une zone prévient aussi les communes concernées (voir `communes_de_la_zone`) : pour une zone de wilaya, celles où
   elle se trouve ; pour une zone de commune, les autres communes de la wilaya qu'elle cite (`communes`) ;
 - tant qu'une zone n'est pas « normale », le secrétaire général ne la retire pas et ne change ni son territoire, ni
@@ -58,7 +59,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.core.access.permissions import AUTORITE_DU_NIVEAU, AUTORITES, ROLES_MODULE, RoleCode
+from app.core.access.permissions import AUTORITES, ROLES_MODULE, RoleCode
 from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, PermissionDeniedError, exiger_motif
 from app.modules.auth.models import User
@@ -534,10 +535,12 @@ class SurveillanceZoneService:
                 f"{ETATS_SURVEILLANCE[etat].lower()}, décidé par {par}. Motif : {_extrait(texte)}",
                 "zone_risque", zone.id,
             )
+            if ETAT_INTERDITE in {ancien, etat}:
+                self._prevenir_autorites(zone, etat, texte, par, {user.id} | charges | {u.id for u in destinataires})
             journaliser(
                 self.db, user, "ZONE_ETAT_MODIFIE", "zone_risque", zone.id,
                 libelle=zone.libelle, ancien=ancien, nouveau=etat, motif=texte, motif_code=motif_code,
-                destinataires=sorted({u.id for u in destinataires if u.role_code not in AUTORITES}),
+                destinataires=sorted({u.id for u in destinataires}),
             )
             self._annuler_missions(zone, etat, user, maintenant)
             interdiction.apres_changement(zone, ancien, etat, user, changement.id, maintenant)
@@ -592,18 +595,13 @@ class SurveillanceZoneService:
 
     def _destinataires_changement(self, zone: ZoneRisque, ancien: str, nouveau: str, auteur: User) -> list[User]:
         """PCO et PCF de la Protection civile des territoires prévenus (celui de la zone, sa wilaya et les communes
-        concernées) ; ceux du module 2 si l'interdiction commence ou finit ; l'autorité de chacun de ces territoires
-        (filtrée par `notifier` selon RG-O18). Sans l'auteur, chacun une seule fois."""
+        concernées) ; ceux du module 2 si l'interdiction commence ou finit. Sans l'auteur, chacun une seule fois (les
+        autorités : `_prevenir_autorites`)."""
         territoires = self.territoires_prevenus(zone)
         pco_pcf = {RoleCode.RESPONSABLE_MODULE, RoleCode.DIRECTEUR_MODULE}
         dest = self._comptes(pco_pcf, self.secours, territoires)
         if ETAT_INTERDITE in {ancien, nouveau}:
             dest += self._comptes(pco_pcf, self.securite, territoires)
-        prevenus = {zone.territoire_id} | self.communes_de_la_zone(zone)
-        for territoire in self.db.scalars(select(Territoire).where(Territoire.id.in_(prevenus))):
-            role_autorite = AUTORITE_DU_NIVEAU.get(territoire.type)
-            if role_autorite is not None:
-                dest += self.users.active({role_autorite}, None, {territoire.id})
         vus: set[int] = set()
         uniques = []
         for u in dest:
@@ -611,6 +609,41 @@ class SurveillanceZoneService:
                 vus.add(u.id)
                 uniques.append(u)
         return uniques
+
+    def _prevenir_autorites(self, zone: ZoneRisque, etat: str, texte: str, par: str, deja: set[int]) -> None:
+        """Accès fermé ou rouvert : autorités (et représentants en cours) des plans réels déclenchés qui couvrent la
+        zone, avec le lien vers leur plan ; puis celles du territoire de la zone et des communes concernées, avec le lien
+        vers la zone. Un seul avis par personne, jamais à l'auteur ni à qui est déjà prévenu ; aucune autre wilaya,
+        aucune commune hors de la zone. Un exercice ne ferme pas de zone : seuls les plans réels comptent."""
+        from app.modules.plans.destinataires import autorites_crise
+        from app.modules.plans.repository import PlanRepository
+
+        territoires = {zone.territoire_id} | self.communes_de_la_zone(zone)
+        envois: dict[int, tuple[User, int | None]] = {}
+        for plan in PlanRepository(self.db).actives(exercice=False):
+            if self.territoires.descendant_ids(plan.territoire) & territoires:
+                for u in autorites_crise(self.db, plan.territoire):
+                    envois.setdefault(u.id, (u, plan.id))
+        for territoire in self.db.scalars(select(Territoire).where(Territoire.id.in_(territoires)).order_by(Territoire.id)):
+            for u in autorites_crise(self.db, territoire):
+                envois.setdefault(u.id, (u, None))
+        if etat == ETAT_INTERDITE:
+            message = f"Accès fermé : zone « {zone.libelle} » ({zone.territoire.nom}), par {par}. Motif : {_extrait(texte)}"
+        else:
+            message = f"Accès rouvert : zone « {zone.libelle} » ({zone.territoire.nom}), par {par}. Motif : {_extrait(texte)}"
+        par_plan: dict[int | None, list[User]] = {}
+        for u, plan_id in envois.values():
+            if u.id not in deja:
+                par_plan.setdefault(plan_id, []).append(u)
+        for plan_id, comptes in par_plan.items():
+            if plan_id is not None:
+                notifier(self.db, comptes, Evenement.ZONE_ETAT_CHANGE, message, "plan", plan_id)
+                continue
+            # Le représentant (SG) n'a pas l'écran des zones : sans plan, son avis est sans lien.
+            for lecteur in (True, False):
+                groupe = [u for u in comptes if self.peut_lire(u, zone) is lecteur]
+                notifier(self.db, groupe, Evenement.ZONE_ETAT_CHANGE, message, "zone_risque" if lecteur else None,
+                         zone.id if lecteur else None)
 
 
 def alerter_si_zone_surveillee(db: Session, signalement: Signalement) -> list[ZoneRisque]:

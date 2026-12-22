@@ -59,7 +59,7 @@ def test_preparation_lue_selon_les_droits_noms_pour_le_pcf_du_module(client, dem
         prep = client.get(url, headers=auth(demo(qui)))
         assert prep.status_code == 200, (qui, prep.text)
         prep = prep.json()
-        assert {m["module"]["numero"] for m in prep["modules"]} == {1, 2, 3, 4, 7, 8, 10, 12, 13}
+        assert {m["module"]["numero"] for m in prep["modules"]} == {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13}
         # Les noms : seulement pour le PCF du module (le PCF de la PC voit ceux du module 1, le sien).
         noms = {m["module"]["numero"] for m in prep["modules"] if m["agents"] is not None}
         assert noms == ({1} if qui == PCF_PC else set()), qui

@@ -145,7 +145,7 @@ Modules ajoutés : `postes_commandement`, `demandes_pcf`, `requisitions`. Touch�
 | GET | /api/plans/{plan_id}/postes | autorité du territoire du plan ou d'un niveau supérieur, son représentant, PCF et PCO d'un module mobilisé |
 | POST | /api/plans/{plan_id}/postes/tentes | PCO de la Protection civile du territoire du plan ou d'une de ses communes, module 1 mobilisé |
 | POST | /api/plans/{plan_id}/postes/rejoindre | PCO d'un module mobilisé et engagé (une seule tente ouverte, sinon 409) |
-| PUT | /api/plans/{plan_id}/postes/fixe | PCF d'un module mobilisé, ou autorité du plan et son représentant |
+| PUT | /api/plans/{plan_id}/postes/fixe | autorité du plan (P/APC ou wali) ou son représentant ; jamais un PCF |
 | GET | /api/postes-commandement | postes ouverts des plans que le compte peut lire (carte) |
 | GET | /api/postes-commandement/accord-position | tout compte |
 | PUT | /api/postes-commandement/accord-position | tout compte sauf citoyen et compte sans rôle (403) ; accord révocable |
@@ -189,7 +189,7 @@ des PCF (`demandesPcf.tsx`), réquisitions (`requisitions.tsx`), envoi par le PC
 
 **Choix de l'application** :
 - le PCO est une tente installée par le PCO de la Protection civile, que les PCO engagés rejoignent ; un poste fixe par
-  plan ; chaque position est gardée ; position GPS seulement avec l'accord enregistré du compte, sinon point choisi
+  plan, dont l'autorité choisit le lieu ; chaque position est gardée ; position GPS seulement avec l'accord enregistré du compte, sinon point choisi
   sur la carte ; en Algérie et à moins de 40 km du centre de la commune (250 km pour une wilaya) ;
 - ce sont les PCF qui parlent aux PCF et qui déploient les agents ; les PCO demandent ; un agent n'a qu'une mission à
   la fois ; envoyer un moyen ne change pas l'inventaire ;

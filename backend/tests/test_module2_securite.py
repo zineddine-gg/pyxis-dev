@@ -273,9 +273,9 @@ def test_message_text_is_checked_by_the_server(client, demo):
 def test_other_modules_communes_and_roles_are_refused(client, demo):
     sid = _signaler(client, demo)
     _confirmer(client, demo, sid)
-    # Modules non engagés sur un feu de forêt (5, 6 : hors de la case « Intervention » du type), autres communes, PCF
+    # Module non engagé sur un feu de forêt (5 : hors de la case « Intervention » du type), autres communes, PCF
     # d'un module sans intervention : rien.
-    for compte in ("resp.m5.elkseur", "resp.m6.elkseur", "resp.m2.bejaia", "resp.m1.bejaia", "directeur.m3", "pcf.m3.elkseur"):
+    for compte in ("resp.m5.elkseur", "resp.m2.bejaia", "resp.m1.bejaia", "directeur.m3", "pcf.m3.elkseur"):
         assert client.get(f"{URL}/{sid}", headers=auth(demo(compte))).status_code == 404, compte
     for compte in ("resp.m5.elkseur", "resp.m2.bejaia", "resp.m1.bejaia"):
         assert _message(client, demo, sid, compte).status_code == 404, compte

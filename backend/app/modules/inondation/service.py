@@ -2,7 +2,8 @@
 
 Règles (toutes vérifiées par le serveur) :
 - le suivi n'existe que pour un plan « Inondations » (C2) visible par le compte ;
-- seuls les 9 modules engagés par la fiche 02 ont des démarches ;
+- seuls les 9 modules décrits par le plan inondation de la DPC ont des démarches (la fiche 02 du canevas ORSEC, elle,
+  mobilise les 13 modules) ;
 - une action se coche ou se décoche seulement pendant que le plan est déclenché, par un compte du module,
   sur un territoire concerné par le plan : le PCF du module pour l'alerte n° 1, l'alerte n° 2 et le PCF,
   le responsable du module (PCO) pour les actions au PCO ; le module doit être mobilisé sur le plan ;
@@ -146,7 +147,7 @@ class InondationService:
         if phase is None:
             raise BusinessRuleError("Action inconnue du plan d'intervention inondation (fiche 03-01).")
         if numero not in ref.MODULES:
-            raise BusinessRuleError("Ce module n'est pas engagé par le plan inondation (fiche 02).")
+            raise BusinessRuleError("Le plan inondation de la Protection civile ne décrit aucune démarche pour ce module.")
         if not plan.actif:
             raise BusinessRuleError("Le plan est levé : les démarches ne se modifient plus.")
         if user.role_code not in ROLE_LIBELLE or user.module is None or user.module.numero != numero:

@@ -1,6 +1,6 @@
 """Lieux prédéfinis du poste de commandement fixe, où se regroupent les PCF (demande de l'utilisateur, test du 15/12).
 
-Le PCF ou l'autorité choisit un lieu dans cette liste ; il n'y a plus de position libre : le GPS et le point sur la carte
+L'autorité du plan (ou son représentant) choisit un lieu dans cette liste ; il n'y a plus de position libre : le GPS et le point sur la carte
 servent seulement à la tente du PCO. Les positions d'El Kseur viennent des plans ONS du RGPH 2020 (couche
 « équipements » de la carte). Pour un territoire dont aucun document ne donne les positions, les deux sièges sont
 proposés et placés au centre du territoire, et l'écran le dit : aucune adresse n'est inventée.

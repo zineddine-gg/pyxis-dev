@@ -38,6 +38,9 @@ def _norm(texte: str) -> str:
 
 REF = {n: p.read_text(encoding="utf-8") for n, p in REFERENCES.items()}
 NREF = {n: _norm(t) for n, t in REF.items()}
+NDECRET = _norm("\n".join(
+    ligne for ligne in (Path(__file__).resolve().parents[1] / "app/modules/assistant_ia/textes_officiels/Decret_19-59_ar.txt")
+    .read_text(encoding="utf-8").splitlines() if "المادة 35]" in ligne))
 MOTS_REF = {n: set(re.findall(r"[؀-ۿ]+", t.replace("ـ", ""))) for n, t in REF.items()}
 
 # Mots d'en-têtes de colonnes que l'extraction du PDF a coupés en deux lignes (colonnes étroites, par exemple
@@ -86,6 +89,9 @@ def test_les_textes_du_canevas_viennent_du_canevas_du_niveau():
                 total += 1
                 # L'extraction du PDF a parfois écrit une ligne à l'envers (« بالكارثة المعنية المقاييس يعين »).
                 a_l_envers = " ".join(reversed(fragment.split()))
+                # Cas de déclenchement du plan communal : ceux du décret 19-59, art. 35 (décision du 22/12).
+                if chemin.startswith(".fiche04.b2.cas.commune") and _norm(fragment) in NDECRET:
+                    continue
                 if _norm(fragment) not in NREF[niveau] and _norm(a_l_envers) not in NREF[niveau]:
                     manquants.append((niveau, chemin, fragment))
     assert total > 300

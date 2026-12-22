@@ -51,6 +51,16 @@ CONSIGNES_EVACUATION: dict[str, str] = {
     "transport_sans_vehicule": "Transporter les personnes sans véhicule",
     "recensement": "Recenser les personnes évacuées à l'arrivée",
 }
+# Les mêmes consignes dites aux habitants (BV-03) : celles qui s'adressent aux services sont reformulées.
+CONSIGNES_CITOYEN: dict[str, str] = {
+    "point_regroupement": "Rejoignez le point de regroupement",
+    "itineraire": "Suivez l'itinéraire indiqué par les forces de l'ordre",
+    "vulnerables_dabord": "Aidez d'abord les personnes vulnérables (malades, âgées, enfants, handicapées)",
+    "couper_gaz_electricite": "Coupez le gaz et l'électricité avant de partir",
+    "hebergement_provisoire": "Si vous ne savez pas où aller, demandez un hébergement aux secours",
+    "transport_sans_vehicule": "Si vous n'avez pas de véhicule, dites-le aux secours",
+    "recensement": "Faites-vous recenser à l'arrivée",
+}
 MOTIFS_REFUS: dict[str, str] = {
     "danger_maitrise": "Danger maîtrisé sur place",
     "mise_a_l_abri": "Mise à l'abri sur place préférable",

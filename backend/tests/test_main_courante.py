@@ -1,7 +1,7 @@
 """OC-13 C4 (D40) : main courante du plan, chronologie horodatée tenue automatiquement depuis le déclenchement, en
 lecture seule par l'autorité et par les PCF et PCO des modules mobilisés ; reprise dans le rapport de levée.
 
-Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 (le module 5 ne
+Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1 à 4 et 6 à 13 (le module 5 ne
 l'est pas)."""
 
 import re

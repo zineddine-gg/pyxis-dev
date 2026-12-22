@@ -2,7 +2,7 @@
 La route POST /api/plans/{id}/modules n'existe plus ; les lignes supplémentaires d'avant L1 (et les modules libérés puis
 mobilisés de nouveau) restent lues par la fiche du plan, l'historique, les effectifs, la main courante et le rapport.
 
-Plan de feux de forêt (C4) à El Kseur : modules prévus en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 ; au relèvement 4, 7, 8,
+Plan de feux de forêt (C4) à El Kseur : modules prévus en urgence 1 à 4 et 6 à 13 ; au relèvement 4, 6, 7, 9, 11,
 12, 13. Le module 5 (solidarité) n'est prévu dans aucune des deux phases."""
 
 import uuid

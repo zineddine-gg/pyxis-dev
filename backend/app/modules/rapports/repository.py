@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -20,8 +22,11 @@ class RapportRepository:
     def of_plan(self, plan_id: int) -> RapportLevee | None:
         return self.db.scalar(select(RapportLevee).where(RapportLevee.plan_id == plan_id))
 
-    def visibles(self, user_id: int, role: str, territoire_id: int | None, autorite_de: set[int]) -> list[RapportLevee]:
-        """Rapports adressés à l'utilisateur, ou des plans de son territoire (il en est l'auteur ou l'autorité)."""
+    def visibles(
+        self, user_id: int, role: str, territoire_id: int | None, autorite_de: set[int], depuis: datetime | None = None,
+    ) -> list[RapportLevee]:
+        """Rapports adressés à l'utilisateur, ou des plans de son territoire (il en est l'auteur ou l'autorité).
+        `depuis` : seulement les rapports établis à partir de cette date."""
         conditions = [RapportLevee.auteur_id == user_id]
         if role == "wali" and territoire_id is not None:
             conditions.append((RapportLevee.destinataire_role == "wali") & (RapportLevee.destinataire_territoire_id == territoire_id))
@@ -30,6 +35,8 @@ class RapportRepository:
         stmt = select(RapportLevee).join(Plan, RapportLevee.plan_id == Plan.id)
         if autorite_de:
             conditions.append(Plan.territoire_id.in_(autorite_de))
+        if depuis is not None:
+            stmt = stmt.where(RapportLevee.cree_le >= depuis)
         return list(self.db.scalars(stmt.where(or_(*conditions)).order_by(RapportLevee.id.desc())))
 
     def comptes_rendus_du_plan(self, plan_id: int) -> list[CompteRenduModule]:

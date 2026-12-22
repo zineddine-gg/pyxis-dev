@@ -55,6 +55,8 @@ export type PresenceTente = {
   depart_le: string | null;
   motif_depart_code: string | null;
   motif_depart: string | null;
+  /** Direction du PCO (décret 19-59, art. 31 et 38) : directeur de la Protection civile, ou son suppléant sans lui. */
+  role_pco: "directeur" | "delegation" | null;
 };
 
 export type PosteCommandement = {

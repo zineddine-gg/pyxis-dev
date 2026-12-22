@@ -78,6 +78,13 @@ export const ROLES: RoleGuide[] = [
       },
       {
         moment: "plan",
+        titre: tx("Dire où est le poste fixe", "تحديد مكان المركز الثابت"),
+        texte: tx("Dès que le plan est déclenché, vous choisissez dans la liste le lieu où se retrouvent les directeurs (PCF) des modules mobilisés. Ils sont prévenus tout de suite.", "بمجرد تفعيل المخطط، تختارون من القائمة المكان الذي يجتمع فيه مديرو (PCF) المقاييس المجندة. ويُبلَّغون فورا."),
+        ou: tx("Plan › Situation › Carte et postes › Choisir le poste fixe", "المخطط › الوضع › الخريطة ومراكز القيادة › اختيار المركز الثابت"),
+        aSavoir: tx("Un directeur ne choisit pas ce lieu : c'est vous qui dirigez le poste fixe (décret 19-59, art. 29 et 36).", "لا يختار المدير هذا المكان: أنتم من يدير المركز الثابت (المرسوم 19-59، المادتان 29 و36)."),
+      },
+      {
+        moment: "plan",
         titre: tx("Entrer dans le plan", "الدخول إلى المخطط"),
         texte: tx("Votre accueil montre le plan en cours. « Entrer » ouvre l'espace du plan, avec trois onglets : Situation, Remontées, Communication. « Sortir du plan » vous ramène à l'accueil.", "تعرض صفحتكم الرئيسية المخطط الجاري. « دخول » يفتح فضاء المخطط بثلاث علامات تبويب: الوضع، الحالات المرفوعة، التواصل. و« الخروج من المخطط » يعيدكم إلى الصفحة الرئيسية."),
         ou: tx("Accueil › Entrer", "الصفحة الرئيسية › دخول"),
@@ -93,7 +100,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "plan",
         titre: tx("Lire le tableau des modules", "قراءة جدول المقاييس"),
-        texte: tx("Pour chaque module : engagé ou en attente, interventions, agents, renforts. « Bilan » réunit les points de situation envoyés par les PCO.", "لكل مقياس: مجند أو في الانتظار، التدخلات، الأعوان، التعزيزات. وتجمع « الحصيلة » تقارير الوضع التي يرسلها PCO."),
+        texte: tx("Pour chaque module : engagé ou en attente, interventions, agents, renforts. « Bilan » réunit les points de situation envoyés par les PCO. Vous recevez les chiffres de chaque point de la Protection civile, et vous êtes prévenu quand un point tarde ou quand une zone est fermée ou rouverte.", "لكل مقياس: مجند أو في الانتظار، التدخلات، الأعوان، التعزيزات. وتجمع « الحصيلة » تقارير الوضع التي يرسلها PCO. وتتلقون أرقام كل تقرير من الحماية المدنية، وتُبلَّغون عند تأخر تقرير أو عند غلق منطقة أو إعادة فتحها."),
         ou: tx("Plan › Situation › Tableau des modules · Bilan", "المخطط › الوضع › جدول المقاييس · الحصيلة"),
         capture: cap("apc-tableau", "Les 13 modules en un écran", "المقاييس الثلاثة عشر في شاشة واحدة"),
       },
@@ -107,7 +114,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "plan",
         titre: tx("Évacuer", "الإخلاء"),
-        texte: tx("Vous seul décidez une évacuation : la zone, le motif, les consignes. Tous les modules mobilisés sont prévenus d'office et accusent réception ; vous voyez qui a répondu.", "أنتم وحدكم تقررون الإخلاء: المنطقة والسبب والتعليمات. تُبلَّغ كل المقاييس المجندة تلقائيا وتؤكد الاستلام؛ وترون من أجاب."),
+        texte: tx("Vous seul décidez une évacuation : la zone, le motif, les consignes. Tous les modules mobilisés sont prévenus d'office et accusent réception ; vous voyez qui a répondu. Les habitants des communes concernées reçoivent l'ordre de quitter les lieux avec vos consignes, puis la fin de l'évacuation.", "أنتم وحدكم تقررون الإخلاء: المنطقة والسبب والتعليمات. تُبلَّغ كل المقاييس المجندة تلقائيا وتؤكد الاستلام؛ وترون من أجاب. ويتلقى سكان البلديات المعنية الأمر بمغادرة المكان مع تعليماتكم، ثم نهاية الإخلاء."),
         ou: tx("Plan › Évacuer · Remontées › Évacuations", "المخطط › إخلاء · الحالات المرفوعة › الإخلاء"),
         capture: cap("apc-evacuations", "L'évacuation et les accusés de réception des modules", "الإخلاء وتأكيدات استلام المقاييس"),
       },
@@ -201,6 +208,13 @@ export const ROLES: RoleGuide[] = [
       },
       {
         moment: "plan",
+        titre: tx("Dire où est le poste fixe", "تحديد مكان المركز الثابت"),
+        texte: tx("Dès que le plan est déclenché, vous choisissez dans la liste le lieu où se retrouvent les directeurs (PCF) des modules mobilisés. Ils sont prévenus tout de suite.", "بمجرد تفعيل المخطط، تختارون من القائمة المكان الذي يجتمع فيه مديرو (PCF) المقاييس المجندة. ويُبلَّغون فورا."),
+        ou: tx("Plan › Situation › Carte et postes › Choisir le poste fixe", "المخطط › الوضع › الخريطة ومراكز القيادة › اختيار المركز الثابت"),
+        aSavoir: tx("Un directeur ne choisit pas ce lieu : c'est vous qui dirigez le poste fixe (décret 19-59, art. 29 et 36).", "لا يختار المدير هذا المكان: أنتم من يدير المركز الثابت (المرسوم 19-59، المادتان 29 و36)."),
+      },
+      {
+        moment: "plan",
         titre: tx("Recevoir les points des communes", "تلقي تقارير البلديات"),
         texte: tx("Les points de situation des plans communaux arrivent ici d'eux-mêmes : au déclenchement, à chaque phase, puis à intervalle régulier.", "تصل تقارير وضع المخططات البلدية هنا تلقائيا: عند التفعيل، وفي كل مرحلة، ثم على فترات منتظمة."),
         ou: tx("Points au niveau supérieur", "نقاط الوضع إلى المستوى الأعلى"),
@@ -217,7 +231,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "plan",
         titre: tx("Conduire le plan de wilaya", "قيادة مخطط الولاية"),
-        texte: tx("Les gestes sont ceux du président de l'APC : évacuer, informer par le module 4, changer la phase. Vos points de situation partent au ministre.", "الخطوات هي نفسها لدى رئيس المجلس الشعبي البلدي: الإخلاء، الإعلام عبر المقياس 4، تغيير المرحلة. وتُرسل تقارير وضعكم إلى الوزير."),
+        texte: tx("Les gestes sont ceux du président de l'APC : évacuer, informer par le module 4 et valider ses communiqués, changer la phase. Vos points de situation partent au ministre.", "الخطوات هي نفسها لدى رئيس المجلس الشعبي البلدي: الإخلاء، الإعلام عبر المقياس 4 والمصادقة على بلاغاته، تغيير المرحلة. وتُرسل تقارير وضعكم إلى الوزير."),
         ou: tx("Plan › Situation · Remontées · Communication", "المخطط › الوضع · الحالات المرفوعة · التواصل"),
       },
       {
@@ -424,7 +438,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "plan",
         titre: tx("Recevoir l'alerte", "تلقي الإنذار"),
-        texte: tx("Quand un plan est déclenché dans votre commune, l'alerte s'affiche avec les consignes à suivre et la zone à éviter.", "عند تفعيل مخطط في بلديتكم، يظهر الإنذار مع التعليمات الواجب اتباعها والمنطقة الواجب تجنبها."),
+        texte: tx("Quand un plan est déclenché dans votre commune, l'alerte s'affiche avec les consignes à suivre et la zone à éviter. Si une évacuation est décidée, un message à part dit quel lieu quitter et avec quelles consignes ; un autre vous prévient quand elle est finie.", "عند تفعيل مخطط في بلديتكم، يظهر الإنذار مع التعليمات الواجب اتباعها والمنطقة الواجب تجنبها. وإذا تقرر إخلاء، تبيّن رسالة خاصة المكان الواجب مغادرته والتعليمات؛ وتُعلمكم رسالة أخرى بانتهائه."),
         ou: tx("Tableau de bord", "لوحة القيادة"),
         capture: cap("citoyen-alerte", "L'alerte d'un plan en cours", "إنذار مخطط جار"),
       },

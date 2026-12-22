@@ -11,6 +11,7 @@ from app.core.config import get_settings
 from app.core.exceptions import BusinessRuleError
 from app.modules.redaction.scans import ScanStorage
 from app.modules.signalements.storage import PhotoStorage
+from scripts.nettoyer_photos import deja_propre, parcourir
 from tests.conftest import PNG, auth, create_signalement, register
 
 MARQUES = (b"Exif", b"SecretPhone", b"GPS", b"ns.adobe.com/xap", b"VignetteCachee", b"commentaire secret", b"ICC_PROFILE")
@@ -117,3 +118,37 @@ def test_scan_pris_au_telephone_nettoye_et_pdf_garde(tmp_path):
     assert not [m for m in MARQUES if m in scans.path(nom).read_bytes()]
     pdf = b"%PDF-1.4\ncontenu tel quel\n%%EOF\n"
     assert scans.path(scans.save(io.BytesIO(pdf), "application/pdf")).read_bytes() == pdf
+
+
+def test_les_anciennes_photos_sont_nettoyees_une_fois(tmp_path):
+    """Script lancé une fois sur le serveur : sans `appliquer` il compte seulement ; une photo illisible reste là."""
+    (tmp_path / "plans_orsec").mkdir()
+    (tmp_path / "cachets").mkdir()
+    brutes = {"a.jpg": _photo("JPEG", suite=b"VignetteCachee"), "b.png": _photo("PNG"), "c.webp": _photo("WEBP"),
+              "plans_orsec/d.jpg": _photo("JPEG"), "cachets/e.png": _photo("PNG"), "plans_orsec/f.pdf": b"%PDF-1.4",
+              "g.jpg": b"\xff\xd8\xffillisible"}
+    for nom, contenu in brutes.items():
+        (tmp_path / nom).write_bytes(contenu)
+    a_faire = parcourir(tmp_path, appliquer=False)
+    assert a_faire["nettoyees"] == ["a.jpg", "b.png", "c.webp", "d.jpg"] and a_faire["illisibles"] == ["g.jpg"]
+    assert all((tmp_path / nom).read_bytes() == contenu for nom, contenu in brutes.items())
+    parcourir(tmp_path, appliquer=True)
+    for nom in ("a.jpg", "b.png", "c.webp", "plans_orsec/d.jpg"):
+        ecrit = (tmp_path / nom).read_bytes()
+        assert not [m for m in MARQUES if m in ecrit] and Image.open(io.BytesIO(ecrit)).size == (80, 40)
+    for nom in ("cachets/e.png", "plans_orsec/f.pdf", "g.jpg"):
+        assert (tmp_path / nom).read_bytes() == brutes[nom]
+    # Relancé : rien n'est réécrit (la photo ne perd pas de qualité à chaque passage).
+    encore = parcourir(tmp_path, appliquer=True)
+    assert len(encore["propres"]) == 4 and not encore["nettoyees"]
+    assert not list(tmp_path.rglob("*.tmp"))
+
+
+@pytest.mark.parametrize(("fmt", "extension"), [("JPEG", ".jpg"), ("PNG", ".png"), ("WEBP", ".webp")])
+def test_une_photo_nettoyee_est_reconnue_propre(fmt, extension):
+    brute = _photo(fmt)
+    assert not deja_propre(brute, extension) and deja_propre(photos.nettoyer(brute, extension), extension)
+    transparente = io.BytesIO()
+    Image.new("RGBA", (30, 30), (1, 2, 3, 90)).save(transparente, format="PNG" if fmt == "JPEG" else fmt)
+    ext = ".png" if fmt == "JPEG" else extension
+    assert deja_propre(photos.nettoyer(transparente.getvalue(), ext), ext)

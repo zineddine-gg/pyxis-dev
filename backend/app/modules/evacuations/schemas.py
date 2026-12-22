@@ -20,6 +20,31 @@ MotifAnomalie = Literal["refus_habitants", "acces_impossible", "moyens_insuffisa
 MotifTraitementAnomalie = Literal["evacuation_relancee", "moyens_envoyes", "forces_ordre", "evacuation_faite", "autre"]
 
 
+class ConsigneCitoyen(BaseModel):
+    fr: str
+    ar: str
+
+
+class EvacuationPubliqueOut(BaseModel):
+    """BV-03 : évacuation en cours, pour la carte du citoyen (route publique) : lieu, rayon, consignes, date."""
+
+    id: int
+    zone: str | None
+    # Communes dont les habitants sont prévenus ; `wilaya` seulement quand elle est concernée tout entière.
+    communes: list[str]
+    wilaya: str | None
+    latitude: float | None
+    longitude: float | None
+    rayon_m: int | None
+    consignes: list[ConsigneCitoyen]
+    depuis: datetime | None
+
+    @classmethod
+    def of(cls, e: dict) -> "EvacuationPubliqueOut":
+        consignes = [ConsigneCitoyen(fr=c, ar=traduire_ar(c) or c) for c in e["consignes"]]
+        return cls(**{**e, "consignes": consignes})
+
+
 class SignalementAnomalieIn(BaseModel):
     """L3 : PCO ou PCF de la Protection civile : évacuation non faite ou pas commencée, motif prédéfini, précision
     dictée (obligatoire pour « autre »), position facultative (latitude et longitude ensemble)."""

@@ -147,8 +147,8 @@ export const MODULE_1: ModuleGuide = {
     pco: {
       court: tx("Vérifier, lancer les secours, diriger sur place", "التحقق، إطلاق الإغاثة، القيادة في الميدان"),
       mission: tx(
-        "Vous êtes le premier à voir chaque signalement. Vous dites s'il est vrai, vous envoyez vos agents, vous demandez ce qui manque et vous tenez votre PCF au courant. Pendant le plan, vous dirigez le poste de commandement sur les lieux (décret 19-59, art. 38).",
-        "أنتم أول من يرى كل بلاغ. تحددون إن كان صحيحا، وترسلون أعوانكم، وتطلبون ما ينقص، وتُبقون PCF على علم. وأثناء المخطط، تقودون مركز القيادة في عين المكان (المرسوم 19-59، المادة 38).",
+        "Vous êtes le premier à voir chaque signalement. Vous dites s'il est vrai, vous envoyez vos agents, vous demandez ce qui manque et vous tenez votre PCF au courant. Pendant le plan, vous tenez le poste de commandement sur les lieux : votre directeur le dirige (décret 19-59, art. 38), et vous le dirigez par délégation quand il n'y est pas.",
+        "أنتم أول من يرى كل بلاغ. تحددون إن كان صحيحا، وترسلون أعوانكم، وتطلبون ما ينقص، وتُبقون PCF على علم. وأثناء المخطط، تتولون مركز القيادة في عين المكان: يقوده مديركم (المرسوم 19-59، المادة 38)، وتقودونه بتفويض منه في غيابه.",
       ),
       demo: ["resp.m1.elkseur@cadm.dz"],
       moments: {
@@ -377,8 +377,8 @@ export const MODULE_1: ModuleGuide = {
     pcf: {
       court: tx("Décider, renforcer, saisir le président de l'APC", "القرار، التعزيز، إخطار رئيس المجلس الشعبي البلدي"),
       mission: tx(
-        "Vous dirigez le module 1 depuis le poste fixe. Vous choisissez votre équipe, vous validez les demandes de votre PCO, vous envoyez les agents et vous êtes le seul à demander le plan ORSEC au président de l'APC. Vous assurez aussi le secrétariat de la commission du plan (décret 19-59, art. 8).",
-        "تقودون المقياس 1 من المركز الثابت. تختارون فريقكم، وتصادقون على طلبات PCO، وترسلون الأعوان، وأنتم وحدكم من يطلب مخطط ORSEC من رئيس المجلس الشعبي البلدي. كما تتولون أمانة لجنة المخطط (المرسوم 19-59، المادة 8).",
+        "Vous dirigez le module 1, et le PCO sur les lieux (décret 19-59, art. 31 et 38) : dans la tente vous-même, ou par votre suppléant. Vous choisissez votre équipe, vous validez les demandes de votre PCO, vous envoyez les agents et vous êtes le seul à demander le plan ORSEC au président de l'APC. Vous assurez aussi le secrétariat de la commission du plan (décret 19-59, art. 8).",
+        "تقودون المقياس 1 ومركز PCO في عين المكان (المرسوم 19-59، المادتان 31 و38): بأنفسكم في الخيمة أو عن طريق مستخلفكم. تختارون فريقكم، وتصادقون على طلبات PCO، وترسلون الأعوان، وأنتم وحدكم من يطلب مخطط ORSEC من رئيس المجلس الشعبي البلدي. كما تتولون أمانة لجنة المخطط (المرسوم 19-59، المادة 8).",
       ),
       demo: ["pcf.elkseur@cadm.dz"],
       moments: {
@@ -475,8 +475,8 @@ export const MODULE_1: ModuleGuide = {
             titre: tx("Entrez dans le plan et suivez la carte", "ادخلوا إلى المخطط وتابعوا الخريطة"),
             ou: tx("Accueil › Entrer › Situation", "الرئيسية › دخول › الوضع"),
             texte: tx(
-              "La carte montre la zone du plan, l'évacuation, la tente de votre PCO et le suivi en direct. « Choisir le poste fixe » indique où se retrouvent les PCF. Le bandeau rouge demande d'accuser réception d'une évacuation.",
-              "تعرض الخريطة منطقة المخطط والإخلاء وخيمة PCO والتتبع المباشر. يحدد « اختيار المركز الثابت » مكان اجتماع مسؤولي PCF. ويطلب الشريط الأحمر تأكيد استلام الإخلاء.",
+              "La carte montre la zone du plan, l'évacuation, la tente de votre PCO et le suivi en direct. Le poste fixe est l'endroit où vous vous rendez : c'est le président de l'APC ou le wali qui le choisit. « Installer la tente ici » ou « Rejoindre la tente » : vous dirigez le PCO sur place, avec une seule tente pour vous et votre suppléant. Le bandeau rouge demande d'accuser réception d'une évacuation.",
+              "تعرض الخريطة منطقة المخطط والإخلاء وخيمة PCO والتتبع المباشر. المركز الثابت هو المكان الذي تتوجهون إليه: يختاره رئيس المجلس الشعبي البلدي أو الوالي. « نصب الخيمة هنا » أو « الالتحاق بالخيمة »: تقودون PCO في الميدان، بخيمة واحدة لكم ولمستخلفكم. ويطلب الشريط الأحمر تأكيد استلام الإخلاء.",
             ),
             capture: cap("pcf-situation", "La situation du plan : carte, postes et suivi en direct", "وضع المخطط: الخريطة والمراكز والتتبع المباشر"),
           },
@@ -550,7 +550,7 @@ export const MODULE_1: ModuleGuide = {
       },
       limites: [
         tx("Vous ne déclenchez pas le plan : vous le demandez, le président de l'APC ou le wali décide.", "لا تفعّلون المخطط: تطلبونه، ويقرر رئيس المجلس الشعبي البلدي أو الوالي."),
-        tx("Vous n'envoyez pas le point de situation : c'est votre PCO, depuis le terrain.", "لا ترسلون تقرير الوضع: هذا دور PCO من الميدان."),
+        tx("Vous n'installez pas une deuxième tente : si votre suppléant tient déjà le PCO, vous rejoignez la sienne. Le point de situation part de l'un ou de l'autre.", "لا تنصبون خيمة ثانية: إذا كان مستخلفكم يتولى PCO، تلتحقون بخيمته. ويُرسل تقرير الوضع من أحدكما."),
         tx("Vous ne confirmez pas les signalements : c'est votre PCO.", "لا تؤكدون البلاغات: هذا دور PCO."),
       ],
     },

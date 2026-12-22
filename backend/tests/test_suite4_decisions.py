@@ -132,6 +132,52 @@ def test_plan_de_wilaya_approuve_lu_dans_sa_copie_figee(client, demo, db):
     assert archive["reserves"] == fige["reserves"] and archive["moyens_a_signaler"] == fige["moyens_a_signaler"]
 
 
+def test_fiche_02_figee_avec_le_plan_approuve(client, demo, db):
+    """22/12 (décret 19-59, art. 10) : la table des modules par type d'un plan approuvé est celle de l'approbation ; un
+    plan approuvé avant cette règle (copie sans la partie) garde, au démarrage, la table d'avant sa remise aux valeurs
+    fixes."""
+    from sqlalchemy import select
+
+    from app.modules.organismes.models import Module, ModuleParType
+    from app.modules.redaction.models import PlanOrsec
+    from app.seed import TYPES, seed
+
+    def urgence(document: dict, code: str) -> list[int]:
+        return sorted(x["module_numero"] for x in document["modules_par_type"]
+                      if x["type_code"] == code and x["etape"] == "urgence")
+
+    pid = _soumettre(db, "sg.wilaya@cadm.dz")
+    url = f"/api/plans-orsec/{pid}/document"
+    sg = auth(demo("sg.wilaya"))
+    prevus = TYPES["C4"][2]
+    assert urgence(client.get(url, headers=sg).json(), "C4") == prevus  # en rédaction : la table du jour
+    _approuver(client, demo, pid, "wali")
+
+    # Révision de la table après l'approbation : le module 5 ajouté aux feux de forêts.
+    m5 = db.scalar(select(Module).where(Module.numero == 5))
+    db.add(ModuleParType(type_code="C4", module_id=m5.id, etape="urgence"))
+    db.commit()
+    fige = client.get(url, headers=sg).json()
+    assert fige["fige_le"] and urgence(fige, "C4") == prevus
+    assert {x["etape"] for x in fige["modules_par_type"]} == {"urgence", "rehabilitation"}
+
+    # Copie faite avant cette règle : la partie manque, la table actuelle est affichée.
+    plan = db.get(PlanOrsec, pid)
+    db.refresh(plan)
+    plan.document_fige = {k: v for k, v in plan.document_fige.items() if k != "modules_par_type"}
+    db.commit()
+    assert urgence(client.get(url, headers=sg).json(), "C4") == sorted([*prevus, 5])
+    seed(db)
+    db.commit()
+    apres = client.get(url, headers=sg).json()
+    assert urgence(apres, "C4") == sorted([*prevus, 5]) and apres["fige_le"]
+    referentiel = db.scalars(select(ModuleParType).where(ModuleParType.type_code == "C4", ModuleParType.etape == "urgence"))
+    assert sorted(m.module.numero for m in referentiel) == prevus  # la table du jour, elle, est remise aux valeurs fixes
+    # L'écran lit la table du document avant celle du référentiel.
+    page = (FRONT / "presentation" / "pro" / "pages" / "ConsultationPlanPage.tsx").read_text(encoding="utf-8")
+    assert "marques(doc?.modules_par_type?.length ? doc.modules_par_type : referentiel.data?.modules_par_type)" in page
+
+
 def test_plan_communal_fige_au_visa_et_fiches_lues_selon_le_compte(client, demo, db):
     from tests.plan_orsec_l5 import deposer_scan
 

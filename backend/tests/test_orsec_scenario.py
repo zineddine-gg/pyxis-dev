@@ -84,7 +84,7 @@ def test_acceptance_scenario(client, demo):
     #    B et E en alerte (présidents notifiés), Béjaïa en alerte (wali notifié).
     plan_a = accepter("apc.a", demande_a["id"])
     assert plan_a["niveau"] == "commune" and plan_a["phase"] == "urgence"
-    assert [m["numero"] for m in plan_a["modules"]] == [1, 2, 3, 4, 7, 8, 10, 12, 13]  # fiche 02 (DPC), feux de forêts
+    assert [m["numero"] for m in plan_a["modules"]] == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]  # fiche 02 du canevas, feux de forêts
     appels = client.get("/api/agents/moi/appels", headers=auth(demo("agent1.m1.a"))).json()
     assert [a["etat"] for a in appels] == ["appele"]
     assert client.post(f"/api/participations/{appels[0]['id']}/confirmer", headers=auth(demo("agent1.m1.a"))).json()["etat"] == "confirme"
@@ -130,13 +130,13 @@ def test_acceptance_scenario(client, demo):
     rehab = client.post(f"/api/plans/{plan_w['id']}/phase", headers=auth(demo("wali")), json={"phase": "rehabilitation"})
     assert rehab.status_code == 200, rehab.text
     liberes = {m["numero"] for m in rehab.json()["modules"] if m["libere_le"]}
-    assert liberes == {1, 2, 3, 10}  # fiche 02 (DPC) : les travaux publics restent en réhabilitation
+    assert liberes == {1, 2, 3, 8, 10}  # fiche 02 du canevas : modules sans mission au relèvement de C4
     assert client.get(f"/api/plans/{plan_a['id']}", headers=auth(demo("apc.a"))).json()["phase"] == "urgence"
     assert "CHANGEMENT_PHASE" in events("apc.a") and "CHANGEMENT_PHASE" in events("apc.b")
     assert client.get("/api/agents/moi/appels", headers=auth(demo("agent1.m1.a"))).json()[0]["etat"] == "confirme"
     rehab_a = client.post(f"/api/plans/{plan_a['id']}/phase", headers=auth(demo("apc.a")), json={"phase": "rehabilitation"})
     assert rehab_a.status_code == 200, rehab_a.text
-    assert {m["numero"] for m in rehab_a.json()["modules"] if m["libere_le"]} == {1, 2, 3, 10}
+    assert {m["numero"] for m in rehab_a.json()["modules"] if m["libere_le"]} == {1, 2, 3, 8, 10}
     assert client.get("/api/agents/moi/appels", headers=auth(demo("agent1.m1.a"))).json()[0]["etat"] == "libere"
     assert "LIBERATION" in events("agent2.m10.a")
 

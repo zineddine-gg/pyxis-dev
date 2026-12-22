@@ -2,7 +2,7 @@
 
 from tests.conftest import EVAC_DECL, auth
 
-MOBILISES_C4 = {1, 2, 3, 4, 7, 8, 10, 12, 13}  # fiche 02 de la DPC pour les feux de forêts
+MOBILISES_C4 = {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13}  # fiche 02 du canevas pour les feux de forêts
 
 
 def _plan(client, demo) -> dict:

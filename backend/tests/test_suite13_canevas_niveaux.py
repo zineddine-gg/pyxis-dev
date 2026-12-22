@@ -56,11 +56,13 @@ def test_fiches_04_et_06_au_bon_niveau(feuilles, niveau, attendus, interdits):
 
 
 def test_cas_de_declenchement_du_decret(feuilles):
-    """Décret 19-59 : art. 28 (wilaya, cinq cas) et art. 35 (commune, trois cas, tous repris par le canevas)."""
+    """Décret 19-59 : art. 28 (wilaya, cinq cas) et art. 35 (commune, trois cas). Le canevas communal en ajoute deux
+    (commune voisine, plan particulier d'intervention) : non repris, seuls ceux du décret sont imprimés (22/12)."""
     cas = CANEVAS["fiche04"]["b2"]["cas"]
     assert len(cas["wilaya"]) == 5
-    for mots in ("وقوع كارثة", "للموقع الحساس", "وسائل إضافية خاصة"):
-        assert any(mots in c for c in cas["commune"]), mots
+    assert len(cas["commune"]) == 3
+    for mots, c in zip(("وقوع كارثة", "مخطط تدخل داخلي لموقع حساس", "وسائل إضافية خاصة"), cas["commune"], strict=True):
+        assert mots in c, mots
     for mots in ("وقوع كارثة", "للبلدية أو الموقع الحساس", "وسائل إضافية خاصة", "مخطط تدخل خاص", "لولاية مجاورة"):
         assert any(mots in c for c in cas["wilaya"]), mots
 

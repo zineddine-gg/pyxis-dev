@@ -198,7 +198,8 @@ export default function ConsultationPlanPage() {
   const types: TypeDoc[] = typesReferentiel.length
     ? typesReferentiel.map((ty) => ({ code: ty.code, libelle: TYPES_AR[ty.code] ?? ty.libelle }))
     : Object.entries(TYPES_AR).map(([code, libelle]) => ({ code, libelle }));
-  const table = marques(referentiel.data?.modules_par_type);
+  // Fiche 02 : la table du document (figée à l'approbation), sinon celle du référentiel.
+  const table = marques(doc?.modules_par_type?.length ? doc.modules_par_type : referentiel.data?.modules_par_type);
   const zonesDuTerritoire = (zones.data ?? []).filter(
     (z) => z.actif !== false && (!plan || z.territoire_id === plan.territoire_id || z.communes.includes(plan.territoire)),
   );

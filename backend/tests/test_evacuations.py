@@ -4,7 +4,7 @@ modules concernés.
 L3 (EQ02-452) : l'évacuation est décidée par l'autorité du plan seule (au déclenchement ou pendant le plan) ; la
 Protection civile ne la propose plus (403). Les propositions enregistrées avant L3 restent en base : elles se lisent, se
 décident, se refusent ou se retirent comme avant (`_ancienne_proposition` les crée directement en base).
-Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13."""
+Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1 à 4 et 6 à 13."""
 
 from sqlalchemy import select
 
@@ -130,21 +130,21 @@ def test_ancienne_proposition_decidee_par_l_autorite(client, demo, db):
     # Suite 11, tâche 84 : la santé (3) et le module 4, mobilisés, sont prévenus aussi.
     for compte in ("resp.m3.elkseur", "resp.m4.elkseur"):
         assert len(_notifs(client, demo(compte), "EVACUATION_DECIDEE")) == 1, compte
-    # Module non mobilisé (9), autre commune, wilaya (plan communal) : rien.
-    for compte in ("resp.m9.elkseur", "resp.m2.bejaia", "directeur.m7"):
+    # Module non mobilisé (5), autre commune, wilaya (plan communal) : rien.
+    for compte in ("resp.m5.elkseur", "resp.m2.bejaia", "directeur.m7"):
         assert _notifs(client, demo(compte), "EVACUATION_DECIDEE") == [], compte
 
     # Chaque module prévenu voit l'évacuation en cours, avec sa zone, et accuse réception (une fois).
     liste = client.get("/api/evacuations", headers=auth(demo("resp.m7.elkseur"))).json()
     assert [x["id"] for x in liste] == [e["id"]] and liste[0]["peut_accuser"] is True
-    assert client.get("/api/evacuations", headers=auth(demo("resp.m9.elkseur"))).json() == []
+    assert client.get("/api/evacuations", headers=auth(demo("resp.m5.elkseur"))).json() == []
     for _ in range(2):
         res = client.post(f"/api/evacuations/{e['id']}/accuser-reception", headers=auth(demo("resp.m7.elkseur")))
         assert res.status_code == 200, res.text
     assert [(a["module_numero"], a["territoire"]) for a in res.json()["accuses"]] == [(7, "El Kseur")]
     assert res.json()["accuse"] is True and res.json()["peut_accuser"] is False
     assert client.post(f"/api/evacuations/{e['id']}/accuser-reception",
-                       headers=auth(demo("resp.m9.elkseur"))).status_code == 403
+                       headers=auth(demo("resp.m5.elkseur"))).status_code == 403
 
     # Journal et main courante : proposée, décidée, reçue ; aucun texte libre dans la main courante.
     assert _journal(db, pid) == ["EVACUATION_PROPOSEE", "EVACUATION_DECIDEE", "EVACUATION_RECUE"]  # refus du 9 : rien

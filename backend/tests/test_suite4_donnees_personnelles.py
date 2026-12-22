@@ -265,6 +265,108 @@ def test_purge_anonymise_les_signalements_clos_anciens_hors_plan_non_leve(client
     assert purger(db)["signalements"] == 0
 
 
+def test_purge_anonymise_un_signalement_maitrise_apres_la_fin_de_l_intervention(client, db, demo):
+    """CV-03 (22/12) : un vrai signalement finit « maîtrisé », jamais « clos ». Circuit réel (envoi, confirmation,
+    intervention, clôture par le PCO) ; la durée part de la clôture, et rien n'est effacé pendant l'intervention."""
+    from app.modules.coordination_securite.models import CoordinationSecurite
+
+    pc = auth(demo("resp.m1.elkseur"))
+    token = demo("citoyen.elkseur")
+    res = create_signalement(client, token, categorie="incendie_foret", adresse="Rue des essais", latitude="36.68331",
+                             longitude="4.85127", files={"photo": ("photo.png", PNG, "image/png")})
+    assert res.status_code == 201, res.text
+    sid = res.json()["id"]
+    assert client.post(f"/api/signalements/{sid}/confirmer", headers=pc,
+                       json={"gravite": 3, "motif": "Confirmé au téléphone par un voisin."}).status_code == 200
+    agent = client.get("/api/auth/me", headers=auth(demo("agent.m1.elkseur"))).json()["id"]
+    res = client.post("/api/interventions", headers=pc, json={"signalement_id": sid, "agents": [agent]})
+    assert res.status_code == 201, res.text
+    iid = res.json()["id"]
+    assert client.put(f"/api/interventions/coordination/{sid}/perimetre", headers=pc,
+                      json={"rayon_m": 500}).status_code == 200
+    _vieillir(db, sid, 800)
+
+    # Intervention en cours : gardé, même créé il y a plus de 24 mois.
+    assert purger(db)["signalements"] == 0
+    assert client.post(f"/api/interventions/{iid}/cloturer", headers=pc).status_code == 200
+    db.expire_all()
+    s = db.get(Signalement, sid)
+    assert s.statut == "maitrise"
+    photo = get_settings().upload_dir / s.photo_fichier
+    assert photo.is_file()
+    # La durée part de la fin de l'intervention, pas de la création.
+    maintenant = datetime.now(UTC)
+    assert purger(db, maintenant)["signalements"] == 0
+    assert purger(db, maintenant + timedelta(days=23 * 30))["signalements"] == 0
+
+    # Un plan non levé protège encore le signalement de sa commune ; après la levée, il est anonymisé.
+    plan = plan_sans_evacuation("apc.elkseur@cadm.dz", "C2", "Crue de la Soummam.")
+    plus_tard = maintenant + timedelta(days=25 * 30)
+    assert purger(db, plus_tard)["signalements"] == 0
+    from app.modules.plans.models import Plan
+
+    db.get(Plan, plan).etat = "leve"
+    db.commit()
+
+    def kpi() -> dict:
+        res = client.get("/api/kpi/tableau-de-bord", headers=auth(demo("apc.elkseur")), params={
+            "debut": (maintenant - timedelta(days=900)).date().isoformat(),
+            "fin": (maintenant + timedelta(days=1)).date().isoformat()})
+        assert res.status_code == 200, res.text
+        return res.json()["resume"]
+
+    avant = kpi()
+    assert avant["signalements_total"] == 1
+    assert purger(db, plus_tard)["signalements"] == 1
+
+    db.expire_all()
+    s = db.get(Signalement, sid)
+    assert s.anonymise_le and s.description == "" and s.adresse is None and s.motif_decision is None
+    assert s.photo_fichier is None and not photo.exists()
+    assert (s.latitude, s.longitude) == (36.68, 4.85)
+    c = db.scalar(select(CoordinationSecurite).where(CoordinationSecurite.signalement_id == sid))
+    assert (c.perimetre_lat, c.perimetre_lng, c.perimetre_rayon_m) == (36.68, 4.85, 500)
+    # Ce qui sert aux statistiques, à l'historique et aux rapports reste, et les écrans se lisent toujours.
+    assert (s.statut, s.gravite, s.categorie, s.commune) == ("maitrise", 3, "incendie_foret", "El Kseur")
+    lu = client.get(f"/api/interventions/{iid}", headers=pc)
+    assert lu.status_code == 200 and lu.json()["signalement"]["description"] == ""
+    assert client.get(f"/api/interventions/coordination/{sid}", headers=pc).status_code == 200
+    assert client.get(f"/api/signalements/{sid}", headers=auth(token)).status_code == 200
+    assert client.get(f"/api/signalements/{sid}/photo", headers=pc).status_code == 404
+    assert kpi() == avant
+    assert purger(db, plus_tard)["signalements"] == 0
+
+
+def test_effacement_pendant_une_intervention_garde_le_lieu_puis_anonymise_a_la_fin(client, db, demo):
+    """Compte effacé pendant une intervention : la Protection civile garde le lieu ; dès la clôture, la purge suivante
+    anonymise le signalement sans attendre les 24 mois."""
+    token = _citoyen(client)
+    sid = create_signalement(client, token, categorie="incendie_foret", adresse="Rue des essais").json()["id"]
+    pc = auth(demo("resp.m1.elkseur"))
+    assert client.post(f"/api/signalements/{sid}/confirmer", headers=pc, json={"gravite": 2}).status_code == 200
+    agent = client.get("/api/auth/me", headers=auth(demo("agent.m1.elkseur"))).json()["id"]
+    iid = client.post("/api/interventions", headers=pc, json={"signalement_id": sid, "agents": [agent]}).json()["id"]
+    demande = client.post("/api/moi/demandes", headers=auth(token),
+                          json={"type": "effacement", "motif": "retrait_accord"}).json()
+    res = client.post(f"/api/admin/demandes-droits/{demande['id']}/decision", headers=auth(login(client, *ADMIN)),
+                      json={"decision": "faite"})
+    assert res.status_code == 200 and res.json()["signalements_gardes"] == 1
+    assert purger(db)["signalements"] == 0
+    db.expire_all()
+    assert db.get(Signalement, sid).adresse == "Rue des essais"
+    assert client.post(f"/api/interventions/{iid}/cloturer", headers=pc).status_code == 200
+    assert purger(db)["signalements"] == 1
+    db.expire_all()
+    s = db.get(Signalement, sid)
+    assert s.anonymise_le and s.adresse is None and s.description == ""
+
+
+def test_la_notice_annonce_les_signalements_maitrises_et_le_depart_de_la_duree():
+    textes = _src("application/i18n/suite4.ts")
+    assert "Signalements terminés (maîtrisés, clos ou rejetés) : {s} mois après la fin de l'intervention" in textes
+    assert "{s} شهرًا بعد نهاية التدخل" in textes
+
+
 def test_purge_garde_les_signalements_couverts_par_un_plan_non_leve(client, db, demo):
     token = _citoyen(client)
     sid = create_signalement(client, token).json()["id"]

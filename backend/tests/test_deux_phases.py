@@ -46,8 +46,8 @@ def test_two_phases_reports_at_the_end_of_each_phase_and_no_lift_from_interventi
     pcf1 = demo("pcf.elkseur")
     assert client.get("/api/comptes-rendus", headers=auth(pcf1)).json() == []
 
-    # Fin de l'intervention : un compte rendu par module engagé (fiche 02 : 1, 2, 3, 4, 7, 8, 10, 12, 13) ; début de la
-    # relèvement : un compte rendu par module mobilisé pour elle (4, 7, 8, 12, 13), demandé tout de suite.
+    # Fin de l'intervention : un compte rendu par module engagé (fiche 02 : 1 à 4 et 6 à 13) ; début de la
+    # relèvement : un compte rendu par module mobilisé pour elle (4, 6, 7, 9, 11, 12, 13), demandé tout de suite.
     assert client.post(f"/api/plans/{pid}/phase", headers=auth(apc), json={"phase": "rehabilitation"}).status_code == 200
     mien = client.get("/api/comptes-rendus", headers=auth(pcf1)).json()
     assert [(c["module_numero"], c["phase"], c["rapport"], c["plan_actif"]) for c in mien] == [(1, "urgence", None, True)]
@@ -75,8 +75,8 @@ def test_two_phases_reports_at_the_end_of_each_phase_and_no_lift_from_interventi
     phases = {}
     for c in general["comptes_rendus"]:
         phases.setdefault(c["phase"], set()).add(c["module_numero"])
-    assert phases["urgence"] == {1, 2, 3, 4, 7, 8, 10, 12, 13}
-    assert phases["rehabilitation"] == {4, 7, 8, 12, 13} and 1 not in phases["rehabilitation"]
+    assert phases["urgence"] == {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13}
+    assert phases["rehabilitation"] == {4, 6, 7, 9, 11, 12, 13} and 1 not in phases["rehabilitation"]
     assert all(c["rapport"] == general["reference"] and c["etat"] == "remis" for c in general["comptes_rendus"])
     assert [c["module_numero"] for c in client.get("/api/comptes-rendus", headers=auth(pcf1)).json()] == [1]
 
@@ -208,8 +208,9 @@ def test_lift_is_refused_until_both_phases_reports_are_handed_in(client, demo):
     for c in vue["comptes_rendus"]:
         par_phase.setdefault(c["phase"], set()).add(c["module_numero"])
         assert c["etat"] == "a_rediger" and c["pcf"] and c["redacteur"]
-    assert par_phase == {"urgence": {1, 2, 3, 4, 7, 8, 10, 12, 13}, "rehabilitation": {4, 7, 8, 12, 13}}
-    assert vue["levee_possible"] is False and "14 compte(s) rendu(s)" in vue["levee_raison"]
+    assert par_phase == {"urgence": {1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13},
+                         "rehabilitation": {4, 6, 7, 9, 11, 12, 13}}
+    assert vue["levee_possible"] is False and "19 compte(s) rendu(s)" in vue["levee_raison"]
 
     # Intervention remise, relèvement pas encore : le refus ne cite que le relèvement, module par module.
     _remettre(client, demo, pid, phase="urgence")

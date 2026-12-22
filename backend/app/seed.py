@@ -34,7 +34,7 @@ log = logging.getLogger("cadm.seed")
 NATIONAL = ("DZ", "Algérie", 28.0339, 1.6596)
 WILAYA = ("06", "Béjaïa", 36.7509, 5.0567)
 COMMUNES = {
-    "Béjaïa": (36.7509, 5.0567), "Gouraya": (36.7756, 5.0845), "Aokas": (36.6383, 5.2461),
+    "Béjaïa": (36.7509, 5.0567), "Aokas": (36.6383, 5.2461),
     "Tichy": (36.6667, 5.1667), "Souk El Tenine": (36.615, 5.333), "Kherrata": (36.4917, 5.2833),
     "Darguina": (36.55, 5.3), "Amizour": (36.64, 4.9), "El Kseur": (36.6833, 4.85),
     "Sidi Aïch": (36.61, 4.69), "Akbou": (36.4572, 4.5347), "Tazmalt": (36.3867, 4.3994),
@@ -168,11 +168,12 @@ TYPES: dict[str, tuple[str, str, list[int], list[int]]] = {
            "Après les secousses, sortez calmement et éloignez-vous des bâtiments et des lignes électriques. "
            "Ne rentrez pas dans un bâtiment fissuré. Coupez le gaz et l'électricité.",
            _TOUS, _REHAB),
-    # C2 et C4 : répartition de la fiche 02 du plan d'intervention inondation 2024-2025 de la DPC de Béjaïa.
+    # Les 10 types suivent la fiche 02 du canevas ORSEC 2022 (décision du 18/12 ; avant, C2 et C4 suivaient le plan de la
+    # DPC de Béjaïa). C4, relèvement : le module 8 n'a pas d'étoile dans le canevas, il n'y est donc pas.
     "C2": ("Inondations",
            "Montez en hauteur. Ne traversez jamais une route inondée, à pied ou en voiture. "
            "Coupez l'électricité et éloignez-vous des oueds.",
-           [1, 2, 3, 5, 6, 7, 8, 9, 12], [6, 7, 8, 9, 12]),
+           _TOUS, _REHAB),
     "C3": ("Risques climatiques",
            "Restez à l'abri et limitez vos déplacements. Rentrez les objets qui peuvent s'envoler. "
            "En cas de forte chaleur, buvez souvent et veillez sur les personnes fragiles.",
@@ -180,7 +181,7 @@ TYPES: dict[str, tuple[str, str, list[int], list[int]]] = {
     "C4": ("Feux de forêts",
            "Éloignez-vous du feu, dans le sens opposé au vent. N'approchez pas de la zone. "
            "Fermez portes et fenêtres et suivez les consignes d'évacuation.",
-           [1, 2, 3, 4, 7, 8, 10, 12, 13], [4, 7, 8, 12, 13]),
+           [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13], [4, 6, 7, 9, 11, 12, 13]),
     "C5": ("Risques industriels et énergétiques",
            "Mettez-vous à l'abri dans un bâtiment, fermez portes et fenêtres, coupez la ventilation. "
            "N'allez pas chercher vos enfants à l'école : ils y sont protégés.",
@@ -264,6 +265,7 @@ def _referentiel_modules(db: Session) -> None:
             db.add(TypeCatastrophe(code=code, libelle=libelle, consignes=consignes))
     db.flush()
 
+    _table_des_plans_approuves(db)
     _table_fixe(db, modules)
     _deux_phases(db)
     _comptes_rendus_rehabilitation(db)
@@ -289,6 +291,28 @@ def _comptes_rendus_rehabilitation(db: Session) -> None:
     if demandes:
         log.info("Contrôle de la levée : %s compte(s) rendu(s) de relèvement demandé(s) pour les plans en cours.", demandes)
     db.flush()
+
+
+def _table_des_plans_approuves(db: Session) -> None:
+    """Fiche 02 (décret 19-59, art. 10) : un plan approuvé avant que la table « type → modules » soit copiée avec lui
+    garde la table lue jusqu'ici. Fait avant que `_table_fixe` la change, une seule fois par plan."""
+    from app.modules.redaction.models import PlanOrsec
+
+    table = [
+        {"type_code": m.type_code, "etape": m.etape, "module_numero": m.module.numero}
+        for m in db.scalars(select(ModuleParType).order_by(ModuleParType.type_code, ModuleParType.etape, ModuleParType.id))
+        if m.etape in ("urgence", "rehabilitation")
+    ]
+    if not table:
+        return
+    faits = 0
+    for plan in db.scalars(select(PlanOrsec).where(PlanOrsec.document_fige_le.is_not(None))):
+        if plan.document_fige and "modules_par_type" not in plan.document_fige:
+            plan.document_fige = {**plan.document_fige, "modules_par_type": table}
+            faits += 1
+    if faits:
+        db.flush()
+        log.info("Fiche 02 : table des modules copiée dans %s plan(s) déjà approuvé(s).", faits)
 
 
 def _table_fixe(db: Session, modules: dict[int, Module]) -> None:

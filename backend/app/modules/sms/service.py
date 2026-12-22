@@ -5,6 +5,7 @@ n'est fait. Activé (adresse, identifiant et mot de passe réglés dans l'enviro
 - `preparer` (appelé par `notifier`) met en file d'attente, dans la même transaction, un SMS pour chaque notification
   d'un événement de SMS_GATE_EVENEMENTS dont le destinataire a un rôle de SMS_GATE_ROLES et un numéro autorisé. Par
   défaut, les deux cas demandés : le PCF apprend qu'un plan ORSEC est déclenché, les citoyens reçoivent les consignes ;
+  l'évacuation annoncée aux habitants (EVACUATION_CITOYENS, EVACUATION_CITOYENS_LEVEE) s'ajoute par ce réglage ;
 - `envoyer_en_attente` (tâche de fond, à chaque tour) les envoie, un essai par tour, jusqu'à SMS_GATE_ESSAIS_MAX essais ;
   un SMS plus vieux que SMS_GATE_VALIDITE_MINUTES n'est plus envoyé (une alerte en retard d'une heure trompe plus
   qu'elle n'aide). Chaque fin (envoyé, échec, abandon) est journalisée avec l'identifiant du compte, jamais le numéro.

@@ -5,7 +5,7 @@
 import { Link } from "react-router";
 import { useAuth } from "../../application/auth/useAuth";
 import { useI18n } from "../../application/i18n";
-import { libellePlan, nomType } from "../../application/libelles";
+import { consignesDe, libellePlan, nomType } from "../../application/libelles";
 import { useSituation } from "../../application/orsec";
 import type { AlerteCitoyen } from "../../domain/alerteAutorite";
 import type { Situation } from "../../domain/orsec";
@@ -35,7 +35,7 @@ function AlertesAutorite({ alertes }: { alertes: AlerteCitoyen[] }) {
         {alertes.map((a) => (
           <div key={a.reference}>
             <strong>{t("l3.cit.alerte", { t: a.territoire.nom, type: nomType(t, lang, a.type_code, a.type) })}</strong>
-            {a.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={a.consignes} />}
+            {a.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={consignesDe(lang, a)} />}
           </div>
         ))}
       </div>
@@ -64,7 +64,7 @@ function BandeauPlan({ data }: { data: Situation }) {
                 {p.plan.exercice && <em>{t("situation.exercice")} · </em>}
                 {t("situation.plan", { plan: libellePlan(t, lang, p.plan) })} — {nomType(t, lang, p.type_code, p.type)}
               </b>
-              {p.consignes && <TexteTraduisible avant={<b> · {t("situation.consignes")} : </b>} texte={p.consignes} />}
+              {p.consignes && <TexteTraduisible avant={<b> · {t("situation.consignes")} : </b>} texte={consignesDe(lang, p)} />}
             </div>
           ))}
         </div>
@@ -84,7 +84,7 @@ function BandeauPlan({ data }: { data: Situation }) {
         </strong>
         {!plan && data.alerte_source && <span>{t("situation.alerteSource", { plan: libellePlan(t, lang, data.alerte_source) })}</span>}
         {/* Consignes écrites par l'autorité : traduisibles sur place (modèle local), en arabe ou en kabyle par exemple. */}
-        {data.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={data.consignes} />}
+        {data.consignes && <TexteTraduisible avant={<b>{t("situation.consignes")} : </b>} texte={consignesDe(lang, data)} />}
         {/* Suite 10 (lot A, P2) : après les consignes, les deux gestes utiles. */}
         <span className="situation-banner__liens">
           <Link to="/resources">{t("p2.ouAller")}</Link>

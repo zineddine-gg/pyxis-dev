@@ -12,7 +12,7 @@ URL = "/api/inondation"
 
 def test_the_dpc_plan_is_served_to_accounts_and_shelters_to_the_public(client, demo):
     js = client.get(f"{URL}/referentiel", headers=auth(demo("agent.m1.elkseur"))).json()
-    assert [m["numero"] for m in js["modules"]] == [1, 2, 3, 5, 6, 7, 8, 9, 12]  # fiche 02, inondations
+    assert [m["numero"] for m in js["modules"]] == [1, 2, 3, 5, 6, 7, 8, 9, 12]  # modules décrits par le plan de la DPC
     assert [p["code"] for p in js["phases"]] == ["alerte_1", "alerte_2", "pcf", "pco"]
     assert sum(len(p["actions"]) for p in js["phases"]) == 16
     assert js["declencheurs"][1] == "Lâchers des barrages"

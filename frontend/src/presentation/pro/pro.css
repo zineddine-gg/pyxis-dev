@@ -524,6 +524,15 @@ button.pro-kpi:hover {
   color: color-mix(in srgb, var(--role) 55%, white);
 }
 
+/* Le même lien quand c'est un bouton (ouvre une fenêtre) : sans le cadre gris du navigateur. */
+button.pro-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
 .pro-link:hover {
   text-decoration: underline;
 }

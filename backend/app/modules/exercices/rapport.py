@@ -26,9 +26,10 @@ from app.core.exceptions import ConflictError, NotFoundError
 from app.modules.auth.models import User
 from app.modules.exercices.models import AVIS_PC, ExerciceNote, ExerciceProgramme, raison_de_fin
 from app.modules.notifications.service import Evenement, notifier
-from app.modules.plans.destinataires import autorites_crise, conduit_crise
+from app.modules.plans.destinataires import autorites_crise, delegation_de, est_autorite
 from app.modules.rapports.models import DESTINATAIRE_DU_NIVEAU, DESTINATAIRE_LIBELLE, RapportLevee
 from app.modules.rapports.pdf import _date, _duree, _ligne, _Pdf, _section, _tableau, latin1
+from app.modules.territoires.models import Territoire
 from app.modules.territoires.repository import TerritoireRepository
 
 log = logging.getLogger("cadm.exercices")
@@ -173,19 +174,29 @@ class RapportExerciceService:
         cible = rapport.exercice.territoire.parent if rapport.destinataire_territoire_id else None
         return f"{libelle} — {cible.nom}" if cible is not None else libelle
 
+    def _autorite_ou_representant(self, user: User, territoire: Territoire, exercice: ExerciceProgramme) -> bool:
+        """L'autorité du territoire ; ou son représentant en cours, pour un exercice fini depuis le début de sa
+        délégation (même règle que les rapports de levée, décision du 22/12)."""
+        if est_autorite(user, territoire):
+            return True
+        delegation = delegation_de(self.db, user)
+        if delegation is None or delegation.territoire_id != territoire.id:
+            return False
+        return exercice.termine_le is None or _aware(exercice.termine_le) >= _aware(delegation.debut)
+
     def _peut_lire(self, user: User, exercice: ExerciceProgramme) -> bool:
         from app.modules.exercices.service import ExerciceService
 
         service = ExerciceService(self.db)
         territoire = exercice.territoire
-        if conduit_crise(user, territoire, self.db) or service.est_pilote(user, exercice):
+        if self._autorite_ou_representant(user, territoire, exercice) or service.est_pilote(user, exercice):
             return True
         du_territoire = user.territoire_id == territoire.id
         if du_territoire and (user.role_code == RoleCode.SECRETAIRE_GENERAL or service._pcf_secours(user)):
             return True
         # Destinataire (art. 48) : le wali de la commune et son secrétaire général, le ministre pour une wilaya.
         if territoire.type == "commune" and territoire.parent is not None:
-            return conduit_crise(user, territoire.parent, self.db) or (
+            return self._autorite_ou_representant(user, territoire.parent, exercice) or (
                 user.role_code == RoleCode.SECRETAIRE_GENERAL and user.territoire_id == territoire.parent_id)
         return user.role_code == RoleCode.MINISTRE
 

@@ -1,7 +1,7 @@
 """L4 (EQ02-453) : tente du PCO sur le terrain et poste fixe du PCF (décret 19-59, art. 31 et 38 ; le détail est un
 choix de l'application).
 
-Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 (le module 5 ne
+Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1 à 4 et 6 à 13 (le module 5 ne
 l'est pas) ; la Protection civile est engagée dès le déclenchement, les autres modules sont en attente (L1).
 """
 
@@ -95,8 +95,9 @@ def test_la_protection_civile_installe_la_tente_et_tout_est_trace(client, demo):
 
 def test_seule_la_protection_civile_du_territoire_installe(client, demo):
     pid = _plan(client, demo)
-    # PCO d'un autre module, PCF, autorité : refusés ; PCO d'un module non mobilisé : il ne lit même pas le plan.
-    for qui in ("resp.m2.elkseur", "pcf.elkseur", "apc.elkseur", "resp.m5.elkseur"):
+    # PCO et PCF d'un autre module, autorité : refusés (le directeur de la Protection civile, lui, dirige le PCO : voir
+    # test_conformite_crise.py) ; PCO d'un module non mobilisé : il ne lit même pas le plan.
+    for qui in ("resp.m2.elkseur", "pcf.m2.elkseur", "apc.elkseur", "resp.m5.elkseur"):
         assert _installer(client, demo(qui), pid).status_code == 403, qui
     # Hors du territoire : le plan n'existe pas pour lui.
     assert _installer(client, demo("resp.m1.bejaia"), pid).status_code == 404
@@ -238,30 +239,33 @@ def test_fermer_la_tente_termine_les_presences(client, demo):
 # ---------------------------------------------------------------------- poste fixe du PCF
 
 
-def test_poste_fixe_declare_par_un_pcf_puis_deplace(client, demo):
+def test_poste_fixe_choisi_par_l_autorite_jamais_par_un_pcf(client, demo):
     pid = _plan(client, demo)
     url = f"/api/plans/{pid}/postes/fixe"
     fixe = {"emplacement": "siege_autorite"}
-    # PCO, PCF d'un module non mobilisé, SG : refusés.
+    # Seule l'autorité dit où est le poste fixe (décret, art. 36) : PCO, PCF (Protection civile comprise) et SG refusés.
+    for qui in ("pcf.elkseur", "pcf.m2.elkseur"):
+        assert client.put(url, headers=auth(demo(qui)), json=fixe).status_code == 403, qui
+        assert _lire(client, demo(qui), pid).json()["peut_poste_fixe"] is False, qui
     assert client.put(url, headers=auth(demo("resp.m1.elkseur")), json=fixe).status_code == 403
     assert client.put(url, headers=auth(demo("pcf.m5.elkseur")), json=fixe).status_code == 403
     assert client.put(url, headers=auth(demo("pcf.m2.bejaia")), json=fixe).status_code == 404
     # Première déclaration : emplacement obligatoire.
-    assert client.put(url, headers=auth(demo("pcf.m2.elkseur")), json={}).status_code == 422
+    assert client.put(url, headers=auth(demo("apc.elkseur")), json={}).status_code == 422
     # Seulement un lieu prédéfini (test du 15/12) : ni lieu libre, ni position envoyée par l'écran.
     for autre in ("autre", "batiment_public", "parking"):
-        assert client.put(url, headers=auth(demo("pcf.m2.elkseur")), json={"emplacement": autre}).status_code == 422
-    lieux = {x["code"]: x for x in _lire(client, demo("pcf.m2.elkseur"), pid).json()["lieux_fixes"]}
+        assert client.put(url, headers=auth(demo("apc.elkseur")), json={"emplacement": autre}).status_code == 422
+    lieux = {x["code"]: x for x in _lire(client, demo("apc.elkseur"), pid).json()["lieux_fixes"]}
     assert set(lieux) == {"siege_autorite", "siege_protection_civile", "daira", "centre_culturel"}
     assert all(x["source"] == "lieu" for x in lieux.values())
-    res = client.put(url, headers=auth(demo("pcf.m2.elkseur")), json=fixe)
+    res = client.put(url, headers=auth(demo("apc.elkseur")), json=fixe)
     assert res.status_code == 200, res.text
     assert res.json()["nature"] == "fixe" and res.json()["emplacement"] == "Siège de l'APC ou de la wilaya"
     assert res.json()["historique"][0]["motif_code"] == "declaration"
     assert (res.json()["latitude"], res.json()["source"]) == (lieux["siege_autorite"]["latitude"], "lieu")
-    for qui in ("apc.elkseur", "pcf.elkseur", "resp.m1.elkseur", "pcf.m4.elkseur"):
+    for qui in ("pcf.m2.elkseur", "pcf.elkseur", "resp.m1.elkseur", "pcf.m4.elkseur"):
         assert len(_notifs(client, demo(qui), "POSTE_FIXE_POSITION")) == 1, qui
-    # Changement de place : motif obligatoire ; l'autorité peut aussi le faire.
+    # Changement de place : motif obligatoire.
     assert client.put(url, headers=auth(demo("apc.elkseur")), json={"emplacement": "daira"}).status_code == 422
     # Le même lieu : refusé.
     assert client.put(url, headers=auth(demo("apc.elkseur")), json={**fixe, "motif": "securite"}).status_code == 409
@@ -270,7 +274,6 @@ def test_poste_fixe_declare_par_un_pcf_puis_deplace(client, demo):
     assert res.status_code == 200, res.text
     assert res.json()["emplacement_code"] == "daira" and res.json()["latitude"] == lieux["daira"]["latitude"]
     assert [h["motif_code"] for h in res.json()["historique"]] == ["securite", "declaration"]
-    assert [h["auteur"] for h in res.json()["historique"]][1].startswith("PCF du module 2")
     libelles = _main_courante(client, demo("apc.elkseur"), pid)
     assert libelles == ["Position du poste fixe (PCF) déclarée : siège de l'APC ou de la wilaya.",
                         "Le poste fixe (PCF) change de place (sécurité du poste)."]

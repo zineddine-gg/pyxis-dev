@@ -1,7 +1,7 @@
 """OC-13 C7 (D43) : rappels automatiques des comptes rendus de module non remis (rappel au PCF, récapitulatif à
 l'autorité) et des appels restés sans réponse (rappel à l'agent, liste au PCO de son module, relance par le PCO).
 
-Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1, 2, 3, 4, 7, 8, 10, 12, 13 (le module 5 ne
+Plan de feux de forêt (C4) à El Kseur : modules mobilisés en urgence 1 à 4 et 6 à 13 (le module 5 ne
 l'est pas). Délais par défaut (choix de l'application) : 360 min pour un compte rendu, 15 min pour un appel."""
 
 from datetime import UTC, timedelta

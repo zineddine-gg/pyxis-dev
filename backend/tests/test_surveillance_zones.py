@@ -225,7 +225,7 @@ def test_each_change_alerts_civil_protection_and_module_2_when_access_is_forbidd
         assert len(notifs) == 1, compte
         assert notifs[0]["objet_type"] == "zone_risque" and notifs[0]["objet_id"] == zid
         assert BERCHICHE in notifs[0]["message"] and "normale → surveillée" in notifs[0]["message"]
-    # Ni l'auteur, ni le module 2 (la zone n'est pas interdite), ni une autre commune, ni l'autorité (RG-O18).
+    # Ni l'auteur, ni le module 2 (la zone n'est pas interdite), ni une autre commune, ni l'autorité (accès pas fermé).
     for compte in (PC, M2, PCF_M2, "resp.m1.bejaia", "pcf.bejaia", "apc.elkseur", "wali", "resp.m3.elkseur"):
         assert _notifs(client, demo(compte), "ZONE_ETAT_CHANGE") == [], compte
 
@@ -243,8 +243,12 @@ def test_each_change_alerts_civil_protection_and_module_2_when_access_is_forbidd
     assert _changer(client, demo, zid, "normale", motif="Décrue constatée sur place.").status_code == 200
     assert len(_notifs(client, demo(PCF_M2), "ZONE_ETAT_CHANGE")) == 2
     assert len(_notifs(client, demo(PC), "ZONE_ETAT_CHANGE")) == 2
-    assert _notifs(client, demo("apc.elkseur"), "ZONE_ETAT_CHANGE") == []
-    # Le journal garde les destinataires (sans l'autorité, que RG-O18 écarte).
+    # L'autorité de la commune apprend la fermeture et la réouverture, pas la simple surveillance ; le wali, sans plan
+    # de wilaya, n'est pas concerné.
+    avis = [n["message"] for n in reversed(_notifs(client, demo("apc.elkseur"), "ZONE_ETAT_CHANGE"))]
+    assert len(avis) == 2 and avis[0].startswith("Accès fermé") and avis[1].startswith("Accès rouvert")
+    assert _notifs(client, demo("wali"), "ZONE_ETAT_CHANGE") == []
+    # Le journal garde les destinataires des modules.
     dernier = _journal("ZONE_ETAT_MODIFIE")[-1]
     with database.new_session() as db:
         m2 = db.scalar(select(User.id).where(User.email == "pcf.m2.elkseur@cadm.dz"))
@@ -492,10 +496,13 @@ def test_a_wilaya_zone_alerts_the_modules_of_the_communes_where_it_lies(client, 
         assert len(notifs) == 1 and notifs[0]["objet_id"] == zid, compte
     # D30 : le PCO du module 2 d'El Kseur reçoit la charge de l'interdiction à la place.
     assert len(_notifs(client, demo(M2), "INTERDICTION_A_FAIRE_RESPECTER")) == 1
-    # Pas Béjaïa (à 19 km, non citée), ni les autres modules, ni l'autorité (RG-O18), ni l'auteur.
+    # Pas Béjaïa (à 19 km, non citée), ni les autres modules, ni l'auteur.
     for compte in ("resp.m1.bejaia", "pcf.bejaia", "resp.m2.bejaia", "pcf.m2.bejaia", "resp.m3.elkseur",
-                   "apc.elkseur", "wali", "resp.m2.wilaya"):
+                   "resp.m2.wilaya", "apc.bejaia"):
         assert _notifs(client, demo(compte), "ZONE_ETAT_CHANGE") == [], compte
+    # Accès fermé : le wali (zone de wilaya) et le président de l'APC de la commune où elle se trouve le savent.
+    for compte in ("wali", "apc.elkseur"):
+        assert len(_notifs(client, demo(compte), "ZONE_ETAT_CHANGE")) == 1, compte
     # Le module 2 de la wilaya a fermé l'accès : la Protection civile de la wilaya en est prévenue.
     assert len(_notifs(client, demo(PC_WILAYA), "ZONE_ETAT_CHANGE")) == 1
 

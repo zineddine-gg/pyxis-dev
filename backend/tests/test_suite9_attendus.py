@@ -35,24 +35,24 @@ def test_chaque_type_a_une_action_par_module_mobilise_et_par_phase():
 
 def test_un_module_non_prevu_pour_le_type_n_a_aucune_action():
     # Décision 1 du 18/12 : seuls les modules de la table du type sont mobilisés.
-    assert A.attendus("C2", 4, A.URGENCE) == []
+    assert A.attendus("C4", 5, A.URGENCE) == []
     assert A.attendus("C8", 3, A.URGENCE) == []
     assert A.attendus("C1", 1, A.RELEVEMENT) == []  # la Protection civile ne participe pas au relèvement
-    assert A.demandes_possibles(4, "C2") == []
+    assert A.demandes_possibles(5, "C4") == []
     # Les actions propres à un type ne sortent pas pour un autre type.
     codes_c1 = {a.code for a in A.attendus("C1")}
     assert "U-M08-11" in codes_c1 and "U-M08-41" not in codes_c1 and "U-M08-21" not in codes_c1
 
 
 def test_la_table_type_modules_est_lue_sans_etre_modifiee():
-    """Décision 2 du 18/12 : la table n'est pas modifiée dans cette suite (comparaison au canevas dans le rapport)."""
+    """Décision du 18/12 : la table suit la fiche 02 du canevas ORSEC 2022, C2 et C4 compris."""
     tous = list(range(1, 14))
     rehab = [4, 6, 7, 8, 9, 11, 12, 13]
     assert A.table_des_types() == {
         "C1": (tous, rehab),
-        "C2": ([1, 2, 3, 5, 6, 7, 8, 9, 12], [6, 7, 8, 9, 12]),
+        "C2": (tous, rehab),
         "C3": (tous, rehab),
-        "C4": ([1, 2, 3, 4, 7, 8, 10, 12, 13], [4, 7, 8, 12, 13]),
+        "C4": ([1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13], [4, 6, 7, 9, 11, 12, 13]),
         "C5": ([1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13], [4, 6, 7, 8, 9, 12, 13]),
         "C6": ([1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13], [4, 6, 7, 9, 12, 13]),
         "C7": ([1, 2, 3, 4, 5, 6, 9, 12, 13], [4, 6, 9, 12, 13]),
@@ -194,7 +194,7 @@ def test_route_filtres_et_erreurs(client, demo):
     assert gaz["delai"] == "delai_demande_pc_minutes" and gaz["delai_minutes"] == 30
     assert "قطع الغاز" in gaz["ar"]
     # Module non prévu pour le type : rien.
-    assert client.get(ATT, headers=pcf, params={"type_code": "C2", "module": 4}).json() == []
+    assert client.get(ATT, headers=pcf, params={"type_code": "C4", "module": 5}).json() == []
     res = client.get(ATT, headers=pcf, params={"type_code": "C99"})
     assert res.status_code == 404 and "Type de catastrophe inconnu" in res.text
     assert client.get(ATT, headers=pcf, params={"phase": "evaluation"}).status_code == 422
@@ -211,7 +211,7 @@ def test_deroule_route(client, demo):
     res = client.get(f"{ATT}/deroule/C4", headers=apc)
     assert res.status_code == 200, res.text
     corps = res.json()
-    assert corps["complet"] is True and corps["modules_urgence"] == [1, 2, 3, 4, 7, 8, 10, 12, 13]
+    assert corps["complet"] is True and corps["modules_urgence"] == [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13]
     assert corps["etapes"][0]["code"] == "U-M01-01" and corps["etapes"][-1]["code"] == "R-AU-04"
     assert client.get(f"{ATT}/deroule/C7", headers=apc).json()["complet"] is False
     assert client.get(f"{ATT}/deroule/C11", headers=apc).status_code == 404
