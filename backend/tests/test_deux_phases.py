@@ -8,6 +8,7 @@ passage en relèvement, ou à la mobilisation du module pendant la phase)."""
 from sqlalchemy import select
 
 from app.modules.organismes.models import ModuleParType
+from tests.lire_pdf import texte_continu
 from tests.conftest import EVAC_DECL, auth
 
 
@@ -182,11 +183,11 @@ def test_report_chronology_is_readable_and_complete_report_is_announced(client, 
         "missions": ["Envoyez une ambulance médicalisée au point de rendez-vous."], "precision": "Deux ambulances."}]
     assert points["derniers"][0]["module_nom"] and points["derniers"][0]["cree_le"]
     # Le PDF les résume en bref ; un rapport levé avant (sans la section) reste lisible, sans elle.
-    brut = rapport_pdf(contenu, compression=False)
-    assert b"Points de situation" in brut and b"Deux ambulances." in brut and b"POINT_SITUATION" not in brut
-    assert b"Module 3 " in brut and "Barrières posées.".encode("latin-1") in brut
-    ancien = rapport_pdf({k: v for k, v in contenu.items() if k != "points_situation"}, compression=False)
-    assert b"Points de situation" not in ancien and b"Chronologie" in ancien
+    brut = texte_continu(rapport_pdf(contenu, compression=False))
+    assert "Points de situation" in brut and "Deux ambulances." in brut and "POINT_SITUATION" not in brut
+    assert "Module 3 " in brut and "Barrières posées." in brut
+    ancien = texte_continu(rapport_pdf({k: v for k, v in contenu.items() if k != "points_situation"}, compression=False))
+    assert "Points de situation" not in ancien and "Chronologie" in ancien
     assert any(n["evenement"] == "RAPPORT_GENERAL_COMPLET" for n in _evenements(client, apc))
 
 

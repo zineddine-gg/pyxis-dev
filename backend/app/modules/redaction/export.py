@@ -7,7 +7,7 @@ from sqlalchemy.orm import object_session
 
 from app.modules.moyens.service import TYPES
 from app.modules.organismes.autorites import autorite
-from app.modules.rapports.pdf import _Pdf, _section, _tableau, latin1
+from app.modules.rapports.pdf import _Pdf, _section, _tableau, texte_pdf
 from app.modules.redaction.models import ETATS_FICHE, ETATS_PLAN, PlanOrsec
 from app.modules.redaction.referentiel import CATEGORIES, ETATS_MOYEN
 
@@ -96,7 +96,7 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
     pdf.set_auto_page_break(True, margin=16)
     pdf.add_page()
     pdf.set_font("Helvetica", "B", 16)
-    pdf.multi_cell(0, 9, latin1(plan.libelle), new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 9, texte_pdf(plan.libelle), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
     etat = ETATS_PLAN.get(plan.etat, plan.etat)
     if plan.arrete_numero:
@@ -104,8 +104,8 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
     if plan.deliberation_numero and plan.deliberation_date:
         assemblee = "APC" if plan.niveau == "commune" else "APW"
         etat += f" - délibération de l'{assemblee} n° {plan.deliberation_numero} du {plan.deliberation_date.strftime('%d/%m/%Y')}"
-    pdf.cell(0, 6, latin1(f"État : {etat}"), new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 6, latin1("Décret exécutif n° 19-59 du 2 février 2019 - canevas ORSEC"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, texte_pdf(f"État : {etat}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, texte_pdf("Décret exécutif n° 19-59 du 2 février 2019 - canevas ORSEC"), new_x="LMARGIN", new_y="NEXT")
 
     zones = zones_du_plan(plan)
     if zones:
@@ -125,9 +125,9 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
         pdf.set_font("Helvetica", "I", 9)
         qui = autorite(f.module.numero, plan.niveau)["detail"]
         if qui:
-            pdf.multi_cell(0, 5, latin1(f"Responsable du module (PCF) : {qui}"), new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(0, 5, texte_pdf(f"Responsable du module (PCF) : {qui}"), new_x="LMARGIN", new_y="NEXT")
         humains = moyens_humains(f)
-        pdf.cell(0, 5, latin1(
+        pdf.cell(0, 5, texte_pdf(
             f"Fiche : {ETATS_FICHE.get(f.etat, f.etat)} - moyens humains : {humains['cadre']} cadre(s), "
             f"{humains['maitrise']} agent(s) de maîtrise, {humains['execution']} agent(s) d'exécution"),
             new_x="LMARGIN", new_y="NEXT")
@@ -151,10 +151,10 @@ def plan_pdf(plan: PlanOrsec, compression: bool = True) -> bytes:
                 continue
             pdf.ln(1)
             pdf.set_font("Helvetica", "B", 10)
-            pdf.cell(0, 6, latin1(titre), new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(0, 6, texte_pdf(titre), new_x="LMARGIN", new_y="NEXT")
             pdf.set_font("Helvetica", "", 10)
             for m in missions:
-                pdf.multi_cell(0, 5, latin1(f"- {m}"), new_x="LMARGIN", new_y="NEXT")
+                pdf.multi_cell(0, 5, texte_pdf(f"- {m}"), new_x="LMARGIN", new_y="NEXT")
         if f.moyens:
             pdf.ln(1)
             _tableau(
@@ -197,9 +197,9 @@ def _actes_signes(pdf: _Pdf, plan: PlanOrsec) -> None:
         if pdf.get_y() > pdf.h - 70:
             pdf.add_page()
         pdf.set_font("Helvetica", "B", 10)
-        pdf.cell(0, 6, latin1(titre), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, texte_pdf(titre), new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", "", 10)
-        pdf.cell(0, 5, latin1(f"{c.nom} - {c.territoire} - le {c.le.strftime('%d/%m/%Y')}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 5, texte_pdf(f"{c.nom} - {c.territoire} - le {c.le.strftime('%d/%m/%Y')}"), new_x="LMARGIN", new_y="NEXT")
         haut, x = pdf.get_y() + 1, pdf.l_margin
         posees = 0
         for sorte in ("cachet", "signature"):
@@ -210,5 +210,5 @@ def _actes_signes(pdf: _Pdf, plan: PlanOrsec) -> None:
             posees += 1
         pdf.set_y(haut + (34 if posees else 0))
         if not posees:
-            pdf.cell(0, 5, latin1("(aucune image déposée)"), new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(0, 5, texte_pdf("(aucune image déposée)"), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(3)

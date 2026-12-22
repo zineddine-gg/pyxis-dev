@@ -11,6 +11,7 @@ from app.modules.journal.models import Journal
 from app.modules.rapports.models import RapportLevee
 from app.modules.rapports.pdf import rapport_pdf
 from tests.conftest import EVAC_DECL, auth
+from tests.lire_pdf import texte_continu
 from tests.levee import remettre_comptes_rendus
 
 PCF_PC, PCF_M2, PCF_M3, PCO_M2, PCO_M3 = "pcf.elkseur", "pcf.m2.elkseur", "pcf.m3.elkseur", "resp.m2.elkseur", "resp.m3.elkseur"
@@ -129,9 +130,9 @@ def test_decisions_dans_le_rapport_de_levee_et_registre_ferme(client, demo, db):
     assert any(e["action"] == "Décision d'un PCF" for e in contenu["chronologie"])
     # PDF : section des décisions avec la précision.
     assert client.get(f"/api/rapports/{rapport_id}/pdf", headers=apc).status_code == 200
-    texte = rapport_pdf(contenu, compression=False)
-    assert rb"cisions des PCF \(1\)" in texte and b"Barrage filtrant au carrefour nord." in texte
+    texte = texte_continu(rapport_pdf(contenu, compression=False))
+    assert "cisions des PCF (1)" in texte and "Barrage filtrant au carrefour nord." in texte
     # Un rapport levé avant la tâche 8 n'a pas la clé : la section n'apparaît pas.
     contenu.pop("decisions_pcf")
-    assert b"cisions des PCF" not in rapport_pdf(contenu, compression=False)
+    assert "cisions des PCF" not in texte_continu(rapport_pdf(contenu, compression=False))
 

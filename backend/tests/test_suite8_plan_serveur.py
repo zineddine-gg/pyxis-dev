@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import NullPool
 
 from tests.conftest import auth, register
+from tests.lire_pdf import texte_continu
 from tests.plan_orsec_l5 import approuver
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
@@ -284,13 +285,13 @@ def test_le_pdf_contient_cachets_et_signatures(client_serveur):
         res = client_serveur.get(f"/api/plans-orsec/{plan['id']}/export.pdf",
                                  headers=_jeton(client_serveur, ps.UNITES[unite]["sg"]))
         assert res.status_code == 200 and res.content.startswith(b"%PDF")
-        contenu = _flux(res.content)
-        assert b"Approbation, visa et secr" in contenu
-        assert rb"Secr" + b"\xe9" + rb"tariat du plan \(Protection civile\)" in contenu
+        contenu = texte_continu(res.content)
+        assert "Approbation, visa et secrétariat" in contenu
+        assert "Secrétariat du plan (Protection civile)" in contenu
         nb_actes = 3 if unite == "elkseur" else 2
         # Deux images (cachet et signature) par acte, chacune avec son masque de transparence.
         assert res.content.count(b"/Subtype /Image") >= 2 * nb_actes
-        assert b"aucune image d\xe9pos\xe9e" not in contenu
+        assert "aucune image déposée" not in contenu
 
 
 # ---------------------------------------------------------------------- images fictives

@@ -19,6 +19,7 @@ from app.modules.rapports.pdf import rapport_pdf
 from app.modules.redaction.service import RedactionService
 from app.modules.auth.repository import UserRepository
 from tests.conftest import EVAC_DECL, auth
+from tests.lire_pdf import texte_continu
 from tests.levee import remettre_comptes_rendus
 
 ALGERIE = 1  # heure d'Algérie = UTC+1
@@ -187,8 +188,8 @@ def test_restitution_rapport_de_levee_et_apres_la_levee(client, demo, db):
     assert {r["id"]: r for r in contenu["requisitions"]}[rid2]["etat_retour"] == "Rendu avec une usure normale"
     # PDF : section des réquisitions.
     assert client.get(f"/api/rapports/{rapport_id}/pdf", headers=auth(apc)).status_code == 200
-    texte = rapport_pdf(contenu, compression=False)
-    assert rb"quisitions \(2\)" in texte and b"Transports Amrani" in texte
+    texte = texte_continu(rapport_pdf(contenu, compression=False))
+    assert "quisitions (2)" in texte and "Transports Amrani" in texte
 
 
 # ---------------------------------------------------------------------- contrôle des moyens

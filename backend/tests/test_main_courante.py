@@ -8,6 +8,7 @@ import re
 
 from tests.conftest import EVAC_DECL, auth, territoire_id
 from tests.levee import remettre_comptes_rendus
+from tests.lire_pdf import texte_continu
 from tests.renfort_validation import envoyer_renfort, renforts_a_decider, valider_renforts
 
 MOTIF_HC = "Motif-hors-controle-confidentiel"
@@ -326,8 +327,8 @@ def test_rapport_de_levee_reprend_la_main_courante(client, demo):
     assert "Point de situation d'un module" not in actions and contenu["points_situation"]["total"] == 1
     assert all({"date", "action", "acteur"} <= set(e) for e in chrono)
     assert [e["detail"] for e in chrono if e["action"] != "Agent présent"][0] == lignes[0]["libelle"]
-    brut = rapport_pdf(contenu, compression=False)
-    assert b"Renfort accept" in brut and b"RENFORT_ACCEPTE" not in brut
+    brut = texte_continu(rapport_pdf(contenu, compression=False))
+    assert "Renfort accepté" in brut and "RENFORT_ACCEPTE" not in brut
 
 
 # ---------------------------------------------------------------------- relecture : hors de contrôle sans PCF
