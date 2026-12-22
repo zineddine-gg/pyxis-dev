@@ -1,6 +1,7 @@
-"""Contrôles de cohérence d'un plan ORSEC rédigé (CC-01 à CC-12).
+"""Contrôles de cohérence d'un plan ORSEC rédigé (CC-01 à CC-15).
 
-CC-01 à CC-10 sont bloquants pour la soumission ; CC-11 (moyens matériels recensés) et CC-12 (missions rangées
+CC-01 à CC-10 et CC-13 à CC-15 (décret 19-59, art. 9, voir `preparation`) sont bloquants pour la soumission ;
+CC-11 (moyens matériels recensés) et CC-12 (missions rangées
 par phase, correction L5 du 11/12) sont des avertissements.
 Les contrôles propres à une fiche (CC-02 à CC-05, CC-07 à CC-11) sont aussi passés à la remise par le PCF et à
 la validation par le secrétaire général : une fiche incomplète ne peut être ni remise ni validée.
@@ -17,6 +18,7 @@ from sqlalchemy.orm import Session, object_session
 from app.core.access.permissions import ROLES, RoleCode
 from app.modules.auth.models import User
 from app.modules.auth.repository import UserRepository
+from app.modules.redaction import preparation
 from app.modules.redaction.models import FichePlan, PlanOrsec
 from app.modules.redaction.referentiel import SUPPLEANTS, numero
 from app.modules.territoires.repository import TerritoireRepository
@@ -40,6 +42,10 @@ LIBELLES = {
     # Correction L5 (11/12) : loi 24-04, art. 89 (missions de chaque intervenant pour chaque étape). Choix de
     # l'application : avertissement seulement, un module peut n'avoir aucune mission en relèvement.
     "CC-12": "Chaque module range ses missions entre la phase d'urgence et la phase de relèvement",
+    # Suite 13, tâche 100 : décret 19-59, art. 9 (cartographie, historicité, synthèse de l'analyse des risques).
+    "CC-13": "Au moins une zone à risque est sur la carte",
+    "CC-14": "L'historique des catastrophes est rempli, ou « aucune catastrophe connue » est déclaré",
+    "CC-15": "La synthèse de l'analyse des risques est écrite ou jointe",
 }
 NON_BLOQUANTS = {"CC-11", "CC-12"}
 CODES_FICHE = ("CC-02", "CC-03", "CC-04", "CC-05", "CC-07", "CC-08", "CC-09", "CC-10")
@@ -167,6 +173,7 @@ def controler(plan: PlanOrsec, comptes: dict[int, User] | None = None) -> list[d
                 if deja is not None and deja[0] != identite(p):
                     resultats["CC-06"].append(f"{t} : {deja[1]} et {nom_de(p)}")
                 proprietaires.setdefault(t, (identite(p), nom_de(p)))
+    resultats.update(preparation.manques(object_session(plan), plan))
 
     return [
         {"code": code, "libelle": LIBELLES[code], "ok": not details, "bloquant": code not in NON_BLOQUANTS,
@@ -193,6 +200,13 @@ _FINS_AR = {
     "compte d'un autre module": "حساب مقياس آخر",
     "e-mail manquant": "البريد الإلكتروني ناقص",
 }
+# Suite 13, tâche 100.
+_PREPARATION_AR = {
+    "Aucune zone à risque sur la carte du territoire": "لا توجد أي منطقة معرضة للخطر على خريطة الإقليم",
+    "Historique vide : saisissez les catastrophes passées ou déclarez « aucune catastrophe connue »":
+        "تاريخ الكوارث فارغ: سجّلوا الكوارث السابقة أو صرّحوا بـ « لا توجد كارثة معروفة »",
+    "Synthèse de l'analyse des risques absente": "خلاصة تحليل الأخطار غير موجودة",
+}
 _SUPPLEANTS = re.compile(r"(\d+) suppléant\(s\) sur (\d+)")
 _PERSONNE = re.compile(r"M(\d+) — (responsable|agent|suppléant (\d+)) (.+?)(?: : (.+))?")
 _MODULE = re.compile(r"(?:M|Module )(\d+) : (.+)")
@@ -205,6 +219,8 @@ def _nom_ar(nom: str) -> str:
 
 def detail_ar(detail: str) -> str:
     """Version arabe d'un détail de contrôle ; le détail tel quel si sa forme n'est pas connue."""
+    if detail in _PREPARATION_AR:
+        return _PREPARATION_AR[detail]
     m = _PERSONNE.fullmatch(detail)
     if m:
         role = f"المستخلف {m.group(3)}" if m.group(3) else _ROLES_AR[m.group(2)]

@@ -50,6 +50,8 @@ export const GROUPES_PHRASES = {
   leveeVeille: 3,
   // Lot 1 (18/12) : description du signalement d'exercice envoyé par le pilote
   signalementExercice: 4,
+  // Suite 13, tâche 100 : intertitres de la synthèse de l'analyse des risques
+  syntheseRisques: 5,
 } as const;
 
 export type GroupePhrases = keyof typeof GROUPES_PHRASES;

@@ -385,6 +385,10 @@ _ADDED_COLUMNS = {
     # ajoutées : une base reprise et une base neuve restent identiques.
     # Décret 19-59, art. 10 (09/12) : visa du wali sur le plan communal approuvé par le P/APC.
     "plans_orsec_redaction": {"rappel_revision_le": "TIMESTAMP WITH TIME ZONE", "periode_id": "INTEGER",
+                              # Suite 13, tâche 100 : synthèse des risques et « aucune catastrophe connue »
+                              "synthese_risques": "TEXT", "synthese_fichier": "VARCHAR(80)",
+                              "synthese_le": "TIMESTAMP WITH TIME ZONE", "synthese_par_id": "INTEGER",
+                              "aucune_catastrophe_le": "TIMESTAMP WITH TIME ZONE", "aucune_catastrophe_par_id": "INTEGER",
                               "vise_par_id": "INTEGER", "vise_le": "TIMESTAMP WITH TIME ZONE",
                               # L5 : délibération de l'APC / APW et scans signés du plan et du visa
                               "deliberation_numero": "VARCHAR(40)", "deliberation_date": "DATE",

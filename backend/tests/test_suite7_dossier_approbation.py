@@ -202,7 +202,8 @@ def test_actes_signes_joints_par_l_autorite(client, demo, db):
     assert approuver(client, apc, pid).status_code == 200
     assert viser(client, demo("wali"), pid).status_code == 200
     assert _joindre(client, apc, pid, "arrete_approbation").status_code == 200
-    assert len(_journal(db, "PLAN_ORSEC_ACTE_JOINT")) == 5
+    # Quatre dépôts, celui de la délibération refait par `approuver` (tâche 100 : obligatoire), et le dernier.
+    assert len(_journal(db, "PLAN_ORSEC_ACTE_JOINT")) == 6
 
 
 # ---------------------------------------------------------------------- écran (fiche « التأشيرة », profil)

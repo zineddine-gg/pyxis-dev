@@ -1002,6 +1002,9 @@
 .canv-org--module { margin-block: 1rem; }
 .canv-org__groupe { display: grid; gap: 0.5rem; justify-items: center; padding: 0.6rem; border: 1px dashed #c9c2b5; border-radius: 4px; }
 .canv-texte-fr { text-align: left; font-family: inherit; }
+/* Suite 13, tâche 100 : synthèse de l'analyse des risques (texte dans sa langue, image jointe sur une feuille). */
+.canv-synthese { white-space: pre-line; text-align: start; overflow-wrap: anywhere; }
+.canv-synthese-image { display: block; max-width: 100%; max-height: 210mm; margin-inline: auto; object-fit: contain; }
 .canv-annexe-phase { margin-block: 0.6rem; }
 .canv-list--compacte { margin-block: 0.2rem; font-size: 0.9em; }
 .canv-form { margin-block: 0.8rem; }

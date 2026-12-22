@@ -10,8 +10,9 @@ import { useSearchParams } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { I18nContext, translate, useI18n, type I18nContextValue } from "../../../application/i18n";
 import { traduireContenu } from "../../../application/i18n/contenu";
+import { useImageSynthese } from "../../../application/cachets";
 import { useReferentiel } from "../../../application/orsec";
-import { usePlansOrsec, useReferentielInondation, useZonesRisque } from "../../../application/sprint3";
+import { usePlansOrsec, usePreparation, useReferentielInondation, useZonesRisque } from "../../../application/sprint3";
 import { useAsync } from "../../../application/useAsync";
 import { redactionApi } from "../../../data/sprint3Api";
 import { CANEVAS, TYPES_AR, repartirMembres } from "../../../domain/canevas";
@@ -160,6 +161,10 @@ export default function ConsultationPlanPage() {
   const docState = useAsync(() => (plan ? redactionApi.document(plan.id) : Promise.resolve(null)), [plan?.id, fichesKey]);
   const doc = docState.data ?? null;
   const historique = useAsync(() => (plan ? redactionApi.historique(plan.id) : Promise.resolve(null)), [plan?.id]);
+  // Suite 13, tâche 100 : synthèse des risques et déclaration « aucune catastrophe connue » (imprimées dans le plan).
+  const preparation = usePreparation(plan?.id ?? null).data ?? null;
+  const syntheseImage = useImageSynthese(plan?.id ?? null,
+    preparation?.piece?.startsWith("image/") ? (preparation.synthese_le ?? "image") : null);
   const [moduleFiltre, setModuleFiltre] = useState<number | null>(null);
   const [recherche, setRecherche] = useState("");
   const [impression, setImpression] = useState(false);
@@ -216,6 +221,7 @@ export default function ConsultationPlanPage() {
     moyens: Object.fromEntries(fiches.map((f) => [f.module_numero, f.moyens.length])),
     signales: compter((doc?.moyens_a_signaler ?? []).map((x) => x.module_numero)),
     reserves: doc?.reserves?.length ?? 0,
+    synthese: { texte: preparation?.synthese ?? "", piece: !!preparation?.piece },
     typesConsignes: typesConsignes.map(({ code, libelle }) => ({ code, libelle })),
     interventionInondation: inondationRef !== null,
   };
@@ -282,6 +288,8 @@ export default function ConsultationPlanPage() {
         historique: historique.data ?? null,
         historiqueChargement: historique.loading,
         rechargerHistorique: historique.reload,
+        preparation,
+        syntheseImage,
         typesConsignes,
         inondation: inondationRef,
         impression,

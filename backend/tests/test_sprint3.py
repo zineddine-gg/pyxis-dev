@@ -19,7 +19,7 @@ from tests.commission import tenir_commission
 from tests.conftest import EVAC_DECL, auth, evac_decl
 from tests.levee import remettre_comptes_rendus
 from tests.lire_pdf import texte_continu
-from tests.plan_orsec_l5 import approuver, viser
+from tests.plan_orsec_l5 import approuver, rendre_pret, viser
 
 # ---------------------------------------------------------------------- outils
 
@@ -368,6 +368,8 @@ def test_coherence_checks_cc01_to_cc12(client, demo, db):
     for fiche in plan.fiches:
         _remplir(db, fiche)
     db.commit()
+    rendre_pret(plan.id)
+    db.refresh(plan)
     assert all(c["ok"] for c in cc.controler(plan)), [c for c in cc.controler(plan) if not c["ok"]]
 
     def casse(regle, action, bloquant=True):
@@ -403,7 +405,7 @@ def test_submission_is_blocked_until_checks_pass(client, demo):
     res = client.post(f"/api/plans-orsec/{plan['id']}/soumettre", headers=auth(sg))
     assert res.status_code == 422 and "CC-01" in res.json()["detail"]
     controles = client.get(f"/api/plans-orsec/{plan['id']}/controles", headers=auth(sg)).json()
-    assert [c["code"] for c in controles] == [f"CC-{i:02d}" for i in range(1, 13)]
+    assert [c["code"] for c in controles] == [f"CC-{i:02d}" for i in range(1, 16)]
     assert next(c for c in controles if c["code"] == "CC-01")["ok"] is False
     assert [c["code"] for c in controles if not c["bloquant"]] == ["CC-11", "CC-12"]
 

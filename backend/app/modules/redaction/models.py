@@ -81,6 +81,15 @@ class PlanOrsec(Base):
     # du territoire : {"deliberation" | "arrete_designation" | "arrete_approbation": {"fichier": nom, "le": iso}}.
     # Colonne ajoutée (database.py).
     scans_actes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Suite 13, tâche 100 (décret 19-59, art. 9) : synthèse de l'analyse des risques (texte dicté, document joint, ou les
+    # deux) et déclaration « aucune catastrophe connue » du secrétaire général. Écrites en rédaction seulement, donc
+    # figées avec la version. Colonnes ajoutées (database.py).
+    synthese_risques: Mapped[str | None] = mapped_column(Text, nullable=True)
+    synthese_fichier: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    synthese_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    synthese_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    aucune_catastrophe_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    aucune_catastrophe_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
     # Suite 4, tâche 26 : copie du document du plan (D48 : fiches, désignations, commission, moyens à signaler, réserves)
     # figée à l'approbation définitive (entrée en vigueur, ou approbation pour le prochain semestre). L'écran et
     # l'impression d'un plan figé lisent cette copie ; vide pour un plan figé avant cette tâche.

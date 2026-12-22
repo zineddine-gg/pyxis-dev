@@ -37,6 +37,7 @@ import {
   type MotifRetraitHistorique,
   type Personne,
   type PlanOrsec,
+  type PreparationPlan,
 } from "../../../domain/redaction";
 import type { ZoneRisque } from "../../../domain/risques";
 import { MAP_COLORS } from "../../couleurs";
@@ -65,6 +66,9 @@ export type ContexteCanevas = {
   historique: HistoriqueCatastrophes | null;
   historiqueChargement: boolean;
   rechargerHistorique: () => void;
+  /** Suite 13, tâche 100 : synthèse des risques et « aucune catastrophe connue » ; image jointe déjà chargée. */
+  preparation: PreparationPlan | null;
+  syntheseImage: string | null;
   typesConsignes: (TypeDoc & { consignes: string })[];
   inondation: ReferentielInondation | null;
   impression: boolean;
@@ -397,6 +401,7 @@ function Territoire({ ctx }: { ctx: ContexteCanevas }) {
         <li>التنظيم الإداري {niveau === "wilaya" ? "للولاية" : "للبلدية"}.</li>
         <li>
           ملخص تحليلي حول الأخطار المعرضة لها {e} وكذا الأخطار المشتركة مع {niveau === "wilaya" ? "الولايات" : "البلديات"} المجاورة.
+          {(ctx.preparation?.synthese || ctx.preparation?.piece) && ` (انظر البطاقة ${numeroFiche("annexes", niveau)}أ.)`}
         </li>
       </ol>
       <div className="canv-box">
@@ -572,7 +577,12 @@ function F01Historique({ ctx, debut, fin, derniere }: { ctx: ContexteCanevas; de
           <tbody>
             {lignes.length === 0 && (
               <tr>
-                <td colSpan={actions ? 6 : 5}>{ctx.historiqueChargement ? "…" : "لا توجد كارثة مسجلة."}</td>
+                <td colSpan={actions ? 6 : 5}>
+                  {ctx.historiqueChargement ? "…"
+                    : ctx.preparation?.aucune_catastrophe_le
+                      ? `لا توجد أي كارثة معروفة (تصريح الأمين العام بتاريخ ${dateAr(ctx.preparation.aucune_catastrophe_le)}).`
+                      : "لا توجد كارثة مسجلة."}
+                </td>
               </tr>
             )}
             {lignes.slice(debut, fin).map((l) => (
@@ -1850,6 +1860,31 @@ function AnnexesEtude({ ctx }: { ctx: ContexteCanevas }) {
   );
 }
 
+/** Suite 13, tâche 100 (décret 19-59, art. 9) : la synthèse écrite par le secrétaire général, dans sa langue, puis le
+ *  document joint (une image est imprimée ; un PDF est cité, à joindre au plan imprimé). */
+function AnnexesSynthese({ ctx, debut, fin, premiere, document }: {
+  ctx: ContexteCanevas;
+  debut: number;
+  fin: number;
+  premiere: boolean;
+  document: boolean;
+}) {
+  return (
+    <>
+      {premiere && <H4>خلاصة تحليل الأخطار</H4>}
+      {document ? (
+        ctx.syntheseImage ? (
+          <img className="canv-synthese-image" src={ctx.syntheseImage} alt="خلاصة تحليل الأخطار (وثيقة مرفقة)" />
+        ) : (
+          <p className="canv-para">الخلاصة مرفقة بالمخطط في وثيقة مستقلة.</p>
+        )
+      ) : (
+        <p className="canv-para canv-synthese" dir="auto">{(ctx.preparation?.synthese ?? "").slice(debut, fin).trim()}</p>
+      )}
+    </>
+  );
+}
+
 function AnnexesAlerte({ ctx, typeCode }: { ctx: ContexteCanevas; typeCode: string }) {
   const n = numeroFiche("annexes", ctx.niveau);
   const type = ctx.typesConsignes.find((t) => t.code === typeCode);
@@ -1954,6 +1989,7 @@ function Contenu({ page, ctx }: { page: PageCanevas; ctx: ContexteCanevas }) {
     case "approbation-designations": return <ApprobationDesignations ctx={ctx} />;
     case "approbation-visa": return <ApprobationVisa ctx={ctx} />;
     case "annexes-etude": return <AnnexesEtude ctx={ctx} />;
+    case "annexes-synthese": return <AnnexesSynthese ctx={ctx} debut={page.debut} fin={page.fin} premiere={page.premiere} document={page.derniere} />;
     case "annexes-alerte": return <AnnexesAlerte ctx={ctx} typeCode={page.typeCode} />;
     case "annexes-intervention": return <AnnexesIntervention ctx={ctx} />;
   }

@@ -57,6 +57,7 @@ from app.modules.rapports.router import comptes_rendus_router
 from app.modules.rapports.router import router as rapports_router
 from app.modules.redaction.router import demandes_comptes_router, fiches_router
 from app.modules.redaction.router import router as redaction_router
+from app.modules.redaction.preparation_router import router as preparation_router
 from app.modules.renforts.router import router as renforts_router
 from app.modules.risques.router import missions_router as missions_zone_router
 from app.modules.risques.router import public_router as zones_interdites_router
@@ -219,6 +220,7 @@ def create_app() -> FastAPI:
         rapports_router,
         comptes_rendus_router,
         redaction_router,
+        preparation_router,  # suite 13, tâche 100
         fiches_router,
         demandes_comptes_router,
         risques_router,

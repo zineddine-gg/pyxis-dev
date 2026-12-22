@@ -7,7 +7,8 @@ porté jusqu'à « en vigueur » par les services de l'application, comme dans l
 
 Pour chaque territoire, dans cet ordre :
 1. le secrétaire général ouvre la rédaction ; chaque directeur (PCF) remplit sa fiche (lui-même responsable, ses deux
-   suppléants, ses cinq agents, ses moyens, les missions du canevas rangées par phase) et la remet ; le SG la valide ;
+   suppléants, ses cinq agents, ses moyens, les missions du canevas rangées par phase) et la remet ; le SG la valide,
+   écrit la synthèse des risques (« SPÉCIMEN ») et déclare « aucune catastrophe connue » si l'historique est vide ;
 2. commission : convocation par le SG, accusé de lecture des 13 directeurs, 13 présents, remarques, PV rédigé par le
    secrétariat (Protection civile, module 1) puis relu et clos par le SG ;
 3. soumission par le SG ;
@@ -43,6 +44,8 @@ ARRETE = "SPÉCIMEN 01/2026"
 DELIBERATION = "SPÉCIMEN 01/2026"
 TEXTE_PV = ("Procès-verbal d'essai (jeu de données du serveur, document fictif) : la commission a examiné le projet de "
             "plan ORSEC ; les treize modules étaient présents ; les remarques sont jointes ; aucune réserve.")
+SYNTHESE = ("SPÉCIMEN : synthèse d'essai (jeu de données du serveur, document fictif). La vraie synthèse de l'analyse des "
+            "risques est écrite ou jointe par le secrétaire général.")
 REMARQUES = {
     2: "Remarque d'essai (donnée fictive) : numéros des suppléants vérifiés avec le module.",
     3: "Remarque d'essai (donnée fictive) : liste des agents à revoir au prochain semestre.",
@@ -209,11 +212,22 @@ class Etapes:
                     "missions": urgence, "missions_releve": releve, **({"moyens": moyens} if moyens else {})})
                 self.post(f"{url}/remettre", pcf)
             self.post(f"{url}/revue", sg, {"valider": True})
+        self.preparer(plan["id"], sg)
         controles = self.get(f"/api/plans-orsec/{plan['id']}/controles", sg)
         rouges = [c["code"] for c in controles if not c["ok"]]
         if rouges:
             raise ds.Refus(f"Plan {plan['id']} : contrôles non satisfaits : {', '.join(rouges)}.")
         return self.get(f"/api/plans-orsec/{plan['id']}", sg)
+
+    def preparer(self, pid: int, sg: str) -> None:
+        """Suite 13, tâche 100 (décret 19-59, art. 9) : synthèse des risques et historique, exigés pour soumettre. Rien
+        n'est remplacé si le SG les a déjà remplis. Les zones à risque viennent du référentiel de l'application."""
+        etat = self.get(f"/api/plans-orsec/{pid}/preparation", sg)
+        url = f"/api/plans-orsec/{pid}/preparation"
+        if not etat["synthese"] and not etat["piece"]:
+            self.api.appel("PUT", f"{url}/synthese", self.j(sg), json={"texte": SYNTHESE})
+        if not etat["evenements"] and not etat["aucune_catastrophe_le"]:
+            self.api.appel("PUT", f"{url}/aucune-catastrophe", self.j(sg), json={"declare": True})
 
     # 2. commission
     def commission(self, unite: str, plan: dict) -> None:
@@ -266,6 +280,8 @@ class Etapes:
             self.deposer_cachet(u["autorite"], legende, 3 if unite == "elkseur" else 5)
             self.fichier(f"/api/plans-orsec/{pid}/scan-plan", u["autorite"], "plan-specimen.pdf",
                          scan_specimen(f"Plan ORSEC - {u['niveau']} - scan d'essai"), "application/pdf")
+            self.fichier(f"/api/plans-orsec/{pid}/scans-actes/deliberation", u["autorite"], "deliberation-specimen.pdf",
+                         scan_specimen("Délibération - scan d'essai"), "application/pdf")
             jour = datetime.now(ALGERIE).date().isoformat()
             plan = self.post(f"/api/plans-orsec/{pid}/decision", u["autorite"], {
                 "approuver": True, "arrete_numero": ARRETE, "deliberation_numero": DELIBERATION,
