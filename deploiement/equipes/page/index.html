@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Les plateformes des équipes</title>
+    <style>
+      :root { color-scheme: light dark; --fond: #f5f6f8; --carte: #fff; --texte: #1b2430; --doux: #55606e; --bord: #d5dae1; --accent: #b3261e; }
+      @media (prefers-color-scheme: dark) {
+        :root { --fond: #12161c; --carte: #1b222b; --texte: #eef1f5; --doux: #aab4c0; --bord: #333d49; --accent: #ff8a80; }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 32px 16px; background: var(--fond); color: var(--texte); font: 17px/1.5 system-ui, "Segoe UI", Tahoma, sans-serif; }
+      main { max-width: 640px; margin: 0 auto; }
+      h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; }
+      .ar { font-size: 1.1em; }
+      ul { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; }
+      a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 18px; background: var(--carte); color: inherit; border: 1px solid var(--bord); border-radius: 10px; text-decoration: none; }
+      a:hover, a:focus-visible { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+      strong { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Choisissez une plateforme</h1>
+      <h1 class="ar" lang="ar" dir="rtl">اختر منصة</h1>
+      <!-- Liens relatifs : la page marche quelle que soit l'adresse du serveur. Noms des projets : à compléter par les équipes. -->
+      <ul>
+        <li><a href="../equipe1/"><strong>Équipe 1</strong><strong lang="ar" dir="rtl">الفريق 1</strong></a></li>
+        <li><a href="../"><strong>Équipe 2 : CADM</strong><strong lang="ar" dir="rtl">الفريق 2: CADM</strong></a></li>
+        <li><a href="../equipe3/"><strong>Équipe 3</strong><strong lang="ar" dir="rtl">الفريق 3</strong></a></li>
+      </ul>
+    </main>
+  </body>
+</html>

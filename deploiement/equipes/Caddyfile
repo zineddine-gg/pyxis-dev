@@ -1,0 +1,53 @@
+# Une adresse HTTPS par équipe (suite 14, tâche 106, version « un port par équipe »). À copier dans /home/iot/Caddyfile.
+# Chaque équipe a son port : le navigateur sépare les sites, aucun ne peut lire la connexion d'un autre.
+# /equipe1 et /equipe3 restent : ils renvoient vers le port de l'équipe. Installation : INSTALLATION.md.
+# La fac doit rediriger les ports publics 8444 et 8445 vers 10.19.0.14 (mêmes numéros).
+{
+	default_sni 41.111.207.117
+}
+
+# Équipe 2 (CADM) : port 443, à la racine.
+41.111.207.117 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+
+	# Page qui mène vers les équipes : https://41.111.207.117/equipes/
+	redir /equipes /equipes/
+	handle_path /equipes/* {
+		root * /home/iot/cadm/deploiement/equipes/page
+		file_server
+	}
+
+	# Les chemins des équipes renvoient vers leur port (rien de leur site ne passe par l'adresse de CADM).
+	@equipe1 path /equipe1 /equipe1/*
+	redir @equipe1 https://41.111.207.117:8444/ 302
+	@equipe3 path /equipe3 /equipe3/*
+	redir @equipe3 https://41.111.207.117:8445/ 302
+
+	handle {
+		reverse_proxy localhost:8090
+	}
+}
+
+# Équipe 1 : https://41.111.207.117:8444/ (leur appli tourne sur 5173, rien à changer chez eux).
+41.111.207.117:8444 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy localhost:5173
+}
+
+# Équipe 3 : https://41.111.207.117:8445/ (leur appli tourne sur 8020).
+41.111.207.117:8445 {
+	tls {
+		issuer acme {
+			profile shortlived
+		}
+	}
+	reverse_proxy localhost:8020
+}
