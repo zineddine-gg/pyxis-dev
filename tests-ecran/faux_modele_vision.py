@@ -1,8 +1,8 @@
 """Suite 5, tâche 36 : faux modèle de vision pour le thème 8, sans carte graphique ni Ollama.
 
 Petit serveur HTTP (bibliothèque standard de Python seulement) qui répond à `POST /vision/analyser` comme le service
-IA. Il ne regarde pas l'image : il lit le mot d'essai que `theme8_analyse_photo.py` écrit dans les images qu'il dessine
-(bloc texte `cadm-essai` du PNG) et rend une réponse fixée (`ai-service/eval/vision/faux_modele.py`). Le mot
+IA. Il ne regarde pas l'image : il reconnaît les dessins de `images_essai.py` à leur largeur (une par dessin, `MOTS`) et
+rend une réponse fixée (`ai-service/eval/vision/faux_modele.py`). Toute autre image donne la réponse « rien ». Le dessin
 `illisible` donne une erreur 422 (image illisible), pour voir l'état « analyse impossible » et le bouton Relancer.
 
 Ses réponses ne mesurent rien : elles servent seulement à voir les écrans.
@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
+import struct
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -29,14 +29,20 @@ sys.path.insert(0, str(RACINE / "ai-service" / "eval" / "vision"))
 
 from faux_modele import reponse_pour  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from images_essai import LARGEUR, MOTS  # noqa: E402
+
 PORT_PAR_DEFAUT = 8124
-MARQUE = re.compile(rb"cadm-essai\x00([a-z_]{1,30})")
+DEBUT_PNG = b"\x89PNG\r\n\x1a\n"  # puis longueur et type du premier bloc (8 octets), puis la largeur (4 octets)
 TAILLE_MAX = 12 * 1024 * 1024
 
 
 def mot_d_essai(corps: bytes) -> str:
-    trouve = MARQUE.search(corps)
-    return trouve.group(1).decode("ascii") if trouve else "rien"
+    debut = corps.find(DEBUT_PNG)
+    largeur = corps[debut + 16:debut + 20] if debut >= 0 else b""
+    rang = struct.unpack(">I", largeur)[0] - LARGEUR if len(largeur) == 4 else -1
+    return MOTS[rang] if 0 <= rang < len(MOTS) else "rien"
 
 
 def repondre(corps: bytes) -> tuple[int, dict]:
