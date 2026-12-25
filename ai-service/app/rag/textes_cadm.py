@@ -1,7 +1,7 @@
 """Textes de référence de l'assistant (25/12) : lois, guide de l'application et consignes, en français et en arabe.
 
 - Un article de loi, ou une étape du guide, est toujours donné ENTIER au modèle (avant : des morceaux de 900 caractères
-  coupés au milieu d'un article).
+  coupés au milieu d'un article). Un texte du guide trop long garde les étapes qui répondent à la question.
 - Le sens (bge-m3) et les mots (BM25) sont réunis en une seule note ; une question en arabe lit les textes arabes.
 - Le compte de la personne et son module comptent : le PCO du module 5 et le citoyen ne lisent pas les mêmes étapes.
 
@@ -133,9 +133,22 @@ class Texte:
     def loi(self) -> bool:
         return self.etiquette.startswith(("Décret", "Loi"))
 
-    def contenu(self) -> str:
-        t = "\n".join(f"[{self.affichee}] {x}" for x in self.lignes)
-        return t if len(t) <= MAX_TEXTE else t[:MAX_TEXTE].rsplit(" ", 1)[0] + " …"
+    def contenu(self, sens: np.ndarray | None = None) -> str:
+        """Le texte entier. Trop long : pour le guide, les étapes les plus proches de la question (`sens`, une note par
+        ligne), dans leur ordre ; pour un article de loi, son début."""
+        lignes = [f"[{self.affichee}] {x}" for x in self.lignes]
+        t = "\n".join(lignes)
+        if len(t) <= MAX_TEXTE:
+            return t
+        if not self.loi and sens is not None:
+            gardees, taille = [], 0
+            for i in np.argsort(-sens):
+                if taille + len(lignes[i]) < MAX_TEXTE:
+                    gardees.append(int(i))
+                    taille += len(lignes[i]) + 1
+            if gardees:
+                return "\n".join(lignes[i] for i in sorted(gardees))
+        return t[:MAX_TEXTE].rsplit(" ", 1)[0] + " …"
 
     def morceaux(self) -> list[str]:
         """Ce qu'on compare à la question : le guide ligne par ligne, un long article par morceaux."""
@@ -262,9 +275,10 @@ class Index:
             tous += [m for _, m in morceaux]
         vecteurs.garder(tous)
 
-    def _sens(self, vecteur: np.ndarray, index: IndexLangue) -> np.ndarray:
+    @staticmethod
+    def _sens(proches: np.ndarray, index: IndexLangue) -> np.ndarray:
         note = np.full(len(index.textes), -1.0)
-        np.maximum.at(note, index.de, index.vecteurs @ vecteur)
+        np.maximum.at(note, index.de, proches)
         return note
 
     def _mots(self, question: str, langue: str, index: IndexLangue) -> np.ndarray:
@@ -287,7 +301,8 @@ class Index:
         """Textes qui répondent le mieux, entiers, dans la limite du budget. `module` est celui du compte."""
         langue = "ar" if en_arabe(question) else "fr"
         index, p = self.langues[langue], POIDS
-        note = self._sens(normer(embed(question) if vecteur is None else vecteur), index)
+        proches = index.vecteurs @ normer(embed(question) if vecteur is None else vecteur)  # une note par morceau
+        note = self._sens(proches, index)
         note = note + p.mots * self._mots(question, langue, index)
         simple = sans_accents(question)
         nomme = MODULE_NOMME.search(question.lower())
@@ -335,7 +350,7 @@ class Index:
         jumeaux: set[str] = set()
         for i in ordre:
             t = index.textes[i]
-            contenu, corps = t.contenu(), " ".join(t.lignes)
+            contenu, corps = t.contenu(proches[index.de == i]), " ".join(t.lignes)
             # La même étape existe dans plusieurs modules : une seule suffit.
             jumeau = re.sub(r"module \d+", "module", t.etiquette) if "module" in t.etiquette else None
             if i in pris or corps in vus or familles[t.loi] >= min(MAX_FAMILLE, k) or jumeau in jumeaux:

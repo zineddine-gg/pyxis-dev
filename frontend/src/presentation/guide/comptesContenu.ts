@@ -120,6 +120,14 @@ export const ROLES: RoleGuide[] = [
       },
       {
         moment: "plan",
+        titre: tx("Lever l'évacuation", "رفع الإخلاء"),
+        texte: tx("Quand le danger est passé, touchez l'évacuation en cours, choisissez le motif (danger écarté, zone sécurisée, retour des habitants autorisé, ou autre à préciser), puis « Lever l'évacuation ». Les modules et les habitants reçoivent la fin de l'évacuation. Seul le motif « Retour des habitants autorisé » dit aux habitants qu'ils peuvent rentrer chez eux.", "عندما يزول الخطر، المسوا الإخلاء الجاري، واختاروا السبب (زال الخطر، المنطقة مؤمَّنة، عودة السكان مسموح بها، أو سبب آخر توضّحونه)، ثم « رفع الإخلاء ». تُبلَّغ المقاييس والسكان بنهاية الإخلاء. السبب « عودة السكان مسموح بها » وحده يقول للسكان إنه يمكنهم الرجوع إلى منازلهم."),
+        ou: tx("Plan › Remontées › Évacuations", "المخطط › الحالات المرفوعة › الإخلاء"),
+        capture: cap("apc-lever-evacuation", "Le motif, puis « Lever l'évacuation »", "السبب، ثم « رفع الإخلاء »"),
+        aSavoir: tx("Le retour est refusé tant que l'accès à la zone est interdit (le module 2 doit la rouvrir) ou qu'une autre évacuation est en cours au même endroit. Lever l'évacuation ne lève pas le plan ; lever le plan met fin aux évacuations en cours.", "تُرفض العودة ما دام الدخول إلى المنطقة ممنوعا (على المقياس 2 إعادة فتحها) أو ما دام إخلاء آخر جاريا في المكان نفسه. رفع الإخلاء لا يرفع المخطط؛ أما رفع المخطط فينهي عمليات الإخلاء الجارية."),
+      },
+      {
+        moment: "plan",
         titre: tx("Informer la population", "إعلام السكان"),
         texte: tx("Écrivez au PCF du module 4 ce qu'il faut annoncer. Il prépare les communiqués et vous les validez avant leur diffusion.", "اكتبوا لـ PCF المقياس 4 ما يجب إعلانه. يحضّر البيانات وتصادقون عليها قبل نشرها."),
         ou: tx("Plan › Communication", "المخطط › التواصل"),
@@ -231,7 +239,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "plan",
         titre: tx("Conduire le plan de wilaya", "قيادة مخطط الولاية"),
-        texte: tx("Les gestes sont ceux du président de l'APC : évacuer, informer par le module 4 et valider ses communiqués, changer la phase. Vos points de situation partent au ministre.", "الخطوات هي نفسها لدى رئيس المجلس الشعبي البلدي: الإخلاء، الإعلام عبر المقياس 4 والمصادقة على بلاغاته، تغيير المرحلة. وتُرسل تقارير وضعكم إلى الوزير."),
+        texte: tx("Les gestes sont ceux du président de l'APC : évacuer, lever l'évacuation, informer par le module 4 et valider ses communiqués, changer la phase. Vos points de situation partent au ministre.", "الخطوات هي نفسها لدى رئيس المجلس الشعبي البلدي: الإخلاء، رفع الإخلاء، الإعلام عبر المقياس 4 والمصادقة على بلاغاته، تغيير المرحلة. وتُرسل تقارير وضعكم إلى الوزير."),
         ou: tx("Plan › Situation · Remontées · Communication", "المخطط › الوضع · الحالات المرفوعة · التواصل"),
       },
       {
@@ -381,7 +389,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "plan",
         titre: tx("Conduire la crise au nom de l'autorité", "قيادة الأزمة باسم السلطة"),
-        texte: tx("Vous déclenchez, répondez aux demandes, décidez l'évacuation, changez la phase et levez le plan. Chaque décision garde votre nom et l'autorité en est prévenue.", "تفعّلون المخطط، وتردون على الطلبات، وتقررون الإخلاء، وتغيّرون المرحلة، وترفعون المخطط. يحتفظ كل قرار باسمكم وتُبلَّغ السلطة به."),
+        texte: tx("Vous déclenchez, répondez aux demandes, décidez l'évacuation, puis sa levée, changez la phase et levez le plan. Chaque décision garde votre nom et l'autorité en est prévenue.", "تفعّلون المخطط، وتردون على الطلبات، وتقررون الإخلاء ثم رفعه، وتغيّرون المرحلة، وترفعون المخطط. يحتفظ كل قرار باسمكم وتُبلَّغ السلطة به."),
         ou: tx("Accueil › Entrer", "الصفحة الرئيسية › دخول"),
         capture: cap("rep-plan", "Le secrétaire général, représentant, dans l'espace du plan", "الأمين العام بصفته ممثلا داخل فضاء المخطط"),
         aSavoir: tx("Un PCF ou un PCO garde aussi son espace de module : les décisions de l'autorité s'y ajoutent.", "يحتفظ PCF أو PCO أيضا بفضاء مقياسه: تُضاف إليه قرارات السلطة."),

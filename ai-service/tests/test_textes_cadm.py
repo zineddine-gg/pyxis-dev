@@ -110,6 +110,23 @@ def test_la_limite_de_texte_et_le_nombre_sont_tenus(index):
 
 
 # --- Les vecteurs gardés ------------------------------------------------------------------------------------------
+def test_un_texte_trop_long_garde_les_etapes_qui_repondent(index):
+    """Le maire a neuf étapes pendant le plan : trop pour un seul texte. Les dernières ne sont pas perdues."""
+    for question, etape in (
+        ("Comment lever l'évacuation ?", "Lever l'évacuation : "),
+        ("Comment informer le wali avec un point de situation ?", "Informer le wali : "),
+        ("Comment informer la population avec un communiqué ?", "Informer la population : "),
+    ):
+        trouves = index.chercher(question, 8, "president_apc", None, False, faux_sens(question))
+        [plan] = [x["content"] for x in trouves if x["etiquette"] == "Guide CADM, Président de l'APC, Pendant le plan ORSEC"]
+        assert etape in plan and len(plan) <= textes_cadm.MAX_TEXTE
+        assert all(ligne.startswith("[Guide CADM") for ligne in plan.split("\n"))  # étapes entières
+        # Dans l'ordre du guide.
+        [entier] = [x for x in index.langues["fr"].textes if x.etiquette == "Guide CADM, Président de l'APC, Pendant le plan ORSEC"]
+        rangs = [next(i for i, x in enumerate(entier.lignes) if ligne.endswith(x)) for ligne in plan.split("\n")]
+        assert rangs == sorted(rangs) and len(rangs) < len(entier.lignes)
+
+
 def test_les_vecteurs_sont_calcules_une_seule_fois(tmp_path, monkeypatch):
     calcules = []
     monkeypatch.setattr(textes_cadm, "embed_many", lambda ts: calcules.extend(ts) or [faux_sens(t) for t in ts])
