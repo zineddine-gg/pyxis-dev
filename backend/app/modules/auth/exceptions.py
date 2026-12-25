@@ -14,7 +14,9 @@ class InvalidCredentials(AuthenticationError):
 
 class AccountDisabled(PermissionDeniedError):
     def __init__(self) -> None:
-        super().__init__("Ce compte a été désactivé. Contactez un administrateur.")
+        super().__init__(
+            "Ce compte a été désactivé. Contactez un administrateur. Urgence : appelez le 14 ou le 1021."
+        )
 
 
 class EmailAlreadyUsed(ConflictError):

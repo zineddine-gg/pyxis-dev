@@ -308,6 +308,9 @@ def r_signalements_groupes(db, plan, maintenant):
                           .join(Intervention, Intervention.signalement_id == Signalement.id)
                           .where(Intervention.fin.is_(None), Signalement.latitude.is_not(None),
                                  Signalement.exercice.is_not(True), Signalement.commune_id.in_(territoires))).all()
+    # 25/12 : signalements déjà regroupés avec une alerte prise en charge (signalements/groupes.py) : rien à proposer.
+    en_charge = set(db.scalars(select(Intervention.signalement_id).where(Intervention.fin.is_(None))))
+    recents = [s for s in recents if (s.principal_id or s.id) not in en_charge]
     deja: set[int] = set()
     constats = []
     for s in recents:

@@ -49,7 +49,7 @@ def test_reject_needs_a_reason(client, demo):
     sid = _signalement(client, demo)
     resp = demo("resp.m1.a")
     assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(resp), json={"motif": ""}).status_code == 400
-    res = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(resp), json={"motif": "Écobuage autorisé."})
+    res = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(resp), json={"nature": "bonne_foi", "motif": "Écobuage autorisé."})
     assert res.status_code == 200 and res.json()["statut"] == "rejete"
     assert client.post(f"/api/signalements/{sid}/confirmer", headers=auth(resp), json={"gravite": 2}).status_code == 409
     mine = client.get("/api/signalements/mes", headers=auth(demo("citoyen.a"))).json()

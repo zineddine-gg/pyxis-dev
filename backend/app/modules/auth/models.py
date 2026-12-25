@@ -85,3 +85,15 @@ class User(Base):
 
     def has_permission(self, code: str) -> bool:
         return any(p.code == code for p in self.role.permissions)
+
+
+class IdentifiantBanni(Base):
+    """Empreinte de l'adresse ou d'un numéro d'un compte banni (auth/bannissement.py) ; jamais la valeur en clair."""
+
+    __tablename__ = "identifiants_bannis"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
+    type: Mapped[str] = mapped_column(String(12))
+    empreinte: Mapped[str] = mapped_column(String(64), index=True)
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)

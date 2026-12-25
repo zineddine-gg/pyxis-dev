@@ -40,6 +40,7 @@ def test_module_alerts_are_paginated(client, demo):
     for n in range(3):
         res = create_signalement(
             client, citoyen, categorie="incendie_foret", commune_id=str(commune),
+            latitude=str(36.60 + n * 0.05), longitude="4.85",  # trois feux éloignés : trois cartes (25/12)
             description=f"Alerte feu numéro {n}, le front progresse.",
         )
         ids.append(res.json()["id"])

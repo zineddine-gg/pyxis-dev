@@ -7,6 +7,7 @@ import { Link, useSearchParams } from "react-router";
 import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
 import { interventionActions, renfortActions, useAgentsModule, useReferentiel, useRenfortsRecus } from "../../../application/orsec";
+import { useRafraichissement } from "../../../application/live";
 import { signalementActions, useAlertesModule, usePhotoUrl, useSignalement, useSuggestion } from "../../../application/signalements";
 import { errorMessage } from "../../../application/useAsync";
 import type { User } from "../../../domain/auth";
@@ -38,6 +39,7 @@ import AnalysePhotoBloc from "../AnalysePhotoBloc";
 import { BadgeExercice, BandeauExercice } from "../marqueExercice";
 import { useLienPro, type SignalementDuPlan } from "../espacePlanEtat";
 import PropositionMoyensBloc from "../PropositionMoyens";
+import { PropositionsGroupe, RejetDialog, ResumeGroupe, SignalementsReunis } from "../GroupeSignalements";
 
 // « Pris en charge » regroupe les alertes confirmées et celles déjà en intervention.
 // « renfort » et « attente » : vues des modules autres que la Protection civile.
@@ -98,10 +100,11 @@ export default function AlertesModulePage({ duPlan }: { duPlan?: (s: Signalement
   // Suite 10, décision 4 : « Confirmer » et « Rejeter » agissent depuis la carte (petite fenêtre) ; le tiroir reste.
   const [aConfirmer, setAConfirmer] = useState<AlerteModule | null>(null);
   const [aRejeter, setARejeter] = useState<AlerteModule | null>(null);
-  const { notify } = useToast();
   const toutes = useAlertesModule();
   const all = duPlan ? { ...toutes, data: toutes.data?.filter(duPlan) } : toutes;
   const selectedId = Number(params.get("id")) || null;
+  // Une alerte déjà connue peut grossir sans nouvelle notification : la liste se relit seule.
+  useRafraichissement(!!user, toutes.reload);
   if (!user) return null;
 
   const renfortDe = (id: number) => recus.data?.find((r) => r.signalement.id === id && r.etat === "envoyee");
@@ -190,8 +193,10 @@ export default function AlertesModulePage({ duPlan }: { duPlan?: (s: Signalement
                 <div className="rc-report__meta">
                   <span>{s.commune}</span>
                   <span>{ago(s.cree_le, t)}</span>
-                  {s.nombre_personnes > 0 && <span>{t("s2a.al.personnes", { n: s.nombre_personnes })}</span>}
+                  {s.groupe.total > 1 && s.groupe.dernier_le && <span>{t("rg.dernier", { quand: ago(s.groupe.dernier_le, t) })}</span>}
+                  {s.groupe.personnes_max > 0 && <span>{t("s2a.al.personnes", { n: s.groupe.personnes_max })}</span>}
                 </div>
+                <ResumeGroupe s={s} />
               </div>
             </div>
             {/* À vérifier : Confirmer et Rejeter (ils ouvrent le tiroir de décision). Sinon : un seul bouton pour le détail ;
@@ -231,22 +236,17 @@ export default function AlertesModulePage({ duPlan }: { duPlan?: (s: Signalement
 
       {aConfirmer && <ConfirmerDepuisCarte s={aConfirmer} onClose={() => setAConfirmer(null)} />}
       {aRejeter && (
-        <ReasonDialog
-          title={t("s10p.rejeterTitre", { ref: aRejeter.reference })}
-          label={t("s2a.al.motif")}
-          hint={t("s10p.rejeterAide")}
-          phrases="motifAlerte"
-          confirmLabel={t("s2a.al.fausseAlerte")}
-          danger
-          onConfirm={async (motif) => {
-            await signalementActions.rejeter(aRejeter.id, motif);
-            notify(t("s2a.al.rejete", { ref: aRejeter.reference }));
-          }}
-          onClose={() => setARejeter(null)}
-        />
+        <RejetDialog s={toutes.data?.find((x) => x.id === aRejeter.id) ?? aRejeter} onClose={() => setARejeter(null)} />
       )}
       {selectedId && (
-        <AlerteDrawer key={selectedId} id={selectedId} user={user} renfort={renfortDe(selectedId)} onClose={() => setParams({})} />
+        <AlerteDrawer
+          key={selectedId}
+          id={selectedId}
+          user={user}
+          renfort={renfortDe(selectedId)}
+          onOuvrir={(id) => setParams({ id: String(id) })}
+          onClose={() => setParams({})}
+        />
       )}
     </div>
   );
@@ -412,12 +412,25 @@ function ConfirmerDepuisCarte({ s, onClose }: { s: AlerteModule; onClose: () => 
   );
 }
 
-function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; renfort?: RenfortRecu; onClose: () => void }) {
+function AlerteDrawer({
+  id,
+  user,
+  renfort,
+  onOuvrir,
+  onClose,
+}: {
+  id: number;
+  user: User;
+  renfort?: RenfortRecu;
+  onOuvrir: (id: number) => void;
+  onClose: () => void;
+}) {
   const { t, lang, tc } = useI18n();
   // Dans l'espace du plan, l'intervention s'ouvre dans la vue de l'espace (sans en sortir) ; sans vue, pas de lien.
   const lien = useLienPro();
   const { notify } = useToast();
-  const { data: s, error } = useSignalement(id);
+  const { data: s, error, reload } = useSignalement(id);
+  useRafraichissement(true, reload);
   const photo = usePhotoUrl(id, !!s?.a_photo);
   const agents = useAgentsModule();
   const referentiel = useReferentiel();
@@ -426,13 +439,15 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
   // Type corrigé par la Protection civile (null : celui du citoyen) ; il décide des modules alertés.
   const [type, setType] = useState<string | null>(null);
   const [refus, setRefus] = useState(false);
+  const [rejet, setRejet] = useState(false);
   const [motif, setMotif] = useState("");
   const [choisis, setChoisis] = useState<number[]>([]);
   const [launching, setLaunching] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  if (error) return <Drawer title={t("s2a.al.signalement")} onClose={onClose}><p className="pro-banner tone-danger is-compact">{error}</p></Drawer>;
+  // Une relecture ratée (réseau) garde l'écran et ce qui est déjà saisi.
+  if (error && !s) return <Drawer title={t("s2a.al.signalement")} onClose={onClose}><p className="pro-banner tone-danger is-compact">{error}</p></Drawer>;
   if (!s) return <Drawer title={t("s2a.al.signalement")} onClose={onClose}><p className="pro-sub">{t("s2a.al.chargement")}</p></Drawer>;
 
   const responsable = user.role_code === "responsable_module";
@@ -446,7 +461,10 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
   const monIntervention = s.interventions.find((i) => i.module_id === user.module_id && ["en_cours", "hors_controle"].includes(i.etat));
   // La Protection civile part en premier ; un autre module part par une demande de renfort (ou s'il avait pris en
   // charge l'alerte avant l'OC-11).
-  const peutLancer = STATUTS_INTERVENABLES.includes(s.statut) && !monIntervention && !renfort && (pc || (responsable && s.decide_par?.id === user.id));
+  // Un signalement réuni avec d'autres se lit seulement : les décisions se prennent sur l'alerte (25/12).
+  const membre = s.principal_id !== null;
+  const aVerifier = pc && !membre && s.statut === "non_verifie";
+  const peutLancer = !membre && STATUTS_INTERVENABLES.includes(s.statut) && !monIntervention && !renfort && (pc || (responsable && s.decide_par?.id === user.id));
 
   async function run<T>(action: () => Promise<T>, message: string | ((resultat: T) => string)) {
     setErr(null);
@@ -490,20 +508,9 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
                   : t("s2a.al.choisissezAgents")}
             </button>
           </div>
-        ) : pc && s.statut === "non_verifie" ? (
+        ) : aVerifier ? (
           <div className="rc-actions">
-            <button
-              type="button"
-              className="rc-btn rc-btn--soft"
-              disabled={pending}
-              onClick={() => {
-                if (motif.trim().length < 5) {
-                  setErr(t("s2a.al.motifRejet"));
-                  return;
-                }
-                void run(() => signalementActions.rejeter(s.id, motif.trim()), t("s2a.al.rejete", { ref: s.reference }));
-              }}
-            >
+            <button type="button" className="rc-btn rc-btn--soft" disabled={pending} onClick={() => setRejet(true)}>
               {t("s2a.al.fausseAlerte")}
             </button>
             <button
@@ -547,6 +554,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
       )}
     >
       <div className="op-drawer">
+        {error && <p className="pro-banner tone-danger is-compact">{error}</p>}
         <div className="op-drawer__badges">
           <StatutPill statut={s.statut} label={t(`statut.${s.statut}`)} />
           {s.gravite && <GraviteBadge g={s.gravite} />}
@@ -554,7 +562,7 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
         </div>
         {/* Lot 1 : signalement d'exercice : vrai circuit, IA d'aide coupée (analyse de la photo, mesures, proposition). */}
         <BandeauExercice actif={s.exercice} />
-        {!pc && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && !monIntervention && !peutLancer && (
+        {!pc && !membre && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && !monIntervention && !peutLancer && (
           <p className="pro-banner tone-warning is-compact">
             <strong>{t("s2a.al.confirmeePc")}</strong> {t("s2a.al.preparer")}
           </p>
@@ -566,18 +574,30 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
             <AgentPicker agents={agents.data ?? []} selected={choisis} onChange={setChoisis} exercice={!!s.exercice} />
           </section>
         )}
+        {membre && (
+          <p className="pro-banner tone-warning is-compact">
+            {t("rg.membre", { ref: s.principal_reference ?? "" })}{" "}
+            <button type="button" className="rc-btn rc-btn--soft rc-btn--small" onClick={() => onOuvrir(s.principal_id as number)}>
+              {t("rg.ouvrir", { ref: s.principal_reference ?? "" })}
+            </button>
+          </p>
+        )}
         <TexteTraduisible className="op-drawer__desc" texte={s.description} />
         <Dl
           items={[
             [t("s2a.al.lieu"), [s.adresse, s.commune, s.wilaya].filter(Boolean).join(", ")],
-            [t("s2a.al.personnesConcernees"), String(s.nombre_personnes)],
+            [t("s2a.al.personnesConcernees"), String(membre ? s.nombre_personnes : s.groupe.personnes_max)],
             [t("s2a.al.signale"), t("s2a.al.signalePar", { date: formatDateTime(s.cree_le, lang), nom: s.auteur.nom_complet })],
             ...(s.motif_decision ? ([[t("s2a.al.motif"), s.motif_decision]] as [string, string][]) : []),
           ]}
         />
         {photo && <img className="mvp-drawer__photo" src={photo} alt={t("s2a.al.photo")} />}
+        {aVerifier && <PropositionsGroupe s={s} onReuni={onOuvrir} />}
+        {!membre && s.groupe.total > 1 && (
+          <SignalementsReunis s={s} peutSortir={pc && (s.statut === "non_verifie" || STATUTS_INTERVENABLES.includes(s.statut))} />
+        )}
         {/* Suite 10 (lot B, P1) : la qualification juste sous la description et la photo ; le reste en dessous. */}
-        {pc && s.statut === "non_verifie" && (
+        {aVerifier && (
           <div className="pro-form">
             {!s.exercice && <SuggestionPco
               s={s}
@@ -644,7 +664,8 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
             </>
           )}
         </details>
-        {s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
+        {/* La carte des signalements réunis montre déjà ce point. */}
+        {(membre || s.groupe.total < 2) && s.latitude !== null && s.longitude !== null && <MiniMap lat={s.latitude} lng={s.longitude} height={180} />}
         {/* Suite 5, tâche 34 : ce que l'IA voit sur la photo (aide à la vérification ; rien n'est pré-rempli). */}
         {!s.exercice && (
           <AnalysePhotoBloc signalementId={s.id} aPhoto={s.a_photo} categorie={s.categorie} categorieLibelle={s.categorie_libelle} />
@@ -671,13 +692,14 @@ function AlerteDrawer({ id, user, renfort, onClose }: { id: number; user: User; 
 
         {/* Suite 7, tâche 50 : avant la confirmation, les mesures tirées des documents ; ensuite, la proposition de
             l'IA (agents, tâches, renforts), que le PCO coche puis valide. */}
-        {pc && !s.exercice && !STATUTS_INTERVENABLES.includes(s.statut) && (
+        {pc && !membre && !s.exercice && !STATUTS_INTERVENABLES.includes(s.statut) && (
           <ActionsProposeesIA signalement={s} categorie={categorie} gravite={graviteAffichee} />
         )}
-        {responsable && !s.exercice && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
+        {responsable && !membre && !s.exercice && !renfort && STATUTS_INTERVENABLES.includes(s.statut) && (pc || monIntervention || peutLancer) && (
           <PropositionMoyensBloc key={s.id} signalementId={s.id} />
         )}
 
+        {rejet && <RejetDialog s={s} motifInitial={motif} onClose={() => setRejet(false)} />}
         {refus && renfort && (
           <ReasonDialog
             title={t("s2a.al.refus.titre")}

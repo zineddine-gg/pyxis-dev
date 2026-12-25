@@ -343,8 +343,9 @@ def test_reports_received_in_a_zone_are_listed_for_civil_protection_without_the_
 
 def test_a_confirmed_alert_in_a_watched_or_forbidden_zone_alerts_the_civil_protection_pco(client, demo):
     zid = _zone(client, demo)["id"]
+    # Types différents : trois alertes, pas une seule carte (regroupement du 25/12).
     # Zone normale : rien.
-    sid = _signaler(client, demo, DEDANS)
+    sid = _signaler(client, demo, DEDANS, "incendie_foret")
     _confirmer(client, demo, sid)
     assert _notifs(client, demo(PC), "ALERTE_DANS_ZONE") == []
 
@@ -352,9 +353,9 @@ def test_a_confirmed_alert_in_a_watched_or_forbidden_zone_alerts_the_civil_prote
     # Pas encore confirmée : rien ; rejetée : rien.
     sid = _signaler(client, demo, DEDANS)
     assert _notifs(client, demo(PC), "ALERTE_DANS_ZONE") == []
-    rejet = _signaler(client, demo, DEDANS)
+    rejet = _signaler(client, demo, DEDANS, "fuite_gaz")
     assert client.post(f"/api/signalements/{rejet}/rejeter", headers=auth(demo(PC)),
-                       json={"motif": "Fausse alerte vérifiée."}).status_code == 200
+                       json={"nature": "bonne_foi", "motif": "Fausse alerte vérifiée."}).status_code == 200
     _confirmer(client, demo, sid)
     notifs = _notifs(client, demo(PC), "ALERTE_DANS_ZONE")
     assert len(notifs) == 1 and notifs[0]["objet_type"] == "signalement" and notifs[0]["objet_id"] == sid
@@ -366,13 +367,28 @@ def test_a_confirmed_alert_in_a_watched_or_forbidden_zone_alerts_the_civil_prote
     assert len(entree) == 1 and entree[0].details["zones"] == [zid] and entree[0].details["etats"] == ["surveillee"]
 
     # Hors de la zone : rien. Zone interdite : alerte qui le dit.
-    _confirmer(client, demo, _signaler(client, demo, DEHORS))
+    _confirmer(client, demo, _signaler(client, demo, DEHORS, "accident_route"))
     assert len(_notifs(client, demo(PC), "ALERTE_DANS_ZONE")) == 1
     assert _changer(client, demo, zid, "interdite").status_code == 200
-    sid = _signaler(client, demo, DEDANS)
+    sid = _signaler(client, demo, DEDANS, "accident_industriel")
     _confirmer(client, demo, sid)
     dernier = _notifs(client, demo(PC), "ALERTE_DANS_ZONE")[0]
     assert dernier["objet_id"] == sid and "interdite d'accès" in dernier["message"]
+
+
+def test_one_of_the_merged_reports_inside_the_zone_is_enough(client, demo):
+    """Regroupement (25/12) : premier témoin hors du cercle, deuxième dedans, une seule carte."""
+    zid = _zone(client, demo)["id"]
+    assert _changer(client, demo, zid, "surveillee").status_code == 200
+    premier = _signaler(client, demo, ("36.6950", "4.8556"))  # à environ 830 m du centre
+    deuxieme = _signaler(client, demo, DEDANS)
+    cartes = client.get("/api/module/alertes", headers=auth(demo(PC))).json()
+    assert [c["id"] for c in cartes] == [premier]
+    recus = client.get(f"{URL}/{zid}/signalements", headers=auth(demo(PC))).json()
+    assert [s["id"] for s in recus["items"]] == [deuxieme]
+    _confirmer(client, demo, premier)
+    (notif,) = _notifs(client, demo(PC), "ALERTE_DANS_ZONE")
+    assert notif["objet_id"] == premier and BERCHICHE in notif["message"]
 
 
 # ------------------------------------------------------------------ 7. base reprise et remise à zéro

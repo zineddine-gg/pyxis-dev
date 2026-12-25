@@ -51,7 +51,53 @@ export type Signalement = {
   exercice?: boolean;
   exercice_id?: number | null;
   source?: string;
+  /** Rejet : erreur de bonne foi ou fausse alerte volontaire (25/12). */
+  nature_rejet?: NatureRejet | null;
 };
+
+export type NatureRejet = "bonne_foi" | "volontaire";
+
+/** Autre alerte qui semble être la même catastrophe (proposée au PCO de la Protection civile). */
+export type PropositionGroupe = {
+  id: number;
+  reference: string;
+  categorie_libelle: string;
+  raison: "meme_type" | "sans_position" | "type_voisin" | "tres_proche" | "deja_sorti";
+  distance_m: number | null;
+  total: number;
+};
+
+/** Signalements réunis sur une alerte : combien, par combien de personnes. */
+export type GroupeResume = {
+  total: number;
+  auteurs: number;
+  personnes_max: number;
+  photos: number;
+  dernier_le: string | null;
+  /** Change dès qu'un signalement entre dans l'alerte ou en sort : le rejet la renvoie (rien n'est rejeté sans être lu). */
+  version: string;
+  propositions: PropositionGroupe[];
+};
+
+export type MembreGroupe = {
+  id: number;
+  reference: string;
+  principal: boolean;
+  auteur: Personne;
+  cree_le: string;
+  signale_le: string | null;
+  categorie: string;
+  categorie_libelle: string;
+  description: string;
+  adresse: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  nombre_personnes: number;
+  a_photo: boolean;
+  nature_rejet: NatureRejet | null;
+};
+
+export type DetailGroupe = { principal_id: number; principal_reference: string; total: number; signalements: MembreGroupe[] };
 
 export type InterventionResume = {
   id: number;
@@ -69,6 +115,10 @@ export type AlerteModule = Signalement & {
   interventions: InterventionResume[];
   /** Suite 7, tâche 49 : historique du type, du plus ancien au plus récent. */
   corrections_type?: CorrectionType[];
+  /** Alerte qui porte ce signalement (null : c'est lui) et nombres de l'alerte (25/12). */
+  principal_id: number | null;
+  principal_reference: string | null;
+  groupe: GroupeResume;
 };
 
 /* ---------- Suite 7, tâche 49 : correction du type par le PCO de la Protection civile ---------- */

@@ -55,11 +55,11 @@ def _module_du_plan(client, demo, pid, numero) -> dict:
     return next(m for m in plan["modules"] if m["numero"] == numero)
 
 
-def _signalement_et_intervention(client, demo, agent="agent.m1.elkseur") -> int:
+def _signalement_et_intervention(client, demo, agent="agent.m1.elkseur", latitude="36.68") -> int:
     citoyen = demo("citoyen.elkseur")
     res = client.post("/api/signalements", headers=auth(citoyen), data={
         "categorie": "incendie_foret", "description": "Le feu avance vers la route nationale.",
-        "commune_id": str(territoire_id(client, citoyen, "El Kseur")), "latitude": "36.68", "longitude": "4.85",
+        "commune_id": str(territoire_id(client, citoyen, "El Kseur")), "latitude": latitude, "longitude": "4.85",
     })
     assert res.status_code == 201, res.text
     sid = res.json()["id"]
@@ -292,7 +292,7 @@ def test_le_pco_demande_a_son_pcf_qui_choisit_les_agents_par_leur_nom(client, de
 def test_un_agent_n_a_qu_une_mission_a_la_fois(client, demo):
     iid = _signalement_et_intervention(client, demo)
     # agent2 part sur un autre incident.
-    _signalement_et_intervention(client, demo, agent="agent2.m1.elkseur")
+    _signalement_et_intervention(client, demo, agent="agent2.m1.elkseur", latitude="36.75")
     demande = _demande_interne(client, demo(PCO_PC), iid, nb_agents=1).json()
     ressources = _ressources(client, demo(PCF_PC))
     occupe = next(a for a in ressources["agents"] if a["id"] == _id(client, demo("agent2.m1.elkseur")))

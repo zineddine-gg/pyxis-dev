@@ -33,6 +33,7 @@ from app.modules.plans.demandes import DemandeService
 from app.modules.plans.destinataires import autorites_crise
 from app.modules.plans.models import Plan
 from app.modules.renforts.relance import RelanceRenfortService
+from app.modules.signalements.groupes import prevenir_auteurs
 from app.modules.signalements.referentiels import Statut
 from app.modules.signalements.models import Signalement
 from app.modules.signalements.routage import MODULE_SECOURS, pco_du_module
@@ -221,9 +222,8 @@ class InterventionService:
                 self.db, responsable, "INTERVENTION_LANCEE", "intervention", intervention.id,
                 signalement=signalement.id, agents=[a.id for a in agents],
             )
-            notifier(
-                self.db, [signalement.auteur], Evenement.SIGNALEMENT_SUIVI,
-                f"Une équipe intervient pour votre signalement {signalement.reference}.", "signalement", signalement.id,
+            prevenir_auteurs(
+                self.db, signalement, lambda s: f"Une équipe intervient pour votre signalement {s.reference}.",
             )
         self.db.refresh(intervention)
         return intervention
@@ -562,10 +562,9 @@ class InterventionService:
             signalement = intervention.signalement
             if not [i for i in self.repo.active_for(signalement.id) if i.id != intervention.id]:
                 signalement.statut = Statut.MAITRISE
-                notifier(
-                    self.db, [signalement.auteur], Evenement.SIGNALEMENT_SUIVI,
-                    f"La situation signalée ({signalement.reference}) est maîtrisée. Merci de votre signalement.",
-                    "signalement", signalement.id,
+                prevenir_auteurs(
+                    self.db, signalement,
+                    lambda s: f"La situation signalée ({s.reference}) est maîtrisée. Merci de votre signalement.",
                 )
             journaliser(
                 self.db, responsable, "INTERVENTION_CLOTUREE", "intervention", intervention.id,

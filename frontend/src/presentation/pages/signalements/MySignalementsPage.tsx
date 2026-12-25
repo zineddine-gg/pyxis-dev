@@ -118,7 +118,7 @@ function MySignalementsPage() {
               <li key={s.cle} className={s.statut === "refuse" ? "is-refuse" : undefined}>
                 <strong>{s.signalement.description.trim() || tc(s.signalement.categorie)}</strong>
                 <span>{t("s11.hl.faitLe", { date: formatDate(s.fait_le) })}</span>
-                <span role="status">{s.statut === "refuse" ? t("s11.hl.refuse", { motif: s.motif ?? "" }) : t("s11.hl.enFile")}</span>
+                <span role="status">{s.statut === "refuse" ? t("s11.hl.refuse", { motif: s.motif ?? "" }) : (s.motif ?? t("s11.hl.enFile"))}</span>
                 {s.statut === "refuse" && (
                   <button type="button" className="reports-notice-close" onClick={() => file.retirer(s.cle)}>
                     {t("s11.hl.retirer")}

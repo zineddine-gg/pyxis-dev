@@ -1,9 +1,11 @@
 """Objets échangés avec l'API pour les signalements."""
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.modules.signalements.groupes import motif_pour_l_auteur
 from app.modules.signalements.referentiels import (
     CATEGORIES,
     DEGATS_AGRICOLES,
@@ -82,7 +84,18 @@ class ConfirmationIn(BaseModel):
 
 
 class RejetIn(BaseModel):
+    """`nature` : erreur de bonne foi ou fausse alerte volontaire (exigée pour un signalement réel). Pour une carte de
+    plusieurs signalements, `signalements_volontaires` dit lesquels sont volontaires. `version` : celle de la carte que
+    le PCO a sous les yeux (`groupe.version`) ; sans elle, il n'a vu qu'un signalement seul."""
+
     motif: str = Field(default="", max_length=1000)
+    nature: Literal["bonne_foi", "volontaire"] | None = None
+    signalements_volontaires: list[int] | None = Field(default=None, max_length=5000)
+    version: str | None = Field(default=None, max_length=64)
+
+
+class RattachementIn(BaseModel):
+    principal_id: int
 
 
 class PersonneOut(BaseModel):
@@ -130,6 +143,8 @@ class SignalementOut(BaseModel):
     source: str = "citoyen"
     # Suite 11, tâche 86 : heure réelle d'un signalement fait hors ligne (vide : envoyé tout de suite).
     signale_le: datetime | None = None
+    # Rejet : erreur de bonne foi ou fausse alerte volontaire (le citoyen et le PCO le lisent).
+    nature_rejet: str | None = None
 
     @classmethod
     def fields_of(cls, s) -> dict:
@@ -164,12 +179,15 @@ class SignalementOut(BaseModel):
             auteur=person(s.auteur),
             cree_le=s.cree_le,
             signale_le=getattr(s, "signale_le", None),
-            type_corrige=bool(getattr(s, "corrections_type", None)),
+            type_corrige=bool(getattr(s, "corrections_type", None))
+            or bool(getattr(s, "principal_id", None) and s.categorie_declaree != s.categorie),
+            nature_rejet=getattr(s, "nature_rejet", None),
         )
 
     @classmethod
     def of(cls, s) -> "SignalementOut":
-        return cls(**cls.fields_of(s))
+        """Vue de l'auteur : jamais le motif écrit pour l'auteur d'un autre signalement de la carte."""
+        return cls(**{**cls.fields_of(s), "motif_decision": motif_pour_l_auteur(s)})
 
 
 class CorrectionTypeIn(BaseModel):
@@ -219,6 +237,80 @@ class InterventionResume(BaseModel):
     etat: str
 
 
+class PropositionGroupeOut(BaseModel):
+    """Autre carte qui semble être la même catastrophe : le PCO de la Protection civile décide."""
+
+    id: int
+    reference: str
+    categorie_libelle: str
+    raison: str
+    distance_m: int | None
+    total: int
+
+
+class GroupeOut(BaseModel):
+    """Signalements réunis sur une carte : combien, par combien de personnes, et les cartes proches à vérifier."""
+
+    total: int = 1
+    auteurs: int = 1
+    personnes_max: int = 0
+    photos: int = 0
+    dernier_le: datetime | None = None
+    version: str = ""
+    propositions: list[PropositionGroupeOut] = []
+
+    @classmethod
+    def of(cls, g) -> "GroupeOut":
+        return cls(
+            total=g.total, auteurs=g.auteurs, personnes_max=g.personnes_max, photos=g.photos, dernier_le=g.dernier_le,
+            version=g.version,
+            propositions=[
+                PropositionGroupeOut(
+                    id=p.principal.id, reference=p.principal.reference,
+                    categorie_libelle=CATEGORIES.get(p.principal.categorie, p.principal.categorie),
+                    raison=p.raison, distance_m=p.distance_m, total=p.total,
+                )
+                for p in g.propositions
+            ],
+        )
+
+
+class MembreGroupeOut(BaseModel):
+    id: int
+    reference: str
+    principal: bool
+    auteur: PersonneOut
+    cree_le: datetime
+    signale_le: datetime | None
+    categorie: str
+    categorie_libelle: str
+    description: str
+    adresse: str | None
+    latitude: float | None
+    longitude: float | None
+    nombre_personnes: int
+    a_photo: bool
+    nature_rejet: str | None
+
+    @classmethod
+    def of(cls, s) -> "MembreGroupeOut":
+        declaree = s.categorie_declaree or s.categorie
+        return cls(
+            id=s.id, reference=s.reference, principal=s.principal_id is None, auteur=person(s.auteur),
+            cree_le=s.cree_le, signale_le=s.signale_le, categorie=declaree,
+            categorie_libelle=CATEGORIES.get(declaree, declaree), description=s.description, adresse=s.adresse,
+            latitude=s.latitude, longitude=s.longitude, nombre_personnes=s.nombre_personnes,
+            a_photo=bool(s.photo_fichier), nature_rejet=s.nature_rejet,
+        )
+
+
+class DetailGroupeOut(BaseModel):
+    principal_id: int
+    principal_reference: str
+    total: int
+    signalements: list[MembreGroupeOut]
+
+
 class AlerteModuleOut(SignalementOut):
     """Vue du module : les modules alertés et les interventions déjà lancées sur le signalement."""
 
@@ -226,12 +318,19 @@ class AlerteModuleOut(SignalementOut):
     interventions: list[InterventionResume]
     # Suite 7, tâche 49 : historique du type (corrections par la Protection civile), du plus ancien au plus récent.
     corrections_type: list[CorrectionTypeOut] = []
+    # Regroupement : carte qui porte ce signalement (vide : c'est lui), nombres de la carte.
+    principal_id: int | None = None
+    principal_reference: str | None = None
+    groupe: GroupeOut = Field(default_factory=GroupeOut)
 
     @classmethod
-    def of(cls, s) -> "AlerteModuleOut":
+    def of(cls, s, groupe=None) -> "AlerteModuleOut":
         interventions = getattr(s, "interventions", None) or []
         return cls(
             **cls.fields_of(s),
+            principal_id=getattr(s, "principal_id", None),
+            principal_reference=f"SIG-{s.principal_id:05d}" if getattr(s, "principal_id", None) else None,
+            groupe=GroupeOut.of(groupe) if groupe is not None else GroupeOut(personnes_max=s.nombre_personnes),
             modules_alertes=sorted({r.module.numero for r in s.routages}),
             corrections_type=[CorrectionTypeOut.of(c) for c in getattr(s, "corrections_type", None) or []],
             interventions=[

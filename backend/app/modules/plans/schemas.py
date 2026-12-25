@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from app.core.traduction import traduire_ar
 from app.modules.evacuations.entrees import EvacuationIn
@@ -121,6 +121,18 @@ class ParametresOut(BaseModel):
     zone_rayon_c9_m: int = 1200
     zone_rayon_c10_m: int = 600
     zone_rayon_defaut_m: int = 1000
+    # 25/12 : regroupement des signalements d'une même catastrophe et faux signalements (choix de l'application).
+    regroupement_actif: bool = True
+    regroupement_rayons: dict[str, int] = Field(default_factory=dict)
+    signalements_max_par_heure: int = 10
+    seuil_fausses_alertes: int = 2
+
+    @field_validator("regroupement_rayons", mode="before")
+    @classmethod
+    def _rayons_en_vigueur(cls, valeur: dict | None) -> dict[str, int]:
+        from app.modules.signalements.groupes import RAYONS_DEFAUT
+
+        return {**RAYONS_DEFAUT, **(valeur or {})}
 
 
 class ParametresIn(BaseModel):
@@ -201,6 +213,23 @@ class ParametresIn(BaseModel):
     zone_rayon_defaut_m: int | None = Field(default=None, ge=50, le=20_000)
     # Lot 1 (18/12, choix de l'application) : pilote des exercices (lance, envoie le signalement de départ, termine).
     pilote_exercice: Literal["secretaire_general", "autorite"] | None = None
+    # 25/12 : regroupement des signalements et faux signalements.
+    regroupement_actif: bool | None = None
+    regroupement_rayons: dict[str, int] | None = None
+    signalements_max_par_heure: int | None = Field(default=None, ge=0, le=200)
+    seuil_fausses_alertes: int | None = Field(default=None, ge=1, le=20)
+
+    @field_validator("regroupement_rayons")
+    @classmethod
+    def _rayons(cls, valeur: dict[str, int] | None) -> dict[str, int] | None:
+        from app.modules.signalements.groupes import RAYON_MAX_M, RAYON_MIN_M, RAYONS_DEFAUT
+
+        for code, metres in (valeur or {}).items():
+            if code not in RAYONS_DEFAUT:
+                raise ValueError("Distance de regroupement : type d'événement inconnu.")
+            if not RAYON_MIN_M <= metres <= RAYON_MAX_M:
+                raise ValueError("Distance de regroupement : entre 50 m et 20 000 m.")
+        return valeur
 
 
 class TypeRef(BaseModel):

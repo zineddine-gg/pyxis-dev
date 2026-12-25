@@ -307,6 +307,11 @@ _ADDED_COLUMNS = {
         # Suite 11, tâche 86 : signalement envoyé au retour du réseau (sans doublon, heure réelle)
         "cle_envoi": "VARCHAR(36)",
         "signale_le": "TIMESTAMP WITH TIME ZONE",
+        # Regroupement des signalements d'une même catastrophe et nature du rejet (25/12)
+        "principal_id": "INTEGER",
+        "categorie_declaree": "VARCHAR(32)",
+        "detache_de_id": "INTEGER",
+        "nature_rejet": "VARCHAR(12)",
     },
     # Chaîne agent → PCO → PCF
     "interventions": {
@@ -489,6 +494,11 @@ _ADDED_COLUMNS = {
         "zone_rayon_c9_m": "INTEGER NOT NULL DEFAULT 1200",
         "zone_rayon_c10_m": "INTEGER NOT NULL DEFAULT 600",
         "zone_rayon_defaut_m": "INTEGER NOT NULL DEFAULT 1000",
+        # Regroupement et faux signalements (25/12, choix de l'application)
+        "regroupement_actif": "BOOLEAN NOT NULL DEFAULT TRUE",
+        "regroupement_rayons": "JSON",
+        "signalements_max_par_heure": "INTEGER NOT NULL DEFAULT 10",
+        "seuil_fausses_alertes": "INTEGER NOT NULL DEFAULT 2",
     },
     # OC-13 C7 (D43) : appel sans réponse rappelé à l'agent, signalé au PCO, relancé par le PCO
     "participations": {

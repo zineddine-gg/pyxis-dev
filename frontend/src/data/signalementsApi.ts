@@ -1,4 +1,4 @@
-import type { ActionsIA, AlerteModule, Gravite, NouveauSignalement, Signalement, Statut, Suggestion } from "../domain/signalement";
+import type { ActionsIA, AlerteModule, DetailGroupe, Gravite, NatureRejet, NouveauSignalement, Signalement, Statut, Suggestion } from "../domain/signalement";
 import { request, requestBlob } from "./http";
 
 /** Suite 11, tâche 86 : clé unique du signalement et, pour un envoi différé, heures du téléphone (action, envoi). */
@@ -55,6 +55,15 @@ export const signalementsApi = {
       method: "POST",
       json: { categorie, motif, precision: precision.trim() },
     }),
-  reject: (id: number, motif: string) =>
-    request<AlerteModule>(`/api/signalements/${id}/rejeter`, { method: "POST", json: { motif } }),
+  /** `nature` : exigée pour un signalement réel ; `volontaires` : lesquels, quand l'alerte en réunit plusieurs. */
+  reject: (id: number, motif: string, nature: NatureRejet | null, volontaires: number[] | undefined, version: string) =>
+    request<AlerteModule>(`/api/signalements/${id}/rejeter`, {
+      method: "POST",
+      json: { motif, nature, signalements_volontaires: volontaires ?? null, version },
+    }),
+  /** Signalements d'une même catastrophe (25/12). */
+  groupe: (id: number) => request<DetailGroupe>(`/api/signalements/${id}/groupe`),
+  rattacher: (id: number, principalId: number) =>
+    request<AlerteModule>(`/api/signalements/${id}/rattacher`, { method: "POST", json: { principal_id: principalId } }),
+  detacher: (id: number) => request<AlerteModule>(`/api/signalements/${id}/detacher`, { method: "POST" }),
 };

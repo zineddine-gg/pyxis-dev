@@ -61,7 +61,9 @@ def test_acceptance_scenario(client, demo):
     # 1. Un citoyen signale un incendie de forêt dans la commune A : seuls les modules 1 et 10 de A sont alertés.
     citoyen = demo("citoyen.a")
     commune_a = territoire_id(client, citoyen, "Commune A (test)")
+    # Avec une position : le feu suivant, sans position, garde sa propre carte (regroupement du 25/12).
     first = create_signalement(client, citoyen, categorie="incendie_foret", commune_id=str(commune_a),
+                               latitude="36.60", longitude="4.85",
                                description="Feu de forêt au-dessus du village, il progresse vite.")
     assert first.status_code == 201
     assert "NOUVEAU_SIGNALEMENT" in events("resp.m1.a") and events("resp.m10.a") == []  # Protection civile seule (OC-11)

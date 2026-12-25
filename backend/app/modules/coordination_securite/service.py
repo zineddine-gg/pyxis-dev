@@ -300,7 +300,8 @@ class CoordinationSecuriteService:
     ) -> list[tuple[Signalement, CoordinationSecurite | None, str]]:
         """Alertes confirmées où le compte prend part (PCO d'un module engagé) ou qu'il peut lire (PCF, autorité,
         quand une intervention sur l'alerte leur est déjà montrée)."""
-        stmt = select(Signalement).where(Signalement.statut.in_(STATUTS_COORDINATION))
+        # Un signalement regroupé n'a pas sa propre coordination : elle est sur le principal de sa carte.
+        stmt = select(Signalement).where(Signalement.statut.in_(STATUTS_COORDINATION), Signalement.principal_id.is_(None))
         if user.role_code == RoleCode.RESPONSABLE_MODULE:
             if user.module_id is None:
                 return []

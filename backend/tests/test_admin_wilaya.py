@@ -1,6 +1,7 @@
 """L'administrateur gère sa wilaya (comptes, communes, voisinage, historique des signalements) ;
 moyens matériels des modules ; paramètres réduits au délai de relance."""
 
+from app.modules.signalements.groupes import RAYONS_DEFAUT
 from tests.conftest import auth, create_signalement, login, territoire_id
 
 DEMO = "Test-Demo-2026!"
@@ -66,7 +67,7 @@ def test_history_of_reports_and_ban_of_an_abusive_author(client, demo, admin_tok
                              description="Faux feu de forêt pour voir si ça marche.").json()["id"]
     pco = demo("resp.m1.a")
     assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(pco),
-                       json={"motif": "Aucun feu sur place : fausse alerte."}).status_code == 200
+                       json={"nature": "volontaire", "motif": "Aucun feu sur place : fausse alerte."}).status_code == 200
 
     assert client.get("/api/admin/signalements", headers=auth(demo("wali"))).status_code == 403
     historique = client.get("/api/admin/signalements", headers=auth(admin_token)).json()
@@ -129,7 +130,10 @@ def test_parametres_only_keep_the_reminder_delay(client, admin_token):
                # Suite 11, tâche 82 : rayons de base de la zone proposée par les règles (choix de l'application).
                "zone_rayon_c1_m": 1000, "zone_rayon_c2_m": 800, "zone_rayon_c3_m": 1000, "zone_rayon_c4_m": 2000,
                "zone_rayon_c5_m": 1600, "zone_rayon_c6_m": 10_000, "zone_rayon_c7_m": 600, "zone_rayon_c8_m": 600,
-               "zone_rayon_c9_m": 1200, "zone_rayon_c10_m": 600, "zone_rayon_defaut_m": 1000}
+               "zone_rayon_c9_m": 1200, "zone_rayon_c10_m": 600, "zone_rayon_defaut_m": 1000,
+               # 25/12 : signalements d'une même catastrophe et faux signalements (choix de l'application).
+               "regroupement_actif": True, "regroupement_rayons": RAYONS_DEFAUT, "signalements_max_par_heure": 10,
+               "seuil_fausses_alertes": 2}
     assert params == {"delai_relance_minutes": 15, "point_situation_minutes": 30,
                       "relance_renfort_immediat_minutes": 5, "relance_renfort_minutes": 15,
                       "relance_interdiction_minutes": 10, "rappel_compte_rendu_minutes": 360,

@@ -121,6 +121,14 @@ class Parametres(Base):
     zone_rayon_c9_m: Mapped[int] = mapped_column(Integer, default=1200)
     zone_rayon_c10_m: Mapped[int] = mapped_column(Integer, default=600)
     zone_rayon_defaut_m: Mapped[int] = mapped_column(Integer, default=1000)
+    # 25/12 (choix de l'application, signalements/groupes.py et moderation.py) : regroupement automatique des
+    # signalements d'une même catastrophe, distances par type d'événement (vide : valeurs par défaut), nombre de
+    # signalements par heure et par citoyen (0 : pas de limite), fausses alertes volontaires avant de prévenir
+    # l'administrateur.
+    regroupement_actif: Mapped[bool] = mapped_column(Boolean, default=True)
+    regroupement_rayons: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    signalements_max_par_heure: Mapped[int] = mapped_column(Integer, default=10)
+    seuil_fausses_alertes: Mapped[int] = mapped_column(Integer, default=2)
 
 
 class DemandeDeclenchement(Base):

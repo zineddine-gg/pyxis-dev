@@ -249,6 +249,12 @@ class Evenement(StrEnum):
     # … et connue de l'autorité et de la Protection civile de ces communes, même hors du territoire du plan.
     EVACUATION_COMMUNE = "EVACUATION_COMMUNE"
     EVACUATION_COMMUNE_LEVEE = "EVACUATION_COMMUNE_LEVEE"
+    # 25/12 : un signalement joint à une carte déjà connue annonce plus de personnes touchées, ou rejoint une alerte déjà
+    # traitée (PCO de la Protection civile) ; auteurs de fausses alertes volontaires à traiter (administrateur de la
+    # wilaya).
+    SIGNALEMENT_AGGRAVE = "SIGNALEMENT_AGGRAVE"
+    SIGNALEMENT_REJOINT = "SIGNALEMENT_REJOINT"
+    FAUX_SIGNALEMENTS = "FAUX_SIGNALEMENTS"
 
 
 EVENEMENTS_DE_PLAN = {

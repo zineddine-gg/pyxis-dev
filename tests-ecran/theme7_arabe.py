@@ -79,10 +79,11 @@ def preparer(api: Api) -> dict:
 
 
 def _confirme(api: Api, commune_id: int) -> int:
-    """Second signalement en arabe, confirmé par le PCO, pour l'intervention et la demande interne."""
+    """Second signalement en arabe, confirmé par le PCO, pour l'intervention et la demande interne (3 km
+    plus loin : au même endroit, il rejoindrait la première alerte)."""
     sid = api.post("/api/signalements", CITOYEN, form={
         "categorie": "inondation", "description": "تجربة: سيارة عالقة في المياه عند الجسر.",
-        "commune_id": str(commune_id), "latitude": "36.6841", "longitude": "4.8502", "source_position": "manuelle",
+        "commune_id": str(commune_id), "latitude": "36.7100", "longitude": "4.8502", "source_position": "manuelle",
     })["id"]
     api.post(f"/api/signalements/{sid}/confirmer", pco(1), {"gravite": 2})
     return sid

@@ -56,7 +56,7 @@ from __future__ import annotations
 import math
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.access.permissions import AUTORITES, ROLES_MODULE, RoleCode
@@ -402,7 +402,10 @@ class SurveillanceZoneService:
         # Relecture des lots 0-1 (choix de l'application) : une zone du référentiel est réelle (carte publique, citoyens
         # prévenus) ; les signalements d'exercice ne comptent ni dans sa liste ni dans ses nombres, pour qu'une alerte
         # simulée ne fasse jamais passer une vraie zone « en alerte ».
-        stmt = self._candidats(zone).where(Signalement.id.in_(visibles), Signalement.exercice.is_not(True))
+        # Regroupement (25/12) : un signalement réuni avec d'autres se voit par la carte de son principal ; chacun compte
+        # à SA position.
+        stmt = self._candidats(zone).where(
+            func.coalesce(Signalement.principal_id, Signalement.id).in_(visibles), Signalement.exercice.is_not(True))
         if statut:
             stmt = stmt.where(Signalement.statut == statut)
         rows = self.db.scalars(stmt.order_by(Signalement.cree_le.desc(), Signalement.id.desc()))
@@ -660,7 +663,9 @@ def alerter_si_zone_surveillee(db: Session, signalement: Signalement) -> list[Zo
     candidates = db.scalars(
         select(ZoneRisque).where(ZoneRisque.actif.is_(True), ZoneRisque.etat_surveillance.in_(ETATS_ACTIFS))
     )
-    zones = sorted((z for z in candidates if service.contient(z, signalement)),
+    # Regroupement (25/12) : un seul des signalements réunis dans la zone suffit (le premier a pu être vu de loin).
+    reunis = [signalement, *db.scalars(select(Signalement).where(Signalement.principal_id == signalement.id))]
+    zones = sorted((z for z in candidates if any(service.contient(z, s) for s in reunis)),
                    key=lambda z: (z.etat_surveillance != ETAT_INTERDITE, z.libelle))
     if not zones:
         return []

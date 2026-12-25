@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { analysePhotoApi } from "../data/analysePhotoApi";
 import { signalementsApi } from "../data/signalementsApi";
 import type { AnalysePhoto } from "../domain/analysePhoto";
-import type { Gravite, NouveauSignalement, Signalement, Statut, Suggestion } from "../domain/signalement";
+import type { Gravite, NatureRejet, NouveauSignalement, Signalement, Statut, Suggestion } from "../domain/signalement";
 import { announce, useLiveAsync } from "./live";
 import { useAsync } from "./useAsync";
 
@@ -14,6 +14,11 @@ export function useMesSignalements(statut?: Statut) {
 
 export function useSignalement(id: number) {
   return useLiveAsync(() => signalementsApi.get(id), [id]);
+}
+
+/** Tous les signalements réunis sur une alerte (relus dès que `version` change). */
+export function useGroupe(id: number, version: string) {
+  return useLiveAsync(() => signalementsApi.groupe(id), [id, version]);
 }
 
 /** Alertes de son module sur son territoire (responsable PCO, directeur PCF). */
@@ -81,7 +86,14 @@ export const signalementActions = {
   /** Vraie alerte : le type (corrigé ou non) décide des modules alertés (OC-11). */
   confirmer: (id: number, gravite: Gravite, motif?: string, categorie?: string) =>
     signalementsApi.confirm(id, gravite, motif, categorie).then(announce),
-  rejeter: (id: number, motif: string) => signalementsApi.reject(id, motif).then(announce),
+  /** Fausse alerte : erreur de bonne foi, ou volontaire (la seule qui compte contre son auteur). `version` : les
+   * signalements lus par le PCO ; le serveur refuse le rejet si un autre est arrivé entre-temps. */
+  rejeter: (id: number, motif: string, nature: NatureRejet | null, volontaires: number[] | undefined, version: string) =>
+    signalementsApi.reject(id, motif, nature, volontaires, version).then(announce),
+  /** Même catastrophe : la première alerte rejoint la seconde. */
+  rattacher: (id: number, principalId: number) => signalementsApi.rattacher(id, principalId).then(announce),
+  /** Autre catastrophe : le signalement reprend sa propre carte. */
+  detacher: (id: number) => signalementsApi.detacher(id).then(announce),
   /** Suite 7, tâche 49 : seul le clic du PCO change le type ; l'analyse de la photo ne corrige jamais seule. */
   corrigerType: (id: number, categorie: string, motif: string, precision: string) =>
     signalementsApi.corrigerType(id, categorie, motif, precision).then(announce),

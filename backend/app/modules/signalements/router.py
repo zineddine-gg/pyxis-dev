@@ -22,6 +22,9 @@ from app.modules.signalements.schemas import (
     AlerteModuleOut,
     ConfirmationIn,
     CorrectionTypeIn,
+    DetailGroupeOut,
+    MembreGroupeOut,
+    RattachementIn,
     RejetIn,
     SignalementIn,
     SignalementOut,
@@ -38,6 +41,13 @@ module_router = APIRouter(prefix="/api/module", tags=["Modules"])
 def get_service(db: Session = Depends(get_db)) -> SignalementService:
     settings = get_settings()
     return SignalementService(db, PhotoStorage(settings.upload_dir, settings.max_photo_mb))
+
+
+GROUPE_MAX = 300  # signalements d'une carte envoyés à l'écran (le total est toujours donné)
+
+
+def _alerte(service: SignalementService, signalement, user: User) -> AlerteModuleOut:
+    return AlerteModuleOut.of(signalement, service.resumes([signalement], user).get(signalement.id))
 
 
 def _blank_to_none(value: str | None) -> str | None:
@@ -133,7 +143,7 @@ def create(
     )
     # Suite 5, tâche 33 : le signalement est enregistré et routé ; l'analyse de sa photo (si elle est activée) est
     # seulement programmée, dans une transaction à part, pour la tâche de fond. Une erreur ici ne change rien.
-    if has_photo:
+    if has_photo and service.photo_a_analyser(signalement):
         from app.modules.analyse_photo.service import programmer_sans_risque
 
         programmer_sans_risque(service.db, signalement)
@@ -156,11 +166,47 @@ def detail(
     service: SignalementService = Depends(get_service),
     user: User = Depends(get_current_user),
 ) -> AlerteModuleOut | SignalementOut:
-    signalement = service.get_for(signalement_id, user)
+    signalement = service.lire(signalement_id, user)
     if signalement.auteur_id == user.id:
         return SignalementOut.of(signalement)
     service.marquer_lu(signalement, user)
-    return AlerteModuleOut.of(signalement)
+    return _alerte(service, signalement, user)
+
+
+@router.get("/{signalement_id}/groupe", response_model=DetailGroupeOut)
+def groupe(
+    signalement_id: int,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.MODULE_ALERTES_LIRE)),
+) -> DetailGroupeOut:
+    """Signalements réunis sur une carte, pour les modules qui la voient : le principal, puis les autres du plus ancien
+    au plus récent. Au-delà de `GROUPE_MAX`, les plus récents (ceux que le PCO n'a pas encore lus)."""
+    principal, membres = service.groupe(signalement_id, user)
+    return DetailGroupeOut(
+        principal_id=principal.id, principal_reference=principal.reference, total=1 + len(membres),
+        signalements=[MembreGroupeOut.of(s) for s in [principal, *membres[-(GROUPE_MAX - 1):]]],
+    )
+
+
+@router.post("/{signalement_id}/rattacher", response_model=AlerteModuleOut)
+def rattacher(
+    signalement_id: int,
+    data: RattachementIn,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
+) -> AlerteModuleOut:
+    """Même catastrophe : la carte à vérifier rejoint l'autre (PCO de la Protection civile)."""
+    return _alerte(service, service.rattacher(signalement_id, data.principal_id, user), user)
+
+
+@router.post("/{signalement_id}/detacher", response_model=AlerteModuleOut)
+def detacher(
+    signalement_id: int,
+    service: SignalementService = Depends(get_service),
+    user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
+) -> AlerteModuleOut:
+    """Autre catastrophe : le signalement quitte la carte et reprend la sienne, à vérifier."""
+    return _alerte(service, service.detacher(signalement_id, user), user)
 
 
 @router.post("/{signalement_id}/actions-ia", response_model=ActionsIaOut)
@@ -190,7 +236,8 @@ def confirm(
     service: SignalementService = Depends(get_service),
     user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
 ) -> AlerteModuleOut:
-    return AlerteModuleOut.of(service.confirmer(signalement_id, user, data.gravite, data.motif, data.categorie))
+    signalement = service.confirmer(signalement_id, user, data.gravite, data.motif, data.categorie)
+    return _alerte(service, signalement, user)
 
 
 @router.post("/{signalement_id}/rejeter", response_model=AlerteModuleOut)
@@ -200,7 +247,9 @@ def reject(
     service: SignalementService = Depends(get_service),
     user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
 ) -> AlerteModuleOut:
-    return AlerteModuleOut.of(service.rejeter(signalement_id, user, data.motif))
+    signalement = service.rejeter(
+        signalement_id, user, data.motif, data.nature, data.signalements_volontaires, data.version)
+    return _alerte(service, signalement, user)
 
 
 @router.post("/{signalement_id}/corriger-type", response_model=AlerteModuleOut)
@@ -211,8 +260,8 @@ def corriger_type(
     user: User = Depends(require_permission(Perm.SIGNALEMENT_VALIDER)),
 ) -> AlerteModuleOut:
     """Suite 7, tâche 49 : le PCO de la Protection civile corrige le type (d'après la photo, un appel ou un constat)."""
-    return AlerteModuleOut.of(
-        service.corriger_type(signalement_id, user, data.categorie, data.motif, data.precision)
+    return _alerte(
+        service, service.corriger_type(signalement_id, user, data.categorie, data.motif, data.precision), user
     )
 
 
@@ -224,4 +273,6 @@ def module_alerts(
     user: User = Depends(require_permission(Perm.MODULE_ALERTES_LIRE)),
 ) -> list[AlerteModuleOut]:
     """Alertes de son module et de son territoire (responsable, directeur)."""
-    return [AlerteModuleOut.of(s) for s in service.alertes_module(user, statut, page.limit, page.offset)]
+    alertes = service.alertes_module(user, statut, page.limit, page.offset)
+    resumes = service.resumes(alertes, user)
+    return [AlerteModuleOut.of(s, resumes.get(s.id)) for s in alertes]

@@ -82,7 +82,7 @@ def test_only_civil_protection_receives_and_judges_the_report(client, demo):
     for numero in FEU:
         assert _alertes(client, demo, numero) == [], numero
     # Fausse alerte : personne d'autre n'est dérangé.
-    res = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo("resp.m1.elkseur")), json={"motif": "Simple barbecue."})
+    res = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo("resp.m1.elkseur")), json={"motif": "Simple barbecue.", "nature": "bonne_foi"})
     assert res.status_code == 200
     for numero in FEU:
         assert _alertes(client, demo, numero) == [], numero
@@ -101,7 +101,7 @@ def test_confirming_alerts_exactly_the_modules_of_the_intervention_box(client, d
     assert _alertes(client, demo, 5) == []
     assert _notifs(client, demo("resp.m5.elkseur")) == []
     # Un module alerté ne peut ni confirmer ni rejeter à la place de la Protection civile.
-    assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo("resp.m2.elkseur")), json={"motif": "Je pense que non."}).status_code == 403
+    assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo("resp.m2.elkseur")), json={"motif": "Je pense que non.", "nature": "bonne_foi"}).status_code == 403
 
 
 def test_alerted_module_cannot_leave_alone(client, demo):

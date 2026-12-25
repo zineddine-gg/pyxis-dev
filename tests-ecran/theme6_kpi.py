@@ -57,7 +57,7 @@ def preparer(api: Api) -> dict:
         sid = _signaler(api, CITOYEN, el_kseur["id"], categorie, texte, i * 0.001)
         if gravite is None:
             api.post(f"/api/signalements/{sid}/rejeter", pco(1),
-                     {"motif": "Essai : doublon d'un signalement déjà traité."})
+                     {"nature": "bonne_foi", "motif": "Essai : doublon d'un signalement déjà traité."})
         elif gravite:
             api.post(f"/api/signalements/{sid}/confirmer", pco(1), {"gravite": gravite})
         if intervention:

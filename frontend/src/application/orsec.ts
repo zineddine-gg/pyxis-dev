@@ -145,6 +145,9 @@ export const useParametres = () => useLiveAsync(() => adminApi.parametres(), [])
 /** Historique des signalements de la wilaya de l'administrateur. */
 export const useHistorique = (statut?: string) => useLiveAsync(() => adminApi.historique(statut), [statut]);
 
+/** Auteurs de fausses alertes volontaires à bannir ou à ignorer (25/12). */
+export const useFauxSignalements = () => useLiveAsync(() => adminApi.fauxSignalements(), []);
+
 export const adminActions = {
   creerTerritoire: (input: Parameters<typeof adminApi.createTerritoire>[0]) => adminApi.createTerritoire(input).then(announce),
   ajouterVoisinage: (a: number, b: number) => adminApi.addVoisinage(a, b).then(announce),
@@ -157,6 +160,7 @@ export const adminActions = {
   /** Désactive le compte d'un citoyen qui abuse des signalements ; il ne peut plus se connecter. */
   bannir: (userId: number, motif: MotifBannissement, precision: string) =>
     adminApi.bannir(userId, motif, precision).then(announce),
+  ignorerFaux: (userId: number) => adminApi.ignorerFaux(userId).then(announce),
   reactiver: (userId: number) => adminApi.reactiver(userId).then(announce),
 };
 

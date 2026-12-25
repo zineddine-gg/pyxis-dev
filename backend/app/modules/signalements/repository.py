@@ -50,7 +50,10 @@ class SignalementRepository:
         condition = Routage.destinataire_id == user_id
         if module_id is not None and commune_ids:
             condition = or_(condition, (Routage.module_id == module_id) & Signalement.commune_id.in_(commune_ids))
-        rows = self.db.scalars(select(Routage.signalement_id).join(Signalement).where(condition))
+        # Regroupement : une catastrophe = une carte, celle de son signalement principal.
+        rows = self.db.scalars(
+            select(Routage.signalement_id).join(Signalement).where(condition, Signalement.principal_id.is_(None))
+        )
         return set(rows)
 
     def by_ids(self, ids: set[int], statut: str | None = None, limit: int | None = None, offset: int = 0) -> list[Signalement]:

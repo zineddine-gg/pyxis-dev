@@ -81,7 +81,8 @@ def _alertes_sans_protection_civile(db: Session) -> None:
     from app.modules.signalements.routage import MODULE_SECOURS, router_signalement
 
     transmis = 0
-    for signalement in db.scalars(select(Signalement).where(Signalement.statut == Statut.NON_VERIFIE)):
+    for signalement in db.scalars(select(Signalement).where(
+            Signalement.statut == Statut.NON_VERIFIE, Signalement.principal_id.is_(None))):
         if not any(r.module.numero == MODULE_SECOURS for r in signalement.routages):
             transmis += bool(router_signalement(db, signalement))
     if transmis:

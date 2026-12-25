@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -77,6 +77,15 @@ class Signalement(Base):
     # tout de suite (l'heure de réception `cree_le` fait alors foi).
     cle_envoi: Mapped[str | None] = mapped_column(String(36), nullable=True, index=True)
     signale_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Regroupement (25/12, signalements/groupes.py) : signalement principal de la catastrophe (vide : celui-ci porte la
+    # carte) ; type d'abord choisi par le citoyen (le type du signalement suit celui de la carte) ; carte dont la
+    # Protection civile l'a séparé (jamais reproposée).
+    principal_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    categorie_declaree: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    detache_de_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Nature d'un rejet (NATURES_REJET) : erreur de bonne foi, ou fausse alerte volontaire (la seule qui compte contre
+    # l'auteur). Vide : pas rejeté, exercice, ou rejeté avant le 25/12.
+    nature_rejet: Mapped[str | None] = mapped_column(String(12), nullable=True)
 
     auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
     decide_par: Mapped[User | None] = relationship(foreign_keys=[decide_par_id], lazy="joined")
@@ -110,6 +119,27 @@ class Routage(Base):
     signalement: Mapped[Signalement] = relationship(back_populates="routages")
     module: Mapped[Module] = relationship(lazy="joined")
     destinataire: Mapped[User] = relationship(lazy="joined")
+
+
+class DossierFauxSignalements(Base):
+    """Auteur de fausses alertes volontaires signalé à l'administrateur de la wilaya, qui décide : bannir ou ignorer.
+    Un seul dossier par auteur et par wilaya."""
+
+    __tablename__ = "dossiers_faux_signalements"
+    __table_args__ = (UniqueConstraint("auteur_id", "wilaya_id", name="uq_dossier_faux_auteur_wilaya"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    auteur_id: Mapped[int] = mapped_column(ForeignKey("utilisateurs.id", ondelete="CASCADE"), index=True)
+    wilaya_id: Mapped[int] = mapped_column(ForeignKey("territoires.id"), index=True)
+    # a_traiter | ignore | banni
+    etat: Mapped[str] = mapped_column(String(12), default="a_traiter", index=True)
+    # Fausses alertes volontaires comptées à la dernière alerte (une nouvelle rouvre un dossier ignoré).
+    nombre: Mapped[int] = mapped_column(Integer, default=0)
+    alerte_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    traite_par_id: Mapped[int | None] = mapped_column(ForeignKey("utilisateurs.id"), nullable=True)
+    traite_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    auteur: Mapped[User] = relationship(foreign_keys=[auteur_id], lazy="joined")
 
 
 class CorrectionType(Base):

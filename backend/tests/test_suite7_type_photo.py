@@ -147,7 +147,7 @@ def test_valeurs_refusees(client, demo, corps, code):
 
 def test_rejete_ou_clos_ne_se_corrige_plus(client, demo):
     sid = _feu(client, register(client, "rejet@test.dz"))
-    assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo(PCO)), json={"motif": "Fausse alerte vérifiée."}).status_code == 200
+    assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo(PCO)), json={"nature": "bonne_foi", "motif": "Fausse alerte vérifiée."}).status_code == 200
     assert _corriger(client, demo(PCO), sid).status_code == 409
     sid2 = _feu(client, register(client, "clos@test.dz"))
     with database.new_session() as db:

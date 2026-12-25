@@ -246,8 +246,9 @@ def _vieillir(db, sid, jours):
 def test_purge_anonymise_les_signalements_clos_anciens_hors_plan_non_leve(client, db):
     token = _citoyen(client)
     ancien = create_signalement(client, token, files={"photo": ("photo.png", PNG, "image/png")}).json()["id"]
-    recent = create_signalement(client, token).json()["id"]
-    ouvert = create_signalement(client, token).json()["id"]
+    # Loin l'un de l'autre : trois catastrophes, pas une seule carte (regroupement du 25/12).
+    recent = create_signalement(client, token, latitude="36.72", longitude="4.85").json()["id"]
+    ouvert = create_signalement(client, token, latitude="36.76", longitude="4.85").json()["id"]
     for sid in (ancien, recent):
         db.get(Signalement, sid).statut = "clos"
     db.commit()

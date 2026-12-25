@@ -197,6 +197,6 @@ def test_report_edge_cases(client, demo, db):
     assert service.can_see(signalement, pco_user) is True and service.can_see(signalement, users.get_by_email("resp.m2.elkseur@cadm.dz")) is False
     # Rejet motivé : le citoyen est informé ; une seconde décision est refusée.
     assert client.post(f"/api/signalements/{sid}/rejeter", headers=auth(pco), json={"motif": ""}).status_code == 400
-    rejet = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(pco), json={"motif": "Écobuage autorisé, sans danger."})
+    rejet = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(pco), json={"nature": "bonne_foi", "motif": "Écobuage autorisé, sans danger."})
     assert rejet.status_code == 200 and rejet.json()["statut"] == "rejete"
     assert client.post(f"/api/signalements/{sid}/confirmer", headers=auth(pco), json={"gravite": 2}).status_code == 409

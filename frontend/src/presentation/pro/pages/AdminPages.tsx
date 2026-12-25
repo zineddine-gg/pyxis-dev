@@ -7,6 +7,7 @@ import { useAuth } from "../../../application/auth/useAuth";
 import { useI18n } from "../../../application/i18n";
 import {
   adminActions,
+  useFauxSignalements,
   useHistorique,
   useModulesAdmin,
   useOrganismes,
@@ -22,6 +23,7 @@ import {
   PILOTES_EXERCICE,
   PRECISION_BANNISSEMENT_MAX,
   type AuteurSignalement,
+  type DossierFauxSignalements,
   type MotifBannissement,
   type PiloteExercice,
   type Parametres,
@@ -32,6 +34,7 @@ import { useToast } from "../useToast";
 import { Badge, Chips, Drawer, Empty, Field, PageHead, Panel } from "../ui";
 import TexteDictable from "../../components/TexteDictable";
 import { useConfirmer } from "../useConfirmer";
+import "../groupeSignalements.css";
 
 function useRunner() {
   const { notify } = useToast();
@@ -553,13 +556,30 @@ const TEXTES_LEGAUX: { cle: CleLegale; label: string; max: number }[] = [
   { cle: "numero_declaration_anpdp", label: "leg.c.declaration.t", max: 100 },
 ];
 
+// 25/12 : signalements d'une même catastrophe et faux signalements (signalements/groupes.py ; choix de l'application).
+// Seuls les événements localisés ont une distance ; les autres (séisme, tempête…) valent pour toute la commune.
+const FAUX_SIGNALEMENTS: { cle: CleNombre; label: string; hint: string; min: number; max: number }[] = [
+  { cle: "signalements_max_par_heure", label: "rg.set.max", hint: "rg.set.maxHint", min: 0, max: 200 },
+  { cle: "seuil_fausses_alertes", label: "rg.set.seuil", hint: "rg.set.seuilHint", min: 1, max: 20 },
+];
+/** Distances éditées dans le même formulaire : une clé par événement. */
+const cleRayon = (evenement: string) => `regroupement_rayon:${evenement}`;
+
 export function ParametresPage() {
   const { t } = useI18n();
   const params = useParametres();
   const { run, error, pending } = useRunner();
   const [form, setForm] = useState<Record<string, string> | null>(null);
   // Un texte vide (null) reste vide dans le champ, pas « null ».
-  const values = form ?? (params.data ? Object.fromEntries(Object.entries(params.data).map(([k, v]) => [k, v === null ? "" : String(v)])) : null);
+  const rayonsGroupe = Object.entries(params.data?.regroupement_rayons ?? {});
+  const values =
+    form ??
+    (params.data
+      ? {
+          ...Object.fromEntries(Object.entries(params.data).map(([k, v]) => [k, v === null ? "" : String(v)])),
+          ...Object.fromEntries(rayonsGroupe.map(([evenement, m]) => [cleRayon(evenement), String(m)])),
+        } as Record<string, string>
+      : null);
 
   return (
     <div className="ad-page">
@@ -572,7 +592,7 @@ export function ParametresPage() {
             onSubmit={async (e) => {
               e.preventDefault();
               const changes: Partial<Parametres> = { delai_relance_minutes: Number(values.delai_relance_minutes) };
-              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS, ...DELAIS_ATTENDUS, ...RAYONS_ZONE, ...POIDS_NOTE]) {
+              for (const d of [...DELAIS_PLAN, ...DELAIS_GRAVITE, ...DELAIS_MOYENS, ...DELAIS_ATTENDUS, ...RAYONS_ZONE, ...POIDS_NOTE, ...FAUX_SIGNALEMENTS]) {
                 if (values[d.cle] !== undefined && values[d.cle] !== "") changes[d.cle] = Number(values[d.cle]);
               }
               for (const d of DUREES_DONNEES) {
@@ -584,6 +604,10 @@ export function ParametresPage() {
               }
               for (const d of TEXTES_LEGAUX) {
                 if (values[d.cle] !== undefined) changes[d.cle] = values[d.cle].trim();
+              }
+              if (values.regroupement_actif !== undefined) changes.regroupement_actif = values.regroupement_actif === "true";
+              if (rayonsGroupe.length) {
+                changes.regroupement_rayons = Object.fromEntries(rayonsGroupe.map(([e]) => [e, Number(values[cleRayon(e)])]));
               }
               // Lot 1 (18/12) : pilote des exercices, liste fermée (choix de l'application).
               if ((PILOTES_EXERCICE as readonly string[]).includes(values.pilote_exercice ?? "")) {
@@ -694,6 +718,51 @@ export function ParametresPage() {
                 />
               </Field>
             ))}
+            {values.regroupement_actif !== undefined && (
+              <>
+                <h3 className="is-wide">{t("rg.set.titre")}</h3>
+                <p className="pro-sub is-wide">{t("rg.set.aide")}</p>
+                <Field label={t("rg.set.actif")} wide>
+                  <Chips<string>
+                    label={t("rg.set.actif")}
+                    value={values.regroupement_actif}
+                    onChange={(v) => setForm({ ...values, regroupement_actif: v })}
+                    options={[
+                      { value: "true", label: t("rg.set.oui") },
+                      { value: "false", label: t("rg.set.non") },
+                    ]}
+                  />
+                </Field>
+                {rayonsGroupe.map(([evenement]) => (
+                  <Field key={evenement} label={t("rg.set.rayon", { type: t(`s7.evt.${evenement}`) })} hint={t("rg.set.rayonHint")}>
+                    <input
+                      className="pro-input"
+                      type="number"
+                      min={50}
+                      max={20000}
+                      step={50}
+                      required
+                      value={values[cleRayon(evenement)]}
+                      onChange={(e) => setForm({ ...values, [cleRayon(evenement)]: e.target.value })}
+                    />
+                  </Field>
+                ))}
+                <h3 className="is-wide">{t("rg.set.fauxTitre")}</h3>
+              </>
+            )}
+            {FAUX_SIGNALEMENTS.filter((d) => values[d.cle] !== undefined).map((d) => (
+              <Field key={d.cle} label={t(d.label)} hint={t(d.hint)}>
+                <input
+                  className="pro-input"
+                  type="number"
+                  min={d.min}
+                  max={d.max}
+                  required
+                  value={values[d.cle]}
+                  onChange={(e) => setForm({ ...values, [d.cle]: e.target.value })}
+                />
+              </Field>
+            ))}
             {POIDS_NOTE.some((d) => values[d.cle] !== undefined) && (
               <>
                 <h3 className="is-wide">{t("ne.set.title")}</h3>
@@ -781,9 +850,62 @@ function statutLibelle(t: (cle: string) => string, statut: string): string {
 
 type FiltreHistorique = "all" | "rejete" | "non_verifie" | "abus";
 
+/** 25/12 : comptes à fausses alertes volontaires répétées ; l'administrateur lit les preuves et décide. */
+function FauxSignalementsATraiter({
+  dossiers,
+  pending,
+  onBannir,
+  onIgnorer,
+}: {
+  dossiers: DossierFauxSignalements[];
+  pending: boolean;
+  onBannir: (auteur: AuteurSignalement) => void;
+  onIgnorer: (auteur: AuteurSignalement) => void;
+}) {
+  const { t, lang } = useI18n();
+  return (
+    <Panel title={t("rg.ad.titre", { n: dossiers.length })}>
+      <p className="pro-sub">{t("rg.ad.aide")}</p>
+      <ul className="rg-liste">
+        {dossiers.map(({ auteur, preuves, comptes_meme_numero }) => (
+          <li key={auteur.id}>
+            <div className="rg-liste__texte">
+              <strong>{auteur.nom_complet}</strong>
+              <span className="pro-sub">{auteur.email}</span>
+              <span>{t("rg.ad.compte", { v: auteur.volontaires, n: auteur.signalements })}</span>
+              {comptes_meme_numero > 0 && <span className="historique-abus">{t("rg.ad.memeNumero", { n: comptes_meme_numero })}</span>}
+              <details className="pro-plus">
+                <summary>{t("rg.ad.preuves", { n: preuves.length })}</summary>
+                <ul className="pro-list">
+                  {preuves.map((p) => (
+                    <li key={p.id}>
+                      <strong>{t("rg.ad.preuve", { ref: p.reference, type: p.categorie_libelle, commune: p.commune, date: formatDateTime(p.cree_le, lang) })}</strong>
+                      <p dir="auto">{p.description || t("rg.sansTexte")}</p>
+                      {p.motif_decision && <small className="is-muted">{t("s2a.ad.motif", { m: p.motif_decision })}</small>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </div>
+            <div className="ad-actions">
+              <button type="button" className="ad-btn ad-btn--soft ad-btn--small" disabled={pending} onClick={() => onIgnorer(auteur)}>
+                {t("rg.ad.ignorer")}
+              </button>
+              <button type="button" className="ad-btn ad-btn--danger ad-btn--small" disabled={pending} onClick={() => onBannir(auteur)}>
+                {t("s2a.ad.hist.bannir")}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 export function HistoriquePage() {
   const { t, lang } = useI18n();
   const historique = useHistorique();
+  const faux = useFauxSignalements();
   const { run, error, pending } = useRunner();
   const [filtre, setFiltre] = useState<FiltreHistorique>("all");
   const [cible, setCible] = useState<AuteurSignalement | null>(null);
@@ -792,8 +914,8 @@ export function HistoriquePage() {
   const motifValide = motif !== "" && (motif !== "autre" || precision.trim().length >= 5);
 
   const rows = historique.data ?? [];
-  // Auteur à surveiller : au moins deux signalements rejetés dans la wilaya.
-  const abusif = (a: AuteurSignalement) => a.rejetes >= 2;
+  // Auteur à surveiller : au moins une fausse alerte volontaire. Une erreur de bonne foi ne compte jamais.
+  const abusif = (a: AuteurSignalement) => a.volontaires > 0;
   const visibles = rows.filter((s) =>
     filtre === "all" ? true : filtre === "abus" ? abusif(s.auteur) : s.statut === filtre,
   );
@@ -815,6 +937,14 @@ export function HistoriquePage() {
         title={t("s2a.ad.hist.titre")}
         lead={t("s2a.ad.hist.lead")}
       />
+      {!!faux.data?.length && (
+        <FauxSignalementsATraiter
+          dossiers={faux.data}
+          pending={pending}
+          onBannir={setCible}
+          onIgnorer={(a) => void run(() => adminActions.ignorerFaux(a.id), t("rg.ad.ignore", { nom: a.nom_complet }))}
+        />
+      )}
       <Chips<FiltreHistorique>
         label={t("s2a.ad.hist.afficher")}
         value={filtre}
@@ -848,7 +978,17 @@ export function HistoriquePage() {
                     {s.motif_decision && <><br /><small className="is-muted">{t("s2a.ad.motif", { m: s.motif_decision })}</small></>}
                   </td>
                   <td>{s.commune}</td>
-                  <td><Badge tone={s.statut === "rejete" ? "neutral" : s.statut === "non_verifie" ? "warning" : "info"}>{statutLibelle(t, s.statut)}</Badge></td>
+                  <td>
+                    <Badge tone={s.statut === "rejete" ? "neutral" : s.statut === "non_verifie" ? "warning" : "info"}>{statutLibelle(t, s.statut)}</Badge>
+                    {s.nature_rejet && (
+                      <>
+                        <br />
+                        <small className={s.nature_rejet === "volontaire" ? "historique-abus" : "is-muted"}>
+                          {t(s.nature_rejet === "volontaire" ? "rg.ad.volontaire" : "rg.ad.bonneFoi")}
+                        </small>
+                      </>
+                    )}
+                  </td>
                   <td>
                     <strong>{s.auteur.nom_complet}</strong>
                     <br />
@@ -856,6 +996,7 @@ export function HistoriquePage() {
                     <br />
                     <small className={abusif(s.auteur) ? "historique-abus" : "is-muted"}>
                       {t("s2a.ad.hist.compte", { n: s.auteur.signalements, r: s.auteur.rejetes })}
+                      {abusif(s.auteur) && ` · ${t("rg.ad.volontaires", { v: s.auteur.volontaires })}`}
                     </small>
                     {!s.auteur.actif && <><br /><Badge tone="danger">{t("s2a.ad.hist.estBanni")}</Badge></>}
                   </td>
@@ -891,7 +1032,7 @@ export function HistoriquePage() {
           }
         >
           <p className="pro-sub">
-            {t("s2a.ad.hist.resume", { email: cible.email, n: cible.signalements, r: cible.rejetes })} {t("s2a.ad.hist.effet")}
+            {t("s2a.ad.hist.resume", { email: cible.email, n: cible.signalements, r: cible.rejetes })} {t("s2a.ad.hist.effet")} {t("rg.ad.effet")}
           </p>
           {/* Suite 3, tâche 18 : motif prédéfini (puces) + précision dictée ; plus de texte libre seul. */}
           <Field label={t("s3.ban.motif")} wide>

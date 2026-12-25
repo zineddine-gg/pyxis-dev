@@ -162,7 +162,7 @@ def _conditions_moyen(db: Session, user, filtres: Filtres) -> list:
 def _signalements(
     db: Session, user, debut: datetime, fin: datetime, filtres: Filtres | None = None
 ) -> list:
-    """Signalements de la période : (id, cree_le, statut, gravite, module_id)."""
+    """Signalements de la période : (id, cree_le, statut, gravite, module_id, principal_id)."""
     filtres = filtres or Filtres()
     requete = select(
         Signalement.id,
@@ -170,6 +170,7 @@ def _signalements(
         Signalement.statut,
         Signalement.gravite,
         Signalement.module_id,
+        Signalement.principal_id,
     ).where(
         Signalement.cree_le >= debut,
         Signalement.cree_le <= fin,
@@ -238,7 +239,7 @@ def _modules_mobilises_actifs(
 
 def _delais_par_signalement(signalements: list, interventions: list) -> dict[int, float]:
     """Délai (minutes) entre la création du signalement et sa première intervention."""
-    cree_le = {ident: cree for ident, cree, _statut, _gravite, _module in signalements}
+    cree_le = {s.id: s.cree_le for s in signalements}
     premier_debut: dict[int, datetime] = {}
     for signalement_id, debut, _etat, _module in interventions:
         if signalement_id not in cree_le:
@@ -278,7 +279,12 @@ def resume(
 
     delais = _delais_par_signalement(signalements, interventions)
     moyenne = round(sum(delais.values()) / len(delais), 1) if delais else 0.0
-    taux = round((len(delais) / total * 100) if total else 0.0, 1)
+    # Une catastrophe signalée six fois et prise en charge une fois est prise en charge : on compte les alertes des
+    # signalements de la période, même si le premier témoin date d'avant.
+    alertes = {s.principal_id or s.id for s in signalements}
+    prises = set(db.scalars(select(Intervention.signalement_id).where(
+        Intervention.signalement_id.in_(alertes), Intervention.debut <= fin)))
+    taux = round((len(prises) / len(alertes) * 100) if alertes else 0.0, 1)
 
     modules_mobilises = len(
         {module_id for module_id, _nom in _modules_mobilises_actifs(db, user, filtres)}
@@ -383,7 +389,7 @@ def series_temps_reponse(
     interventions = _interventions(db, user, debut, fin, filtres)
     delais = _delais_par_signalement(signalements, interventions)
 
-    cree_le = {ident: cree for ident, cree, _statut, _gravite, _module in signalements}
+    cree_le = {s.id: s.cree_le for s in signalements}
     cumuls: dict[str, float] = {cle: 0.0 for cle in cles}
     nombres: dict[str, int] = {cle: 0 for cle in cles}
     for signalement_id, minutes in delais.items():

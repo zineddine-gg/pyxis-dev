@@ -250,7 +250,7 @@ class AnalysePhotoService:
             signalement is None
             or signalement.auteur_id == user.id
             or not signalement.photo_fichier
-            or not self.signalements.can_see(signalement, user)
+            or not self.signalements.peut_lire(signalement, user)
         ):
             raise NotFoundError("Analyse introuvable.")
         # Lot 1 : signalement d'exercice : l'IA d'aide est muette (409).

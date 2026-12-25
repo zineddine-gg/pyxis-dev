@@ -6,6 +6,7 @@ import type {
   AlerteTerritoire,
   Appel,
   AuteurSignalement,
+  DossierFauxSignalements,
   MotifBannissement,
   Cloture,
   Demande,
@@ -161,6 +162,8 @@ export const adminApi = {
   journal: (filters: { action?: string; objet_type?: string } = {}) => request<EntreeJournal[]>("/api/journal", { query: filters }),
   /** Signalements de la wilaya de l'administrateur, avec leurs auteurs. */
   historique: (statut?: string) => request<LigneHistorique[]>("/api/admin/signalements", { query: { statut } }),
+  fauxSignalements: () => request<DossierFauxSignalements[]>("/api/admin/signalements/a-traiter"),
+  ignorerFaux: (userId: number) => post<AuteurSignalement>(`/api/admin/signalements/auteurs/${userId}/ignorer`),
   bannir: (userId: number, motif: MotifBannissement, precision: string) =>
     post<AuteurSignalement>(`/api/admin/signalements/auteurs/${userId}/bannir`, { motif, precision }),
   reactiver: (userId: number) => post<AuteurSignalement>(`/api/admin/signalements/auteurs/${userId}/reactiver`),

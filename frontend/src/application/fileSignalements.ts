@@ -22,6 +22,10 @@ function versNouveau(s: SignalementEnFile): NouveauSignalement {
   return { ...s.signalement, photo };
 }
 
+/** Après un refus « trop de signalements en une heure » : pause avant de renvoyer la file. */
+const PAUSE_LIMITE_MS = 5 * 60_000;
+let reprise = 0;
+
 let synchronisation: Promise<void> | null = null;
 
 async function envoyerLaFile(proprietaire: number): Promise<void> {
@@ -35,6 +39,14 @@ async function envoyerLaFile(proprietaire: number): Promise<void> {
         change = true;
       } catch (err) {
         if (reseauEnCause(err)) break;
+        // Limite d'envois par heure (25/12) : le signalement attend, il n'est pas perdu.
+        if (err instanceof ApiError && err.status === 429) {
+          reprise = Date.now() + PAUSE_LIMITE_MS;
+          // Le citoyen lit pourquoi ses signalements attendent (avec les numéros d'urgence).
+          for (const x of await fileSignalements.lister(proprietaire))
+            if (x.statut === "en_attente") await fileSignalements.ajouter({ ...x, motif: err.message }).catch(() => undefined);
+          break;
+        }
         await fileSignalements.refuser(s, err instanceof Error ? err.message : String(err));
         change = true;
       }
@@ -46,6 +58,7 @@ async function envoyerLaFile(proprietaire: number): Promise<void> {
 
 /** Envoie les signalements en attente, dans l'ordre ; s'arrête au premier échec de réseau. Un seul envoi à la fois. */
 export function synchroniserSignalements(proprietaire: number): Promise<void> {
+  if (Date.now() < reprise) return Promise.resolve();
   if (!synchronisation) {
     synchronisation = envoyerLaFile(proprietaire).finally(() => {
       synchronisation = null;
@@ -56,6 +69,7 @@ export function synchroniserSignalements(proprietaire: number): Promise<void> {
 
 /** Au retour du réseau, et toutes les 15 secondes tant qu'il reste des signalements en attente. */
 export function demarrerEnvoiSignalements(proprietaire: number): () => void {
+  reprise = 0; // la pause d'un compte ne vaut pas pour le suivant
   const essayer = () => void synchroniserSignalements(proprietaire);
   window.addEventListener("online", essayer);
   window.addEventListener(RESEAU_CHANGE, essayer);
@@ -115,6 +129,7 @@ export function useFileSignalements(proprietaire: number | null): {
   }, [proprietaire]);
   const retirer = useCallback((cle: string) => void fileSignalements.retirer(cle), []);
   const reessayer = useCallback(() => {
+    reprise = 0; // demandé par la personne : pas de pause
     if (proprietaire !== null) void synchroniserSignalements(proprietaire);
   }, [proprietaire]);
   return { enFile, retirer, reessayer };

@@ -54,11 +54,11 @@ def _id(client, token) -> int:
     return client.get("/api/auth/me", headers=auth(token)).json()["id"]
 
 
-def _feu(client, demo, gravite: int | None = 3, personnes: int = 4) -> int:
+def _feu(client, demo, gravite: int | None = 3, personnes: int = 4, latitude: str = "36.68") -> int:
     citoyen = demo("citoyen.elkseur")
     res = client.post("/api/signalements", headers=auth(citoyen), data={
         "categorie": "incendie_foret", "description": "Le feu avance vers les maisons du haut du village.",
-        "commune_id": str(territoire_id(client, citoyen, "El Kseur")), "latitude": "36.68", "longitude": "4.85",
+        "commune_id": str(territoire_id(client, citoyen, "El Kseur")), "latitude": latitude, "longitude": "4.85",
         "nombre_personnes": str(personnes),
     })
     assert res.status_code == 201, res.text
@@ -295,7 +295,7 @@ def test_un_agent_une_mission(client, demo, faux):
     envoye = p["agents"][0]["agent_id"]
     assert client.post(f"/api/propositions-moyens/{p['id']}/valider", headers=auth(demo(PCO)),
                        json={"agents": [envoye]}).status_code == 200
-    second = _feu(client, demo)
+    second = _feu(client, demo, latitude="36.75")  # un autre feu, 8 km plus loin (25/12)
     q = _proposer(client, demo(PCO), second)
     assert envoye not in {a["agent_id"] for a in q["agents_libres"]}
     # Le PCO qui remet quand même cet agent : refusé comme à la main (409), rien n'est envoyé (tout ou rien).
@@ -332,7 +332,7 @@ def test_ia_eteinte_regles_simples_sans_ia(client, demo, monkeypatch):
     assert [r["module_numero"] for r in p["renforts"]] == attendus
     assert all(r["agents"] == 2 and r["moyens"] == [] for r in p["renforts"])
     # Gravité 2 : pas de renfort par les règles.
-    sid2 = _feu(client, demo, gravite=2)
+    sid2 = _feu(client, demo, gravite=2, latitude="36.75")
     assert _proposer(client, demo(PCO), sid2)["renforts"] == []
 
 

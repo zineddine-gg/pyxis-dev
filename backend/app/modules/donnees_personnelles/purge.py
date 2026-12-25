@@ -6,7 +6,9 @@ effacement et anonymisation à la fin des durées de conservation réglées par 
   position (périmètre de sécurité, point de rendez-vous) ; la catégorie, la commune, la date et le nombre de personnes
   restent pour les statistiques. La durée part de la fin de la dernière intervention, sinon de la création. Un
   signalement dont une intervention est encore en cours n'est pas terminé. Compte effacé : ses signalements gardés pour
-  un plan ou une intervention sont anonymisés dès que ce plan ou cette intervention est fini, sans attendre la durée.
+  un plan ou une intervention sont anonymisés dès que ce plan ou cette intervention est fini, sans attendre la durée ;
+  de même celui qui porte une alerte encore ouverte, partagée avec d'autres témoins (il donne le lieu aux secours), au
+  plus 72 heures après le dernier témoin.
 - Comptes de citoyens sans connexion depuis la durée : anonymisés (nom, adresse électronique, téléphones, commune),
   désactivés, leurs notifications supprimées et leurs signalements anonymisés.
 - Journal : lignes plus anciennes que la durée supprimées.
@@ -20,6 +22,7 @@ choix de l'application.
 
 from __future__ import annotations
 
+import re
 import secrets
 import time
 from datetime import UTC, datetime, timedelta
@@ -133,6 +136,28 @@ def anonymiser_signalement(db: Session, signalement: Signalement, maintenant: da
     signalement.anonymise_le = maintenant or _maintenant()
 
 
+def _porte_une_carte_ouverte(db: Session, s: Signalement, maintenant: datetime) -> bool:
+    """Signalement principal d'une alerte encore ouverte que d'autres personnes ont aussi signalée : sa position et sa
+    photo servent aux secours. Il est anonymisé dès la fin de l'alerte, ou quand plus personne ne peut la rejoindre (une
+    alerte jamais traitée ne garde pas ses données pour toujours)."""
+    from app.modules.signalements.groupes import REGLES
+
+    if s.statut in STATUTS_FINAUX or s.principal_id is not None:
+        return False
+    dernier = db.scalar(select(func.max(Signalement.cree_le)).where(Signalement.principal_id == s.id))
+    return dernier is not None and _aware(dernier) > maintenant - timedelta(hours=max(r.heures for r in REGLES.values()))
+
+
+def _effacer_nom_des_avis(db: Session, user: User) -> None:
+    """Avis « fausses alertes volontaires » reçus par les administrateurs : ils citent la personne."""
+    if not user.nom_complet.strip():
+        return
+    nom = re.compile(rf"(?<!\w){re.escape(user.nom_complet)}(?!\w)")
+    for avis in db.scalars(select(Notification).where(
+            Notification.evenement == "FAUX_SIGNALEMENTS", Notification.message.contains(user.nom_complet, autoescape=True))):
+        avis.message = nom.sub(NOM_EFFACE, avis.message)
+
+
 def anonymiser_compte(db: Session, user: User, maintenant: datetime | None = None) -> int:
     """Efface les données personnelles du compte et anonymise ses signalements ; renvoie le nombre de signalements
     gardés parce qu'un plan non levé couvre leur commune ou qu'une intervention est en cours (les secours ont besoin du
@@ -143,10 +168,16 @@ def anonymiser_compte(db: Session, user: User, maintenant: datetime | None = Non
     protegees = communes_protegees(db)
     gardes = 0
     for signalement in db.scalars(select(Signalement).where(Signalement.auteur_id == user.id)):
-        if signalement.commune_id in protegees or any(i.active for i in signalement.interventions):
+        principal = db.get(Signalement, signalement.principal_id) if signalement.principal_id else signalement
+        if (
+            signalement.commune_id in protegees
+            or any(i.active for i in (principal or signalement).interventions)
+            or _porte_une_carte_ouverte(db, signalement, maintenant)
+        ):
             gardes += 1
         else:
             anonymiser_signalement(db, signalement, maintenant)
+    _effacer_nom_des_avis(db, user)
     user.nom_complet = NOM_EFFACE
     user.email = f"compte-{user.id}@{DOMAINE_EFFACE}"
     user.telephone = user.telephone2 = user.telephone_fixe = None
@@ -175,9 +206,12 @@ def purger_signalements(db: Session, mois: int, maintenant: datetime) -> int:
     protegees = {False: communes_protegees(db, exercice=False), True: communes_protegees(db, exercice=True)}
     n = 0
     fin_reelle = select(func.max(Intervention.fin)).where(
-        Intervention.signalement_id == Signalement.id).correlate(Signalement).scalar_subquery()
+        Intervention.signalement_id == func.coalesce(Signalement.principal_id, Signalement.id)
+    ).correlate(Signalement).scalar_subquery()
     en_cours = select(Intervention.id).where(
-        Intervention.signalement_id == Signalement.id, Intervention.etat.in_(ACTIVES)).correlate(Signalement).exists()
+        # Regroupement : l'intervention est sur le signalement principal de la carte.
+        Intervention.signalement_id == func.coalesce(Signalement.principal_id, Signalement.id),
+        Intervention.etat.in_(ACTIVES)).correlate(Signalement).exists()
     stmt = select(Signalement).where(
         Signalement.anonymise_le.is_(None), ~en_cours,
         or_(
@@ -185,8 +219,18 @@ def purger_signalements(db: Session, mois: int, maintenant: datetime) -> int:
             Signalement.auteur_id.in_(select(User.id).where(User.anonymise_le.is_not(None))),
         ),
     )
+    # Décision écrite après l'anonymisation (alerte encore ouverte à ce moment) : le motif peut citer une personne.
+    for exercice, communes in protegees.items():
+        db.execute(
+            update(Signalement)
+            .where(Signalement.anonymise_le.is_not(None), Signalement.motif_decision.is_not(None), ~en_cours,
+                   Signalement.exercice.is_(True) if exercice else Signalement.exercice.is_not(True),
+                   Signalement.commune_id.not_in(communes))
+            .values(motif_decision=None)
+        )
     for signalement in db.scalars(stmt):
-        if signalement.commune_id in protegees[bool(signalement.exercice)]:
+        if (signalement.commune_id in protegees[bool(signalement.exercice)]
+                or _porte_une_carte_ouverte(db, signalement, maintenant)):
             continue
         anonymiser_signalement(db, signalement, maintenant)
         n += 1
@@ -267,6 +311,10 @@ def purger(db: Session, maintenant: datetime | None = None) -> dict[str, int]:
             "comptes": purger_comptes(db, params.duree_comptes_inactifs_mois, maintenant),
             "journal": purger_journal(db, params.duree_journal_mois, maintenant),
         }
+        # Empreintes des comptes bannis (auth/bannissement.py) : même durée que les comptes inactifs.
+        from app.modules.auth.bannissement import purger_identifiants
+
+        purger_identifiants(db, maintenant - params.duree_comptes_inactifs_mois * MOIS)
         jours = params.duree_ip_journal_acces_jours
     resultat["journal_acces"] = purger_journal_acces(jours, maintenant.timestamp())
     return resultat

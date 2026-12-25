@@ -121,6 +121,11 @@ export type Parametres = {
   zone_rayon_c9_m?: number;
   zone_rayon_c10_m?: number;
   zone_rayon_defaut_m?: number;
+  // 25/12 : signalements d'une même catastrophe et faux signalements (choix de l'application).
+  regroupement_actif?: boolean;
+  regroupement_rayons?: Record<string, number>;
+  signalements_max_par_heure?: number;
+  seuil_fausses_alertes?: number;
 };
 
 export const PILOTES_EXERCICE = ["secretaire_general", "autorite"] as const;
@@ -141,6 +146,24 @@ export type AuteurSignalement = {
   actif: boolean;
   signalements: number;
   rejetes: number;
+  /** Rejets classés « fausse alerte volontaire » par la Protection civile. */
+  volontaires: number;
+};
+
+/** Auteur de fausses alertes volontaires à bannir ou à ignorer, avec les preuves (25/12). */
+export type DossierFauxSignalements = {
+  auteur: AuteurSignalement;
+  alerte_le: string;
+  comptes_meme_numero: number;
+  preuves: {
+    id: number;
+    reference: string;
+    cree_le: string;
+    commune: string;
+    categorie_libelle: string;
+    description: string;
+    motif_decision: string | null;
+  }[];
 };
 
 export type LigneHistorique = {
@@ -153,6 +176,7 @@ export type LigneHistorique = {
   statut: string;
   gravite: number | null;
   motif_decision: string | null;
+  nature_rejet: "bonne_foi" | "volontaire" | null;
   auteur: AuteurSignalement;
 };
 
@@ -804,6 +828,9 @@ export const EVENEMENTS_SIRENE = [
 /** Événements signalés par un bip court (sans fenêtre d'alerte). */
 export const EVENEMENTS_BIP = [
   "NOUVEAU_SIGNALEMENT",
+  "SIGNALEMENT_AGGRAVE", // PCO de la Protection civile : plus de personnes touchées sur une alerte déjà connue (25/12)
+  "SIGNALEMENT_REJOINT", // PCO de la Protection civile : un signalement de plus sur une alerte déjà traitée (25/12)
+  "FAUX_SIGNALEMENTS", // administrateur : auteurs de fausses alertes volontaires à traiter (25/12)
   "ALERTE_CONFIRMEE",
   "DEMANDE_APPUI",
   "RENFORT_REPONSE",

@@ -21,7 +21,8 @@ from app.modules.journal.service import journaliser
 from app.modules.notifications.models import Notification
 from app.modules.notifications.service import Evenement, notifier
 from app.modules.postes_commandement.models import AccordGeolocalisation
-from app.modules.signalements.models import Signalement
+from app.modules.signalements.groupes import motif_pour_l_auteur
+from app.modules.signalements.models import DossierFauxSignalements, Signalement
 from app.modules.suivi_gps.models import PositionSuivi
 from app.modules.territoires.repository import TerritoireRepository
 
@@ -134,6 +135,9 @@ class DonneesService:
                     "degats": s.degats,
                     "photo": bool(s.photo_fichier),
                     "statut": s.statut,
+                    # Décision de la Protection civile : motif, et erreur de bonne foi ou fausse alerte volontaire.
+                    "motif_decision": motif_pour_l_auteur(s),
+                    "nature_rejet": s.nature_rejet,
                     "cree_le": _iso(s.cree_le),
                     "anonymise_le": _iso(s.anonymise_le),
                     # Suite 5, tâche 33 : analyse de la photo par l'IA locale et avis de la Protection civile (sans le
@@ -141,6 +145,14 @@ class DonneesService:
                     "analyse_photo": _analyse_photo(analyses.get(s.id)),
                 }
                 for s in signalements
+            ],
+            # Dossier « fausses alertes volontaires » transmis à l'administrateur de la wilaya, et sa décision.
+            "fausses_alertes": [
+                {"etat": d.etat, "nombre": d.nombre, "alerte_le": _iso(d.alerte_le), "traite_le": _iso(d.traite_le)}
+                for d in db.scalars(
+                    select(DossierFauxSignalements).where(DossierFauxSignalements.auteur_id == user.id)
+                    .order_by(DossierFauxSignalements.id)
+                )
             ],
             "notifications": [
                 {"evenement": n.evenement, "message": n.message, "cree_le": _iso(n.cree_le), "lu_le": _iso(n.lu_le)}
@@ -271,6 +283,12 @@ class DonneesService:
                 raise NotFoundError("Demande introuvable.")
             if demande.etat != "ouverte":
                 raise ConflictError("Cette demande a déjà reçu une réponse.")
+            if decision == "faite" and demande.type == "effacement" and self._fausses_alertes_a_traiter(demande, admin):
+                # Effacer d'abord ferait disparaître le dossier : la personne se réinscrirait aussitôt.
+                raise ConflictError(
+                    "Ce compte a des fausses alertes volontaires à traiter : décidez d'abord (bannir ou ignorer), dans "
+                    "l'historique des signalements."
+                )
             maintenant = _maintenant()
             demande.etat = decision
             demande.motif_refus = motif_refus
@@ -300,6 +318,12 @@ class DonneesService:
                 journaliser(self.db, admin, "COMPTE_ANONYMISE", "utilisateur", demandeur.id, cause="demande",
                             demande=demande.id, signalements_gardes=gardes)
         return demande, gardes
+
+    def _fausses_alertes_a_traiter(self, demande: DemandeDroits, admin: User) -> bool:
+        from app.modules.signalements.faux_signalements import A_TRAITER, dossier_de
+
+        dossier = dossier_de(self.db, demande.demandeur_id, wilaya_de_l_admin(admin))
+        return dossier is not None and dossier.etat == A_TRAITER and demande.demandeur.actif
 
     def rappeler(self, maintenant: datetime | None = None) -> list[int]:
         """Rappel à l'administrateur deux jours avant l'échéance, puis à l'échéance (une fois chacun)."""

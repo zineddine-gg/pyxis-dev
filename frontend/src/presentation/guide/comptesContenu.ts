@@ -591,7 +591,7 @@ export const ROLES: RoleGuide[] = [
       {
         moment: "apres",
         titre: tx("Traiter les signalements abusifs", "معالجة البلاغات التعسفية"),
-        texte: tx("L'historique des signalements de la wilaya. Un auteur abusif peut être banni, avec un motif.", "سجل بلاغات الولاية. يمكن حظر صاحب البلاغات التعسفية مع ذكر السبب."),
+        texte: tx("Vous êtes prévenu quand un compte fait de fausses alertes volontaires. Lisez les preuves en haut de l'écran, puis « Ignorer » ou « Bannir » avec un motif : son adresse et son numéro ne servent plus à ouvrir un autre compte.", "تُبلَّغون عندما يرسل حساب إنذارات كاذبة عمدا. اطّلعوا على الأدلة في أعلى الشاشة، ثم « تجاهل » أو « حظر » مع ذكر السبب: لا يُستعمل بريده ولا رقمه لفتح حساب آخر."),
         ou: tx("Menu › Historique", "القائمة › السجل"),
         capture: cap("admin-historique", "L'historique des signalements", "سجل البلاغات"),
       },

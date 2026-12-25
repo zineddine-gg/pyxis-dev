@@ -23,6 +23,7 @@ from app.core.database import atomic
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, PermissionDeniedError
 from app.core.security import create_access_token, hash_password, invalider_jetons, verify_password
 from app.modules.auth import exceptions as err
+from app.modules.auth.bannissement import debloquer, exiger_non_banni
 from app.modules.auth.models import Role, User
 from app.modules.auth.numeros import verifier_numeros
 from app.modules.auth.repository import RoleRepository, UserRepository
@@ -91,6 +92,10 @@ class AuthService:
                 "Commune introuvable : choisissez-la dans la liste.",
                 message_ar="البلدية غير موجودة: اختاروها من القائمة.",
             )
+        # L'adresse déjà prise d'abord : sinon, la réponse dirait sans compte si le numéro d'un autre est banni.
+        if self.users.get_by_email(data.email):
+            raise err.EmailAlreadyUsed()
+        exiger_non_banni(self.db, data.email, (data.telephone,))
         user = self.create_account(
             data.nom_complet, data.email, data.telephone, data.mot_de_passe, role, territoire_id=data.commune_id,
             consentement_le=datetime.now(UTC),
@@ -379,6 +384,9 @@ class UserAdminService:
         def garder(cle: str) -> object:
             return changes[cle] if cle in changes else getattr(user, cle)
 
+        if changes.get("actif") is True:
+            debloquer(self.db, user)  # compte banni réactivé depuis « Comptes »
+
         if role == RoleCode.SANS_ROLE:
             # D9 : profil et numéros revérifiés ensemble (valeurs envoyées, sinon celles du compte).
             numeros_sans_role = self._numeros_sans_role(
@@ -476,6 +484,8 @@ class ProfilService:
     def set_telephones(self, user: User, telephone: str | None, telephone2: str | None) -> User:
         if telephone and telephone2 and telephone == telephone2:
             raise BusinessRuleError("Les deux numéros doivent être différents.")
+        if user.role_code == RoleCode.CITOYEN:
+            exiger_non_banni(self.db, telephones=(telephone, telephone2), sauf_user_id=user.id)
         user.telephone = telephone
         user.telephone2 = telephone2
         with atomic(self.db):

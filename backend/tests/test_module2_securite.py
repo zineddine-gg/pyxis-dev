@@ -181,7 +181,7 @@ def test_module2_outside_the_intervention_box_is_still_associated_and_notified_o
 
 def test_no_association_when_the_alert_is_rejected(client, demo):
     sid = _signaler(client, demo)
-    res = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo(PC)), json={"motif": "Simple barbecue."})
+    res = client.post(f"/api/signalements/{sid}/rejeter", headers=auth(demo(PC)), json={"nature": "bonne_foi", "motif": "Simple barbecue."})
     assert res.status_code == 200
     with database.new_session() as db:
         assert db.scalar(select(CoordinationSecurite).where(CoordinationSecurite.signalement_id == sid)) is None

@@ -13,7 +13,7 @@ export const SUITE4_FR: Record<string, string> = {
     "Recevoir et traiter vos signalements, vous tenir informé de leur suivi, et vous envoyer la sirène et les consignes de votre commune quand un plan ORSEC y est déclenché.",
   "s4.notice.collecte.t": "Ce qui est collecté",
   "s4.notice.collecte":
-    "Votre nom, votre adresse électronique, votre téléphone et la commune que vous choisissez ; pour chaque signalement, sa description, sa localisation, sa photo éventuelle et le nombre de personnes touchées. Aucun champ ne porte sur la santé.",
+    "Votre nom, votre adresse électronique, votre téléphone et la commune que vous choisissez ; pour chaque signalement, sa description, sa localisation, sa photo éventuelle et le nombre de personnes touchées. Les signalements d'une même catastrophe sont réunis pour les services de secours : aucun citoyen ne voit ceux des autres. Aucun champ ne porte sur la santé.",
   "s4.notice.base.t": "Base légale",
   "s4.notice.base":
     "Mission d'intérêt public des autorités chargées de la prévention et de la gestion des catastrophes (loi 25-11). Pour les personnes blessées signalées, la sauvegarde de leurs intérêts vitaux (art. 18, alinéa a).",
@@ -22,7 +22,7 @@ export const SUITE4_FR: Record<string, string> = {
     "Les services habilités de la chaîne ORSEC de votre commune et de votre wilaya, selon leurs droits. Vos données ne sont ni vendues ni utilisées à des fins commerciales.",
   "s4.notice.durees.t": "Combien de temps elles sont gardées",
   "s4.notice.durees":
-    "Signalements terminés (maîtrisés, clos ou rejetés) : {s} mois après la fin de l'intervention ou, sans intervention, après l'envoi. Compte citoyen sans connexion : {c} mois. Journal des actions : {j} mois. Adresses IP du journal d'accès : {i} jours. Ce qui sert à un plan ORSEC ou à une intervention encore en cours est gardé jusqu'à leur fin. Ces durées sont un choix de l'application, réglable par l'administrateur.",
+    "Signalements terminés (maîtrisés, clos ou rejetés) : {s} mois après la fin de l'intervention ou, sans intervention, après l'envoi. Compte citoyen sans connexion : {c} mois. Journal des actions : {j} mois. Adresses IP du journal d'accès : {i} jours. Compte banni pour fausses alertes : une empreinte illisible de son adresse et de ses numéros est gardée pour empêcher une nouvelle inscription, jusqu'à la levée du bannissement. Ce qui sert à un plan ORSEC ou à une intervention encore en cours est gardé jusqu'à leur fin. Ces durées sont un choix de l'application, réglable par l'administrateur.",
   "s4.notice.droits.t": "Vos droits",
   "s4.notice.droits":
     "Vous pouvez accéder à vos données, les faire rectifier ou effacer, et vous opposer à leur traitement (art. 34 à 36). Depuis « Mes données », vous voyez et téléchargez tout ce que CADM garde sur vous et vous faites une demande ; l'administrateur y répond dans les {d} jours.",
@@ -55,7 +55,7 @@ export const SUITE4_FR: Record<string, string> = {
   "s4.md.envoyer": "Envoyer la demande",
   "s4.md.envoyee": "Demande envoyée : l'administrateur y répond dans les {d} jours.",
   "s4.md.effacementAvertit":
-    "Un effacement accepté anonymise votre compte : vous ne pourrez plus vous connecter. Les signalements utiles à un plan ORSEC ou à une intervention en cours sont gardés jusqu'à leur fin.",
+    "Un effacement accepté anonymise votre compte : vous ne pourrez plus vous connecter. Les signalements utiles à un plan ORSEC, à une intervention ou à une alerte en cours sont gardés jusqu'à leur fin.",
   "s4.md.echeance": "Réponse attendue avant le {date}",
   "s4.md.refus": "Motif du refus",
   "s4.etat.ouverte": "En cours",
@@ -90,7 +90,7 @@ export const SUITE4_FR: Record<string, string> = {
   "s4.ad.reponse": "Précision pour le citoyen (dictée ou saisie)",
   "s4.ad.confirmEffacement": "L'effacement anonymise le compte de {nom} et ses signalements. Continuer ?",
   "s4.ad.traitee": "Demande traitée.",
-  "s4.ad.gardes": "Demande traitée : {n} signalement(s) gardé(s) jusqu'à la fin du plan ou de l'intervention en cours.",
+  "s4.ad.gardes": "Demande traitée : {n} signalement(s) gardé(s) jusqu'à la fin du plan, de l'intervention ou de l'alerte en cours.",
   "s4.ad.vide": "Aucune demande.",
   "s4.viol.title": "Registre des violations",
   "s4.viol.ajouter": "Inscrire une violation",
@@ -135,7 +135,7 @@ export const SUITE4_AR: Record<string, string> = {
     "استلام بلاغاتك ومعالجتها، وإعلامك بمتابعتها، وإرسال صفارة الإنذار وتعليمات بلديتك عند تفعيل مخطط ORSEC فيها.",
   "s4.notice.collecte.t": "ما يُجمع",
   "s4.notice.collecte":
-    "اسمك وبريدك الإلكتروني وهاتفك والبلدية التي تختارها؛ ولكل بلاغ: وصفه وموقعه وصورته إن وُجدت وعدد الأشخاص المتضررين. لا يوجد أي حقل يخص الصحة.",
+    "اسمك وبريدك الإلكتروني وهاتفك والبلدية التي تختارها؛ ولكل بلاغ: وصفه وموقعه وصورته إن وُجدت وعدد الأشخاص المتضررين. تُجمع بلاغات الكارثة نفسها لمصالح النجدة: لا يرى أي مواطن بلاغات غيره. لا يوجد أي حقل يخص الصحة.",
   "s4.notice.base.t": "الأساس القانوني",
   "s4.notice.base":
     "مهمة المصلحة العامة المسندة إلى السلطات المكلّفة بالوقاية من الكوارث وتسييرها (القانون 25-11). وبالنسبة للأشخاص المصابين المبلَّغ عنهم: حماية مصالحهم الحيوية (المادة 18، الفقرة أ).",
@@ -144,7 +144,7 @@ export const SUITE4_AR: Record<string, string> = {
     "المصالح المؤهلة في سلسلة ORSEC لبلديتك وولايتك، كلٌّ حسب صلاحياته. لا تُباع معطياتك ولا تُستعمل لأغراض تجارية.",
   "s4.notice.durees.t": "مدة الاحتفاظ بها",
   "s4.notice.durees":
-    "البلاغات المنتهية (تمت السيطرة عليها أو مغلقة أو مرفوضة): {s} شهرًا بعد نهاية التدخل، أو بعد الإرسال إذا لم يكن هناك تدخل. حساب المواطن دون اتصال: {c} شهرًا. سجل العمليات: {j} شهرًا. عناوين IP في سجل الدخول: {i} يومًا. ما يخدم مخطط ORSEC أو تدخلًا لا يزال جاريًا يُحفظ إلى غاية انتهائه. هذه المدد اختيار من التطبيق، ويمكن للمسؤول الإداري تعديلها.",
+    "البلاغات المنتهية (تمت السيطرة عليها أو مغلقة أو مرفوضة): {s} شهرًا بعد نهاية التدخل، أو بعد الإرسال إذا لم يكن هناك تدخل. حساب المواطن دون اتصال: {c} شهرًا. سجل العمليات: {j} شهرًا. عناوين IP في سجل الدخول: {i} يومًا. الحساب المحظور بسبب إنذارات كاذبة: تُحفظ بصمة غير مقروءة لبريده وأرقامه لمنع تسجيل جديد، إلى غاية رفع الحظر. ما يخدم مخطط ORSEC أو تدخلًا لا يزال جاريًا يُحفظ إلى غاية انتهائه. هذه المدد اختيار من التطبيق، ويمكن للمسؤول الإداري تعديلها.",
   "s4.notice.droits.t": "حقوقك",
   "s4.notice.droits":
     "يمكنك الاطلاع على معطياتك وطلب تصحيحها أو مسحها والاعتراض على معالجتها (المواد 34 إلى 36). من صفحة «معطياتي» ترى كل ما يحتفظ به CADM عنك وتنزّله وتقدّم طلبًا؛ ويردّ المسؤول الإداري في أجل {d} أيام.",
@@ -175,7 +175,7 @@ export const SUITE4_AR: Record<string, string> = {
   "s4.md.envoyer": "إرسال الطلب",
   "s4.md.envoyee": "تم إرسال الطلب: يردّ المسؤول الإداري في أجل {d} أيام.",
   "s4.md.effacementAvertit":
-    "قبول المسح يجعل حسابك مجهول الهوية: لن تتمكن من تسجيل الدخول بعده. البلاغات التي تخدم مخطط ORSEC أو تدخلًا جاريًا تُحفظ إلى غاية انتهائه.",
+    "قبول المسح يجعل حسابك مجهول الهوية: لن تتمكن من تسجيل الدخول بعده. البلاغات التي تخدم مخطط ORSEC أو تدخلًا أو إنذارًا جاريًا تُحفظ إلى غاية انتهائه.",
   "s4.md.echeance": "الرد منتظر قبل {date}",
   "s4.md.refus": "سبب الرفض",
   "s4.etat.ouverte": "قيد المعالجة",
@@ -209,7 +209,7 @@ export const SUITE4_AR: Record<string, string> = {
   "s4.ad.reponse": "توضيح للمواطن (بالإملاء الصوتي أو الكتابة)",
   "s4.ad.confirmEffacement": "المسح يجعل حساب {nom} وبلاغاته مجهولة الهوية. هل تواصل؟",
   "s4.ad.traitee": "تمت معالجة الطلب.",
-  "s4.ad.gardes": "تمت معالجة الطلب: احتُفظ بـ{n} بلاغ(ات) إلى غاية نهاية المخطط أو التدخل الجاري.",
+  "s4.ad.gardes": "تمت معالجة الطلب: احتُفظ بـ{n} بلاغ(ات) إلى غاية نهاية المخطط أو التدخل أو الإنذار الجاري.",
   "s4.ad.vide": "لا توجد طلبات.",
   "s4.viol.title": "سجل الانتهاكات",
   "s4.viol.ajouter": "تسجيل انتهاك",

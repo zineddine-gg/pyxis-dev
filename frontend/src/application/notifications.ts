@@ -280,6 +280,8 @@ export function targetOf(notification: Notification, user: User): string | null 
       return "/pro/taches";
     case "signalement":
       return `/pro/alertes?id=${id}`;
+    case "faux_signalements":
+      return "/pro/historique";
     case "intervention":
       return `/pro/interventions?id=${id}`;
     case "rapport":

@@ -78,7 +78,7 @@
 [Guide CADM, Administrateur, Avant la crise] Tenir les communes : Les communes de la wilaya et leurs voisines. Le voisinage sert à mettre en alerte les communes proches quand un plan est déclenché. Où : Menu › Territoires
 [Guide CADM, Administrateur, Avant la crise] Écrire les consignes aux citoyens : Pour chaque type de catastrophe, les consignes que les citoyens recevront, en français et en arabe. Où : Modules › Consignes aux citoyens
 [Guide CADM, Administrateur, Avant la crise] Régler l'application : Les délais de relance, les durées de conservation, les rayons de la zone d'évacuation proposée et le pilote des exercices. Où : Menu › Paramètres
-[Guide CADM, Administrateur, Après] Traiter les signalements abusifs : L'historique des signalements de la wilaya. Un auteur abusif peut être banni, avec un motif. Où : Menu › Historique
+[Guide CADM, Administrateur, Après] Traiter les signalements abusifs : Vous êtes prévenu quand un compte fait de fausses alertes volontaires. Lisez les preuves en haut de l'écran, puis « Ignorer » ou « Bannir » avec un motif : son adresse et son numéro ne servent plus à ouvrir un autre compte. Où : Menu › Historique
 [Guide CADM, Administrateur, Après] Répondre sur les données personnelles : Les demandes de rectification ou d'effacement (10 jours pour répondre) et le registre des violations (loi 25-11). Où : Menu › Données personnelles
 [Guide CADM, Administrateur, ne fait pas] Vous ne conduisez pas la crise et vous ne donnez pas les rôles des modules : c'est la désignation.
 [Guide CADM, principes] Un humain décide toujours: L'IA décrit, propose et explique. Elle ne confirme, ne déclenche et n'évacue rien : chaque décision attend le clic de la personne responsable.

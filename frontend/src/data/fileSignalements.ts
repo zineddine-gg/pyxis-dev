@@ -21,6 +21,7 @@ export type SignalementEnFile = {
   photo: Blob | null;
   photoNom: string | null;
   statut: "en_attente" | "refuse";
+  /** Refus du serveur, ou raison de l'attente (trop de signalements en une heure). */
   motif?: string;
 };
 

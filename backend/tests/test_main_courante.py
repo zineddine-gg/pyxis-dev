@@ -28,11 +28,11 @@ def _moi(client, token):
     return client.get("/api/auth/me", headers=auth(token)).json()
 
 
-def _signaler(client, demo, commune="El Kseur"):
+def _signaler(client, demo, commune="El Kseur", latitude="36.68"):
     citoyen = demo("citoyen.elkseur")
     res = client.post("/api/signalements", headers=auth(citoyen), data={
         "categorie": "incendie_foret", "description": "Le feu avance vers les maisons du village.",
-        "commune_id": str(territoire_id(client, citoyen, commune)), "latitude": "36.68", "longitude": "4.85",
+        "commune_id": str(territoire_id(client, citoyen, commune)), "latitude": latitude, "longitude": "4.85",
     })
     assert res.status_code == 201, res.text
     return res.json()["id"]
@@ -69,7 +69,8 @@ def _crise(client, demo):
     _confirmer(client, demo, avant)
     _intervenir(client, demo, avant)
     pid = _plan(client, demo)
-    sid = _signaler(client, demo)
+    # Un autre feu, 8 km plus loin : au même endroit, il rejoindrait la première alerte (regroupement du 25/12).
+    sid = _signaler(client, demo, latitude="36.75")
     _confirmer(client, demo, sid)
     # Un agent n'a qu'une mission à la fois (correction du 9 décembre) : un autre agent pour cette intervention.
     iid = _intervenir(client, demo, sid, agent="agent2.m1.elkseur")
@@ -308,7 +309,7 @@ def test_rapport_de_levee_reprend_la_main_courante(client, demo):
     apc = demo("apc.elkseur")
     assert client.post(f"/api/plans/{pid}/lever", headers=auth(apc), json={"motif": "Feu éteint."}).status_code == 200
     # Après la levée, une alerte de la commune n'entre plus dans la main courante du plan.
-    apres = _signaler(client, demo)
+    apres = _signaler(client, demo, latitude="36.60")
     _confirmer(client, demo, apres)
     lignes = _tout(client, apc, pid)
     assert lignes[-1]["titre"] == "Levée du plan"

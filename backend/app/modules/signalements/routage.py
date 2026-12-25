@@ -64,9 +64,11 @@ def pco_du_module(db: Session, module: Module, commune: Territoire | None) -> li
 
 
 def alerter_module(
-    db: Session, signalement: Signalement, module: Module, motif: str, message: str, evenement: Evenement
+    db: Session, signalement: Signalement, module: Module, motif: str, message: str, evenement: Evenement,
+    sauf: User | None = None,
 ) -> list[User]:
-    """Crée les routages et les notifications d'une alerte de module (motif : premier_envoi, confirmation ou appui)."""
+    """Crée les routages et les notifications d'une alerte de module (motif : premier_envoi, confirmation ou appui).
+    `sauf` : compte qui vient de faire l'action, inutile à prévenir."""
     commune = signalement.commune_ref
     if commune is None:
         return []
@@ -76,7 +78,7 @@ def alerter_module(
         repo.add_routage(Routage(signalement_id=signalement.id, module_id=module.id, destinataire_id=user.id, motif=motif))
     notifier(
         db,
-        dest,
+        [u for u in dest if sauf is None or u.id != sauf.id],
         evenement,
         message,
         "signalement",
@@ -85,14 +87,15 @@ def alerter_module(
     return dest
 
 
-def router_signalement(db: Session, signalement: Signalement) -> list[User]:
+def router_signalement(db: Session, signalement: Signalement, sauf: User | None = None) -> list[User]:
     """Premier envoi : la Protection civile seule, quel que soit le type de catastrophe."""
     secours = ModuleRepository(db).by_numero(MODULE_SECOURS)
     if secours is None:
         return []
     libelle = signalement.type_ref.libelle if signalement.type_ref else signalement.categorie
     message = f"Nouveau signalement {signalement.reference} : {libelle.lower()} à {signalement.commune}. Vraie ou fausse alerte ?"
-    notified = alerter_module(db, signalement, secours, "premier_envoi", message, Evenement.NOUVEAU_SIGNALEMENT)
+    notified = alerter_module(db, signalement, secours, "premier_envoi", message, Evenement.NOUVEAU_SIGNALEMENT,
+                              sauf=sauf)
     journaliser(
         db, None, "SIGNALEMENT_ROUTE", "signalement", signalement.id,
         modules=[secours.numero], destinataires=sorted({u.id for u in notified}),

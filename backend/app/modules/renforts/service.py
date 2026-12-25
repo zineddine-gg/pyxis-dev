@@ -44,6 +44,7 @@ from app.modules.organismes.models import Module
 from app.modules.organismes.repository import ModuleRepository
 from app.modules.renforts.referentiel import par_code, suggestions
 from app.modules.renforts.relance import RelanceRenfortService
+from app.modules.signalements.groupes import prevenir_auteurs
 from app.modules.signalements.models import Signalement
 from app.modules.signalements.routage import MODULE_SECOURS, alerter_module, pco_du_module
 
@@ -554,10 +555,8 @@ class RenfortService:
                     self.db, pcf, "INTERVENTION_LANCEE", "intervention", intervention.id,
                     signalement=signalement.id, agents=[a.id for a in agents], par="pcf", renfort=appui.id,
                 )
-                notifier(
-                    self.db, [signalement.auteur], Evenement.SIGNALEMENT_SUIVI,
-                    f"Une équipe intervient pour votre signalement {signalement.reference}.", "signalement",
-                    signalement.id,
+                prevenir_auteurs(
+                    self.db, signalement, lambda s: f"Une équipe intervient pour votre signalement {s.reference}.",
                 )
             self.db.refresh(appui)
             moyens_txt = resume_moyens(appui.moyens_envoyes, envoyes=True)

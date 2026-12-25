@@ -199,8 +199,8 @@ export const MODULE_1: ModuleGuide = {
             titre: tx("Vraie ou fausse alerte ?", "إنذار حقيقي أم كاذب؟"),
             ou: tx("Alertes › Confirmer ou Rejeter", "التنبيهات › تأكيد أو رفض"),
             texte: tx(
-              "Choisissez la gravité (Faible, Modérée, Grave, Critique) : elle n'est jamais choisie d'avance. Puis confirmez. Pour une fausse alerte, un motif est obligatoire et le citoyen le voit.",
-              "اختاروا الخطورة (ضعيفة، متوسطة، خطيرة، حرجة): لا تُختار مسبقا أبدا. ثم أكدوا. وفي حالة الإنذار الكاذب، السبب إجباري ويراه المواطن.",
+              "Choisissez la gravité (Faible, Modérée, Grave, Critique) : elle n'est jamais choisie d'avance. Puis confirmez. Pour une fausse alerte, dites si c'est une erreur de bonne foi ou une fausse alerte volontaire ; un motif est obligatoire et le citoyen le voit. Plusieurs signalements de la même catastrophe arrivent sur une seule carte : sortez celui qui parle d'autre chose.",
+              "اختاروا الخطورة (ضعيفة، متوسطة، خطيرة، حرجة): لا تُختار مسبقا أبدا. ثم أكدوا. وفي حالة الإنذار الكاذب، حددوا إن كان خطأ بحسن نية أو إنذارا كاذبا عمدا؛ السبب إجباري ويراه المواطن. تصل بلاغات الكارثة نفسها في بطاقة واحدة: أخرجوا البلاغ الذي يخص أمرا آخر.",
             ),
             capture: cap("pco-confirmer", "La gravité est obligatoire avant de confirmer", "الخطورة إجبارية قبل التأكيد"),
             aSavoir: tx(
