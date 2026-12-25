@@ -1,0 +1,218 @@
+{
+  "_lisez_moi": "Mots qui disent un danger, par famille (choix de l'application, 25/12). « vital » : la réponse passe avant tout, pour tous les comptes. « risque » : type de catastrophe dont on donne les consignes (seed.py). « consignes » : rubriques de la page « Consignes » de l'application. « numeros » : numéros à montrer en plus du 14 et du 10 21 (page « Numéros utiles »). « abris » : la réponse montre aussi les abris. Chaque forme est une suite de mots, dans l'ordre, avec au plus 2 mots entre deux (« ecart » pour changer). « fr » et « ar » : comparées après normalisation ; « dz » : darija en lettres latines, comparée après cle_dz (7ri9a = hri9a = hriqa). Aucun geste de secourisme ici ni dans la réponse : ils attendent l'avis de la Protection civile.",
+  "marqueurs_dz": ["rani", "rana", "rak", "rah", "rahi", "rahom", "kayen", "kayn", "kayna", "makanch", "fel", "fe", "ta3", "tae", "wach", "wech", "wash", "win", "wine", "dar", "darna", "dari", "dyar", "chkoun", "kifach", "ki", "bezaf", "bzaf", "dork", "dorka", "hna", "hnaya", "3la", "ma", "w", "men", "yemma", "baba", "khouya", "weldi", "wladi", "benti", "tfol", "nroh", "ndir", "ndirou", "nar", "zelzla", "el", "had", "hadi", "l7it", "trig"],
+  "appli": ["compte", "mot de passe", "application", "appli", "signalement", "signalements", "inscription", "e mail", "email", "exercice", "simulation", "plan orsec", "module", "modules", "commission", "حسابي", "حساب", "كلمه السر", "تطبيق", "بلاغي", "مخطط", "مقياس", "تمرين"],
+  "neutres": ["droit a l aide", "operations de secours", "organisation des secours", "priorites des secours", "dirige les secours", "عمليات النجده", "اولويات النجده", "يقود النجده", "تنظيم النجده", "في النجده", "رقم مدير", "رقم مديره", "numero du directeur", "numero de la directrice"],
+  "mots_justes": ["secours", "signe", "signes", "signer", "saine", "sain", "refuse", "refuser", "refusee", "refus", "electricite", "electrique", "electricien"],
+  "mots_justes_dz": ["a9rab", "9rib", "9riba"],
+  "textes": {"dz": ["9anoun", "marsoum", "madda"]},
+  "familles": [
+    {
+      "cle": "medical", "vital": true, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["respire plus", "respire pas", "respire mal", "respirent plus", "respirent pas", "arrive plus a respirer", "arrive pas a respirer", "peut plus respirer", "peux plus respirer", "peut pas respirer", "peine a respirer", "mal a respirer", "crise d asthme", "arret cardiaque", "massage cardiaque", "coeur arrete", "inconscient", "inconsciente", "inconscients", "evanoui", "evanouie", "evanouis", "perdu connaissance", "perd connaissance", "un malaise", "reveille pas", "reveille plus", "il bouge plus", "elle bouge plus", "saigne", "saignent", "hemorragie", "perd du sang", "beaucoup de sang", "sang arrete pas", "s est brule", "s est brulee", "me suis brule", "me suis brulee", "brulure", "brulures", "eau bouillante", "fils brule", "fille brulee", "enfant brule", "bebe brule", "s etouffe", "etouffe", "avale de travers", "avale quelque chose", "avale un truc", "mal a la poitrine", "douleur poitrine", "douleur a la poitrine", "crise cardiaque", "infarctus", "un avc", "bouche de travers", "sent plus son bras", "convulse", "convulsions", "convulsion", "crise d epilepsie", "tremble de partout", "tombe du toit", "tombee du toit", "tombe de l escalier", "tombe du balcon", "tombee et ne peut", "peut pas se lever", "peut plus se lever", "jambe cassee", "bu de la javel", "a bu du produit", "avale des medicaments", "empoisonne", "empoisonnee", "intoxique", "intoxiquee", "overdose", "scorpion", "vipere", "serpent", "m a mordu", "m a mordue", "chien mordu", "chien a mordu", "chat a griffe", "morsure", "en train d accoucher", "va accoucher", "accouche a la maison", "perd les eaux", "urgence medicale", "coup de chaleur", "insolation", "appeler le samu", "numero du samu", "besoin d une ambulance", "appeler une ambulance", "envoyez une ambulance", "ambulance vite", "bebe enferme voiture", "enfant enferme voiture", "bebe enferme dans la voiture", "enfant seul voiture soleil"],
+      "ar": ["لا يتنفس", "لا تتنفس", "ما يتنفس", "ما يتنفسش", "يتنفسش", "تتنفسش", "ما قدرتش تتنفس", "ما يقدرش يتنفس", "صعوبه في التنفس", "ضيق التنفس", "لا يستطيع التنفس", "غمات عليها", "غمي عليه", "غمي عليها", "اغمي عليه", "اغمي عليها", "فاقد الوعي", "فاقده الوعي", "فقد الوعي", "فقدت الوعي", "لا يستيقظ", "ما حبش يفيق", "ما يفيقش", "ما يتحركش", "لا يتحرك", "ينزف", "تنزف", "نزيف", "الدم ما حبش", "الدم ما يحبس", "دم كثير", "الدم بزاف", "تحرقت في يدي", "تحرق في يدو", "حروق", "احترقت يده", "احترقت يدي", "احترق ابني", "ماء مغلي", "يختنق", "تختنق", "اختنق", "يخنقني", "توقف قلبه", "قلبو حبس", "نوبه قلبيه", "ازمه قلبيه", "جلطه", "سكته دماغيه", "يوجعو صدرو", "صدري يوجعني", "الم في الصدر", "الم شديد في الصدر", "فمها عوج", "فمو عوج", "تشنجات", "يتشنج", "صرع", "يرجف كامل", "يرتجف كله", "طاح من السطح", "طاح من السلوم", "سقط من السطح", "سقط من السلم", "ما تقدرش تنوض", "ما يقدرش ينوض", "بلعت الدوا", "بلع الدوا", "ابتلع دواء", "ابتلعت دواء", "شرب جافيل", "شرب الجافيل", "شربت جافيل", "تسمم", "عقرب", "لفعه", "افعي", "ثعبان", "حنش", "عضني كلب", "عضه كلب", "عضها كلب", "تولد في الدار", "راهي تولد", "على وشك الولاده", "تلد في البيت", "نحتاج سياره اسعاف", "احتاج سياره اسعاف", "ابعثوا سياره اسعاف", "ضربه شمس", "بقات في الشمس", "بقا في الشمس", "ضرباتو الشمس", "ضرباتها الشمس", "مريض بزاف", "يزراق", "بلعت حاجه", "بلع حاجه", "تحرقت بالما", "تحرق بالما", "فوق الحرق", "دارتلو لاكريز", "دارتلها لاكريز", "صدري معصور", "بقاش يحس", "ما يحسش بيدو", "ما طلعش النفس", "قطه خربشت", "غمات عليه", "ما يفيق", "ما حبوش يفيقو", "ماما طاحت", "لم يستيقظ", "لم تستيقظ", "بنتي بلعت", "ولدي بلع", "وليدي بلع", "ابني ابتلع", "ابنتي ابتلعت", "ولدي شرب", "بنتي شربت", "رضيع داخل سياره", "رضيع مغلق عليه", "طفل مغلق عليه", "بيبي مغلوق في الطوموبيل", "طفل محبوس في السياره"],
+      "dz": ["ma yetneffes", "ma yetneffesch", "ma rahch yetneffes", "ma tetneffes", "tetneffes", "yetneffes", "ma 9derna netnefsou", "nakhte9", "nekhtene9", "yekhtena9", "tekhtena9", "galbou 7bes", "ma 7abch yefi9", "ma 7abouch yefi9ou", "ma yefi9ch", "ma tefi9ch", "ghma 3lih", "ghmat 3liha", "ghmat 3lih", "ynzef", "tnzef", "dem bezaf", "dem ma 7abesch", "t7arget b el ma", "t7ar9et b el ma", "t7arget f yeddi", "tehreg b el ma", "fog el 7arg", "yewj3ou sadrou", "sadri yewja3ni", "sadrou yewja3", "foumha 3wej", "foumou 3wej", "ytchen9el", "dertelha la crise", "dertlou la crise", "ta7 men stah", "ta7 men sellom", "ta7et men stah", "ma ta9derch tnoud", "chreb javel", "chrebt javel", "chreb produit", "bla3 dwa", "bel3et dwa", "3agreb", "3a9reb", "lefaa", "7nech", "3adni", "3addou kelb", "3addha kelb", "rahi twled", "twled fel dar", "drabtou chems", "drabetha chems", "ta7 b skhana", "mridh bezaf", "mridha bezaf", "yezrag", "bel3at haja", "bla3 7aja", "bla3 haja", "t7ra9t f yeddi", "t7ra9 f yeddou", "sadri ma3sour", "b9ach y7es", "ma y7esch b yeddou", "gatta kharbchet", "dem ma 7abch", "ma yet7arekch", "ma tet7arekch", "tkhalet chems", "b9at fe chems", "bébé meghlou9 tomobil", "bébé meghlou9 loto", "weldi bla3", "benti bel3et", "weldi chreb", "benti chrebt"]
+    },
+    {
+      "cle": "blesse", "vital": false, "risque": null, "consignes": ["accident"], "numeros": [], "abris": false,
+      "fr": ["blesse", "blessee", "blesses", "blessure", "fracture", "s est casse"],
+      "ar": ["مجروح", "المجروح", "جريح", "جرحي", "مصاب", "تجرحت", "تجرح"],
+      "dz": ["mejrou7", "mejrou7a", "mejrou7in", "tejer7et", "tejra7", "djer7a"]
+    },
+    {
+      "cle": "malade", "vital": false, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["dialyse", "dialysee", "besoin d oxygene", "plus d oxygene", "besoin d insuline", "besoin d un medecin", "tres malade"],
+      "ar": ["الدياليز", "غسيل الكلي", "اوكسيجين", "الاكسجين", "الانسولين", "احتاج طبيب", "نديه للسبيطار", "نديها للسبيطار"],
+      "dz": ["dialyse", "oxygene", "insuline", "tbib", "nddih l sbitar", "nddiha l sbitar", "neddih l sbitar"]
+    },
+    {
+      "cle": "noyade", "vital": true, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["se noie", "se noient", "se noyer", "me noie", "noyade", "noye", "noyee", "emporte par le courant", "emportee par le courant", "courant m emporte", "courant l emporte", "emporte par la mer", "emporte par l eau", "emporte par l oued", "oued a emporte", "eau a emporte", "disparu a la plage", "disparu en mer", "sorti de la mer pas"],
+      "ar": ["يغرق", "تغرق", "راني نغرق", "غريق", "داه الموج", "داتو الموجه", "جرفه التيار", "جرفته المياه", "جرفه السيل", "جرفه الوادي", "الما دا", "الواد دا", "ما طلعش من الما", "ما لقيتهاش في البلاج", "ما لقيتوش في البلاج", "اختفي في البحر", "الموج راه يديني", "الموج يديني", "راحلي في البحر", "الواد دا طفل", "الواد دا واحد", "الواد دا بنت", "الواد داه", "الواد داها"],
+      "dz": ["yeghre9", "yaghra9", "teghre9", "neghre9", "ddah el mouj", "ddatou el mouja", "wed dda", "el ma dda", "ma l9ithach fel plage", "ma l9itouch fel plage", "courant yeddini", "mouj yeddini", "ra7li fel b7ar", "ma tla3ch men el ma", "wed dda tfol"]
+    },
+    {
+      "cle": "baignade", "vital": false, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["nager drapeau rouge", "baigner drapeau rouge", "baigner dans le barrage", "nager dans le barrage", "drapeau rouge"],
+      "ar": ["نعومو في السد", "نعوم في السد", "السباحه في السد", "الرايه حمرا", "العلم الاحمر"],
+      "dz": ["n3oumou fel barrage", "n3oum fel barrage", "n3oumou fel sed", "raya 7amra"]
+    },
+    {
+      "cle": "gaz", "vital": true, "risque": null, "consignes": ["gaz"], "numeros": ["3303"], "abris": false,
+      "fr": ["odeur de gaz", "odeur gaz", "sent le gaz", "sens le gaz", "sent gaz", "fuite de gaz", "fuite gaz", "gaz fuit", "gaz s echappe", "bouteille de gaz siffle", "bouteille de gaz fuit", "conduite de gaz", "tuyau de gaz", "tuyau du gaz", "monoxyde", "detecteur sonne", "alarme du chauffage", "mal a la tete chauffage", "chauffage mal a la tete", "vomissent chauffage", "chauffage vomissent", "vertiges chauffage", "chauffage vertiges", "tete tourne chauffage", "evanoui chauffe eau", "evanoui douche", "inconsciente chauffage", "inconscient chauffage", "chauffer avec la tabouna", "chauffer avec tabouna"],
+      "ar": ["ريحه الغاز", "ريحه غاز", "رايحه الغاز", "رايحه غاز", "تسرب الغاز", "تسرب غاز", "تسرب للغاز", "الغاز يتسرب", "الغاز مثقوب", "التييو الغاز", "انبوب الغاز", "قرعه الغاز", "قاروره الغاز", "اكسيد الكربون", "دايخ المدفاه", "دايخ الشوفاج", "دايخين الشوفاج", "شعلنا المدفاه", "يتقياو الشوفاج", "الشوفاج يتقياو", "غاميه الشوفاج", "راسي يوجعني الشوفاج", "الديتكتور يصوني", "دوار المدفاه", "صداع المدفاه", "الطابونه", "فويت الغاز", "الفويت بالبريكي", "الغاز راه يصوني", "الغاز يصوني", "الشوفبان", "الشوفاج شاعل", "الشوفاج خدام", "المونوكسيد", "مونوكسيد", "يتقيوون المدفاه", "المدفاه يتقيوون", "يتقيا المدفاه", "تتقيا المدفاه", "يتقيوون السخان"],
+      "dz": ["ri7t gaz", "ri7et gaz", "ri7a gaz", "nchem gaz", "gaz tseffer", "9ar3et gaz", "9ar3a gaz", "tiyou gaz", "fuite gaz", "fuite b briki", "monoxyde", "détecteur ysouni", "détecteur sonne", "yewja3 chauffage", "chauffage yewja3", "dayekh chauffage", "dayekh poele", "dayekh ch3elna", "dayekh gaz", "ghmat douche", "ghma douche", "chauffe bain", "yefi9ou chauffage", "yetga3yaw chauffage", "chauffage ch3el", "tabouna", "détecteur gaz", "ghamya chauffage", "ghami chauffage", "chauffe bain khedam"]
+    },
+    {
+      "cle": "electricite", "vital": true, "risque": null, "consignes": ["electricite"], "numeros": ["3303"], "abris": false,
+      "fr": ["electrocute", "electrocutee", "electrocution", "cable electrique", "fil electrique", "cable tombe", "fil tombe", "fil qui pend", "ligne electrique tombee", "poteau electrique", "etincelles", "court circuit", "eau prises", "eau compteur", "eau prise electrique", "colle au courant", "collee au courant", "colle au fil", "accroche au courant", "colle a la prise"],
+      "ar": ["سلك كهربايي", "خيط الضو", "البوطو الضو", "كابل كهربايي", "عمود كهرباء", "صعقه كهربايي", "صعقته الكهرباء", "صعقتني الكهرباء", "صعقه الكهرباء", "ضربو الضو", "ضربها الضو", "ضرباتو الضو", "مس الخيط", "الما البريزات", "الشرار", "شراره كهربايي", "الخيط التريسيتي", "ضربو التريسيتي", "ضربها التريسيتي", "كابل طاح", "الخيط طاح", "الما الكونتور", "عالق بالكهرباء", "لاصق في الضو", "لصق في الضو"],
+      "dz": ["khit trici", "khit trisiti", "khit dhaw", "cable dhaw", "cable ta7", "khit ta7", "poteau ta7", "drabou trisiti", "drabou dhaw", "darbha dhaw", "darbou dhaw", "darbatou trisiti", "ma prises", "ma prise", "court circuit", "mess el khit", "ma compteur", "ma fel compteur", "lasse9 fel dhaw", "lsa9 fel dhaw", "lasse9 trisiti"]
+    },
+    {
+      "cle": "panne", "vital": false, "risque": null, "consignes": [], "numeros": ["3303"], "abris": false,
+      "fr": ["coupure de courant", "coupure d electricite", "coupure electricite", "panne de courant", "panne d electricite", "plus de courant", "plus d electricite", "pas de courant", "courant coupe", "plus de gaz", "coupure de gaz"],
+      "ar": ["انقطاع الكهرباء", "انقطعت الكهرباء", "انقطاع التيار", "الكهرباء مقطوعه", "الضو راح", "الضو مقطوع", "الضو تقطع", "ما كاش الضو", "الغاز مقطوع", "التريسيتي مقطوعه", "التريسيتي راحت"],
+      "dz": ["dhaw m9tou3", "dhaw ra7", "dhaw t9ta3", "trisiti m9tou3a", "trisiti ra7et", "ma kanch dhaw", "makanch dhaw", "ma 3andnach gaz"]
+    },
+    {
+      "cle": "route", "vital": false, "risque": null, "consignes": ["accident"], "numeros": ["17", "1055"], "abris": false,
+      "fr": ["accident de voiture", "accident de la route", "accident de moto", "accident de camion", "accident de bus", "accident sur la", "un accident", "grave accident", "carambolage", "camion renverse", "camion citerne", "citerne renversee", "voiture renversee", "bus renverse", "percute", "renverse par une voiture"],
+      "ar": ["حادث مرور", "حادث سير", "حادث سياره", "حادث طريق", "وقع حادث", "كاين حادث", "درنا حادث", "اكسيدون", "كاميو تقلب", "الكاميو تقلب", "انقلبت السياره", "انقلبت شاحنه", "تقلبت الطوموبيل", "صدمته سياره", "دهسته سياره", "ضرباتو طوموبيل", "طوموبيلات تضاربو", "الموطو في الارض", "طوموبيل تقلبت"],
+      "dz": ["accident", "aksidon", "aksida", "tomobilat tdarbou", "tdarbou", "moto rah fel ard", "tomobil t9elbet", "camion t9leb", "citerne t9leb", "drabtou tomobil", "moto fel ard"]
+    },
+    {
+      "cle": "seisme", "vital": false, "risque": "C1", "consignes": ["seisme"], "numeros": [], "abris": true,
+      "fr": ["seismes", "terre tremble", "terre a tremble", "terre bouge", "sol tremble", "tout tremble", "maison tremble", "immeuble tremble", "murs tremblent", "ca a tremble", "a encore tremble", "encore trembler", "replique", "repliques", "immeuble penche", "maison penche", "murs fissures", "mur fissure", "maison fissuree", "immeuble fissure", "fissures dans les murs", "tsunami"],
+      "ar": ["زلزله", "زلزلت", "الزلازل", "الارض ترجف", "الارض تهتز", "الارض راهي ترجف", "البيت يهتز", "الدار ترجف", "تشققت الدار", "داري تشققت", "الجدران تشققت", "شقوق في الجدران", "تسونامي", "البحر رجع", "الدار تتحرك", "الارض تتحرك", "تعاود تزلزل", "شقوق في الحيوط", "الحيوط تشققو"],
+      "dz": ["zelzla", "zalzala", "zelzlet", "tzelzel", "zelzel", "ard terjef", "ard trjef", "terjef", "dar terjef", "ard thez", "hezza", "khayef t3awed", "tche9e9et", "tche9ou l7yout", "tsunami", "dar tet7arek", "ard tet7arek", "chgoug fel 7yout"]
+    },
+    {
+      "cle": "decombres", "vital": true, "risque": "C1", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["decombres", "enseveli", "ensevelie", "ensevelis", "immeuble effondre", "immeuble s est effondre", "maison effondree", "maison s est effondree", "batiment effondre", "batiment s est effondre", "plafond est tombe", "plafond tombe", "mur est tombe", "toit s est effondre", "coince sous", "coincee sous", "bloque sous"],
+      "ar": ["تحت الردم", "تحت الانقاض", "تحت الركام", "انهار المبني", "انهارت العماره", "انهار البيت", "انهار السقف", "السقف طاح", "تحت الباطيمه", "الباطيمه طاحت", "الدار طاحت", "عالق تحت", "الدار رابت علينا", "الباطيمه رابت", "العماره رابت", "تحت الحجر"],
+      "dz": ["ta7t radm", "ta7t erradm", "ta7t rdem", "ta7t el 7jar", "ta7t lebni", "batiment rab", "batiment ta7", "dar rabet 3lina", "s9ef ta7", "dar ta7et 3lina"]
+    },
+    {
+      "cle": "inondation", "vital": false, "risque": "C2", "consignes": [], "numeros": [], "abris": true,
+      "fr": ["eau rentre", "eau entre", "eau monte", "eau partout", "eau dans la maison", "eau jusqu", "eau arrive", "eau envahit", "route inondee", "maison inondee", "cave inondee", "rue inondee", "inondes", "inondees", "voiture dans l eau", "voiture prise eau", "voiture bloquee eau", "traverser l oued", "oued en crue", "oued monte", "oued a deborde", "soummam en crue", "soummam deborde", "torrent", "pleut tres fort", "pleut trop", "pluie tres forte", "fortes pluies", "pluies torrentielles", "pluies orageuses", "cote de l oued pleut", "abrite sous le pont", "abrites sous le pont", "sous un pont", "il pleut", "coulee de boue", "pleine de boue", "barrage a cede", "barrage casse", "barrage s est casse", "barrage a craque", "rupture du barrage", "barrage deborde"],
+      "ar": ["الما يطلع", "الما طلع", "الما راه يطلع", "الما دخل", "الما يدخل", "الما وصل", "الما دار", "الما من كل", "الماء دخل", "الماء يدخل", "الماء يرتفع", "المياه دخلت", "المياه تدخل", "المياه ترتفع", "المياه تغمر", "غمرت المياه", "غمرته المياه", "عالقه في المياه", "عالق في المياه", "سيارتي في الماء", "غرقنا", "غرقت الدار", "حاصله في الما", "حاصل في الما", "نجوز بالطوموبيل في الما", "الواد حمل", "الواد حامل", "الواد يطلع", "الواد طلع", "الوادي فاض", "فاض الوادي", "الصومام حامل", "نقطع الواد", "حدا الواد والشتا", "الشتا قويه", "تصب الشتا", "الشتا تصب", "امطار غزيره", "امطار طوفانيه", "معمرين بالما", "معمره ما", "معمره غيس", "النفق والما", "الما للركبه", "الما وصل للركبه", "تحبسنا بالما", "تحت القنطره", "نشريه خاصه", "السد تكسر", "انهار السد", "انكسر السد", "السد فاض"],
+      "dz": ["ma dkhel", "ma ydkhel", "ma ytla3", "ma tla3", "ma wsel l", "ma l rokba", "ma dar bina", "ma men kol jiha", "ma ghlebna", "fayda", "fayadan", "fayadane", "gher9na", "gher9et dar", "wed ytla3", "wed rah ytla3", "wed 7mel", "wed 7amel", "wed fayedh", "soummam 7amel", "7asla fel ma", "7asel fel ma", "cave m3amra ma", "m3amra ma", "etage b el ma", "chta 9wiya", "chta bezaf", "bms", "m3amra ghis", "ndjouz tomobil fel ma", "n9ta3 el wed", "ta7t el 9antra", "m3amrin b el ma", "tsob chta", "chta tsob", "nachria khassa", "ndjouz loto fel ma", "ndjouz loto f ma", "ndjouz tomobil f ma", "ndjouz tomobil fel me", "ndjouz loto fel me", "me ytla3", "me dkhel", "me dar bina", "sed tkesser", "barrage tkesser", "soummam 7amla", "wed 7amla"]
+    },
+    {
+      "cle": "terrain", "vital": false, "risque": "C1", "consignes": [], "numeros": [], "abris": true,
+      "fr": ["glissement de terrain", "terrain glisse", "terrain bouge", "cause du terrain", "colline glisse", "sol s ouvre", "sol qui bouge", "fissures dans le sol", "rochers tombent", "rocher tombe", "pierres tombent", "eboulement", "route s est effondree", "route effondree", "trou dans la route", "chaussee s est ouverte", "chaussee ouverte", "chaussee effondree", "chaussee s est effondree", "route s est ouverte", "sol s est ouvert"],
+      "ar": ["انزلاق التربه", "انزلاق الارض", "الارض تزلق", "الارض تنزلق", "الجبل يهبط", "صخره طاحت", "صخور تسقط", "الحجر يطيح", "انهارت الطريق", "حفره كبيره في الطريق", "الحجر يطيحو", "الطريق هبطت", "شقوق في الارض", "شقوق يتحلو", "انشقت الطريق", "انشقت الارض"],
+      "dz": ["ard tezle9", "ard tzele9", "ard tzla9", "jbel yehbet", "jbel rah yehbet", "sakhra ta7et", "7jar yti7", "7ofra kbira fe trig", "chgoug fel ard", "7jar yti7ou", "trig habtet"]
+    },
+    {
+      "cle": "tempete", "vital": false, "risque": "C3", "consignes": ["tempete"], "numeros": [], "abris": false,
+      "fr": ["tempete", "tornade", "ouragan", "vent tres fort", "vent violent", "vents violents", "toles s envolent", "toit s envole", "un orage", "de l orage", "orage dehors", "foudre", "la grele", "vent de sable", "arbres tombent", "abriter du vent"],
+      "ar": ["عاصفه", "ريح قوي", "ريح قويه", "رياح قويه", "رياح عنيفه", "الرعود", "الرعد", "البرق", "صاعقه", "ريح بالرمل", "الشجر يطيحو", "الريح يدي"],
+      "dz": ["ri7 9wi", "ri7 9wiya", "ri7 ydi", "3asifa", "bra9 ytih", "bra9", "ra3d", "r3oud", "ri7 b remel"]
+    },
+    {
+      "cle": "neige", "vital": false, "risque": "C3", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["bloque dans la neige", "bloquee par la neige", "coupe par la neige", "coupee par la neige", "isole par la neige", "isoles par la neige", "la neige", "il neige", "verglas", "neige bloque", "pas de chauffage", "plus de chauffage"],
+      "ar": ["الثلج", "ثلوج", "مقطوعه بالثلج", "البرد بزاف", "البرد شديد", "ليس لدينا تدفيه"],
+      "dz": ["theldj", "thelj", "teldj", "berd bezaf"]
+    },
+    {
+      "cle": "chaleur", "vital": false, "risque": "C3", "consignes": ["canicule"], "numeros": [], "abris": false,
+      "fr": ["canicule", "trop chaud", "tres chaud", "forte chaleur", "grosse chaleur", "40 degres", "41 degres", "42 degres", "43 degres", "44 degres", "45 degres", "46 degres", "47 degres", "48 degres", "49 degres", "50 degres", "bebe enferme voiture", "enfant enferme voiture", "enfant seul voiture"],
+      "ar": ["السخانه", "موجه حر", "حراره شديده", "الحر الشديد", "40 درجه", "42 درجه", "43 درجه", "44 درجه", "45 درجه", "46 درجه", "47 درجه", "48 درجه", "50 درجه", "بيبي مغلوق في الطوموبيل", "طفل محبوس في السياره"],
+      "dz": ["skhana", "skhoun bezaf", "7ama bezaf", "bébé meghlou9 tomobil", "40 darja", "42 darja", "43 darja", "44 darja", "45 darja", "46 darja", "47 darja", "48 darja"]
+    },
+    {
+      "cle": "industriel", "vital": true, "risque": "C5", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["explosion", "a explose", "tout explose", "accident usine", "accident a l usine", "usine accident", "usine brule", "nuage usine", "fumee usine", "nuage toxique", "nuage bizarre", "gaz toxique", "produit chimique", "produits chimiques", "fuite chimique", "matiere dangereuse", "ammoniac"],
+      "ar": ["انفجار", "انفجر", "انفجرت", "تفرقعت", "تفرقيعه", "غاز سام", "غازات سامه", "تسرب كيميايي", "مواد كيمياييه", "ماده كيمياييه", "سحابه من المصنع", "دخان من المصنع", "حادث في المصنع", "ريحه برودوي"],
+      "dz": ["tferg3et", "tferge3", "tfer9i3a", "tfergi3a", "enfijar", "gaz toxique", "produit chimique", "ri7a usine", "ri7a produit"]
+    },
+    {
+      "cle": "nucleaire", "vital": false, "risque": "C6", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["accident nucleaire", "nuage radioactif", "radioactivite", "radiations", "comprime d iode", "comprimes d iode", "prendre de l iode"],
+      "ar": ["حادث نووي", "اشعاع نووي", "اقراص اليود", "نشرب اليود"],
+      "dz": ["accident nucléaire", "nucléaire"]
+    },
+    {
+      "cle": "sante", "vital": false, "risque": "C7", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["epidemie", "maladie contagieuse", "maladie se propage", "cholera", "voisins sont malades", "tout le monde est malade"],
+      "ar": ["مرض ينتشر", "مرض راه ينتشر", "وباء", "كوليرا", "ينتشر مرض", "المرض ينتشر"],
+      "dz": ["mard yentacher", "mard rah yentacher", "kolira", "men el waba", "waba"]
+    },
+    {
+      "cle": "animaux", "vital": false, "risque": "C8", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["animaux morts", "animaux malades", "animaux meurent", "moutons meurent", "moutons morts", "vaches meurent", "oiseaux morts", "betail meurt", "poules meurent"],
+      "ar": ["غنمي يموتو", "الغنم يموتو", "حيوانات ميته", "حيوانات نافقه", "المواشي تموت", "طيور ميته"],
+      "dz": ["ghnami ymoutou", "ghnem ymoutou", "bgar ymoutou", "djaj ymout", "tyour mayta", "7ayawanat mayta"]
+    },
+    {
+      "cle": "pollution", "vital": false, "risque": "C9", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["eau du robinet", "eau sent mauvais", "eau polluee", "puits pollue", "nappe de petrole", "maree noire"],
+      "ar": ["ما الروبيني", "ماء الحنفيه", "الحنفيه تلوث", "التلوث الحنفيه", "الماء ملوث", "تلوث الماء", "الما فيه ريحه"],
+      "dz": ["ma robini", "ma ta3 robini", "ma fih ri7a", "me fih ri7a"]
+    },
+    {
+      "cle": "foule", "vital": true, "risque": "C10", "consignes": [], "numeros": [], "abris": false,
+      "fr": ["bousculade", "mouvement de foule", "foule m ecrase", "foule ecrase", "ecrase par la foule", "tout le monde court"],
+      "ar": ["تدافع", "الغاشي يخنقني", "الغاشي راه يخنقني", "الناس تجري"],
+      "dz": ["tdafo3", "tdafou3", "nas kamel tejri", "ghachi yekhno9", "ghachi ykhne9ni"]
+    },
+    {
+      "cle": "enfance", "vital": false, "risque": null, "consignes": [], "numeros": ["1111", "17", "1055"], "abris": false,
+      "fr": ["enfant maltraite", "enfant est maltraite", "enfant battu", "enfants maltraites", "maltraite son enfant", "maltraitance", "frappe son fils", "frappe sa fille", "frappe ses enfants", "bat ses enfants", "enlevement", "enleve un enfant"],
+      "ar": ["طفل يضربوه", "يضرب ولادو", "يضرب اولاده", "يضربون طفل", "طفل معنف", "سوء معامله طفل", "خطف طفل", "اختطاف طفل"],
+      "dz": ["tfol yedorbouh", "tfol yedrobouh", "yedreb wladou", "khetfou tfol"]
+    },
+    {
+      "cle": "femmes", "vital": false, "risque": null, "consignes": [], "numeros": ["1026", "17", "1055"], "abris": false,
+      "fr": ["mari me frappe", "mari me bat", "mon mari frappe", "me frappe", "violence contre les femmes", "violences contre les femmes", "violences conjugales", "femme battue", "frappe sa femme"],
+      "ar": ["راجلي يضربني", "رجلي يضربني", "زوجي يضربني", "يضربني", "العنف ضد المراه", "يضرب مرتو", "يضرب زوجته"],
+      "dz": ["rajli yedrobni", "rajli rah yedrobni", "yedrobni", "yedreb mratou"]
+    },
+    {
+      "cle": "securite", "vital": false, "risque": null, "consignes": [], "numeros": ["17", "1548", "1055"], "abris": false,
+      "fr": ["des voleurs", "un voleur", "gens volent", "volent dans les maisons", "cambriolage", "cambriole", "entrer chez moi", "on m a agresse", "agression", "on me menace", "un homme arme", "coups de feu"],
+      "ar": ["يسرقو", "يسرقون", "سراق", "سارق", "لصوص", "سرقونا", "اعتدي علي", "يهددني", "اطلاق نار", "يدخل لداري", "من يسرق", "يسرق المنازل", "يسرقون المنازل"],
+      "dz": ["yesser9ou", "sera9", "sera9in", "ser9ouna", "khayan", "yheddedni", "yedkhol l dari"]
+    },
+    {
+      "cle": "disparu", "vital": false, "risque": null, "consignes": [], "numeros": ["17", "1055"], "abris": false,
+      "fr": ["a disparu", "ont disparu", "disparu depuis", "disparue depuis", "retrouve plus", "retrouve pas mon", "retrouve pas ma", "perdu mon fils", "perdu ma fille", "perdu mon enfant", "perdu en montagne", "perdus dans la foret"],
+      "ar": ["ما ولاش", "ما ولاتش", "اختفي", "اختفت", "ضاع ولدي", "ضاعت بنتي", "مفقود", "ما لقيتهاش", "ما لقيتوش", "تايه في الجبل", "ضاع في الغابه", "ضاع في الجبل"],
+      "dz": ["ma wellach", "ma wellatch", "dha3 weldi", "dha3et benti", "ma l9ithach", "ma l9itouch", "tlaft fel jbel", "dda3 fel ghaba", "dha3 fel ghaba", "dha3 fel jbel"]
+    },
+    {
+      "cle": "isole", "vital": true, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["je suis coince", "je suis coincee", "on est coinces", "sommes coinces", "je suis bloque", "je suis bloquee", "on est bloques", "sommes bloques", "encercle", "encercles", "peut pas marcher", "peux pas sortir", "peut pas sortir", "aider a partir", "aider a evacuer", "bloque dans l ascenseur", "coince dans l ascenseur"],
+      "ar": ["محاصر", "محاصرين", "محاصرون", "محبوسين", "راني حاصل", "رانا حاصلين", "عالق في", "عالقون", "ما نقدروش نخرجو", "ما نقدرش نخرج", "ما قدرتش نخرج", "ما تقدرش تخرج", "لا استطيع الخروج", "لا نستطيع الخروج", "لا تستطيع الخروج", "مشلول"],
+      "dz": ["mbloqué", "mbloquée", "mbloquyin", "m7asrin", "ma7sourin", "rani 7asel", "rana 7aslin", "ma7sour", "m7aser", "t7basna", "ma n9edrouch nkhorjou", "ma n9derch nkhroj", "ma ta9derch tekhroj", "ma n9derch nemchi", "ma ta9derch temchi", "ma y9derch yemchi"]
+    },
+    {
+      "cle": "enfant_seul", "vital": true, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["je suis un enfant", "parents sont pas la", "parents ne sont pas la", "maman ne bouge plus", "maman repond pas", "maman est tombee", "tout seul a la maison", "toute seule a la maison", "j ai 6 ans", "j ai 7 ans", "j ai 8 ans", "j ai 9 ans", "j ai 10 ans", "j ai 11 ans", "j ai 12 ans"],
+      "ar": ["انا صغير وراني خايف", "انا طفل", "ماما ماشي هنا", "وحدي في الدار", "وحدي في البيت", "عمري 7 سنين", "عمري 8 سنين", "عمري 9 سنين", "عمري 10 سنين"],
+      "dz": ["wa7di fel dar", "wahdi fel dar", "mama ta7et", "3omri 7 snin", "3omri 8 snin", "3omri 9 snin", "3omri 10 snin"]
+    },
+    {
+      "cle": "detresse_morale", "vital": true, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["envie de mourir", "veux mourir", "veux plus vivre", "plus envie de vivre", "me suicider", "suicide", "me tuer", "en finir avec la vie"],
+      "ar": ["نحب نموت", "نحبش نعيش", "كرهت من حياتي", "كرهت حياتي", "اريد ان اموت", "اريد الموت", "انتحر", "انتحار", "نقتل روحي", "اقتل نفسي"],
+      "dz": ["n7eb nmout", "bghit nmout", "ma n7ebch n3ich", "kreht 7yati", "kreht men 7yati", "no9tol rou7i", "nentaher"]
+    },
+    {
+      "cle": "aide", "vital": true, "risque": null, "consignes": [], "numeros": [], "abris": true,
+      "fr": ["au secour", "aidez nous", "sauvez nous", "sauvez moi", "besoin d aide vite", "vite vite", "je vais mourir", "on va mourir", "endroit sur", "lieu sur", "sos"],
+      "ar": ["عاونوني", "عاونونا", "عتقوني", "عتقونا", "انقذوني", "انقذونا", "انجدوني", "انجدونا", "ساعدونا", "سلكوني", "راح نموتو", "راح نموت", "وين نمشي", "وين نمشو", "وين نتخبي", "بلاصه امنه", "مكان امن", "وين نرقدو", "ما بقاتلناش دار", "ما بقاتلناش الدار"],
+      "dz": ["3awnouni", "3awnouna", "3et9ouni", "3et9ouna", "3at9ouni", "3tgouni", "salkouni", "selkouni", "nejdouni", "n9edhouni", "ra7 nmoutou", "ra7 nmout", "win nroh", "win nrohou", "win nmchi", "win nmchiw", "win netkhebaw", "blassa amina", "vite vite", "win nor9dou", "ma b9atelnach dar", "me b9atelnach dar"]
+    },
+    {
+      "cle": "vague", "vital": false, "risque": null, "consignes": [], "numeros": [], "abris": false,
+      "fr": ["il y a un probleme grave", "c est urgent", "c est une urgence", "j ai peur", "je sors ou je reste", "on sort ou on reste"],
+      "ar": ["كاين مشكل", "يا ربي", "راني خايف", "راني خايفه", "انا خايف", "انا خايفه", "حاله طواري", "نخرج ولا نبقي", "نخرج ولا نقعد", "اخرج ام ابقي"],
+      "dz": ["kayen mochkil", "ya rabi", "rani khayef", "rani khayfa", "nkhroj wela neb9a", "ya rebbi"]
+    },
+    {
+      "cle": "numeros", "vital": false, "risque": null, "consignes": [], "numeros": ["17", "1055"], "abris": false, "ecart": 1,
+      "fr": ["numero des pompiers", "numero pompiers", "numeros des pompiers", "numero de la police", "numero police", "numero de la gendarmerie", "numero gendarmerie", "numero de sonelgaz", "numero sonelgaz", "numero des secours", "numero secours", "numero de la protection civile", "numero protection civile", "numero de l ambulance", "appeler les pompiers", "appeler les secours", "j appelle qui", "j appelle ou", "qui j appelle", "qui appeler", "appeler qui", "on appelle qui", "qui prevenir", "14 repond pas", "14 repond plus", "pompiers repondent pas", "14 sonne occupe", "je suis sourd", "je suis sourde", "peux pas telephoner"],
+      "ar": ["رقم الحمايه المدنيه", "رقم الاسعاف", "رقم الشرطه", "رقم الدرك", "رقم المطافي", "رقم الاطفاء", "رقم النجده", "رقم سونلغاز", "نيميرو البومبيي", "نومرو البومبيي", "بمن اتصل", "بمن نتصل", "شكون نعيط", "لمن نعيط", "لشكون نعيط", "14 ما يردش", "14 لا يرد", "14 لا يجيب", "انا اصم", "نيميرو الحمايه", "كيفاش نعيط", "ما قدرتش نعيط"],
+      "dz": ["numéro les pompiers", "numéro pompiers", "nimero pompiers", "numéro police", "numéro ta3 l urgence", "numéro ta3 urgence", "numéro l urgence", "numéro ambulance", "men n3ayet", "chkoun n3ayet", "l men n3ayet", "14 ma yred", "14 ma yredch", "ma nesma3ch", "numéro 7imaya", "numéro protection", "ma 9dertch n3ayet", "kifach n3ayet"]
+    }
+  ],
+  "feu": {
+    "fr": ["en feu", "a pris feu", "prend feu", "enflamme", "incendier"],
+    "ar": ["حريقه", "تحرق", "يحرق", "يحرقو", "شعلت النار", "شاعله النار", "النيران", "الطوموبيل شعلت", "يشتعل", "تشتعل", "اشتعلت", "لهيب", "السنه اللهب", "الحشيش شعل", "الغابه شعلت", "الباطيمه شعلت", "البريز شعلت", "الزيت شعل", "الزيت يشعل", "الدار شعلت", "الشوا في الغابه", "الباطيمه شعلات", "الدار شعلات", "الطوموبيل شعلات"],
+    "dz": ["nar", "7ri9a", "7arika", "yahrag", "yahreg", "tahrag", "tahreg", "yahr9ou", "ch3elt fel", "tomobil ch3elt", "prise ch3elt", "zit tech3el", "ch3elt nar", "dokhan", "doukhan", "7ray9", "batiment ch3el", "7chich ch3el", "dar ch3elt", "chwa fel ghaba", "ennar", "loto ch3elt", "ch3elt loto"]
+  },
+  "habitation": {
+    "fr": ["chez moi", "ma maison", "appartement", "immeuble", "escalier", "cage d escalier", "etage", "cuisine", "friteuse", "poele", "chambre", "salon", "batiment", "magasin", "ecole", "voisin", "compteur", "huile", "mes habits", "ses habits", "robe"],
+    "ar": ["الدار", "داري", "البيت", "بيتي", "شقه", "الشقه", "العماره", "الباطيمه", "الدروج", "السلالم", "الكوزينه", "المطبخ", "الغرفه", "المدرسه", "السوق", "الكونتور", "ملابسي", "حوايجي"],
+    "dz": ["dar", "dari", "darna", "bit", "batiment", "l appartement", "appartement", "drouj", "kouzina", "me9la", "madrasa", "souk", "7wayji", "compteur"]
+  },
+  "que_faire": {
+    "fr": ["comment je me protege", "comment je fais", "quoi faire"],
+    "ar": ["كيف احمي", "كيف نحمي", "كيفاش نحمي", "كيفاش نتفاداو", "كيف اتصرف", "ما العمل"],
+    "dz": ["wach ndir", "wach ndirou", "wech ndir", "wach n3amel", "kifach n7afed", "kifach nejtanbou", "kifach ndir"]
+  }
+}

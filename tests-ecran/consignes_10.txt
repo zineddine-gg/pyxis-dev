@@ -30,8 +30,8 @@ A. LE DIALOGUE (P/APC)
 
 B. LES DROITS
 -------------
-8. citoyen.elkseur → Assistant → « numéro du PCF de la protection civile d'El Kseur » → exactement
-   « Pas accessible avec ce compte. » Même réponse pour « numéro du PCF du module 13 de Gouraya » (la réponse ne
+8. citoyen.elkseur → Assistant → « numéro du PCF de la protection civile d'El Kseur » →
+   « Pas accessible avec ce compte. », puis la ligne « En danger ? … 14 ou 10 21 ». Même réponse pour « numéro du PCF du module 13 de Gouraya » (la réponse ne
    dit pas si la donnée existe).
 9. citoyen.elkseur → « agents disponibles », « qui est le PCF » : aucun nom d'agent, de PCO ou de PCF.
 10. resp.m2.elkseur → « numéro du PCF de la protection civile d'El Kseur » → « Pas accessible avec ce compte. »

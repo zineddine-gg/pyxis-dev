@@ -364,7 +364,7 @@ const fr = {
   "assistant.progressHint": "Le fichier est enregistré. L'indexation continue en arrière-plan.",
   "assistant.previewTitle": "Aperçu des {count} premiers extraits",
   "assistant.error":
-    "Désolé, je n'ai pas pu répondre pour le moment. En cas de danger immédiat, contactez directement les services de secours.",
+    "Désolé, je n'ai pas pu répondre pour le moment. En cas de danger immédiat, appelez le 14 ou le 10 21.",
 
   "auth.back": "← Retour à l'accueil",
   "auth.brandAria": "CADM, accueil",
@@ -1497,7 +1497,7 @@ const ar: Record<string, string> = {
   "assistant.progressHint": "تم حفظ الملف. تستمر الفهرسة في الخلفية.",
   "assistant.previewTitle": "معاينة أول {count} مقتطفات",
   "assistant.error":
-    "عذرًا، لم أتمكن من الرد حاليًا. في حال خطر مباشر، تواصل مباشرة مع خدمات الإنقاذ.",
+    "عذرًا، لم أتمكن من الرد حاليًا. في حال خطر مباشر، اتصل بالرقم 14 أو 1021.",
 
   "auth.back": "→ العودة إلى الرئيسية",
   "auth.brandAria": "CADM، الرئيسية",

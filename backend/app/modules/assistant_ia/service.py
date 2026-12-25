@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.modules.assistant_ia.base import evenements_sse, repondre_depuis_base
+from app.modules.assistant_ia.base.normalisation import contient_arabe
+from app.modules.assistant_ia.base.secours import rappel_public
 from app.modules.assistant_ia.models import AssistantConversation, AssistantMessage
 from app.modules.assistant_ia.schemas import (
     AssistantDocumentOut,
@@ -238,6 +240,15 @@ class AssistantIAService:
         db.commit()
         return conv.id
 
+    @staticmethod
+    def _rappel(user: User, demande: DemandeAssistantIn) -> str:
+        """Citoyen : le 14 et le 10 21 sous toute réponse de l'IA et tout refus (demande du 25/12) ; en panne,
+        l'écran affiche son propre texte, avec les mêmes numéros."""
+        langue = demande.langue if demande.langue in ("fr", "ar") else (
+            "ar" if contient_arabe(demande.question) else "fr")
+        ligne = rappel_public(user.role_code, langue)
+        return f"\n\n{ligne}" if ligne else ""
+
     def poser_question_stream(
         self,
         user: User,
@@ -247,6 +258,7 @@ class AssistantIAService:
         if (base := repondre_depuis_base(db, user, demande)) is not None:
             yield from evenements_sse(base)
             return
+        rappel = self._rappel(user, demande)
         conv: AssistantConversation | None = None
         history_payload: list[dict] = []
 
@@ -266,6 +278,7 @@ class AssistantIAService:
         has_history = bool(history_payload)
         cached = self._cache_get(user, demande, has_history)
         if cached is not None:
+            cached = {**cached, "reponse": cached["reponse"] + rappel}
             conv_id = self._save_turn(
                 db, user, conv, demande.question, cached["reponse"], cached.get("sources", [])
             )
@@ -316,6 +329,8 @@ class AssistantIAService:
                                 {"reponse": reponse_texte, "sources": sources_liste,
                                  "passages": evt.get("passages", [])},
                             )
+                            reponse_texte += rappel  # après le cache, commun à tout le rôle
+                            evt["reponse"] = reponse_texte
                             conv_id = self._save_turn(
                                 db, user, conv, demande.question, reponse_texte, sources_liste
                             )
@@ -356,6 +371,7 @@ class AssistantIAService:
     ) -> ReponseAssistantOut:
         if (base := repondre_depuis_base(db, user, demande)) is not None:
             return base
+        rappel = self._rappel(user, demande)
         url = f"{self.base_url}/ask"
         conv: AssistantConversation | None = None
         history_payload: list[dict] = []
@@ -408,7 +424,7 @@ class AssistantIAService:
             for p in raw_passages
         ]
 
-        reponse_texte = data.get("reponse", "")
+        reponse_texte = data.get("reponse", "") + rappel
         sources_liste = data.get("sources", [])
 
         if db is not None:

@@ -57,7 +57,7 @@ def preparer(api: Api) -> dict:
     api.etape("droits : citoyen et PCO d'un autre module")
     question = "numéro du PCF de la protection civile d'El Kseur"
     for compte in (CITOYEN, pco(2)):
-        if demander(api, compte, question)["reponse"] != REFUS:
+        if demander(api, compte, question)["reponse"].splitlines()[0] != REFUS:  # un citoyen lit le 14 et le 10 21 en dessous
             raise ErreurPreparation(f"{compte} devait recevoir « {REFUS} ».")
     if not TELEPHONE.search(demander(api, pcf(1), question)["reponse"]):
         raise ErreurPreparation("Le PCF de la Protection civile devait lire son propre numéro.")

@@ -230,7 +230,8 @@ def test_droits_par_role_sur_le_numero_du_pcf_de_la_protection_civile(demo, db):
 def test_interdit_ne_dit_pas_si_la_donnee_existe(demo, db):
     existe = demander(db, "citoyen.elkseur", "numéro du PCF de la protection civile")
     n_existe_pas = demander(db, "citoyen.elkseur", "numéro du PCF du module 13 de Gouraya")
-    assert existe.reponse == n_existe_pas.reponse == "Pas accessible avec ce compte."
+    assert existe.reponse == n_existe_pas.reponse  # avec, depuis le 25/12, le 14 et le 10 21 pour un citoyen
+    assert existe.reponse.splitlines()[0] == "Pas accessible avec ce compte."
 
 
 def test_le_citoyen_ne_voit_jamais_un_nom_d_agent_de_pco_ou_de_pcf(demo, db):

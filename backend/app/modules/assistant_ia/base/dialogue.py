@@ -221,7 +221,8 @@ def traiter(db: Session, ctx: Contexte, texte: str, choix_id: str | None, etat: 
     tout et reçoit numéros, consignes et abris ; un compte professionnel aussi (20/12) s'il demande de l'aide ou ce
     qu'il faut faire sans citer les textes ; sinon, pour lui, elle remplace seulement un refus."""
     danger = secours.detecter(texte) if not choix_id else None
-    if danger is not None and (ctx.role in lecteurs.ROLES_PUBLIC or secours.pour_tout_compte(danger)):
+    public = ctx.role in lecteurs.ROLES_PUBLIC and danger is not None and not danger.questions_de_textes()
+    if danger is not None and (public or secours.pour_tout_compte(danger)):
         a = analyser(texte, communes)
         lieux = [c for c in a.communes if c not in a.communes_exclues] or (
             [a.doute_commune[1]] if a.doute_commune else [])
@@ -231,6 +232,8 @@ def traiter(db: Session, ctx: Contexte, texte: str, choix_id: str | None, etat: 
     if danger is not None and sortie.reponse is not None and sortie.reponse.refuse:
         reponse = secours.repondre(db, ctx, danger, [], langue)
         return Sortie(reponse, {"sujet": reponse.requete["sujet"], "precisions": 0, "question": texte})
+    if sortie.reponse is not None and sortie.reponse.refuse and (rappel := secours.rappel_public(ctx.role, langue)):
+        sortie.reponse.ajouter(bloc_texte(rappel))
     return sortie
 
 

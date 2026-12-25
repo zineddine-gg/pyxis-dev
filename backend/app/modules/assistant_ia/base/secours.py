@@ -14,6 +14,10 @@ Règles (choix de l'application, OC-93 ; voir taches/SUITE12-93_RAPPORT.md) :
     la page « Abris et ressources » (`/api/inondation/public`) ;
   * plan ORSEC : seulement un plan réel déclenché qui couvre la commune (les exercices ne sont jamais montrés) ;
 - lecture seule, aucun nom de personne, aucun appel au service d'IA.
+
+Demande du 25/12 : tous les dangers sont reconnus (gaz, noyade, malaise, électricité, accident, décombres, tempête,
+usine…), en français, en arabe et en darija (`urgences.py`, mots dans `urgences.json`). Un danger qui menace une vie passe
+avant tout pour tous les comptes. Aucun geste de secourisme n'est donné : il faut d'abord l'avis de la Protection civile.
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.modules.assistant_ia.base import pages as pages_app
+from app.modules.assistant_ia.base import urgences
 from app.modules.assistant_ia.base.analyse import vocabulaire
 from app.modules.assistant_ia.base.droits import Contexte
 from app.modules.assistant_ia.base.lecteurs import ROLES_PUBLIC  # noqa: F401 (comptes du public : citoyen, sans rôle)
@@ -38,6 +43,12 @@ from app.modules.territoires.models import Territoire
 APPELS = ("14", "1021")  # Protection civile : numéros déjà affichés par l'application (« Urgences vitales »).
 NUMERO_FORETS = "1070"
 RISQUES = ("C4", "C2", "C1")  # feux de forêts, inondations, séismes : types C1 à C10 de seed.py, sans ajout.
+AFFICHE = {"14": "14", "1021": "10 21", NUMERO_FORETS: "10 70", "17": "17", "1548": "15 48", "1055": "10 55",
+           "3303": "33 03", "1111": "11 11", "1026": "10 26"}
+VIES = frozenset({"medical", "noyade", "enfant_seul", "detresse_morale"})  # même si on parle de l'appli
+SEULS_AMBIGUS = frozenset({("danger",), ("خطر",), ("نجده",)})
+D_ABORD = {"gaz": "sc_gaz", "medical": "sc_medical", "noyade": "sc_noyade", "detresse_morale": "sc_moral"}
+AUTRE_SERVICE = ("femmes", "enfance", "securite")  # police, gendarmerie ou numéro dédié avant la Protection civile
 
 
 @dataclass(frozen=True)
@@ -47,6 +58,13 @@ class Danger:
     detresse: bool
     que_faire: bool = False  # « que faire », « je fais quoi », « ماذا أفعل »
     textes: bool = False  # la question cite les textes (« loi », « article », « que dit »)
+    familles: tuple[str, ...] = ()  # familles de `urgences.json` reconnues (« gaz », « noyade »…)
+    vital: bool = False  # une vie est peut-être menacée : la réponse passe avant tout, pour tous les comptes
+    habitation: bool = False  # le feu est dans un bâtiment : consignes « Incendie » en plus
+
+    def questions_de_textes(self) -> bool:
+        """« Que dit la loi sur les inondations ? » : une question sur les textes, pas une urgence."""
+        return self.textes and not (self.detresse or self.que_faire or self.vital)
 
 
 @lru_cache(maxsize=1)
@@ -60,7 +78,8 @@ def _present(jetons: list[str], formes: tuple[tuple[str, ...], ...]) -> bool:
     for forme in formes:
         n = len(forme)
         for i in range(len(jetons) - n + 1):
-            if all(j == f or (len(f) >= 5 and proche(j, f) is not None) for j, f in zip(jetons[i:i + n], forme)):
+            if all(j == f or (len(f) >= 5 and not urgences.mot_juste(j) and proche(j, f) is not None)
+                   for j, f in zip(jetons[i:i + n], forme)):
                 return True
     return False
 
@@ -71,7 +90,7 @@ NOM_DU_PLAN = re.compile(r"\b(?:ال)?(?:تنظيم|مخطط|مخططات) (?:ا
 
 def detecter(texte: str) -> Danger | None:
     """Danger ou demande d'aide dite dans la question, sinon None."""
-    jetons = [sans_article(m) for m in mots(NOM_DU_PLAN.sub(" ", normaliser(texte)))]
+    jetons = [sans_article(m) for m in mots(urgences.sans_neutres(NOM_DU_PLAN.sub(" ", normaliser(texte))))]
     if not jetons:
         return None
     lex = _lexique()
@@ -83,17 +102,45 @@ def detecter(texte: str) -> Danger | None:
         risque = "C2"
     elif _present(jetons, lex["C1"]):
         risque = "C1"
-    detresse = _present(jetons, lex["detresse"])
-    if not (feu or risque or detresse):
+    phrase = urgences.Phrase.lire(texte)
+    mots_urgence = urgences.lexique()
+    # « danger », « خطر » ou « النجدة » dans une longue phrase n'appellent pas à l'aide (« le risque de… »), sauf si la
+    # phrase s'ouvre par « النجدة ! ».
+    detresse = jetons[0] == "نجده" or _present(
+        jetons, tuple(f for f in lex["detresse"] if len(jetons) <= 4 or f not in SEULS_AMBIGUS))
+    textes = _present(jetons, lex["textes"]) or phrase.dit(mots_urgence["textes"])
+    que_faire = _present(jetons, lex["que_faire"]) or phrase.dit(mots_urgence["que_faire"])
+    familles = () if textes and not detresse else urgences.reperer(phrase)
+    if phrase.dit_appli():  # « mon compte est bloqué », « un exercice d'explosion » : pas une urgence
+        familles = tuple(f for f in familles if f.vital and f.cle in VIES)
+    feu = feu or (not textes and phrase.dit(mots_urgence["feu"]))
+    if feu and any(f.cle == "medical" for f in familles) and not _vrai_feu(jetons):
+        feu = False  # « elle s'est brûlée avec de l'eau » : une brûlure, pas un incendie
+        risque = None if risque == "C4" else risque
+    elif feu and risque is None:
+        risque = "C4" if _present(jetons, lex["foret"]) else None
+    if not feu and risque is None:
+        risque = next((f.risque for f in familles if f.risque in ("C1", "C2")), None)
+    vital = any(f.vital for f in familles)
+    vague = que_faire and not textes and len(jetons) <= 4  # « je fais quoi ? », « واش ندير؟ » : peut-être un danger
+    if not (feu or risque or detresse or familles or vague):
         return None
-    return Danger(risque=risque, feu=feu, detresse=detresse, que_faire=_present(jetons, lex["que_faire"]),
-                  textes=_present(jetons, lex["textes"]))
+    return Danger(risque=risque, feu=feu, detresse=detresse,
+                  que_faire=que_faire, textes=textes,
+                  familles=tuple(f.cle for f in familles), vital=vital,
+                  habitation=feu and phrase.dit(mots_urgence["habitation"]))
+
+
+def _vrai_feu(jetons: list[str]) -> bool:
+    """Un incendie est dit autrement que par « brûlé » (« feu », « fumée », « flammes », « نار »…)."""
+    return _present(jetons, tuple(f for f in _lexique()["feu"] if not f[-1].startswith("brul")))
 
 
 def pour_tout_compte(danger: Danger) -> bool:
     """Un compte professionnel reçoit aussi les secours d'abord (décision du 20/12) quand il demande de l'aide ou ce
     qu'il faut faire, sauf s'il cite les textes (« que dit la loi sur les séismes » reste une question de textes)."""
-    return not danger.textes and (danger.detresse or danger.que_faire)
+    precis = bool(danger.feu or danger.risque or set(danger.familles) - {"vague"})
+    return not danger.textes and (danger.detresse or danger.vital or (danger.que_faire and precis))
 
 
 # ---------------------------------------------------------------------------------------------- pièces de la réponse
@@ -117,13 +164,13 @@ def _consignes(type_, langue: str) -> str:
     return _arabe(type_.consignes) if langue == "ar" else type_.consignes
 
 
-def bloc_appel(langue: str, feu: bool) -> dict:
-    """Fiche « Appeler les secours » avec un bouton par numéro (14 et 10 21, et 10 70 pour un feu)."""
-    numeros = [*APPELS, NUMERO_FORETS] if feu else list(APPELS)
-    affiche = {"14": "14", "1021": "10 21", NUMERO_FORETS: "10 70"}
-    lignes = [(t(f"u_{n}", langue), affiche[n]) for n in numeros]
+def bloc_appel(langue: str, feu: bool, autres: tuple[str, ...] = (), autres_d_abord: bool = False) -> dict:
+    """Fiche « Appeler les secours » avec un bouton par numéro (14 et 10 21, 10 70 pour un feu, et ceux du danger dit)."""
+    base = [*APPELS, NUMERO_FORETS] if feu else list(APPELS)
+    numeros = list(dict.fromkeys([*autres, *base] if autres_d_abord else [*base, *autres]))
+    lignes = [(t(f"u_{n}", langue), AFFICHE[n]) for n in numeros]
     lignes.append((t("sc_appel_detail_titre", langue), t("sc_appel_detail", langue)))
-    actions = [{"type": "appeler", "libelle": t("sc_appeler_n", langue, n=affiche[n]), "valeur": f"tel:{n}"}
+    actions = [{"type": "appeler", "libelle": t("sc_appeler_n", langue, n=AFFICHE[n]), "valeur": f"tel:{n}"}
                for n in numeros]
     return bloc_fiche(t("sc_appel_titre", langue), lignes, actions)
 
@@ -191,10 +238,19 @@ def repondre(db: Session, ctx: Contexte, danger: Danger, communes: list[int], la
     from app.modules.assistant_ia.base import lecteurs
 
     sujet = {**lecteurs.sujet_vide(), "famille": "secours", "communes": list(communes), "risque": danger.risque,
-             "feu": danger.feu}
+             "feu": danger.feu, "secours": list(danger.familles), "habitation": danger.habitation}
     reponse = Reponse(requete={"lecteur": "secours", "sujet": sujet})
-    reponse.ajouter(bloc_texte(t("sc_appel", langue)))
-    reponse.ajouter(bloc_appel(langue, danger.feu))
+    familles = [f for f in map(urgences.famille, danger.familles) if f is not None]
+    cles = {f.cle for f in familles}
+    for cle, texte in D_ABORD.items():
+        if cle in cles:
+            reponse.ajouter(bloc_texte(t(texte, langue)))
+    autre_service = bool(cles) and cles <= set(AUTRE_SERVICE) and not (danger.feu or danger.risque)
+    if autre_service:
+        reponse.ajouter(bloc_texte(t("sc_police", langue)))
+    else:
+        reponse.ajouter(bloc_texte(t("sc_appel", langue)))
+    reponse.ajouter(bloc_appel(langue, danger.feu, tuple(n for f in familles for n in f.numeros), autre_service))
     if danger.feu:
         reponse.ajouter(bloc_texte(t("sc_feu_foret", langue)))
 
@@ -208,14 +264,27 @@ def repondre(db: Session, ctx: Contexte, danger: Danger, communes: list[int], la
             codes.append(plan.type_code)
     if not codes and danger.feu:
         codes.append("C4")
+    codes.extend(f.risque for f in familles if f.risque and f.risque not in codes)
+    codes = list(dict.fromkeys(codes))
+    rubriques = [c for f in familles for c in f.consignes]
+    if danger.habitation:
+        rubriques.insert(0, "incendie")
+    if danger.risque == "C1" and not cles & {"decombres", "terrain"}:
+        rubriques.insert(0, "seisme")  # pendant la secousse, avant les consignes d'après
+    for rubrique in dict.fromkeys(rubriques):
+        (titre_fr, titre_ar), lignes = urgences.CONSIGNES[rubrique]
+        entete = t("sc_gestes", langue, type=titre_ar if langue == "ar" else titre_fr)
+        reponse.ajouter(bloc_texte("\n".join([entete, *(f"- {ar if langue == 'ar' else fr}" for fr, ar in lignes)])))
     for code in codes:
         type_ = _type(db, code)
         if type_ is not None and type_.consignes:
             entete = t("sc_gestes", langue, type=_libelle_type(type_, langue))
             reponse.ajouter(bloc_texte(f"{entete}\n{_consignes(type_, langue)}"))
-    reponse.ajouter(bloc_texte(t("sc_evacuation", langue)))
-    for bloc in abris(db, ctx, communes, langue):
-        reponse.ajouter(bloc)
+    # Les abris servent à qui doit partir de chez lui, pas à qui a un blessé ou une fuite de gaz devant lui.
+    if danger.feu or danger.risque or danger.detresse or plans or any(f.abris for f in familles):
+        reponse.ajouter(bloc_texte(t("sc_evacuation", langue)))
+        for bloc in abris(db, ctx, communes, langue):
+            reponse.ajouter(bloc)
     urgence = lecteurs.lire_urgence(db, ctx, sujet, langue)
     reponse.blocs.extend(urgence.blocs)
     pages = {p.chemin: p for p in pages_app.pages_du_compte(ctx.user)}
@@ -228,8 +297,10 @@ def repondre(db: Session, ctx: Contexte, danger: Danger, communes: list[int], la
 
 def lire_secours(db: Session, ctx: Contexte, sujet: dict, langue: str) -> Reponse:
     """« Afficher à nouveau » d'une réponse de secours (le sujet garde le risque, le feu et la commune)."""
+    connues = tuple(c for c in sujet.get("secours") or [] if isinstance(c, str) and urgences.famille(c) is not None)
     danger = Danger(risque=sujet.get("risque") if sujet.get("risque") in RISQUES else None,
-                    feu=bool(sujet.get("feu")), detresse=True)
+                    feu=bool(sujet.get("feu")), detresse=not connues, familles=connues,
+                    habitation=bool(sujet.get("habitation")))
     return repondre(db, ctx, danger, [c for c in sujet.get("communes", []) if isinstance(c, int)], langue)
 
 
@@ -243,3 +314,9 @@ def lire_abris(db: Session, ctx: Contexte, sujet: dict, langue: str) -> Reponse:
     reponse.ajouter(bloc_texte(t("sc_appel", langue)))
     reponse.total = len(reponse.blocs)
     return reponse
+
+
+def rappel_public(role: str, langue: str) -> str:
+    """Ligne ajoutée à toute réponse de l'IA, à tout refus et à toute panne pour un compte du public : jamais un refus
+    sans le 14 et le 10 21, même si le danger n'a pas été reconnu."""
+    return t("sc_appel", langue) if role in ROLES_PUBLIC else ""

@@ -222,7 +222,7 @@ export const PARCOURS = {
 // ---------------------------------------------------------------------------------------------------------------
 
 export const GLOSSAIRE: { mot: Texte; sens: Texte }[] = [
-  { mot: tx("ORSEC", "ORSEC"), sens: tx("Organisation des secours : le plan qui dit qui fait quoi en cas de catastrophe (loi 24-04, décret 19-59).", "تنظيم الإسعافات: المخطط الذي يحدد من يفعل ماذا عند وقوع كارثة (القانون 24-04، المرسوم 19-59).") },
+  { mot: tx("ORSEC", "ORSEC"), sens: tx("Organisation des secours : le plan qui dit qui fait quoi en cas de catastrophe (loi 24-04, décret 19-59).", "تنظيم النجدة: المخطط الذي يحدد من يفعل ماذا عند وقوع كارثة (القانون 24-04، المرسوم 19-59).") },
   { mot: tx("Module", "المقياس"), sens: tx("Un des 13 services du plan : secours, sécurité, santé, communication, solidarité, énergie, hébergement, travaux publics, eau potable, matériels, télécommunications, transport, expertises.", "إحدى المصالح الثلاث عشرة للمخطط: الإسعاف، الأمن، الصحة، الاتصال، التضامن، الطاقة، الإيواء، الأشغال العمومية، الماء الشروب، العتاد، المواصلات السلكية واللاسلكية، النقل، الخبرة.") },
   { mot: tx("PCO", "PCO"), sens: tx("Poste de commandement opérationnel : celui qui commande le module sur le terrain.", "مركز القيادة العملياتية: من يقود المقياس في الميدان.") },
   { mot: tx("PCF", "PCF"), sens: tx("Poste de commandement fixe : le directeur du module.", "مركز القيادة الثابت: مدير المقياس.") },

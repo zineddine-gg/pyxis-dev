@@ -151,7 +151,7 @@ export const CONTENT_AR: Record<string, string> = {
   "Sécurisez la zone et allumez vos feux de détresse.": "أمّن المنطقة وشغّل أضواء الخطر.",
   "Appelez le 14 ou le 17 en indiquant le lieu précis.": "اتصل بالرقم 14 أو 17 وحدد الموقع بدقة.",
   "Ne déplacez pas un blessé, sauf en cas de danger immédiat.": "لا تحرك مصابًا إلا في حال خطر مباشر.",
-  "Portez assistance sans vous mettre vous-même en danger.": "قد المساعدة دون تعريض نفسك للخطر.",
+  "Portez assistance sans vous mettre vous-même en danger.": "قدم المساعدة دون تعريض نفسك للخطر.",
 
   "Campagne de sensibilisation aux risques sismiques": "حملة توعية بالمخاطر الزلزالية",
   "Rencontre ouverte au public sur les bons réflexes avant, pendant et après un séisme.": "لقاء مفتوح للجمهور حول التصرفات الصحيحة قبل الزلزال وأثناءه وبعده.",
@@ -201,7 +201,7 @@ export const CONTENT_AR: Record<string, string> = {
 
   "Urgences vitales": "حالات الطوارئ الحرجة",
   "En cas de danger immédiat pour une personne, appelez sans attendre.": "في حال وجود خطر مباشر على شخص، اتصل دون تأخير.",
-  "Pompiers et secours : incendies, accidents de la route, inondations, fuites de gaz.": "الإطفاء والإنقاذ: الحرائق، حوادث الطرق، الفيضانات، تسربات الغاز.",
+  "Pompiers et secours : incendies, accidents de la route, inondations, fuites de gaz, personne blessée ou malaise (urgence médicale).": "الإطفاء والإنقاذ: الحرائق، حوادث الطرق، الفيضانات، تسربات الغاز، شخص مصاب أو وعكة صحية (استعجال طبي).",
   "Protection civile": "الحماية المدنية",
   "Numéros gratuits.": "أرقام مجانية.",
   "Police secours": "شرطة النجدة",
