@@ -22,6 +22,7 @@ COPY ingest/ ingest/
 COPY scripts/ scripts/
 COPY migrations/ migrations/
 COPY config/ config/
+COPY textes/ textes/
 
 EXPOSE 8000
 

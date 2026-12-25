@@ -10,11 +10,13 @@ from app.api.zone_evacuation import router as zone_router  # suite 10 : zone d'√
 from app.api.proposition_moyens import router as moyens_router  # suite 7 : moyens propos√©s au PCO
 from app.core.db import engine, init_db
 from app.llm.client import status as llm_status
+from app.rag import textes_cadm
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    textes_cadm.demarrer()
     yield
 
 
@@ -41,4 +43,4 @@ def health():
     except Exception:
         db_ok = False
 
-    return {"status": "ok", "db": db_ok, **llm_status()}
+    return {"status": "ok", "db": db_ok, "textes": textes_cadm.etat(), **llm_status()}

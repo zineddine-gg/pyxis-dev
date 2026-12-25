@@ -77,6 +77,10 @@ class DemandeQuestion(BaseModel):
         default=None,
         description="Rôle de l'utilisateur pour isoler ses documents uploadés",
     )
+    module: int | None = Field(default=None, ge=1, le=13, description="Module du compte (agent, PCO, PCF)")
+    representant: bool = Field(
+        default=False, description="Le compte représente en ce moment le wali ou le président de l'APC"
+    )
 
 
 class DocumentInfo(BaseModel):

@@ -1,13 +1,16 @@
 """Generate a playable scenario from the corpus: plan first, then one call per phase."""
 
+import logging
 import re
 
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import HYBRID_RRF_K, RETRIEVAL_K
 from app.llm.client import LLMError, chat, chat_stream, generate, generate_stream
-from app.rag.store import search
+from app.rag import textes_cadm
+from app.rag.store import a_des_depots, search
 from app.schemas.scenario import (
     DemandeQuestion,
     PassageRetrouve,
@@ -16,6 +19,8 @@ from app.schemas.scenario import (
     ReponseQuestion,
     ScenarioJeu,
 )
+
+log = logging.getLogger("cadm.assistant")
 
 PLAN_PROMPT = """Tu es formateur en gestion de crise ORSEC. Tu conçois le plan d'un scénario \
 pédagogique interactif sur le thème : « {theme} ».
@@ -81,6 +86,9 @@ def _contexte(chunks: list[dict]) -> str:
         f"Étiquette : {_label(chunk)}\nSection : {chunk['section'] or 'sans section'}\n{chunk['content']}"
         for chunk in chunks
     )
+
+
+QA_LONGUEUR = 400  # longueur d'une réponse, comme dans la mesure du 25/12
 
 
 # --- Conversation memory -------------------------------------------------
@@ -300,7 +308,7 @@ def _fusionner_extraits(listes: list[list[dict]], k: int) -> list[dict]:
             scores[key] = scores.get(key, 0.0) + 1.0 / (HYBRID_RRF_K + rank)
             contenus.setdefault(key, chunk)
     ordered = sorted(contenus, key=lambda key: scores[key], reverse=True)
-    return [contenus[key] for key in ordered[:k]]
+    return textes_cadm.limiter([contenus[key] for key in ordered[:k]])
 
 
 def _retrieve(
@@ -460,6 +468,53 @@ def _message_responsable_introuvable(question: str) -> str:
     return MESSAGE_RESPONSABLE_INTROUVABLE_FR
 
 
+def _depots(session: Session, demande: DemandeQuestion, question: str) -> list[dict]:
+    """Documents déposés par le compte (tous, ou ceux qu'il a cochés) qui parlent de la question."""
+    if demande.owner_role is None or demande.sources == []:
+        return []
+    try:
+        if not a_des_depots(session, demande.owner_role):
+            return []
+        return search(session, question, k=textes_cadm.MAX_DEPOTS, sources=demande.sources,
+                      owner_role=demande.owner_role, depots_seuls=True)
+    except SQLAlchemyError as exc:  # base arrêtée : les lois et le guide répondent quand même
+        log.warning("Documents déposés illisibles : %s", exc)
+        session.rollback()
+        return []
+
+
+def _rechercher(session: Session, demande: DemandeQuestion, question: str) -> list[dict]:
+    """Lois, guide et consignes (textes_cadm), plus les documents du compte. Tant que l'index n'est pas prêt :
+    recherche d'avant, dans la base."""
+    textes = textes_cadm.chercher(question, demande.k, demande.owner_role, demande.module, demande.representant)
+    if textes is not None:
+        return textes_cadm.reunir(textes, _depots(session, demande, question), demande.k)
+    kwargs: dict = {"sources": demande.sources, "allow_empty": True}
+    if demande.owner_role is not None:
+        kwargs["owner_role"] = demande.owner_role
+    return _retrieve(session, question, demande.k, None, **kwargs)
+
+
+def _extraits(session: Session, demande: DemandeQuestion, history: list[dict]) -> list[dict]:
+    """Conditional reformulation: only a short/ambiguous follow-up with history is rewritten. The original question
+    is always searched too."""
+    chunks = _rechercher(session, demande, demande.question)
+    if history and _question_ambigue(demande.question):
+        reformulee = _reformuler(demande.question, history)
+        if reformulee.strip() and reformulee.strip() != demande.question.strip():
+            return _fusionner_extraits([chunks, _rechercher(session, demande, reformulee)], demande.k)
+    return chunks
+
+
+def _prompt(demande: DemandeQuestion, chunks: list[dict]) -> str:
+    return QA_USER_PROMPT.format(
+        question=textes_cadm.avec_compte(
+            demande.question, demande.owner_role, demande.module, demande.representant),
+        contexte=_contexte(chunks),
+        consigne_langue=_consigne_langue(demande.question),
+    )
+
+
 def repondre_question(session: Session, demande: DemandeQuestion) -> ReponseQuestion:
     history = _nettoyer_historique(demande.history)
 
@@ -472,25 +527,7 @@ def repondre_question(session: Session, demande: DemandeQuestion) -> ReponseQues
             passages=[],
         )
 
-    kwargs: dict = {"sources": demande.sources, "allow_empty": True}
-    if demande.owner_role is not None:
-        kwargs["owner_role"] = demande.owner_role
-
-    # Conditional reformulation: only a short/ambiguous follow-up with history
-    # is rewritten. The original question is always searched too.
-    queries = [demande.question]
-    if history and _question_ambigue(demande.question):
-        reformulee = _reformuler(demande.question, history)
-        if reformulee.strip() and reformulee.strip() != demande.question.strip():
-            queries.append(reformulee)
-
-    chunks = _retrieve(session, queries[0], demande.k, None, **kwargs)
-    if len(queries) > 1:
-        chunks = _fusionner_extraits(
-            [chunks, _retrieve(session, queries[1], demande.k, None, **kwargs)],
-            demande.k,
-        )
-
+    chunks = _extraits(session, demande, history)
     if not chunks:
         return ReponseQuestion(
             reponse=_message_refus(demande.question),
@@ -508,26 +545,20 @@ def repondre_question(session: Session, demande: DemandeQuestion) -> ReponseQues
         for c in chunks
     ]
 
-    prompt = QA_USER_PROMPT.format(
-        question=demande.question,
-        contexte=_contexte(chunks),
-        consigne_langue=_consigne_langue(demande.question),
-    )
+    prompt = _prompt(demande, chunks)
     if history:
         reponse = chat(
             [*history, {"role": "user", "content": prompt}],
             system=QA_SYSTEM_PROMPT,
             temperature=0.0,
-            num_ctx=3072,
-            num_predict=320,
+            num_predict=QA_LONGUEUR,
         )
     else:
         reponse = generate(
             prompt,
             system=QA_SYSTEM_PROMPT,
             temperature=0.0,
-            num_ctx=3072,
-            num_predict=320,
+            num_predict=QA_LONGUEUR,
         )
 
     return _finaliser_reponse(reponse, chunks, passages, demande.question)
@@ -565,7 +596,8 @@ def _finaliser_reponse(reponse: str, chunks: list[dict], passages: list[PassageR
         "aucun élément", "n'est pas mentionné", "n'est pas mentionnée", "ne sont pas mentionn",
         "n'est pas documenté", "n'est pas documentée", "ne sont pas document",
         "hors sujet", "non documenté", "planète lointaine", "sur mars",
-        "لا يمكن", "غير مذكور", "لا توجد معلومات", "غير متوفر", "لا يحتوي", "خارج الموضوع",
+        # « لا يمكن » seul effaçait de vraies réponses : « لا يمكنك رفع المخطط… » (vous ne pouvez pas lever le plan…).
+        "لا يمكن الإجابة", "لا يمكنني الإجابة", "غير مذكور", "لا توجد معلومات", "غير متوفر", "لا يحتوي", "خارج الموضوع",
     ]
     is_short_refusal = len(reponse.strip()) < 220 and any(signal in lower_rep for signal in refus_signaux)
     if explicit_refus or is_short_refusal:
@@ -574,7 +606,8 @@ def _finaliser_reponse(reponse: str, chunks: list[dict], passages: list[PassageR
     reponse = _verifier_numeros_dans_extraits(reponse, chunks)
     return ReponseQuestion(
         reponse=reponse,
-        sources=sorted({_label(chunk) for chunk in chunks}),
+        # Nom lisible pour nos textes ; « fichier §n » pour un document déposé.
+        sources=sorted({chunk.get("nom") or _label(chunk) for chunk in chunks}),
         passages=passages,
     )
 
@@ -593,23 +626,7 @@ def repondre_question_stream(session: Session, demande: DemandeQuestion):
         yield {"type": "done", "reponse": res.reponse, "sources": [], "passages": []}
         return
 
-    kwargs: dict = {"sources": demande.sources, "allow_empty": True}
-    if demande.owner_role is not None:
-        kwargs["owner_role"] = demande.owner_role
-
-    queries = [demande.question]
-    if history and _question_ambigue(demande.question):
-        reformulee = _reformuler(demande.question, history)
-        if reformulee.strip() and reformulee.strip() != demande.question.strip():
-            queries.append(reformulee)
-
-    chunks = _retrieve(session, queries[0], demande.k, None, **kwargs)
-    if len(queries) > 1:
-        chunks = _fusionner_extraits(
-            [chunks, _retrieve(session, queries[1], demande.k, None, **kwargs)],
-            demande.k,
-        )
-
+    chunks = _extraits(session, demande, history)
     if not chunks:
         msg = _message_refus(demande.question)
         yield {"type": "token", "text": msg}
@@ -626,27 +643,21 @@ def repondre_question_stream(session: Session, demande: DemandeQuestion):
         for c in chunks
     ]
 
-    prompt = QA_USER_PROMPT.format(
-        question=demande.question,
-        contexte=_contexte(chunks),
-        consigne_langue=_consigne_langue(demande.question),
-    )
+    prompt = _prompt(demande, chunks)
 
     tokens = (
         chat_stream(
             [*history, {"role": "user", "content": prompt}],
             system=QA_SYSTEM_PROMPT,
             temperature=0.0,
-            num_ctx=3072,
-            num_predict=320,
+            num_predict=QA_LONGUEUR,
         )
         if history
         else generate_stream(
             prompt,
             system=QA_SYSTEM_PROMPT,
             temperature=0.0,
-            num_ctx=3072,
-            num_predict=320,
+            num_predict=QA_LONGUEUR,
         )
     )
 

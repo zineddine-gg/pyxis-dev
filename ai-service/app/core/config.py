@@ -38,6 +38,16 @@ UPLOADS_DIR = _path("UPLOADS_DIR", BASE_DIR / "uploads")
 
 LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "180"))
 LLM_CONCURRENCY = int(os.getenv("LLM_CONCURRENCY", "1"))
+# Fenêtre de lecture minimale, la même pour toutes les fonctions : Ollama recharge le modèle quand elle change. Sur une
+# petite carte (6 Go), 4096 ; l'assistant lit alors deux fois moins de texte (TEXTES_BUDGET).
+LLM_NUM_CTX = int(os.getenv("LLM_NUM_CTX", "8192"))
+
+# Textes de l'assistant (lois, guide, consignes) : voir textes/LISEZMOI.md et app/rag/textes_cadm.py.
+# TEXTES_RECHERCHE=false : l'assistant reprend la recherche dans la base.
+TEXTES_RECHERCHE = _bool("TEXTES_RECHERCHE", True)
+TEXTES_DIR = _path("TEXTES_DIR", BASE_DIR / "textes")
+INDEX_DIR = _path("INDEX_DIR", BASE_DIR / "index")
+TEXTES_BUDGET = int(os.getenv("TEXTES_BUDGET", "7000" if LLM_NUM_CTX >= 8192 else "3500"))
 
 RETRIEVAL_K = int(os.getenv("TOP_K", os.getenv("RETRIEVAL_K", "6")))
 # Alias explicite pour la documentation : nombre d'extraits renvoyés/analysés.

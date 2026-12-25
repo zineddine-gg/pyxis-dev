@@ -63,6 +63,8 @@ ai-service/eval/data/
 ai-service/eval/results/
 ai-service/eval/conseil/resultats/
 ai-service/uploads/
+# Vecteurs des textes de l'assistant, recalculés au besoin par le service (ai-service/textes/LISEZMOI.md)
+ai-service/index/
 ai-service/.env
 # Suite 5, tâche 35 : aucune image (MEDIC ou autre) ni résultat de mesure dans le dépôt.
 ai-service/eval/vision/**/*.jpg

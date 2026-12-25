@@ -326,8 +326,11 @@ def _filtrer_perimetre(
     source: str | None,
     sources: list[str] | None,
     owner_role: str | None,
+    depots_seuls: bool = False,
 ):
     """Apply the same source/role filters to the vector and lexical queries."""
+    if depots_seuls:
+        stmt = stmt.where(DocChunk.origin == "upload")
     if source is not None:
         stmt = stmt.where(
             or_(DocChunk.source == source, DocChunk.source.endswith("/" + source))
@@ -412,6 +415,12 @@ def _rrf_merge(
     ]
 
 
+def a_des_depots(session: Session, owner_role: str) -> bool:
+    """Ce rôle a-t-il déposé au moins un document ? (évite une recherche inutile à chaque question)"""
+    requete = select(DocChunk.id).where(DocChunk.origin == "upload", DocChunk.owner_role == owner_role).limit(1)
+    return session.execute(requete).first() is not None
+
+
 def search(
     session: Session,
     query: str,
@@ -420,8 +429,12 @@ def search(
     max_distance: float = MAX_DISTANCE,
     sources: list[str] | None = None,
     owner_role: str | None = None,
+    depots_seuls: bool = False,
 ) -> list[dict]:
     """Return k chunks fused from vector, full-text and trigram searches.
+
+    ``depots_seuls`` : seulement les documents déposés par le compte (l'assistant lit les lois et le guide ailleurs,
+    voir ``textes_cadm``).
 
     La question est normalisée avant l'embedding et la recherche lexicale. Les
     variantes bilingues du dictionnaire de synonymes élargissent la recherche
@@ -451,7 +464,7 @@ def search(
     # 1. Dense vector candidates. The distance is not filtered here: lexical
     # hits above the threshold can still be rescued by RRF.
     vector_stmt = select(*columns).order_by(distance).limit(limit)
-    vector_stmt = _filtrer_perimetre(vector_stmt, source, sources, owner_role)
+    vector_stmt = _filtrer_perimetre(vector_stmt, source, sources, owner_role, depots_seuls)
 
     # Fusion désactivable : on garde alors le comportement « vecteurs seuls »,
     # avec le même seuil de distance et le même top_k.
@@ -493,7 +506,7 @@ def search(
         .order_by(lexical_rank.desc(), distance)
         .limit(limit)
     )
-    lexical_stmt = _filtrer_perimetre(lexical_stmt, source, sources, owner_role)
+    lexical_stmt = _filtrer_perimetre(lexical_stmt, source, sources, owner_role, depots_seuls)
 
     # 3. Trigram candidates for Arabic (and spelling variants). word_similarity
     # compares the query to the best matching word sequence inside the chunk.
@@ -507,7 +520,7 @@ def search(
         .order_by(trigram.desc(), distance)
         .limit(limit)
     )
-    trigram_stmt = _filtrer_perimetre(trigram_stmt, source, sources, owner_role)
+    trigram_stmt = _filtrer_perimetre(trigram_stmt, source, sources, owner_role, depots_seuls)
 
     fused = _rrf_merge(
         [

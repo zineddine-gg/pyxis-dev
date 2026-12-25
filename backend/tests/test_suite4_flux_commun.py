@@ -92,6 +92,8 @@ def test_trois_flux_une_seule_lecture_par_tour(client, monkeypatch):
 
 
 def test_une_lecture_commune_ratee_ne_coupe_pas_les_flux(client, monkeypatch):
+    # Une seconde ne suffit pas toujours à une machine chargée pour un tour raté puis un tour réussi (CI du 24/12).
+    monkeypatch.setattr(flux, "DUREE_MAX_S", 4.0)
     ids = _comptes(client, "commun.b", 2)
     original = flux.lire_tour
     appels = {"n": 0}

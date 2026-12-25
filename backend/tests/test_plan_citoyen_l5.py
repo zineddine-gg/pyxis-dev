@@ -9,7 +9,7 @@
 5. Page citoyenne « Risques de ma commune » : zones de la commune et consignes réelles des types.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from sqlalchemy import select
 
@@ -23,7 +23,16 @@ from app.modules.territoires.models import Territoire
 from tests.conftest import EVAC_DECL, PNG, auth
 from tests.levee import remettre_comptes_rendus
 from tests.lire_pdf import texte_continu
-from tests.plan_orsec_l5 import DELIBERATION, PDF, approuver, deposer_scan, joindre_deliberation, rendre_pret, viser
+from tests.plan_orsec_l5 import (
+    DELIBERATION,
+    PDF,
+    approuver,
+    aujourdhui_alger,
+    deposer_scan,
+    joindre_deliberation,
+    rendre_pret,
+    viser,
+)
 
 
 def _plan_elkseur(client, demo) -> dict:
@@ -49,7 +58,7 @@ def test_approbation_exige_la_deliberation_et_le_scan_signe(client, demo, db):
     base = {"approuver": True, "arrete_numero": "12/2026"}
     # Sans délibération, puis avec une date future, puis sans scan : refusé.
     assert client.post(url, headers=auth(apc), json=base).status_code == 422
-    futur = {"deliberation_numero": "07/2026", "deliberation_date": (date.today() + timedelta(days=3)).isoformat()}
+    futur = {"deliberation_numero": "07/2026", "deliberation_date": (aujourdhui_alger() + timedelta(days=3)).isoformat()}
     assert client.post(url, headers=auth(apc), json={**base, **futur}).status_code == 422
     res = client.post(url, headers=auth(apc), json={**base, **DELIBERATION})
     assert res.status_code == 422 and "scan" in res.json()["detail"]
@@ -147,7 +156,7 @@ def test_historique_reprend_les_plans_leves_et_les_evenements_saisis(client, dem
     lignes = client.get(url, headers=sg).json()["lignes"]
     auto = [ligne for ligne in lignes if ligne["source"] == "rapport"]
     assert len(auto) == len([x for x in avant["lignes"] if x["source"] == "rapport"]) + 1
-    assert auto[0]["type_code"] == "C4" and auto[0]["date"] == date.today().isoformat() and auto[0]["gravite"] in ("normale", "critique")
+    assert auto[0]["type_code"] == "C4" and auto[0]["date"] == aujourdhui_alger().isoformat() and auto[0]["gravite"] in ("normale", "critique")
     assert auto[0]["peut_retirer"] is False
     # Saisie manuelle d'un événement d'avant l'application (SG du territoire seulement).
     corps = {"date_evenement": "2003-05-21", "type_code": "C1", "gravite": "critique",
@@ -159,7 +168,7 @@ def test_historique_reprend_les_plans_leves_et_les_evenements_saisis(client, dem
     assert saisie["bilan"]["deces"] == 3 and saisie["peut_retirer"] is True and saisie["saisi_par"]
     # Doublon (même date, même type), date future, type inconnu : refusés.
     assert client.post(url, headers=sg, json=corps).status_code == 409
-    assert client.post(url, headers=sg, json={**corps, "date_evenement": (date.today() + timedelta(days=1)).isoformat()}).status_code == 422
+    assert client.post(url, headers=sg, json={**corps, "date_evenement": (aujourdhui_alger() + timedelta(days=1)).isoformat()}).status_code == 422
     assert client.post(url, headers=sg, json={**corps, "date_evenement": "2004-01-01", "type_code": "Z9"}).status_code == 422
     # Lecture par l'autorité ; retrait avec motif par le SG.
     assert any(x["source"] == "saisie" for x in client.get(url, headers=auth(demo("apc.elkseur"))).json()["lignes"])

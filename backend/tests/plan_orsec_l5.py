@@ -1,7 +1,8 @@
 """L5 (EQ02-454) : aides de test pour l'approbation et le visa du plan ORSEC, qui exigent désormais la délibération
 (numéro, date) et le scan signé et cacheté du plan imprimé (puis, pour le visa, celui du plan visé)."""
 
-from datetime import UTC, datetime, timedelta
+from collections import UserDict
+from datetime import UTC, date, datetime, timedelta
 
 from app.core import database
 from app.modules.redaction import preparation
@@ -10,9 +11,22 @@ from app.modules.risques.models import ZoneRisque
 from tests.conftest import auth
 
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
-# Suite 13, tâche 100 : pas avant l'ouverture de la version du plan, donc le jour même (heure d'Alger).
-DELIBERATION = {"deliberation_numero": "07/2026",
-                "deliberation_date": (datetime.now(UTC) + timedelta(hours=1)).date().isoformat()}
+
+
+def aujourdhui_alger() -> date:
+    """Le jour en Algérie (UTC+1), comme dans l'application."""
+    return (datetime.now(UTC) + timedelta(hours=1)).date()
+
+
+class _Deliberation(UserDict):
+    """Suite 13, tâche 100 : pas avant l'ouverture de la version du plan, donc le jour même. Lu à chaque usage : une
+    série de tests commencée avant minuit (heure d'Alger) se termine après (CI du 24/12, 28 échecs)."""
+
+    def __getitem__(self, cle):
+        return aujourdhui_alger().isoformat() if cle == "deliberation_date" else super().__getitem__(cle)
+
+
+DELIBERATION = _Deliberation(deliberation_numero="07/2026", deliberation_date="")
 
 
 def deposer_scan(client, token: str, pid: int, quoi: str = "plan", contenu: bytes = PDF,

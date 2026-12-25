@@ -183,6 +183,7 @@ services:
       - ./ai-service/app:/app/app
       - ./doc-plan-ia:/app/corpus:ro
       - ai_uploads_data:/app/uploads
+      - ai_index_data:/app/index
 
     restart: unless-stopped
 
@@ -265,5 +266,6 @@ volumes:
   redis_data:
   uploads_data:
   ai_uploads_data:
+  ai_index_data:
   frontend_node_modules:
   ollama_data:

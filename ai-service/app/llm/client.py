@@ -2,7 +2,7 @@
 
 import threading
 
-from app.core.config import LLM_CONCURRENCY, LLM_MODEL, LLM_TIMEOUT, OLLAMA_HOST
+from app.core.config import LLM_CONCURRENCY, LLM_MODEL, LLM_NUM_CTX, LLM_TIMEOUT, OLLAMA_HOST
 
 
 class LLMError(RuntimeError):
@@ -31,7 +31,7 @@ def generate(
     kwargs = {"format": schema} if schema else {}
     if system:
         kwargs["system"] = system
-    options = {"temperature": temperature, "num_ctx": num_ctx}
+    options = {"temperature": temperature, "num_ctx": max(num_ctx, LLM_NUM_CTX)}
     if num_predict:
         options["num_predict"] = num_predict
 
@@ -63,7 +63,7 @@ def chat(
     if system:
         conversation = [{"role": "system", "content": system}, *conversation]
 
-    options = {"temperature": temperature, "num_ctx": num_ctx}
+    options = {"temperature": temperature, "num_ctx": max(num_ctx, LLM_NUM_CTX)}
     if num_predict:
         options["num_predict"] = num_predict
 
@@ -90,7 +90,7 @@ def generate_stream(
 ):
     """Stream tokens from Ollama generate endpoint."""
     kwargs = {"system": system} if system else {}
-    options = {"temperature": temperature, "num_ctx": num_ctx}
+    options = {"temperature": temperature, "num_ctx": max(num_ctx, LLM_NUM_CTX)}
     if num_predict:
         options["num_predict"] = num_predict
 
@@ -124,7 +124,7 @@ def chat_stream(
     if system:
         conversation = [{"role": "system", "content": system}, *conversation]
 
-    options = {"temperature": temperature, "num_ctx": num_ctx}
+    options = {"temperature": temperature, "num_ctx": max(num_ctx, LLM_NUM_CTX)}
     if num_predict:
         options["num_predict"] = num_predict
 

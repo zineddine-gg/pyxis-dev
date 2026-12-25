@@ -27,6 +27,7 @@ from app.modules.assistant_ia.schemas import (
     ReponseAssistantOut,
 )
 from app.modules.auth.models import User
+from app.modules.plans.destinataires import delegation_de
 
 log = logging.getLogger("cadm.assistant_ia")
 
@@ -155,43 +156,57 @@ class AssistantIAService:
             return None
 
     @staticmethod
-    def _cache_key(user: User, demande: DemandeAssistantIn) -> str:
+    def _qui(db: Session | None, user: User) -> dict:
+        """Le module du compte, et s'il représente l'autorité en ce moment : l'IA lit alors le bon passage du guide.
+        Ni nom ni e-mail."""
+        qui: dict = {}
+        if user.module is not None:
+            qui["module"] = user.module.numero
+        if db is not None and delegation_de(db, user) is not None:
+            qui["representant"] = True
+        return qui
+
+    @staticmethod
+    def _cache_key(user: User, demande: DemandeAssistantIn, qui: dict | None = None) -> str:
         norm_q = " ".join(demande.question.strip().lower().split())
         srcs = ",".join(sorted(demande.sources)) if demande.sources is not None else "__all__"
-        digest = hashlib.sha256(f"{user.role_code}|{norm_q}|{srcs}|{demande.k}".encode()).hexdigest()
-        return f"assistant:v1:{user.role_code}:{digest}"
+        compte = sorted((qui or {}).items())
+        digest = hashlib.sha256(f"{user.role_code}|{compte}|{norm_q}|{srcs}|{demande.k}".encode()).hexdigest()
+        return f"assistant:v2:{user.role_code}:{digest}"
 
     def _cache_invalidate_role(self, role_code: str) -> None:
         client = self._redis_client()
         if client is None:
             return
         try:
-            keys = list(client.scan_iter(match=f"assistant:v1:{role_code}:*"))
+            keys = list(client.scan_iter(match=f"assistant:v2:{role_code}:*"))
             if keys:
                 client.delete(*keys)
         except Exception:
             pass
 
-    def _cache_get(self, user: User, demande: DemandeAssistantIn, has_history: bool) -> dict | None:
+    def _cache_get(self, user: User, demande: DemandeAssistantIn, has_history: bool, qui: dict | None = None) -> dict | None:
         if has_history:
             return None
         client = self._redis_client()
         if client is None:
             return None
         try:
-            raw = client.get(self._cache_key(user, demande))
+            raw = client.get(self._cache_key(user, demande, qui))
             return json.loads(raw) if raw else None
         except Exception:
             return None
 
-    def _cache_set(self, user: User, demande: DemandeAssistantIn, has_history: bool, data: dict) -> None:
+    def _cache_set(
+        self, user: User, demande: DemandeAssistantIn, has_history: bool, data: dict, qui: dict | None = None
+    ) -> None:
         if has_history or not data.get("reponse") or not data.get("sources"):
             return
         client = self._redis_client()
         if client is None:
             return
         try:
-            client.setex(self._cache_key(user, demande), 600, json.dumps(data, ensure_ascii=False))
+            client.setex(self._cache_key(user, demande, qui), 600, json.dumps(data, ensure_ascii=False))
         except Exception:
             pass
 
@@ -276,7 +291,8 @@ class AssistantIAService:
             ]
 
         has_history = bool(history_payload)
-        cached = self._cache_get(user, demande, has_history)
+        qui = self._qui(db, user)
+        cached = self._cache_get(user, demande, has_history, qui)
         if cached is not None:
             cached = {**cached, "reponse": cached["reponse"] + rappel}
             conv_id = self._save_turn(
@@ -299,6 +315,7 @@ class AssistantIAService:
             "question": demande.question,
             "k": demande.k,
             "owner_role": user.role_code,
+            **qui,
         }
         if demande.sources is not None:
             payload["sources"] = demande.sources
@@ -328,8 +345,9 @@ class AssistantIAService:
                                 has_history,
                                 {"reponse": reponse_texte, "sources": sources_liste,
                                  "passages": evt.get("passages", [])},
+                                qui,
                             )
-                            reponse_texte += rappel  # après le cache, commun à tout le rôle
+                            reponse_texte += rappel  # après le cache
                             evt["reponse"] = reponse_texte
                             conv_id = self._save_turn(
                                 db, user, conv, demande.question, reponse_texte, sources_liste
@@ -394,6 +412,7 @@ class AssistantIAService:
             "question": demande.question,
             "k": demande.k,
             "owner_role": user.role_code,
+            **self._qui(db, user),
         }
         if demande.sources is not None:
             payload["sources"] = demande.sources

@@ -11,6 +11,7 @@ sqlalchemy>=2.0,<3
 
 # LLM + embeddings
 ollama>=0.6,<1
+numpy>=1.26,<3
 
 # Analyse des photos (suite 5)
 Pillow>=11
